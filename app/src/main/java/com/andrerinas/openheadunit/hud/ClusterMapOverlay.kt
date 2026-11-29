@@ -103,10 +103,10 @@ internal class ClusterMapOverlay(context: Context, private val enabled: () -> Bo
             val wm = displayContext.getSystemService(WindowManager::class.java)
             val surfaceView = SurfaceView(displayContext)
             surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
-                override fun surfaceCreated(holder: SurfaceHolder) = ClusterVideo.setTile(holder.surface)
+                override fun surfaceCreated(holder: SurfaceHolder) { ClusterVideo.setTile(holder.surface) }
                 override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
                 // Synchronous: nothing renders on the surface once this returns.
-                override fun surfaceDestroyed(holder: SurfaceHolder) = ClusterVideo.setTile(null)
+                override fun surfaceDestroyed(holder: SurfaceHolder) { ClusterVideo.setTile(null) }
             })
             val params = WindowManager.LayoutParams(bounds[2], bounds[2],
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,

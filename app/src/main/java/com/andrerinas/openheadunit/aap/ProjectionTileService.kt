@@ -27,15 +27,16 @@ import com.andrerinas.openheadunit.utils.Settings
  *   not in front, as before.
  *
  * Plain binder calls, no AIDL, on [DESCRIPTOR]:
- * - [TX_ATTACH] (synchronous): an int 1 then the Surface (Surface.writeToParcel), then a client
- *   binder, then the surface's width and height in pixels. Replies with an int: 1 when a picture is
- *   already on the surface, else 0 and [CB_STATE] follows. A size that changes, even without a new
- *   surface, is a [TX_DETACH] then a new [TX_ATTACH].
+ * - [TX_ATTACH] (synchronous, returns at once, never waits for the phone): an int 1 then the
+ *   Surface (Surface.writeToParcel), then a client binder, then the surface's width and height in
+ *   pixels. Replies with an int: 1 when a live picture goes on the surface right away (the map's
+ *   last frame, even fitted from another size), else 0 and [CB_STATE] follows. A size that
+ *   changes, even without a new surface, is a [TX_DETACH] then a new [TX_ATTACH].
  * - [CB_STATE] on the client binder (one-way): showing 0/1, then the width and height of the
  *   picture drawn. Showing 1 as long as a picture is on the surface, including the previous size's
  *   during a size change; 0 only when there is none. The client's death takes the surface back.
- * - [TX_DETACH] (synchronous): takes the surface back. Once it returns nothing renders on it any
- *   more: call it from SurfaceHolder.Callback.surfaceDestroyed, before returning.
+ * - [TX_DETACH] (synchronous, a few milliseconds): takes the surface back. Once it returns nothing
+ *   renders on it any more: call it from SurfaceHolder.Callback.surfaceDestroyed, before returning.
  *
  * One tile at a time: a new attach replaces the previous one.
  */
@@ -146,8 +147,12 @@ class ProjectionTileService : Service() {
 
         private val routeAgain = Runnable { routeTile() }
 
-        /** Gives the tile to the stream it should show: the cluster map, the main picture, or nothing yet. */
-        private fun routeTile() {
+
+        /**
+         * Gives the tile to the stream it should show: the cluster map, the main picture, or nothing
+         * yet. True when the map's last picture goes on the tile right away.
+         */
+        private fun routeTile(): Boolean {
             val tile = synchronized(lock) { surface }
             val decoder = decoder()
             val mapTarget = settings()?.mapTarget == Settings.MAP_TARGET_DASH
@@ -156,7 +161,7 @@ class ProjectionTileService : Service() {
                 ClusterSinkProbe.declaredAgoMs(SystemClock.elapsedRealtime()))
             if (wanted != source) AppLog.i("ProjectionTile: the tile shows ${wanted.name.lowercase()}")
             source = wanted
-            when (wanted) {
+            return when (wanted) {
                 ProjectionTilePolicy.Source.MAP -> {
                     decoder?.setTile(null)
                     ClusterVideo.setTile(tile)
@@ -165,10 +170,12 @@ class ProjectionTileService : Service() {
                     // With the map on the car's own cluster, the cluster stream is not the tile's.
                     if (mapTarget) ClusterVideo.setTile(null)
                     decoder?.setTile(tile)
+                    false
                 }
                 ProjectionTilePolicy.Source.NONE -> {
                     if (mapTarget) ClusterVideo.setTile(null)
                     decoder?.setTile(null)
+                    false
                 }
             }
         }
@@ -222,7 +229,9 @@ class ProjectionTileService : Service() {
             }
             AppLog.i("ProjectionTile: surface lent by another app (#82)")
             synchronized(lock) { this.surface = surface }
-            routeTile()
+            // The map's last picture is drawn on the new surface at once: the reply says so, and
+            // the app's placeholder never shows between a detach and an attach.
+            if (routeTile()) showing = true
         }
 
         private fun detach(why: String) {

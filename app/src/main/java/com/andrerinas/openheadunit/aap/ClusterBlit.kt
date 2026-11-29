@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.aap
 
+import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -12,40 +13,61 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
 import com.andrerinas.openheadunit.utils.AppLog
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
- * Copies the cluster picture into the tile's surface pixel for pixel (#77): the decoder renders
- * the whole codec frame into [input]; only the area the phone drew in (the tile's exact size,
- * between the declared margins) is drawn on [output], at 1:1, nothing scaled. While the surface
- * has another size than that area (a new tile, until the phone reconnects for it), the area is
- * fitted whole and undistorted, centred on black.
+ * Copies the cluster picture into the tile's surface pixel for pixel (#77).
+ *
+ * The decoder renders every whole codec frame into [input], for the whole session. Only the area
+ * the phone drew in (the tile's exact size, between the declared margins) is drawn on the tile, at
+ * 1:1, nothing scaled. While the tile's surface has another size than that area (a new tile, until
+ * the phone reconnects for it), the area is fitted whole and undistorted, centred on black.
+ *
+ * The last frame stays in the texture: a surface lent later gets the picture at once, without
+ * waiting for the phone to send a new frame, and the decoder's output never moves.
  */
 internal class ClusterBlit(
-    private val output: Surface,
     private val codecWidth: Int,
     private val codecHeight: Int,
     private val cropLeft: Int,
     private val cropTop: Int,
     private val cropWidth: Int,
     private val cropHeight: Int,
-    private val onFirstFrame: () -> Unit,
+    /** A picture was drawn on a surface for the first time since it was lent. */
+    private val onShown: () -> Unit,
 ) {
     private val thread = HandlerThread("cluster-blit").also { it.start() }
     private val handler = Handler(thread.looper)
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var context: EGLContext = EGL14.EGL_NO_CONTEXT
-    private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var config: EGLConfig? = null
+    /** Keeps the context current while no tile is lent. */
+    private var offscreen: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var window: EGLSurface = EGL14.EGL_NO_SURFACE
     private var program = 0
-    private var texture = 0
-    private var texture2: SurfaceTexture? = null
+    private var positionLocation = 0
+    private var coordLocation = 0
+    private var matrixLocation = 0
+    private var textureId = 0
+    private var texture: SurfaceTexture? = null
     private val matrix = FloatArray(16)
-    private var frames = 0
-    /** The picture is being fitted to a surface of another size; null before the first frame. */
+    private val quadVertices = floats(QUAD)
+    private val pictureCoords = floats(ClusterCrop.texCoords(codecWidth, codecHeight, cropLeft, cropTop, cropWidth, cropHeight))
+    private val frameCoords = floats(FULL)
+    private val surfaceSize = IntArray(2)
+    private var shownOnWindow = false
+    /** The picture is being fitted to a surface of another size; null before the first draw on it. */
     private var scaled: Boolean? = null
     @Volatile private var released = false
+
+    /** A frame has been decoded: a surface lent now gets a picture at once. */
+    @Volatile var hasFrame = false
+        private set
 
     /** The surface the decoder renders into; null until [start] has run. */
     @Volatile var input: Surface? = null
@@ -53,7 +75,7 @@ internal class ClusterBlit(
 
     /** Sets up EGL on its own thread and returns the decoder's surface, or null on failure. */
     fun start(): Surface? {
-        val ready = java.util.concurrent.CountDownLatch(1)
+        val ready = CountDownLatch(1)
         handler.post {
             try { setUp() } catch (e: Exception) {
                 AppLog.w("ClusterBlit: could not set up (${e.javaClass.simpleName}: ${e.message})")
@@ -61,7 +83,7 @@ internal class ClusterBlit(
             }
             ready.countDown()
         }
-        ready.await(2, java.util.concurrent.TimeUnit.SECONDS)
+        ready.await(2, TimeUnit.SECONDS)
         return input
     }
 
@@ -71,104 +93,237 @@ internal class ClusterBlit(
         EGL14.eglInitialize(display, version, 0, version, 1)
         val attribs = intArrayOf(
             EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT,
+            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT or EGL14.EGL_PBUFFER_BIT,
             EGL14.EGL_NONE,
         )
         val configs = arrayOfNulls<EGLConfig>(1)
         val count = IntArray(1)
         EGL14.eglChooseConfig(display, attribs, 0, configs, 0, 1, count, 0)
-        val config = configs[0] ?: error("no EGL config")
-        context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT,
+        val chosen = configs[0] ?: error("no EGL config")
+        config = chosen
+        context = EGL14.eglCreateContext(display, chosen, EGL14.EGL_NO_CONTEXT,
             intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
-        surface = EGL14.eglCreateWindowSurface(display, config, output, intArrayOf(EGL14.EGL_NONE), 0)
-        check(surface != EGL14.EGL_NO_SURFACE) { "no window surface" }
-        EGL14.eglMakeCurrent(display, surface, surface, context)
+        offscreen = EGL14.eglCreatePbufferSurface(display, chosen,
+            intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)
+        check(offscreen != EGL14.EGL_NO_SURFACE) { "no off-screen surface" }
+        check(EGL14.eglMakeCurrent(display, offscreen, offscreen, context)) { "context not current" }
 
         program = program(VERTEX, FRAGMENT)
+        positionLocation = GLES20.glGetAttribLocation(program, "aPosition")
+        coordLocation = GLES20.glGetAttribLocation(program, "aTexCoord")
+        matrixLocation = GLES20.glGetUniformLocation(program, "uTexMatrix")
         val ids = IntArray(1)
         GLES20.glGenTextures(1, ids, 0)
-        texture = ids[0]
-        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
-        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST)
-        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST)
+        textureId = ids[0]
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
+        filter(GLES20.GL_NEAREST)
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
 
-        val st = SurfaceTexture(texture)
+        val st = SurfaceTexture(textureId)
         st.setDefaultBufferSize(codecWidth, codecHeight)
-        st.setOnFrameAvailableListener({ draw() }, handler)
-        texture2 = st
+        st.setOnFrameAvailableListener({ onFrame() }, handler)
+        texture = st
         input = Surface(st)
-        AppLog.i("ClusterBlit: ${cropWidth}x$cropHeight at $cropLeft,$cropTop of ${codecWidth}x$codecHeight, 1:1 (#77)")
+        AppLog.i("ClusterBlit: ${cropWidth}x$cropHeight at $cropLeft,$cropTop of ${codecWidth}x$codecHeight (#77)")
     }
 
-    private fun draw() {
+    private fun filter(mode: Int) {
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, mode)
+        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, mode)
+    }
+
+    /**
+     * The surface to draw on from now. Returns at once; the frame already decoded, if any, is drawn
+     * on it right after. True when there is such a frame.
+     */
+    fun setOutput(surface: Surface): Boolean {
+        if (released) return false
+        handler.post { attachWindow(surface) }
+        return hasFrame
+    }
+
+    /** Stops drawing on the surface. Once this returns nothing renders on it any more. */
+    fun clearOutput() {
         if (released) return
-        val st = texture2 ?: return
+        val done = CountDownLatch(1)
+        handler.post { detachWindow(); done.countDown() }
+        done.await(DETACH_WAIT_MS, TimeUnit.MILLISECONDS)
+    }
+
+    private fun attachWindow(surface: Surface) {
+        if (released || display == EGL14.EGL_NO_DISPLAY) return
+        detachWindow()
+        val chosen = config
+        if (!surface.isValid || chosen == null) return
+        val created = try {
+            EGL14.eglCreateWindowSurface(display, chosen, surface, intArrayOf(EGL14.EGL_NONE), 0)
+        } catch (e: Exception) {
+            AppLog.w("ClusterBlit: the tile's surface was refused (${e.message})")
+            EGL14.EGL_NO_SURFACE
+        }
+        if (created == EGL14.EGL_NO_SURFACE) {
+            AppLog.w("ClusterBlit: no window surface on the tile (EGL error 0x${Integer.toHexString(EGL14.eglGetError())})")
+            return
+        }
+        window = created
+        shownOnWindow = false
+        scaled = null
+        if (!EGL14.eglMakeCurrent(display, window, window, context)) {
+            AppLog.w("ClusterBlit: could not draw on the tile's surface")
+            detachWindow()
+            return
+        }
+        if (hasFrame) draw()
+    }
+
+    private fun detachWindow() {
+        if (window == EGL14.EGL_NO_SURFACE) return
+        EGL14.eglMakeCurrent(display, offscreen, offscreen, context)
+        EGL14.eglDestroySurface(display, window)
+        window = EGL14.EGL_NO_SURFACE
+    }
+
+    private fun onFrame() {
+        if (released) return
+        val st = texture ?: return
         try {
             st.updateTexImage()
             st.getTransformMatrix(matrix)
-            val size = IntArray(2)
-            EGL14.eglQuerySurface(display, surface, EGL14.EGL_WIDTH, size, 0)
-            EGL14.eglQuerySurface(display, surface, EGL14.EGL_HEIGHT, size, 1)
-            val surfaceWidth = size[0].takeIf { it > 0 } ?: cropWidth
-            val surfaceHeight = size[1].takeIf { it > 0 } ?: cropHeight
+            hasFrame = true
+            if (window != EGL14.EGL_NO_SURFACE) draw()
+        } catch (e: Exception) {
+            AppLog.w("ClusterBlit: frame failed (${e.message})")
+        }
+    }
+
+    /** The picture on the tile's surface: 1:1 when it has the picture's size, fitted otherwise. */
+    private fun draw() {
+        try {
+            EGL14.eglQuerySurface(display, window, EGL14.EGL_WIDTH, surfaceSize, 0)
+            EGL14.eglQuerySurface(display, window, EGL14.EGL_HEIGHT, surfaceSize, 1)
+            val surfaceWidth = surfaceSize[0].takeIf { it > 0 } ?: cropWidth
+            val surfaceHeight = surfaceSize[1].takeIf { it > 0 } ?: cropHeight
             val target = ClusterCrop.viewport(surfaceWidth, surfaceHeight, cropWidth, cropHeight)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
             if (target.scaled != scaled) {
                 scaled = target.scaled
                 // Exact copy: nearest texel. Fitted to another size: smoothed.
-                val filter = if (target.scaled) GLES20.GL_LINEAR else GLES20.GL_NEAREST
-                GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
-                GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, filter)
-                GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, filter)
-                AppLog.i("ClusterBlit: surface ${surfaceWidth}x$surfaceHeight, picture ${cropWidth}x$cropHeight" +
-                    if (target.scaled) ", fitted" else ", 1:1")
+                filter(if (target.scaled) GLES20.GL_LINEAR else GLES20.GL_NEAREST)
+                ClusterLog.i("surface ${surfaceWidth}x$surfaceHeight, picture ${cropWidth}x$cropHeight" +
+                    if (target.scaled) ": fitted whole, one scale" else ": 1:1")
             }
             GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             GLES20.glViewport(target.left, target.bottom, target.width, target.height)
-            GLES20.glUseProgram(program)
-            val uv = ClusterCrop.texCoords(codecWidth, codecHeight, cropLeft, cropTop, cropWidth, cropHeight)
-            val position = GLES20.glGetAttribLocation(program, "aPosition")
-            val coord = GLES20.glGetAttribLocation(program, "aTexCoord")
-            GLES20.glEnableVertexAttribArray(position)
-            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, floats(QUAD))
-            GLES20.glEnableVertexAttribArray(coord)
-            GLES20.glVertexAttribPointer(coord, 2, GLES20.GL_FLOAT, false, 0, floats(uv))
-            GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uTexMatrix"), 1, false, matrix, 0)
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            EGL14.eglSwapBuffers(display, surface)
-            if (frames++ == 0) onFirstFrame()
+            drawQuad(pictureCoords)
+            if (!EGL14.eglSwapBuffers(display, window)) {
+                AppLog.w("ClusterBlit: the tile's surface is gone (EGL error 0x${Integer.toHexString(EGL14.eglGetError())})")
+                detachWindow()
+                return
+            }
+            if (!shownOnWindow) {
+                shownOnWindow = true
+                onShown()
+            }
         } catch (e: Exception) {
             AppLog.w("ClusterBlit: draw failed (${e.message})")
+        }
+    }
+
+    private fun drawQuad(coords: FloatBuffer) {
+        GLES20.glUseProgram(program)
+        GLES20.glEnableVertexAttribArray(positionLocation)
+        GLES20.glVertexAttribPointer(positionLocation, 2, GLES20.GL_FLOAT, false, 0, quadVertices)
+        GLES20.glEnableVertexAttribArray(coordLocation)
+        GLES20.glVertexAttribPointer(coordLocation, 2, GLES20.GL_FLOAT, false, 0, coords)
+        GLES20.glUniformMatrix4fv(matrixLocation, 1, false, matrix, 0)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    }
+
+    /**
+     * Test: the last decoded frame, whole (margins included), saved as a PNG, to see what the phone
+     * drew and where. [done] is told on this object's thread.
+     */
+    fun grab(file: File, done: (Boolean) -> Unit) {
+        if (released) return done(false)
+        handler.post { done(hasFrame && saveFrame(file)) }
+    }
+
+    private fun saveFrame(file: File): Boolean {
+        val buffers = IntArray(1)
+        val textures = IntArray(1)
+        return try {
+            GLES20.glGenFramebuffers(1, buffers, 0)
+            GLES20.glGenTextures(1, textures, 0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[0])
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, codecWidth, codecHeight, 0,
+                GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, buffers[0])
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, textures[0], 0)
+            check(GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) == GLES20.GL_FRAMEBUFFER_COMPLETE) { "framebuffer" }
+            GLES20.glViewport(0, 0, codecWidth, codecHeight)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
+            filter(GLES20.GL_NEAREST)
+            drawQuad(frameCoords)
+            val pixels = ByteBuffer.allocateDirect(codecWidth * codecHeight * 4).order(ByteOrder.nativeOrder())
+            GLES20.glReadPixels(0, 0, codecWidth, codecHeight, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels)
+            // GL rows start at the bottom: flip them into the bitmap.
+            val row = ByteArray(codecWidth * 4)
+            val flipped = ByteBuffer.allocate(codecWidth * codecHeight * 4)
+            for (y in codecHeight - 1 downTo 0) {
+                pixels.position(y * codecWidth * 4)
+                pixels.get(row)
+                flipped.put(row)
+            }
+            flipped.rewind()
+            val bitmap = Bitmap.createBitmap(codecWidth, codecHeight, Bitmap.Config.ARGB_8888)
+            bitmap.copyPixelsFromBuffer(flipped)
+            file.parentFile?.mkdirs()
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+            true
+        } catch (e: Exception) {
+            AppLog.w("ClusterBlit: grab failed (${e.message})")
+            false
+        } finally {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            GLES20.glDeleteFramebuffers(1, buffers, 0)
+            GLES20.glDeleteTextures(1, textures, 0)
+            // The tile's filter is set again at its next draw.
+            scaled = null
         }
     }
 
     /** Stops drawing and frees EGL; synchronous, so the tile's surface may go once it returns. */
     fun release() {
         released = true
-        val done = java.util.concurrent.CountDownLatch(1)
+        val done = CountDownLatch(1)
         handler.post { tearDown(); done.countDown() }
-        done.await(1, java.util.concurrent.TimeUnit.SECONDS)
+        done.await(1, TimeUnit.SECONDS)
         thread.quitSafely()
     }
 
     private fun tearDown() {
         runCatching { input?.release() }
-        runCatching { texture2?.release() }
+        runCatching { texture?.release() }
         input = null
-        texture2 = null
+        texture = null
+        hasFrame = false
         if (display != EGL14.EGL_NO_DISPLAY) {
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
-            if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface)
+            if (window != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, window)
+            if (offscreen != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, offscreen)
             if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context)
             EGL14.eglTerminate(display)
         }
         display = EGL14.EGL_NO_DISPLAY
-        surface = EGL14.EGL_NO_SURFACE
+        window = EGL14.EGL_NO_SURFACE
+        offscreen = EGL14.EGL_NO_SURFACE
         context = EGL14.EGL_NO_CONTEXT
     }
 
@@ -184,11 +339,11 @@ internal class ClusterBlit(
         }
     }
 
-    private fun floats(values: FloatArray): FloatBuffer = ByteBuffer.allocateDirect(values.size * 4)
-        .order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(values); position(0) }
-
     private companion object {
+        /** Detach is called on the lending app's main thread: it must not wait long. */
+        const val DETACH_WAIT_MS = 250L
         val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
+        val FULL = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         const val VERTEX = """
             attribute vec4 aPosition;
             attribute vec4 aTexCoord;
@@ -204,6 +359,9 @@ internal class ClusterBlit(
             varying vec2 vTexCoord;
             uniform samplerExternalOES sTexture;
             void main() { gl_FragColor = texture2D(sTexture, vTexCoord); }"""
+
+        fun floats(values: FloatArray): FloatBuffer = ByteBuffer.allocateDirect(values.size * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(values); position(0) }
     }
 }
 

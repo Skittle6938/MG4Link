@@ -10,10 +10,12 @@ import java.nio.ByteBuffer
 /**
  * The cluster display's stream (#77): the reduced map and guidance Android Auto draws for a car's
  * instrument cluster, decoded and copied into the tile another app lends ([ProjectionTileService],
- * [ClusterBlit]), or into nothing while no tile is lent so the stream stays current.
+ * [ClusterBlit]), and kept current while no tile is lent.
  *
  * The phone draws the tile's exact size inside a larger codec frame ([ClusterGeometry]); only that
- * area reaches the tile, pixel for pixel.
+ * area reaches the tile, pixel for pixel. The decoder renders into the copy's texture for the whole
+ * session: lending or taking back a tile never touches the decoder, and a tile lent later gets the
+ * last picture at once.
  *
  * Fed on the poll thread with the cluster channel's messages, reassembled as the main stream is
  * ([VideoFragmentAssembler]); frames are rendered by an output thread as they come.
@@ -31,10 +33,13 @@ object ClusterVideo {
     @Volatile private var running = false
     private var width = 0
     private var height = 0
+    private var layout: ClusterGeometry.Layout? = null
     private var tile: Surface? = null
+    /** Copies the phone's picture out of the codec frame into the tile; lives as long as the decoder. */
+    private var blit: ClusterBlit? = null
+    /** Only when the copy could not be set up: the stream is then decoded into nothing. */
     private var idleTexture: SurfaceTexture? = null
     private var idleSurface: Surface? = null
-    @Volatile private var shownOnTile = false
     /** The phone's last codec configuration (SPS/PPS): a restarted decoder needs it before any frame. */
     private var codecConfig: ByteArray? = null
     /** The frame being assembled is a codec configuration (media indication, no timestamp). */
@@ -64,54 +69,25 @@ object ClusterVideo {
         this.layout = layout
     }
 
-    private var layout: ClusterGeometry.Layout? = null
-    /** Copies the phone's picture out of the codec frame into the tile, while a tile is lent. */
-    private var blit: ClusterBlit? = null
-
     /** The size of the picture the phone draws this session (what the tile gets), or null. */
     val picture: Pair<Int, Int>? get() = synchronized(lock) { layout?.let { it.contentWidth to it.contentHeight } }
 
-    /** Lends the tile's surface, or takes it back with null. Synchronous, as for the main stream. */
-    fun setTile(surface: Surface?) = synchronized(lock) {
-        if (surface === tile) return@synchronized
+    /**
+     * Lends the tile's surface, or takes it back with null. Returns at once, without waiting for
+     * the phone: true when a picture is already decoded and goes on the surface right away. Taking
+     * it back is synchronous: once this returns, nothing draws on the old surface.
+     */
+    fun setTile(surface: Surface?): Boolean = synchronized(lock) {
+        if (surface === tile) return@synchronized surface != null && blit?.hasFrame == true
+        val had = tile != null
         tile = surface
-        shownOnTile = false
-        val old = blit
-        blit = null
-        val current = codec
-        if (current != null) {
-            try {
-                current.setOutputSurface(output())
-            } catch (e: Exception) {
-                AppLog.w("ClusterVideo: could not move the output (${e.message})")
-            }
-        }
-        // After the decoder left it: once this returns, nothing draws on the old tile.
-        old?.release()
-        if (surface == null) listener?.invoke(false)
-    }
-
-    /** Under the lock: where the decoder renders, the tile through its copy, or nothing. */
-    private fun output(): Surface {
-        val target = tile
-        if (target != null && blit == null) blit = newBlit(target)
-        return blit?.input ?: idle()
-    }
-
-    private fun newBlit(surface: Surface): ClusterBlit? {
-        val l = layout ?: return null
-        val created = ClusterBlit(surface, l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight) {
-            if (!shownOnTile) {
-                shownOnTile = true
-                ClusterLog.i("first picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +
-                    "of ${l.codecWidth}x${l.codecHeight}")
-                listener?.invoke(true)
-            }
-        }
-        return if (created.start() != null) created else {
-            created.release()
-            AppLog.w("ClusterVideo: could not set up the copy to the tile")
-            null
+        val copy = blit
+        if (surface == null) {
+            copy?.clearOutput()
+            if (had) listener?.invoke(false)
+            false
+        } else {
+            copy?.setOutput(surface) == true
         }
     }
 
@@ -167,7 +143,7 @@ object ClusterVideo {
             retryAfterMs = android.os.SystemClock.elapsedRealtime() + RETRY_MS
             AppLog.w("ClusterVideo: decode failed (${e.javaClass.simpleName}: $detail), failure $failures, " +
                 "next try with the software decoder")
-            stopLocked(keepState = true)
+            stopLocked()
         }
     }
 
@@ -182,7 +158,7 @@ object ClusterVideo {
             if (config) MediaCodec.BUFFER_FLAG_CODEC_CONFIG else 0)
     }
 
-    /** Under the lock: a decoder for the declared size, onto the tile or into nothing. */
+    /** Under the lock: a decoder for the declared size, rendering into the copy's texture. */
     private fun start(): MediaCodec? {
         if (width <= 0 || height <= 0) return null
         if (failures >= MAX_FAILURES) return null
@@ -201,10 +177,13 @@ object ClusterVideo {
             AppLog.i("ClusterVideo: decoder ${created.name} started ${width}x$height (#77)")
             // The configuration first, or the decoder fails on the first frame.
             codecConfig?.let { runCatching { queue(created, it, 0, it.size, true) } }
+            // A tile kept from before this decoder: it gets the picture as soon as there is one.
+            tile?.let { blit?.setOutput(it) }
             Thread { onRunning?.invoke() }.start()
             created
         } catch (e: Exception) {
             runCatching { created?.release() }
+            releaseOutput()
             failures++
             retryAfterMs = android.os.SystemClock.elapsedRealtime() + RETRY_MS
             useSoftware = !useSoftware
@@ -212,6 +191,40 @@ object ClusterVideo {
                 "failure $failures" + if (failures >= MAX_FAILURES) ", giving up for this session" else "")
             null
         }
+    }
+
+    /** Under the lock: the surface a new decoder renders into, the copy's texture. */
+    private fun output(): Surface {
+        releaseOutput()
+        val l = layout
+        if (l != null) {
+            val created = ClusterBlit(l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight) {
+                ClusterLog.i("picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +
+                    "of ${l.codecWidth}x${l.codecHeight}")
+                listener?.invoke(true)
+            }
+            val input = created.start()
+            if (input != null) {
+                blit = created
+                return input
+            }
+            created.release()
+            AppLog.w("ClusterVideo: could not set up the copy to the tile, decoding into nothing")
+        }
+        val texture = SurfaceTexture(0)
+        texture.setDefaultBufferSize(width.coerceAtLeast(1), height.coerceAtLeast(1))
+        idleTexture = texture
+        return Surface(texture).also { idleSurface = it }
+    }
+
+    /** A fresh output for each decoder: one a released codec was connected to is refused (-19). */
+    private fun releaseOutput() {
+        blit?.release()
+        blit = null
+        runCatching { idleSurface?.release() }
+        runCatching { idleTexture?.release() }
+        idleSurface = null
+        idleTexture = null
     }
 
     private fun drain(owner: MediaCodec) {
@@ -224,70 +237,36 @@ object ClusterVideo {
                 continue
             }
             if (index < 0) continue
-            // Rendered into the copy's texture (or nothing): the copy tells when the tile shows it.
+            // Rendered into the copy's texture: the copy draws it on the tile and tells when it shows.
             runCatching { owner.releaseOutputBuffer(index, true) }
         }
     }
 
     /**
-     * Test, from adb ([com.andrerinas.openheadunit.app.AdbVideoTestReceiver]): the next decoded
-     * frame, whole, saved as a PNG in the app's external files (cluster/frame-N.png), to see where
-     * the phone drew inside the codec frame. The tile, if any, gets the stream back right after.
+     * Test, from adb ([com.andrerinas.openheadunit.app.AdbVideoTestReceiver]): the last decoded
+     * frame, whole, saved as a PNG in the app's external files (cluster/frame-N.png), to see what
+     * the phone drew and where in the codec frame.
      */
     fun grab(context: android.content.Context) = synchronized(lock) {
-        val current = codec
-        if (current == null || width <= 0 || height <= 0) {
+        val copy = blit
+        val dir = context.getExternalFilesDir("cluster")
+        if (copy == null || dir == null) {
             ClusterLog.i("grab: no cluster stream")
             return@synchronized
         }
-        val dir = context.getExternalFilesDir("cluster") ?: return@synchronized
         val file = java.io.File(dir, "frame-${System.currentTimeMillis()}.png")
         val w = width
         val h = height
-        lateinit var grabber: ClusterFrameGrab
-        var restored = false
-        val restore = Runnable {
-            synchronized(lock) {
-                if (restored) return@synchronized
-                restored = true
-                val c = codec
-                if (c != null) runCatching { c.setOutputSurface(output()) }
-            }
-            grabber.release()
-        }
-        grabber = ClusterFrameGrab(w, h, file) { ok ->
-            ClusterLog.i("grab: ${if (ok) "saved ${file.absolutePath}" else "failed"} (${w}x$h)")
-            android.os.Handler(android.os.Looper.getMainLooper()).post(restore)
-        }
-        val input = grabber.start()
-        if (input == null) {
-            ClusterLog.i("grab: could not set up")
-            grabber.release()
-            return@synchronized
-        }
-        try {
-            current.setOutputSurface(input)
-        } catch (e: Exception) {
-            ClusterLog.i("grab: could not move the output (${e.message})")
-            grabber.release()
-            return@synchronized
-        }
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(restore, 4_000L)
+        copy.grab(file) { ok -> ClusterLog.i("grab: ${if (ok) "saved ${file.absolutePath}" else "failed"} (${w}x$h)") }
     }
 
     private const val RETRY_MS = 2_000L
     private const val MAX_FAILURES = 5
     private const val SOFTWARE_AVC = "OMX.google.h264.decoder"
 
-    private fun idle(): Surface = idleSurface ?: SurfaceTexture(0).let { texture ->
-        texture.setDefaultBufferSize(width.coerceAtLeast(1), height.coerceAtLeast(1))
-        idleTexture = texture
-        Surface(texture).also { idleSurface = it }
-    }
-
     /** The session ended: the decoder goes, the tile is kept for the next session. */
     fun stop() = synchronized(lock) {
-        stopLocked(keepState = false)
+        stopLocked()
         ranThisSession = false
         failures = 0
         retryAfterMs = 0L
@@ -295,10 +274,10 @@ object ClusterVideo {
         codecConfig = null
     }
 
-    private fun stopLocked(keepState: Boolean) {
+    private fun stopLocked() {
         val current = codec
         if (current == null) {
-            releaseIdle()
+            releaseOutput()
             return
         }
         running = false
@@ -309,21 +288,10 @@ object ClusterVideo {
         outputThread = null
         runCatching { current.stop() }
         runCatching { current.release() }
-        // The next session may declare another layout: its copy is made then, for the tile kept.
-        blit?.release()
-        blit = null
-        releaseIdle()
-        shownOnTile = false
+        // The last picture stays on the tile's surface; the next decoder gets its own copy.
+        releaseOutput()
         listener?.invoke(false)
         AppLog.i("ClusterVideo: decoder stopped")
-    }
-
-    /** A fresh surface for the next decoder: one a released codec was connected to is refused (-19). */
-    private fun releaseIdle() {
-        runCatching { idleSurface?.release() }
-        runCatching { idleTexture?.release() }
-        idleSurface = null
-        idleTexture = null
     }
 
     private fun startsAt(buf: ByteArray, offset: Int, len: Int): Boolean {
