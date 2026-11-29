@@ -51,46 +51,25 @@ object ClusterVideo {
     val active: Boolean get() = running
 
     /** The codec size the cluster display was declared with, set at each service discovery. */
-    fun declared(layout: ClusterGeometry.Layout) = synchronized(lock) {
-        width = layout.codecWidth
-        height = layout.codecHeight
-        this.layout = layout
+    fun declared(codecWidth: Int, codecHeight: Int) = synchronized(lock) {
+        width = codecWidth
+        height = codecHeight
     }
-
-    private var layout: ClusterGeometry.Layout? = null
-    /** Copies the drawn area into the tile pixel for pixel, while a tile is lent. */
-    private var blit: ClusterBlit? = null
 
     /** Lends the tile's surface, or takes it back with null. Synchronous, as for the main stream. */
     fun setTile(surface: Surface?) = synchronized(lock) {
         if (surface === tile) return@synchronized
         tile = surface
         shownOnTile = false
-        val old = blit
-        blit = surface?.let { newBlit(it) }
-        val current = codec
-        if (current != null) {
-            try {
-                current.setOutputSurface(blit?.input ?: idle())
-            } catch (e: Exception) {
-                AppLog.w("ClusterVideo: could not move the output (${e.message})")
-            }
+        val current = codec ?: return@synchronized
+        val target = surface ?: idle()
+        try {
+            current.setOutputSurface(target)
+            current.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
+        } catch (e: Exception) {
+            AppLog.w("ClusterVideo: could not move the output (${e.message})")
         }
-        // After the decoder left it: once this returns, nothing draws on the old tile.
-        old?.release()
         if (surface == null) listener?.invoke(false)
-    }
-
-    private fun newBlit(surface: Surface): ClusterBlit? {
-        val l = layout ?: return null
-        val b = ClusterBlit(surface, l.codecWidth, l.codecHeight, l.contentLeft, l.contentTop, l.cropWidth, l.cropHeight) {
-            if (!shownOnTile) {
-                shownOnTile = true
-                AppLog.i("ClusterVideo: first cluster frame on the tile (#77)")
-                listener?.invoke(true)
-            }
-        }
-        return if (b.start() != null) b else { b.release(); null }
     }
 
     /** One message of the cluster channel carrying video (codec config, frame or fragment). */
@@ -171,7 +150,7 @@ object ClusterVideo {
             created = if (useSoftware) MediaCodec.createByCodecName(SOFTWARE_AVC)
                 else MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
             // Into nothing first: the tile may still be the main picture's, it moves here once running.
-            created.configure(format, blit?.input ?: idle(), null, 0)
+            created.configure(format, idle(), null, 0)
             created.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
             created.start()
             codec = created
@@ -198,7 +177,13 @@ object ClusterVideo {
         while (running && codec === owner) {
             val index = try { owner.dequeueOutputBuffer(info, TIMEOUT_US) } catch (e: Exception) { break }
             if (index < 0) continue
+            val onTile = synchronized(lock) { tile != null }
             runCatching { owner.releaseOutputBuffer(index, true) }
+            if (onTile && !shownOnTile) {
+                shownOnTile = true
+                AppLog.i("ClusterVideo: first cluster frame on the tile (#77)")
+                listener?.invoke(true)
+            }
         }
     }
 

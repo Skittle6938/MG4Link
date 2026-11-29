@@ -202,7 +202,7 @@ object ClusterSinkProbe {
         }.build()
         services.add(Control.Service.newBuilder().setId(INPUT_CHANNEL).setInputSourceService(input).build())
         stats = ClusterProbeStats(nowMs)
-        ClusterVideo.declared(layout)
+        ClusterVideo.declared(layout.codecWidth, layout.codecHeight)
         AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (${layout.codecWidth}x${layout.codecHeight}, " +
             "picture ${layout.contentWidth}x${layout.contentHeight}, H.264 30 fps, display_type=cluster)")
     }
