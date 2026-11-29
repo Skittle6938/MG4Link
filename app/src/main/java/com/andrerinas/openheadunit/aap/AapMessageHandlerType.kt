@@ -30,7 +30,7 @@ internal class AapMessageHandlerType(
         transport.noteMessageReceived()
 
         // Test-mode cluster sink (#77): its own channel, never the main video path.
-        if (message.channel == ClusterSinkProbe.CHANNEL &&
+        if (ClusterSinkProbe.owns(message.channel) &&
             ClusterSinkProbe.handle(message, transport, android.os.SystemClock.elapsedRealtime())) return
 
         val msgType = message.type

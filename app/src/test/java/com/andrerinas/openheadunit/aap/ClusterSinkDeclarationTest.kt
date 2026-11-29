@@ -23,7 +23,7 @@ class ClusterSinkDeclarationTest {
     private fun declared(): UnknownFieldSet {
         val services = mutableListOf<Control.Service>()
         ClusterSinkProbe.declare(services, enabled = true, nowMs = 0)
-        val service = UnknownFieldSet.parseFrom(services.single().toByteArray())
+        val service = UnknownFieldSet.parseFrom(services.first { it.id == ClusterSinkProbe.CHANNEL }.toByteArray())
         assertEquals(ClusterSinkProbe.CHANNEL.toLong(), service.getField(1).varintList.single())
         return UnknownFieldSet.parseFrom(service.getField(3).lengthDelimitedList.single())
     }
@@ -61,9 +61,23 @@ class ClusterSinkDeclarationTest {
         ).build()
         val services = mutableListOf(main)
         ClusterSinkProbe.declare(services, enabled = true, nowMs = 0)
-        assertEquals(listOf(2, ClusterSinkProbe.CHANNEL), services.map { it.id })
+        assertEquals(listOf(2, ClusterSinkProbe.CHANNEL, ClusterSinkProbe.INPUT_CHANNEL), services.map { it.id })
         val sink = UnknownFieldSet.parseFrom(UnknownFieldSet.parseFrom(services[0].toByteArray()).getField(3).lengthDelimitedList.single())
         assertEquals(0L, sink.getField(6).varintList.single())
         assertEquals(0L, sink.getField(7).varintList.single())
+    }
+
+    @Test fun `the cluster display has its own input source, d-pad keys on display 1`() {
+        val services = mutableListOf<Control.Service>()
+        ClusterSinkProbe.declare(services, enabled = true, nowMs = 0)
+        val input = UnknownFieldSet.parseFrom(UnknownFieldSet.parseFrom(
+            services.first { it.id == ClusterSinkProbe.INPUT_CHANNEL }.toByteArray()).getField(4).lengthDelimitedList.single())
+        assertEquals(1L, input.getField(5).varintList.single()) // display_id
+        val keys = input.getField(1).let { f ->
+            f.varintList.ifEmpty {
+                f.lengthDelimitedList.flatMap { b -> val c = com.google.protobuf.CodedInputStream.newInstance(b.toByteArray()); generateSequence { if (c.isAtEnd) null else c.readInt64() }.toList() }
+            }
+        }
+        assertEquals(listOf(19L, 20L, 21L, 22L, 23L), keys)
     }
 }

@@ -1,6 +1,8 @@
 package com.andrerinas.openheadunit.aap
 
+import com.andrerinas.openheadunit.aap.protocol.proto.Common
 import com.andrerinas.openheadunit.aap.protocol.proto.Control
+import com.andrerinas.openheadunit.aap.protocol.proto.Input
 import com.andrerinas.openheadunit.aap.protocol.proto.Media
 import com.andrerinas.openheadunit.utils.AppLog
 import com.google.protobuf.UnknownFieldSet
@@ -22,6 +24,16 @@ object ClusterSinkProbe {
 
     /** First channel id the head unit does not use (see protocol/Channel). */
     const val CHANNEL = 14
+    /**
+     * The cluster display's input source: the phone refuses a display without one ("No input for
+     * display 1", Android Auto's own log, 2026-11-29). D-pad keys only, as aa-proxy-rs gives its
+     * cluster displays; their binding request is accepted, nothing is ever sent.
+     */
+    const val INPUT_CHANNEL = 15
+    private val CLUSTER_KEYCODES = listOf(19, 20, 21, 22, 23)
+    private const val FIELD_INPUT_DISPLAY_ID = 5
+
+    fun owns(channel: Int) = channel == CHANNEL || channel == INPUT_CHANNEL
     private const val MAIN_VIDEO_CHANNEL = 2
 
     // MediaSinkService fields this pre-generated Control.java lacks, sent as unknown fields:
@@ -92,6 +104,15 @@ object ClusterSinkProbe {
             )).build()
         }
         services.add(Control.Service.newBuilder().setId(CHANNEL).setMediaSinkService(sink).build())
+        val input = Control.Service.InputSourceService.newBuilder().apply {
+            CLUSTER_KEYCODES.forEach { addKeycodesSupported(it) }
+            mergeUnknownFields(
+                UnknownFieldSet.newBuilder()
+                    .addField(FIELD_INPUT_DISPLAY_ID, UnknownFieldSet.Field.newBuilder().addVarint(DISPLAY_ID).build())
+                    .build(),
+            )
+        }.build()
+        services.add(Control.Service.newBuilder().setId(INPUT_CHANNEL).setInputSourceService(input).build())
         stats = ClusterProbeStats(nowMs)
         AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (1280x720 H.264 30 fps, display_type=cluster)")
     }
@@ -102,8 +123,19 @@ object ClusterSinkProbe {
      */
     internal fun handle(message: AapMessage, transport: AapTransport, nowMs: Long): Boolean {
         val s = stats ?: return false
-        if (message.channel != CHANNEL) return false
+        if (!owns(message.channel)) return false
         val flags = message.flags.toInt()
+        if (message.channel == INPUT_CHANNEL) {
+            if (flags and FLAG_FIRST == 0 || message.type == MSG_CHANNEL_OPEN) return message.type != MSG_CHANNEL_OPEN
+            if (message.type == Input.MsgType.BINDINGREQUEST_VALUE) {
+                AppLog.i("[ClusterProbe] phone bound the cluster's keys")
+                transport.send(AapMessage(INPUT_CHANNEL, Input.MsgType.BINDINGRESPONSE_VALUE,
+                    Input.BindingResponse.newBuilder().setStatus(Common.MessageStatus.STATUS_SUCCESS).build()))
+            } else {
+                AppLog.i("[ClusterProbe] input message type ${message.type}, ${message.size} bytes")
+            }
+            return true
+        }
         // A continuation fragment has no type of its own: count its bytes only.
         if (flags and FLAG_FIRST == 0) {
             s.onBytes(message.size)
