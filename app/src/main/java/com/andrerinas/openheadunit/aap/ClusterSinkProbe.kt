@@ -50,6 +50,39 @@ object ClusterSinkProbe {
      * it, as Android Auto draws cluster maps dark otherwise (UI_THEME 1 light, 2 dark, 0 automatic).
      */
     @Volatile var night: Boolean? = null
+    @Volatile private var transport: AapTransport? = null
+
+    /** UiTheme: 1 light, 2 dark. Always dark on the cluster; in the tile, as the main screen. */
+    fun themeFor(isNight: Boolean?): Long {
+        val settings = com.andrerinas.openheadunit.App.instance?.let { com.andrerinas.openheadunit.App.provide(it).settings }
+        val onCluster = settings?.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
+        return if (onCluster || isNight == true) 2L else 1L
+    }
+
+    /**
+     * Night mode changed: the map follows at once, with the runtime UI config update the phone
+     * takes on a display's channel (MEDIA_MESSAGE_UPDATE_UI_CONFIG, AdditionalVideoConfig.ui_theme),
+     * no reconnection.
+     */
+    fun onNight(isNight: Boolean) {
+        night = isNight
+        pushTheme()
+    }
+
+    private fun pushTheme() {
+        val t = transport ?: return
+        if (stats == null) return
+        val theme = themeFor(night)
+        val config = UnknownFieldSet.newBuilder()
+            .addField(4, UnknownFieldSet.Field.newBuilder().addVarint(theme).build()).build()
+        val request = UnknownFieldSet.newBuilder()
+            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(config.toByteString()).build()).build()
+        runCatching {
+            t.send(AapMessage(CHANNEL, MSG_UPDATE_UI_CONFIG,
+                com.google.protobuf.Empty.newBuilder().setUnknownFields(request).build()))
+        }.onFailure { AppLog.w("[ClusterProbe] could not send the theme: ${it.message}") }
+        AppLog.i("[ClusterProbe] theme ${if (theme == 1L) "light" else "dark"} sent to the cluster display")
+    }
     /** The layout declared for the running session, null when no cluster display was declared. */
     @Volatile var declaredLayout: ClusterGeometry.Layout? = null
         private set
@@ -67,11 +100,11 @@ object ClusterSinkProbe {
             .addField(3, varint((layout.marginWidth / 2).toLong()))
             .addField(4, varint((layout.marginWidth - layout.marginWidth / 2).toLong()))
             .build().toByteString()
+        // Field 11 is really AdditionalVideoConfig, whose fields 1 to 3 are resolution ranges, not
+        // insets (open-android-auto's trace, in aa-proxy-rs's protos): only the theme goes there;
+        // the margins are VideoConfiguration's own fields 3 and 4.
         val uiConfig = UnknownFieldSet.newBuilder()
-            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(margins).build())
-            .addField(2, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
-            .addField(3, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
-            .addField(4, varint(when (night) { false -> 1L; true -> 2L; null -> 0L }))
+            .addField(4, varint(themeFor(night)))
             .build()
         return UnknownFieldSet.newBuilder()
             .addField(7, varint(300))
@@ -194,6 +227,8 @@ object ClusterSinkProbe {
                 val start = message.parse(Media.Start.newBuilder()).build()
                 transport.setSessionId(CHANNEL, start.sessionId)
                 s.onStart(nowMs)
+                this.transport = transport
+                pushTheme()
                 AppLog.i("[ClusterProbe] start, session ${start.sessionId}, config ${start.configurationIndex}")
             }
             Media.MsgType.MEDIA_MESSAGE_STOP_VALUE -> {
@@ -210,6 +245,8 @@ object ClusterSinkProbe {
                 val focus = message.parse(Media.VideoFocusRequestNotification.newBuilder()).build()
                 AppLog.i("[ClusterProbe] focus request ${focus.mode} (${focus.reason})")
             }
+            MSG_UPDATE_UI_CONFIG_REPLY_FROM_PHONE, MSG_UPDATE_UI_CONFIG ->
+                AppLog.i("[ClusterProbe] UI config message ${message.type} from the phone, ${message.size} bytes")
             else -> AppLog.i("[ClusterProbe] message type ${message.type}, ${message.size} bytes")
         }
         return true
@@ -218,6 +255,7 @@ object ClusterSinkProbe {
     /** Logs what the phone did with the sink; called once when the session ends. */
     fun logSummary(nowMs: Long) {
         ClusterVideo.stop()
+        transport = null
         val s = stats ?: return
         stats = null
         AppLog.i("[ClusterProbe] ${s.summary(nowMs)}")
@@ -230,6 +268,9 @@ object ClusterSinkProbe {
         if (refused >= ClusterRefusals.LIMIT) AppLog.w("[ClusterProbe] the phone refused the cluster display twice: no longer declared")
     }
 
+    /** UpdateUiConfigRequest: 0x8009 phone to head unit, 0x800A head unit to phone. */
+    private const val MSG_UPDATE_UI_CONFIG = 0x800A
+    private const val MSG_UPDATE_UI_CONFIG_REPLY_FROM_PHONE = 0x8009
     private const val FLAG_FIRST = 0x01
     private const val MSG_CHANNEL_OPEN = Control.ControlMsgType.MESSAGE_CHANNEL_OPEN_REQUEST_VALUE
 }
