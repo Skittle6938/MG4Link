@@ -3,12 +3,13 @@ package com.andrerinas.openheadunit.aap
 /**
  * The cluster display's declared size for a tile (#77). Android Auto only takes fixed codec sizes;
  * the tile's shape comes from margins: the phone draws in the centred area left inside them, and
- * the decoder crops the margins away when it scales the frame to the tile.
+ * [ClusterBlit] copies that area into the tile at 1:1.
  */
 object ClusterGeometry {
     /** VideoCodecResolutionType values. */
     const val RES_800x480 = 1
     const val RES_1280x720 = 2
+    const val RES_1920x1080 = 3
 
     data class Layout(
         val resolution: Int,
@@ -19,6 +20,9 @@ object ClusterGeometry {
     ) {
         val contentWidth get() = codecWidth - marginWidth
         val contentHeight get() = codecHeight - marginHeight
+        /** The drawn area is centred: half of each margin on either side. */
+        val contentLeft get() = marginWidth / 2
+        val contentTop get() = marginHeight / 2
     }
 
     /** 1280x720 without margins: what aa-proxy-rs declares, used when no tile size is known. */
@@ -26,9 +30,15 @@ object ClusterGeometry {
 
     fun forTile(tileWidth: Int, tileHeight: Int): Layout {
         if (tileWidth <= 0 || tileHeight <= 0) return DEFAULT
-        val small = tileWidth <= 800 && tileHeight <= 480
-        val (resolution, w, h) = if (small) Triple(RES_800x480, 800, 480) else Triple(RES_1280x720, 1280, 720)
-        // The tile's shape, as large as fits in the codec frame.
+        // The smallest codec frame the tile fits in: the phone then draws exactly the tile's
+        // pixels, between margins that [ClusterBlit] leaves out.
+        val (resolution, w, h) = when {
+            tileWidth <= 800 && tileHeight <= 480 -> Triple(RES_800x480, 800, 480)
+            tileWidth <= 1280 && tileHeight <= 720 -> Triple(RES_1280x720, 1280, 720)
+            else -> Triple(RES_1920x1080, 1920, 1080)
+        }
+        if (tileWidth <= w && tileHeight <= h) return Layout(resolution, w, h, w - tileWidth, h - tileHeight)
+        // Larger than 1920x1080: the tile's shape, as large as fits.
         val (contentW, contentH) = if (tileWidth.toLong() * h >= tileHeight.toLong() * w) {
             w to even(w.toLong() * tileHeight / tileWidth)
         } else {
