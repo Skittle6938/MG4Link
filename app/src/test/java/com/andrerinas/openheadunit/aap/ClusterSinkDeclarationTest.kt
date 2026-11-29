@@ -117,6 +117,23 @@ class ClusterSinkDeclarationTest {
         assertEquals(null, ClusterSinkProbe.declaredAgoMs(9_500))
     }
 
+    /**
+     * Seen on the car on 2026-11-29: back from a 587x411 tile (800x480 frame) to 587x696 (1280x720),
+     * the tile showed a 587x411 area of the new frames. Each session copies its own declared area.
+     */
+    @Test fun `two sizes in two different frames, one session after the other`() {
+        ClusterSinkProbe.declare(mutableListOf(), enabled = true, nowMs = 0, layout = ClusterGeometry.forTile(587, 411),
+            theme = ClusterSinkProbe.THEME_AUTOMATIC)
+        assertEquals(587 to 411, ClusterVideo.picture)
+        assertFalse(ClusterVideo.active)
+        ClusterSinkProbe.declare(mutableListOf(), enabled = true, nowMs = 10_000, layout = ClusterGeometry.forTile(587, 696),
+            theme = ClusterSinkProbe.THEME_AUTOMATIC)
+        assertEquals(587 to 696, ClusterVideo.picture)
+        // No decoder of the previous session survives the new declaration.
+        assertFalse(ClusterVideo.active)
+        assertEquals(ClusterGeometry.forTile(587, 696), ClusterSinkProbe.declaredLayout)
+    }
+
     @Test fun `nothing is declared with the probe off`() {
         val services = mutableListOf<Control.Service>()
         ClusterSinkProbe.declare(services, enabled = false, nowMs = 0)

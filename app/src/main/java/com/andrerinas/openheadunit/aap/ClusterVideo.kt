@@ -62,15 +62,26 @@ object ClusterVideo {
     @Volatile var ranThisSession = false
         private set
 
-    /** The layout the cluster display was declared with, set at each service discovery. */
+    /**
+     * The layout the cluster display was declared with, set at each service discovery. A new
+     * session never keeps the previous one's decoder: a late frame of the old session can start one
+     * after the session's end, and it would go on copying the old size's area out of the new frames
+     * (a 587x411 area of 800x480 taken from a 1280x720 frame, seen on 2026-11-29).
+     */
     fun declared(layout: ClusterGeometry.Layout) = synchronized(lock) {
+        stopLocked()
+        ranThisSession = false
+        codecConfig = null
         width = layout.codecWidth
         height = layout.codecHeight
         this.layout = layout
     }
 
-    /** The size of the picture the phone draws this session (what the tile gets), or null. */
-    val picture: Pair<Int, Int>? get() = synchronized(lock) { layout?.let { it.contentWidth to it.contentHeight } }
+    /** The layout the running copy was made for: what is really drawn. */
+    private var copyLayout: ClusterGeometry.Layout? = null
+
+    /** The size of the picture on the tile: the running copy's, else the one declared; or null. */
+    val picture: Pair<Int, Int>? get() = synchronized(lock) { (copyLayout ?: layout)?.let { it.contentWidth to it.contentHeight } }
 
     /**
      * Lends the tile's surface, or takes it back with null. Returns at once, without waiting for
@@ -206,6 +217,7 @@ object ClusterVideo {
             val input = created.start()
             if (input != null) {
                 blit = created
+                copyLayout = l
                 return input
             }
             created.release()
@@ -221,6 +233,7 @@ object ClusterVideo {
     private fun releaseOutput() {
         blit?.release()
         blit = null
+        copyLayout = null
         runCatching { idleSurface?.release() }
         runCatching { idleTexture?.release() }
         idleSurface = null
