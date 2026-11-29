@@ -36,19 +36,10 @@ object ClusterGeometry {
 
     fun forTile(tileWidth: Int, tileHeight: Int): Layout {
         if (tileWidth <= 0 || tileHeight <= 0) return DEFAULT
-        // The smallest codec frame the tile fits in: the phone then draws the tile's pixels between
-        // margins that [ClusterBlit] leaves out. The margins must be even: with an odd one (a
-        // 587-wide tile) the phone ignored them and drew the whole frame, which came out with its
-        // sides cut. An odd side is drawn one pixel larger, and that pixel is left out.
-        val (resolution, w, h) = when {
-            tileWidth <= 800 && tileHeight <= 480 -> Triple(RES_800x480, 800, 480)
-            tileWidth <= 1280 && tileHeight <= 720 -> Triple(RES_1280x720, 1280, 720)
-            else -> Triple(RES_1920x1080, 1920, 1080)
-        }
-        if (tileWidth <= w && tileHeight <= h) {
-            return Layout(resolution, w, h, evenDown(w - tileWidth), evenDown(h - tileHeight), tileWidth, tileHeight)
-        }
-        // Larger than the largest frame: the tile's shape, as large as fits.
+        // As beta11: the tile's shape, as large as fits in the codec frame, with even margins;
+        // [ClusterBlit] scales that area into the tile.
+        val small = tileWidth <= 800 && tileHeight <= 480
+        val (resolution, w, h) = if (small) Triple(RES_800x480, 800, 480) else Triple(RES_1280x720, 1280, 720)
         val (contentW, contentH) = if (tileWidth.toLong() * h >= tileHeight.toLong() * w) {
             w to even(w.toLong() * tileHeight / tileWidth)
         } else {
@@ -58,5 +49,4 @@ object ClusterGeometry {
     }
 
     private fun even(value: Long): Int = (value.toInt() / 2) * 2
-    private fun evenDown(value: Int): Int = (value / 2) * 2
 }
