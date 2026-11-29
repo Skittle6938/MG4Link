@@ -45,6 +45,11 @@ object ClusterSinkProbe {
     private const val DISPLAY_TYPE_CLUSTER = 1L
 
     @Volatile private var stats: ClusterProbeStats? = null
+    /**
+     * The last night mode sent to the phone: the cluster display is declared light or dark with
+     * it, as Android Auto draws cluster maps dark otherwise (UI_THEME 1 light, 2 dark, 0 automatic).
+     */
+    @Volatile var night: Boolean? = null
     /** The layout declared for the running session, null when no cluster display was declared. */
     @Volatile var declaredLayout: ClusterGeometry.Layout? = null
         private set
@@ -66,7 +71,7 @@ object ClusterSinkProbe {
             .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(margins).build())
             .addField(2, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
             .addField(3, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
-            .addField(4, varint(0))
+            .addField(4, varint(when (night) { false -> 1L; true -> 2L; null -> 0L }))
             .build()
         return UnknownFieldSet.newBuilder()
             .addField(7, varint(300))
