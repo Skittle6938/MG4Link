@@ -112,7 +112,13 @@ class ProjectionTileService : Service() {
         }
 
         init {
-            ClusterVideo.listener = { on -> if (on) notify(true, 0, 0) else routeTile() }
+            // The map's own size (the tile's shape as declared), so the tile can lay itself out again.
+            ClusterVideo.listener = { on ->
+                if (on) {
+                    val layout = ClusterSinkProbe.declaredLayout
+                    notify(true, layout?.contentWidth ?: 0, layout?.contentHeight ?: 0)
+                } else routeTile()
+            }
             ClusterVideo.onRunning = { routeTile() }
         }
 
