@@ -378,10 +378,11 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("tile-height", 0)
         set(value) { prefs.edit().putInt("tile-height", value).apply() }
 
-    /** Sessions in a row the phone dropped right after the cluster display was declared. */
+    /** Sessions in a row the phone dropped right after the cluster display was declared; counted
+     *  per declared shape, so a new tile size or a new build's geometry tries again. */
     var clusterRefusals: Int
-        get() = prefs.getInt("cluster-refusals", 0)
-        set(value) { prefs.edit().putInt("cluster-refusals", value).apply() }
+        get() = if (prefs.getString("cluster-refusals-layout", null) == extraMapLayout.toString()) prefs.getInt("cluster-refusals", 0) else 0
+        set(value) { prefs.edit().putInt("cluster-refusals", value).putString("cluster-refusals-layout", extraMapLayout.toString()).apply() }
 
     /** Theme of the map in MG4 Dash's tile: [MAP_THEME_AUTO] follows night mode, reconnecting at each switch. */
     var mapTheme: Int

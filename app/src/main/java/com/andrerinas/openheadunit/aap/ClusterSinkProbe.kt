@@ -169,7 +169,7 @@ object ClusterSinkProbe {
                 setMarginWidth(layout.marginWidth)
                 setMarginHeight(layout.marginHeight)
                 setDecoderAdditionalDepth(0)
-                setPixelAspectRatioE4(10000)
+                setPixelAspectRatioE4(layout.pixelAspectE4)
                 setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
                 mergeUnknownFields(videoExtras(layout))
             })

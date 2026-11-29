@@ -16,13 +16,12 @@ class ClusterGeometryTest {
         assertEquals(110, layout.contentTop)
     }
 
-    @Test fun `a 587 x 696 portrait tile is drawn at 587 x 696 in a 720 x 1280 portrait frame`() {
+    @Test fun `a 587 x 696 tall tile is declared 696 x 696 with narrower pixels`() {
         val layout = ClusterGeometry.forTile(587, 696)
-        assertEquals(ClusterGeometry.RES_720x1280, layout.resolution)
-        assertEquals(587, layout.contentWidth)
+        assertEquals(ClusterGeometry.RES_1280x720, layout.resolution)
+        assertEquals(696, layout.contentWidth)
         assertEquals(696, layout.contentHeight)
-        assertEquals(66, layout.contentLeft)
-        assertEquals(292, layout.contentTop)
+        assertEquals(8433, layout.pixelAspectE4)
     }
 
     @Test fun `a 587 x 411 landscape tile stays in 800 x 480`() {
@@ -32,11 +31,9 @@ class ClusterGeometryTest {
         assertEquals(411, layout.contentHeight)
     }
 
-    @Test fun `a tall tile beyond 720 x 1280 uses 1080 x 1920`() {
-        val layout = ClusterGeometry.forTile(900, 1500)
-        assertEquals(ClusterGeometry.RES_1080x1920, layout.resolution)
-        assertEquals(900, layout.contentWidth)
-        assertEquals(1500, layout.contentHeight)
+    @Test fun `square and wide tiles keep square pixels`() {
+        assertEquals(10000, ClusterGeometry.forTile(260, 260).pixelAspectE4)
+        assertEquals(10000, ClusterGeometry.forTile(587, 411).pixelAspectE4)
     }
 
     @Test fun `a tile larger than 1280 x 720 uses 1920 x 1080, still exact`() {
