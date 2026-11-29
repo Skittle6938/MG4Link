@@ -31,9 +31,15 @@ object BluetoothLinkWatch {
     @Volatile var lastChangeAtMs = 0L
         private set
 
+    /** The hands-free client's call broadcast; its extra is a BluetoothHeadsetClientCall, hidden from apps. */
+    private const val ACTION_CALL_CHANGED = "android.bluetooth.headsetclient.profile.action.AG_CALL_CHANGED"
+    private const val EXTRA_CALL = "android.bluetooth.headsetclient.extra.CALL"
+    private const val CALL_TERMINATED = 7
+
     private val profileActions = linkedMapOf(
         "android.bluetooth.headsetclient.profile.action.CONNECTION_STATE_CHANGED" to "hands-free",
         "android.bluetooth.headsetclient.profile.action.AUDIO_STATE_CHANGED" to "hands-free audio",
+        ACTION_CALL_CHANGED to "hands-free call",
         "android.bluetooth.a2dp-sink.profile.action.CONNECTION_STATE_CHANGED" to "music",
         "android.bluetooth.a2dp-sink.profile.action.PLAYING_STATE_CHANGED" to "music playing",
         "android.bluetooth.avrcp-controller.profile.action.CONNECTION_STATE_CHANGED" to "remote control",
@@ -52,8 +58,8 @@ object BluetoothLinkWatch {
         override fun onReceive(context: Context, intent: Intent) {
             val action = intent.action ?: return
             val what = profileActions[action] ?: return
-            // A playing-state change is not a link change: log it, but it does not reset the wait.
-            if (!action.endsWith("PLAYING_STATE_CHANGED")) lastChangeAtMs = SystemClock.elapsedRealtime()
+            // A playing-state change or a call is not a link change: logged, but it does not reset the wait.
+            if (!action.endsWith("PLAYING_STATE_CHANGED") && action != ACTION_CALL_CHANGED) lastChangeAtMs = SystemClock.elapsedRealtime()
             val device: BluetoothDevice? = try {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
@@ -61,13 +67,18 @@ object BluetoothLinkWatch {
             val address = try { device?.address } catch (_: Exception) { null } ?: "?"
             val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, Int.MIN_VALUE)
             val previous = intent.getIntExtra(BluetoothProfile.EXTRA_PREVIOUS_STATE, Int.MIN_VALUE)
+            val call = if (action == ACTION_CALL_CHANGED) callState(intent) else null
             val change = when {
+                call != null -> " " + callName(call)
                 state == Int.MIN_VALUE -> ""
                 action.endsWith("AUDIO_STATE_CHANGED") -> " ${audioName(previous)} → ${audioName(state)}"
                 action.endsWith("PLAYING_STATE_CHANGED") -> if (state == 10) " playing" else " not playing"
                 else -> " ${stateName(previous)} → ${stateName(state)}"
             }
             AppLog.i("BtLink: $what$change ($address)")
+            // What the car's own call service does with this call, while its lines are still there (#83).
+            if (call != null && call != CALL_TERMINATED) CarCallLog.onCallEvent(context, "call" + change)
+            if (action.endsWith("AUDIO_STATE_CHANGED") && state == 2) CarCallLog.onCallEvent(context, "hands-free audio on")
             if (action == "android.bluetooth.headsetclient.profile.action.CONNECTION_STATE_CHANGED") {
                 when (state) {
                     BluetoothProfile.STATE_CONNECTED -> {
@@ -126,6 +137,26 @@ object BluetoothLinkWatch {
         BluetoothProfile.STATE_CONNECTED -> "on"
         BluetoothProfile.STATE_DISCONNECTING -> "disconnecting"
         Int.MIN_VALUE -> "?"
+        else -> state.toString()
+    }
+
+    /** The call's state, read without its number: only the state is logged. */
+    private fun callState(intent: Intent): Int? = try {
+        @Suppress("DEPRECATION")
+        val call = intent.getParcelableExtra<android.os.Parcelable>(EXTRA_CALL)
+        call?.javaClass?.getMethod("getState")?.invoke(call) as? Int
+    } catch (_: Exception) { null }
+
+    /** BluetoothHeadsetClientCall states. */
+    internal fun callName(state: Int): String = when (state) {
+        0 -> "active"
+        1 -> "held"
+        2 -> "dialing"
+        3 -> "alerting"
+        4 -> "incoming"
+        5 -> "waiting"
+        6 -> "held by response and hold"
+        CALL_TERMINATED -> "ended"
         else -> state.toString()
     }
 
