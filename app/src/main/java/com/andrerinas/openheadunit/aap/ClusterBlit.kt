@@ -104,7 +104,12 @@ internal class ClusterBlit(
         try {
             st.updateTexImage()
             st.getTransformMatrix(matrix)
-            GLES20.glViewport(0, 0, cropWidth, cropHeight)
+            // The surface's own size: the crop when the app gave its size (1:1), else the picture
+            // is scaled to whatever surface it lent.
+            val size = IntArray(2)
+            EGL14.eglQuerySurface(display, surface, EGL14.EGL_WIDTH, size, 0)
+            EGL14.eglQuerySurface(display, surface, EGL14.EGL_HEIGHT, size, 1)
+            GLES20.glViewport(0, 0, size[0].takeIf { it > 0 } ?: cropWidth, size[1].takeIf { it > 0 } ?: cropHeight)
             GLES20.glUseProgram(program)
             val uv = ClusterCrop.texCoords(codecWidth, codecHeight, cropLeft, cropTop, cropWidth, cropHeight)
             val position = GLES20.glGetAttribLocation(program, "aPosition")
