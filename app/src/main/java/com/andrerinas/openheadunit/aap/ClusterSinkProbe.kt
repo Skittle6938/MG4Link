@@ -22,6 +22,7 @@ object ClusterSinkProbe {
 
     /** First channel id the head unit does not use (see protocol/Channel). */
     const val CHANNEL = 14
+    private const val MAIN_VIDEO_CHANNEL = 2
 
     // MediaSinkService fields this pre-generated Control.java lacks, sent as unknown fields:
     // 6 display_id, 7 display_type (0 main, 1 cluster, 2 auxiliary).
@@ -79,6 +80,17 @@ object ClusterSinkProbe {
                     .build(),
             )
         }.build()
+        // The main screen said explicitly: display 0, type MAIN, as a recent head unit does.
+        val main = services.indexOfFirst { it.id == MAIN_VIDEO_CHANNEL && it.hasMediaSinkService() }
+        if (main >= 0) {
+            val video = services[main]
+            services[main] = video.toBuilder().setMediaSinkService(video.mediaSinkService.toBuilder().mergeUnknownFields(
+                UnknownFieldSet.newBuilder()
+                    .addField(FIELD_DISPLAY_ID, UnknownFieldSet.Field.newBuilder().addVarint(0).build())
+                    .addField(FIELD_DISPLAY_TYPE, UnknownFieldSet.Field.newBuilder().addVarint(0).build())
+                    .build(),
+            )).build()
+        }
         services.add(Control.Service.newBuilder().setId(CHANNEL).setMediaSinkService(sink).build())
         stats = ClusterProbeStats(nowMs)
         AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (800x480 H.264 30 fps, display_type=cluster)")

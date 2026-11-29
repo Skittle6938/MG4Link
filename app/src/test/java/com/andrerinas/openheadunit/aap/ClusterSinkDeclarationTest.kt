@@ -53,4 +53,17 @@ class ClusterSinkDeclarationTest {
         ClusterSinkProbe.declare(services, enabled = false, nowMs = 0)
         assertTrue(services.isEmpty())
     }
+
+    @Test fun `the main screen is then declared explicitly as display 0, type MAIN`() {
+        val main = Control.Service.newBuilder().setId(2).setMediaSinkService(
+            Control.Service.MediaSinkService.newBuilder()
+                .setAvailableType(com.andrerinas.openheadunit.aap.protocol.proto.Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
+        ).build()
+        val services = mutableListOf(main)
+        ClusterSinkProbe.declare(services, enabled = true, nowMs = 0)
+        assertEquals(listOf(2, ClusterSinkProbe.CHANNEL), services.map { it.id })
+        val sink = UnknownFieldSet.parseFrom(UnknownFieldSet.parseFrom(services[0].toByteArray()).getField(3).lengthDelimitedList.single())
+        assertEquals(0L, sink.getField(6).varintList.single())
+        assertEquals(0L, sink.getField(7).varintList.single())
+    }
 }

@@ -171,8 +171,6 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
             }.build()
 
             services.add(video)
-            com.andrerinas.openheadunit.aap.ClusterSinkProbe.declare(
-                services, settings.clusterSinkProbe, android.os.SystemClock.elapsedRealtime())
 
             val input = Control.Service.newBuilder().also { service ->
                 service.id = Channel.ID_INP
@@ -348,6 +346,9 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                     .build()
             }.build()
             services.add(navigationStatus)
+            // Last, as aa-proxy-rs appends the displays it adds (#77).
+            com.andrerinas.openheadunit.aap.ClusterSinkProbe.declare(
+                services, settings.clusterSinkProbe, android.os.SystemClock.elapsedRealtime())
 
             return Control.ServiceDiscoveryResponse.newBuilder().apply {
                 make = settings.vehicleMake
