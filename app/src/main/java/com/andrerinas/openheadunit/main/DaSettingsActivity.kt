@@ -170,13 +170,17 @@ class DaSettingsActivity : BaseActivity() {
             yesNo(settings.dongleBluetoothGuard) {
                 settings.dongleBluetoothGuard = it
                 com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, it)
+                showTab(selectedTab)
             })
-        val dongleWaits = listOf(60, 120, 180, 300)
-        row(R.string.dset_dongle_wait, R.string.dset_dongle_wait_summary,
-            choices(listOf("1 min", "2 min", "3 min", "5 min"),
-                dongleWaits.indexOf(settings.dongleWaitSeconds).takeIf { it >= 0 } ?: 2) {
-                settings.dongleWaitSeconds = dongleWaits[it]
-            })
+        // An option's own settings show only while it is on.
+        if (settings.dongleBluetoothGuard) {
+            val dongleWaits = listOf(60, 120, 180, 300)
+            row(R.string.dset_dongle_wait, R.string.dset_dongle_wait_summary,
+                choices(listOf("1 min", "2 min", "3 min", "5 min"),
+                    dongleWaits.indexOf(settings.dongleWaitSeconds).takeIf { it >= 0 } ?: 2) {
+                    settings.dongleWaitSeconds = dongleWaits[it]
+                })
+        }
         // Experimental: turning it on first explains what it does in each case and what it costs.
         row(R.string.dset_keep_car_wifi, R.string.dset_keep_car_wifi_summary, yesNo(settings.keepCarWifi) { on ->
             if (!on) {
@@ -417,9 +421,12 @@ class DaSettingsActivity : BaseActivity() {
         if (com.andrerinas.openheadunit.vehicle.ChargeStopPreheatPolicy.supportedOnThisCar()) {
             row(R.string.dset_preheat, R.string.dset_preheat_summary, yesNo(settings.batteryPreheatBeforeCharger) {
                 settings.batteryPreheatBeforeCharger = it
+                showTab(selectedTab)
             })
-            row(R.string.dset_preheat_lead, R.string.dset_preheat_lead_summary,
-                value(getString(R.string.dset_minutes, settings.batteryPreheatMinutes)) { pickPreheatLead() })
+            if (settings.batteryPreheatBeforeCharger) {
+                row(R.string.dset_preheat_lead, R.string.dset_preheat_lead_summary,
+                    value(getString(R.string.dset_minutes, settings.batteryPreheatMinutes)) { pickPreheatLead() })
+            }
         }
         if (!advancedRow()) return
         // Until the car gives its battery, the default 64 kWh pack would show wrong figures.
