@@ -32,22 +32,45 @@ object ClusterSinkProbe {
 
     @Volatile private var stats: ClusterProbeStats? = null
 
+    // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
+    // 9 real_density, 11 ui_config (1 margins, 2 content_insets, 3 stable_content_insets, empty
+    // Insets; 4 ui_theme automatic).
+    private fun videoExtras(): UnknownFieldSet {
+        fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
+        val empty = com.google.protobuf.ByteString.EMPTY
+        val uiConfig = UnknownFieldSet.newBuilder()
+            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
+            .addField(2, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
+            .addField(3, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
+            .addField(4, varint(0))
+            .build()
+        return UnknownFieldSet.newBuilder()
+            .addField(7, varint(300))
+            .addField(9, varint(160))
+            .addField(11, UnknownFieldSet.Field.newBuilder().addLengthDelimited(uiConfig.toByteString()).build())
+            .build()
+    }
+
     /** Called while the service discovery response is built; adds the sink when enabled. */
     fun declare(services: MutableList<Control.Service>, enabled: Boolean, nowMs: Long) {
         stats = null
         if (!enabled) return
         val sink = Control.Service.MediaSinkService.newBuilder().apply {
+            // As aa-proxy-rs declares the cluster displays it adds to real head units: no audio type,
+            // not marked for calls, and a full video configuration with its UI config. The first
+            // probe (audio type NONE, available in calls, no UI config) made a phone drop the
+            // session a second after the service discovery, wired and wireless (#77).
             availableType = Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
-            audioType = Media.AudioStreamType.NONE
-            availableWhileInCall = true
             addVideoConfigs(Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
                 codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
                 frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
                 setDensity(160)
                 setMarginWidth(0)
                 setMarginHeight(0)
-                setDecoderAdditionalDepth(1)
+                setDecoderAdditionalDepth(0)
+                setPixelAspectRatioE4(10000)
                 setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
+                mergeUnknownFields(videoExtras())
             })
             mergeUnknownFields(
                 UnknownFieldSet.newBuilder()
