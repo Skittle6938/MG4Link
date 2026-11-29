@@ -577,8 +577,11 @@ class VideoDecoder(
                     onTile = true
                     if (held != null && held.first === current) runCatching { current.releaseOutputBuffer(held.second, true) }
                 }
+                // The tile's shape is not the screen's: fill it and crop, rather than squash.
+                runCatching { current.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING) }
                 AppLog.i("Decoder shows the projection on the lent tile surface (#82)")
             } else {
+                runCatching { current.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT) }
                 AppLog.i("Decoder back off-screen: the tile surface was taken back (#82)")
             }
             setOnTile(tile != null)
@@ -636,6 +639,7 @@ class VideoDecoder(
                         ok
                     }
                     setOnTile(false)
+                    runCatching { current.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT) }
                     val parking = mSurface
                     mSurface = surface
                     releaseParking()

@@ -32,6 +32,14 @@ object ClusterVideo {
     private var idleTexture: SurfaceTexture? = null
     private var idleSurface: Surface? = null
     @Volatile private var shownOnTile = false
+    /** The phone's last codec configuration (SPS/PPS): a restarted decoder needs it before any frame. */
+    private var codecConfig: ByteArray? = null
+    /** The frame being assembled is a codec configuration (media indication, no timestamp). */
+    private var assemblingConfig = false
+    private var failures = 0
+    private var retryAfterMs = 0L
+    /** Hardware first; after a failure, Android's software decoder. */
+    private var useSoftware = false
 
     /** Told when the stream starts running (outside the lock), so the tile moves to it. */
     @Volatile var onRunning: (() -> Unit)? = null
@@ -76,15 +84,17 @@ object ClusterVideo {
         when (val action = decision.action) {
             is VideoFragmentAssembler.Action.DecodeWhole -> {
                 frame.clear()
-                decode(buf, action.payloadOffset, len - action.payloadOffset)
+                decode(buf, action.payloadOffset, len - action.payloadOffset,
+                    action.payloadOffset == VideoFragmentAssembler.OFFSET_MEDIA_INDICATION)
             }
             is VideoFragmentAssembler.Action.BeginAssembly -> {
                 frame.clear()
+                assemblingConfig = action.payloadOffset == VideoFragmentAssembler.OFFSET_MEDIA_INDICATION
                 put(buf, action.payloadOffset, len - action.payloadOffset)
             }
             VideoFragmentAssembler.Action.Append -> put(buf, 0, len)
             VideoFragmentAssembler.Action.AppendAndDecode -> {
-                if (put(buf, 0, len)) decode(frame.array(), 0, frame.position())
+                if (put(buf, 0, len)) decode(frame.array(), 0, frame.position(), assemblingConfig)
                 frame.clear()
             }
             is VideoFragmentAssembler.Action.Discard -> Unit
@@ -101,39 +111,63 @@ object ClusterVideo {
         return true
     }
 
-    private fun decode(buf: ByteArray, offset: Int, length: Int) = synchronized(lock) {
+    private fun decode(buf: ByteArray, offset: Int, length: Int, config: Boolean) = synchronized(lock) {
         if (length <= 0) return@synchronized
+        if (config) codecConfig = buf.copyOfRange(offset, offset + length)
         val current = codec ?: start() ?: return@synchronized
         try {
-            val index = current.dequeueInputBuffer(TIMEOUT_US)
-            if (index < 0) return@synchronized
-            val input = current.getInputBuffer(index) ?: return@synchronized
-            input.clear()
-            input.put(buf, offset, length.coerceAtMost(input.capacity()))
-            current.queueInputBuffer(index, 0, length.coerceAtMost(input.capacity()), System.nanoTime() / 1000, 0)
+            queue(current, buf, offset, length, config)
         } catch (e: Exception) {
-            AppLog.w("ClusterVideo: decode failed (${e.message}), restarting the decoder")
-            stopLocked()
+            val detail = (e as? MediaCodec.CodecException)?.diagnosticInfo ?: e.message
+            failures++
+            useSoftware = true
+            retryAfterMs = android.os.SystemClock.elapsedRealtime() + RETRY_MS
+            AppLog.w("ClusterVideo: decode failed (${e.javaClass.simpleName}: $detail), failure $failures, " +
+                "next try with the software decoder")
+            stopLocked(keepState = true)
         }
+    }
+
+    private fun queue(current: MediaCodec, buf: ByteArray, offset: Int, length: Int, config: Boolean) {
+        val index = current.dequeueInputBuffer(TIMEOUT_US)
+        if (index < 0) return
+        val input = current.getInputBuffer(index) ?: return
+        input.clear()
+        val size = length.coerceAtMost(input.capacity())
+        input.put(buf, offset, size)
+        current.queueInputBuffer(index, 0, size, System.nanoTime() / 1000,
+            if (config) MediaCodec.BUFFER_FLAG_CODEC_CONFIG else 0)
     }
 
     /** Under the lock: a decoder for the declared size, onto the tile or into nothing. */
     private fun start(): MediaCodec? {
         if (width <= 0 || height <= 0) return null
+        if (failures >= MAX_FAILURES) return null
+        if (android.os.SystemClock.elapsedRealtime() < retryAfterMs) return null
+        var created: MediaCodec? = null
         return try {
             val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
-            val created = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-            created.configure(format, tile ?: idle(), null, 0)
+            created = if (useSoftware) MediaCodec.createByCodecName(SOFTWARE_AVC)
+                else MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            // Into nothing first: the tile may still be the main picture's, it moves here once running.
+            created.configure(format, idle(), null, 0)
             created.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
             created.start()
             codec = created
             running = true
             outputThread = Thread({ drain(created) }, "cluster-video").apply { start() }
-            AppLog.i("ClusterVideo: decoder started ${width}x$height (#77)")
+            AppLog.i("ClusterVideo: decoder ${created.name} started ${width}x$height (#77)")
+            // The configuration first, or the decoder fails on the first frame.
+            codecConfig?.let { runCatching { queue(created, it, 0, it.size, true) } }
             Thread { onRunning?.invoke() }.start()
             created
         } catch (e: Exception) {
-            AppLog.w("ClusterVideo: could not start a decoder (${e.message})")
+            runCatching { created?.release() }
+            failures++
+            retryAfterMs = android.os.SystemClock.elapsedRealtime() + RETRY_MS
+            useSoftware = !useSoftware
+            AppLog.w("ClusterVideo: could not start a decoder (${e.javaClass.simpleName}: ${e.message}), " +
+                "failure $failures" + if (failures >= MAX_FAILURES) ", giving up for this session" else "")
             null
         }
     }
@@ -153,6 +187,10 @@ object ClusterVideo {
         }
     }
 
+    private const val RETRY_MS = 2_000L
+    private const val MAX_FAILURES = 5
+    private const val SOFTWARE_AVC = "OMX.google.h264.decoder"
+
     private fun idle(): Surface = idleSurface ?: SurfaceTexture(0).let { texture ->
         texture.setDefaultBufferSize(width.coerceAtLeast(1), height.coerceAtLeast(1))
         idleTexture = texture
@@ -160,10 +198,20 @@ object ClusterVideo {
     }
 
     /** The session ended: the decoder goes, the tile is kept for the next session. */
-    fun stop() = synchronized(lock) { stopLocked() }
+    fun stop() = synchronized(lock) {
+        stopLocked(keepState = false)
+        failures = 0
+        retryAfterMs = 0L
+        useSoftware = false
+        codecConfig = null
+    }
 
-    private fun stopLocked() {
-        val current = codec ?: return
+    private fun stopLocked(keepState: Boolean) {
+        val current = codec
+        if (current == null) {
+            releaseIdle()
+            return
+        }
         running = false
         codec = null
         assembler.reset()
@@ -172,9 +220,18 @@ object ClusterVideo {
         outputThread = null
         runCatching { current.stop() }
         runCatching { current.release() }
+        releaseIdle()
         shownOnTile = false
         listener?.invoke(false)
         AppLog.i("ClusterVideo: decoder stopped")
+    }
+
+    /** A fresh surface for the next decoder: one a released codec was connected to is refused (-19). */
+    private fun releaseIdle() {
+        runCatching { idleSurface?.release() }
+        runCatching { idleTexture?.release() }
+        idleSurface = null
+        idleTexture = null
     }
 
     private fun startsAt(buf: ByteArray, offset: Int, len: Int): Boolean {
