@@ -16,24 +16,34 @@ class ClusterGeometryTest {
         assertEquals(110, layout.contentTop)
     }
 
-    @Test fun `a 587 x 696 tall tile is declared 696 x 696 with narrower pixels`() {
+    @Test fun `a 587 x 696 tile, even margins, drawn 588 x 696, 587 x 696 copied`() {
         val layout = ClusterGeometry.forTile(587, 696)
         assertEquals(ClusterGeometry.RES_1280x720, layout.resolution)
-        assertEquals(696, layout.contentWidth)
+        assertEquals(692, layout.marginWidth)
+        assertEquals(24, layout.marginHeight)
+        assertEquals(588, layout.contentWidth)
         assertEquals(696, layout.contentHeight)
-        assertEquals(8433, layout.pixelAspectE4)
+        assertEquals(346, layout.contentLeft)
+        assertEquals(587, layout.cropWidth)
+        assertEquals(696, layout.cropHeight)
     }
 
     @Test fun `a 587 x 411 landscape tile stays in 800 x 480`() {
         val layout = ClusterGeometry.forTile(587, 411)
         assertEquals(ClusterGeometry.RES_800x480, layout.resolution)
-        assertEquals(587, layout.contentWidth)
-        assertEquals(411, layout.contentHeight)
+        assertEquals(588, layout.contentWidth)
+        assertEquals(412, layout.contentHeight)
+        assertEquals(587, layout.cropWidth)
+        assertEquals(411, layout.cropHeight)
     }
 
-    @Test fun `square and wide tiles keep square pixels`() {
-        assertEquals(10000, ClusterGeometry.forTile(260, 260).pixelAspectE4)
-        assertEquals(10000, ClusterGeometry.forTile(587, 411).pixelAspectE4)
+    @Test fun `margins are always even`() {
+        for (w in 100..900 step 37) for (h in 100..700 step 41) {
+            val layout = ClusterGeometry.forTile(w, h)
+            assertEquals(0, layout.marginWidth % 2)
+            assertEquals(0, layout.marginHeight % 2)
+            assertEquals(true, layout.cropWidth <= layout.contentWidth && layout.cropHeight <= layout.contentHeight)
+        }
     }
 
     @Test fun `a tile larger than 1280 x 720 uses 1920 x 1080, still exact`() {

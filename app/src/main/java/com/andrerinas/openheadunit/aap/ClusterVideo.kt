@@ -83,7 +83,7 @@ object ClusterVideo {
 
     private fun newBlit(surface: Surface): ClusterBlit? {
         val l = layout ?: return null
-        val b = ClusterBlit(surface, l.codecWidth, l.codecHeight, l.contentLeft, l.contentTop, l.contentWidth, l.contentHeight) {
+        val b = ClusterBlit(surface, l.codecWidth, l.codecHeight, l.contentLeft, l.contentTop, l.cropWidth, l.cropHeight) {
             if (!shownOnTile) {
                 shownOnTile = true
                 AppLog.i("ClusterVideo: first cluster frame on the tile (#77)")
