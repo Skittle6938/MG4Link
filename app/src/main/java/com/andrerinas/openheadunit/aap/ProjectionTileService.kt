@@ -37,7 +37,9 @@ class ProjectionTileService : Service() {
                 TX_ATTACH -> {
                     val surface = if (data.readInt() != 0) Surface.CREATOR.createFromParcel(data) else null
                     val client = data.readStrongBinder()
-                    if (data.dataAvail() >= 8) rememberSize(data.readInt(), data.readInt())
+                    val size = if (data.dataAvail() >= 8) data.readInt() to data.readInt() else 0 to 0
+                    attachedSize = size
+                    rememberSize(size.first, size.second)
                     if (surface == null || !surface.isValid) {
                         reply?.writeInt(0)
                         return true
@@ -66,6 +68,8 @@ class ProjectionTileService : Service() {
         private var client: IBinder? = null
         private var deathRecipient: IBinder.DeathRecipient? = null
         @Volatile private var showing = false
+        /** The size the attached tile gave in its ATTACH; 0 x 0 when it gave none. */
+        @Volatile private var attachedSize = 0 to 0
 
         private fun decoder() = App.instance?.let { App.provide(it).videoDecoder }
         private var surface: Surface? = null
@@ -115,10 +119,10 @@ class ProjectionTileService : Service() {
             // The map's own size (the tile's shape as declared), so the tile can lay itself out again.
             ClusterVideo.listener = { on ->
                 if (on) {
-                    // The tile's own size: the decoder already fits the map to it exactly (the
-                    // declared picture has the tile's shape, its margins are cropped away).
-                    val settings = App.instance?.let { App.provide(it).settings }
-                    notify(true, settings?.tileWidth ?: 0, settings?.tileHeight ?: 0)
+                    // The attached tile's own size, from its ATTACH: not a size remembered from
+                    // another tile or an earlier connection.
+                    val (w, h) = attachedSize
+                    notify(true, w, h)
                 } else routeTile()
             }
             ClusterVideo.onRunning = { routeTile() }
