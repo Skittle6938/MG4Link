@@ -56,6 +56,8 @@
     <permission
         android:name="com.allgo.app.androidauto.permission.SESSION_STATE"
         android:protectionLevel="signature" />
+    <!-- Held too: a receiver that demands it from the sender then gets MG4Link's broadcast (#78). -->
+    <uses-permission android:name="com.allgo.app.androidauto.permission.SESSION_STATE" />
 
     <!-- Apps signed like MG4Link (platform key) show the Android Auto picture in a tile (#82). -->
     <permission
