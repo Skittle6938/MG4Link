@@ -45,6 +45,9 @@ object ClusterSinkProbe {
     private const val DISPLAY_TYPE_CLUSTER = 1L
 
     @Volatile private var stats: ClusterProbeStats? = null
+    /** The layout declared for the running session, null when no cluster display was declared. */
+    @Volatile var declaredLayout: ClusterGeometry.Layout? = null
+        private set
 
     // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
     // 9 real_density, 11 ui_config (1 margins, 2 content_insets, 3 stable_content_insets, empty
@@ -80,7 +83,9 @@ object ClusterSinkProbe {
         layout: ClusterGeometry.Layout = ClusterGeometry.DEFAULT,
     ) {
         stats = null
+        declaredLayout = null
         if (!enabled) return
+        declaredLayout = layout
         val resolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType.forNumber(layout.resolution)
         val sink = Control.Service.MediaSinkService.newBuilder().apply {
             // As aa-proxy-rs declares the cluster displays it adds to real head units: no audio type,

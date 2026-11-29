@@ -152,6 +152,12 @@ class AapService : Service(), UsbReceiver.Listener {
         get() = com.andrerinas.openheadunit.connection.CarNetworkQuirks.autoWirelessPort()
     private val mediaNotification by lazy { BackgroundNotification(this) }
     /** The playing track in the instrument cluster, when the experimental setting is on (#76). */
+    /** Android Auto's reduced map on the cluster's navigation page, when chosen (#77). */
+    private val clusterMap by lazy {
+        com.andrerinas.openheadunit.hud.ClusterMapOverlay(this) {
+            App.provide(this).settings.let { it.extraMap && it.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER }
+        }
+    }
     private val clusterMedia by lazy {
         com.andrerinas.openheadunit.hud.ClusterMediaOverlay(this) { App.provide(this).settings.clusterMedia }
     }
@@ -998,6 +1004,7 @@ class AapService : Service(), UsbReceiver.Listener {
                     is CommManager.ConnectionState.TransportStarted -> {
                         sessionTransportStartedAtMs = SystemClock.elapsedRealtime()
                         SessionState.publish(this@AapService, true, commManager.isWirelessSession)
+                        clusterMap.start()
                         sendVehicleSensors()
                         musicRecoveryDone = false
                         musicRecoveryJob?.cancel()
@@ -1042,6 +1049,7 @@ class AapService : Service(), UsbReceiver.Listener {
                         com.andrerinas.openheadunit.utils.PhoneIdentity.sessionEnded()
                         vehicleSensorsJob?.cancel()
                         clusterMedia.clear()
+                        clusterMap.stop()
                         com.andrerinas.openheadunit.connection.UsbWifiClient.onSessionEnded(this@AapService)
                         if (hasEverConnected || connectedSinceLastDisconnect) {
                             connectedSinceLastDisconnect = false
@@ -2040,6 +2048,7 @@ class AapService : Service(), UsbReceiver.Listener {
         AppLog.i("AapService destroying... (wakeLock held=${bootWakeLock?.isHeld == true})")
         isDestroying = true
         clusterMedia.close()
+        clusterMap.close()
         mediaMetadataDecodeJob?.cancel()
         cachedAaAlbumArtBitmap = null
         mediaNotification.cancel()

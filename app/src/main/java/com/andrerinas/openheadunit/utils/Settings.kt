@@ -353,10 +353,22 @@ class Settings(private val context: Context) {
         get() = testMode && prefs.getBoolean("maps-model-overlay", false)
         set(value) { prefs.edit().putBoolean("maps-model-overlay", value).apply() }
 
-    /** The tile another app lends shows the cluster map Android Auto draws (#77) rather than the whole screen. */
-    var tileClusterMap: Boolean
-        get() = prefs.getBoolean("tile-cluster-map", true)
-        set(value) { prefs.edit().putBoolean("tile-cluster-map", value).putInt("cluster-refusals", 0).apply() }
+    /**
+     * Extra map (#77): Android Auto also sends the reduced map it draws for instrument clusters,
+     * shown where [mapTarget] says. On by default.
+     */
+    var extraMap: Boolean
+        get() = prefs.getBoolean("extra-map", true)
+        set(value) { prefs.edit().putBoolean("extra-map", value).putInt("cluster-refusals", 0).apply() }
+
+    /**
+     * Where the extra map shows: [MAP_TARGET_CLUSTER] on the instrument cluster's navigation page,
+     * [MAP_TARGET_DASH] in the tile MG4 Dash lends. By default the tile on SWI69, whose cluster has
+     * no navigation page, and the cluster elsewhere.
+     */
+    var mapTarget: Int
+        get() = prefs.getInt("map-target", defaultMapTarget())
+        set(value) { prefs.edit().putInt("map-target", value).putInt("cluster-refusals", 0).apply() }
 
     /** Size of the tile last lent ([com.andrerinas.openheadunit.aap.ProjectionTileService]), 0 when none. */
     var tileWidth: Int
@@ -371,10 +383,20 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("cluster-refusals", 0)
         set(value) { prefs.edit().putInt("cluster-refusals", value).apply() }
 
-    /** Declare the cluster display for the tile: a tile was lent, and the phone has not refused it. */
-    val tileClusterMapReady: Boolean
-        get() = tileClusterMap && tileWidth > 0 && tileHeight > 0 &&
-            clusterRefusals < com.andrerinas.openheadunit.aap.ClusterRefusals.LIMIT
+    /** Declare the cluster display: the extra map is on, has somewhere to show, and was not refused. */
+    val extraMapDeclared: Boolean
+        get() = extraMap && clusterRefusals < com.andrerinas.openheadunit.aap.ClusterRefusals.LIMIT &&
+            (mapTarget == MAP_TARGET_CLUSTER || (tileWidth > 0 && tileHeight > 0))
+
+    /** The declared shape: the tile's, or the cluster's free square. */
+    val extraMapLayout: com.andrerinas.openheadunit.aap.ClusterGeometry.Layout
+        get() = if (mapTarget == MAP_TARGET_DASH) com.andrerinas.openheadunit.aap.ClusterGeometry.forTile(tileWidth, tileHeight)
+        else com.andrerinas.openheadunit.aap.ClusterGeometry.forTile(
+            com.andrerinas.openheadunit.hud.ClusterMediaPolicy.MAX_SIDE, com.andrerinas.openheadunit.hud.ClusterMediaPolicy.MAX_SIDE)
+
+    private fun defaultMapTarget(): Int =
+        if (runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() == com.evsuite.hardware.FirmwareInfo.Gen.SWI69)
+            MAP_TARGET_DASH else MAP_TARGET_CLUSTER
 
     /** Test mode: declares a cluster video sink and logs what the phone does with it (#77, aap/ClusterSinkProbe). */
     var clusterSinkProbe: Boolean
@@ -1325,6 +1347,8 @@ class Settings(private val context: Context) {
         }
 
     companion object {
+        const val MAP_TARGET_CLUSTER = 0
+        const val MAP_TARGET_DASH = 1
         /**
          * DiAuto's own ABRP "Telemetry-Only" API key (free, from abetterrouteplanner.com/resources/api).
          * Not a secret: it names the app sending, the user's token names the car.

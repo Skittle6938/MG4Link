@@ -1396,28 +1396,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
     }
 
     /** The phone reads the screen size and settings when it connects: connect again. */
-    private fun reconnectToApply(what: String) {
-        AppLog.i("AapProjectionActivity: reconnecting to apply $what")
-        // Not a user exit: the service re-arms wireless at once and the phone comes back.
-        commManager.disconnect(sendByeBye = true, isUserExit = false)
-        // The phone does not come back by itself after a bye-bye: call it, as the home
-        // screen's connect button does, once the service has re-armed wireless.
-        val linked = try {
-            com.andrerinas.openheadunit.utils.BluetoothHelper.connectedBondedDevices(this).map { it.address }
-        } catch (_: SecurityException) {
-            emptyList()
-        }
-        val mac = com.andrerinas.openheadunit.connection.PhonePriority.pick(settings.autoStartBluetoothDeviceMacs.toList(), linked)
-            ?: settings.autoStartBluetoothDeviceMacs.firstOrNull() ?: return
-        val app = applicationContext
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            androidx.core.content.ContextCompat.startForegroundService(app,
-                Intent(app, AapService::class.java).apply {
-                    action = AapService.ACTION_NATIVE_AA_POKE
-                    putExtra(AapService.EXTRA_MAC, mac)
-                })
-        }, RECONNECT_POKE_DELAY_MS)
-    }
+    private fun reconnectToApply(what: String) = ProjectionReconnect.reconnect(this, what)
     private var projectionMenu: View? = null
 
     /** The two-finger menu: two big buttons over Android Auto; a tap elsewhere closes it. */
@@ -2006,7 +1985,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
     companion object {
         private const val IMMERSIVE_REPORT_DELAY_MS = 300L
         /** After the bye-bye, so the service has stopped and re-armed wireless before the call. */
-        private const val RECONNECT_POKE_DELAY_MS = 2_500L
         // Settings changes the open projection applies at once (sent by the settings screens).
         const val ACTION_SETTINGS_CHANGED = "com.andrerinas.openheadunit.SETTINGS_CHANGED"
         const val EXTRA_NEEDS_VIEW_RECREATE = "needs_view_recreate"

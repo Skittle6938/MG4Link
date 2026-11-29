@@ -242,6 +242,20 @@ class DaSettingsActivity : BaseActivity() {
                 settings.nightMode = modes[it]
                 sendBroadcast(Intent(com.andrerinas.openheadunit.aap.AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).setPackage(packageName))
             })
+        // The extra map (#77) and, when on, where it shows.
+        row(R.string.dset_extra_map, R.string.dset_extra_map_summary, yesNo(settings.extraMap) {
+            settings.extraMap = it
+            appliesOnReconnect()
+            showTab(selectedTab)
+        })
+        if (settings.extraMap) {
+            row(R.string.dset_map_target, R.string.dset_map_target_summary,
+                choices(listOf(getString(R.string.dset_map_target_cluster), getString(R.string.dset_map_target_dash)),
+                    settings.mapTarget) {
+                    settings.mapTarget = it
+                    appliesOnReconnect()
+                })
+        }
         if (!advancedRow()) return
         row(R.string.dset_car_pulldown, R.string.dset_car_pulldown_summary, yesNo(settings.carPullDownOverAndroidAuto) {
             settings.carPullDownOverAndroidAuto = it
@@ -260,10 +274,6 @@ class DaSettingsActivity : BaseActivity() {
             })
         row(R.string.dset_cluster_media, R.string.dset_cluster_media_summary, yesNo(settings.clusterMedia) {
             settings.clusterMedia = it
-        })
-        row(R.string.dset_tile_cluster_map, R.string.dset_tile_cluster_map_summary, yesNo(settings.tileClusterMap) {
-            settings.tileClusterMap = it
-            appliesOnReconnect()
         })
         if (settings.testMode) {
             row(R.string.dset_cluster_probe, R.string.dset_cluster_probe_summary, yesNo(settings.clusterSinkProbe) {

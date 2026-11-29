@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dset_tile_cluster_map">Kombiinstrument-Karte in der Kachel</string>
-    <string name="dset_tile_cluster_map_summary">Wenn eine andere App MG4Link eine Kachel leiht (MG4 Dash), zeigt sie die verkleinerte Karte, die Android Auto für Kombiinstrumente zeichnet, statt des ganzen Bildschirms. Gilt ab der nächsten Verbindung.</string>
-</resources>

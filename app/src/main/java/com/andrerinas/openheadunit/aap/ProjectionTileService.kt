@@ -75,18 +75,38 @@ class ProjectionTileService : Service() {
             if (width <= 0 || height <= 0 || (settings.tileWidth == width && settings.tileHeight == height)) return
             settings.tileWidth = width
             settings.tileHeight = height
-            AppLog.i("ProjectionTile: tile of ${width}x$height remembered for the cluster map, from the next connection (#77)")
+            AppLog.i("ProjectionTile: tile of ${width}x$height remembered for the cluster map (#77)")
+            // The phone reads the cluster display's shape when it connects: a tile of another
+            // size (another profile or place in MG4 Dash) needs a new connection, once it settles.
+            val wanted = settings.extraMapDeclared && settings.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_DASH
+            if (wanted && ClusterSinkProbe.declaredLayout != settings.extraMapLayout) {
+                reconnectHandler.removeCallbacks(reconnectForSize)
+                reconnectHandler.postDelayed(reconnectForSize, RECONNECT_SETTLE_MS)
+            }
+        }
+
+        private const val RECONNECT_SETTLE_MS = 3_000L
+        private val reconnectHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        private val reconnectForSize = Runnable {
+            val app = App.instance ?: return@Runnable
+            val settings = App.provide(app).settings
+            if (ClusterSinkProbe.declaredLayout != settings.extraMapLayout) {
+                ProjectionReconnect.reconnect(app, "the tile's new size (${settings.tileWidth}x${settings.tileHeight})")
+            }
         }
 
         /** The cluster stream started or stopped: it takes the tile while it runs, the main picture otherwise. */
         private fun routeTile() {
             val tile = synchronized(lock) { surface }
             val decoder = decoder()
-            if (ClusterVideo.active && tile != null) {
+            val settings = App.instance?.let { App.provide(it).settings }
+            // With the map on the cluster (#77), the cluster stream is not the tile's.
+            val mapForTile = settings?.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_DASH
+            if (mapForTile && ClusterVideo.active && tile != null) {
                 decoder?.setTile(null)
                 ClusterVideo.setTile(tile)
             } else {
-                ClusterVideo.setTile(null)
+                if (mapForTile) ClusterVideo.setTile(null)
                 decoder?.setTile(tile)
             }
         }
@@ -107,7 +127,11 @@ class ProjectionTileService : Service() {
                     }
                 }
             }
-            decoder.tileListener = { on, width, height -> if (!ClusterVideo.active) notify(on, width, height) }
+            decoder.tileListener = { on, width, height ->
+                val mapForTile = App.instance?.let { App.provide(it).settings.mapTarget } ==
+                    com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_DASH
+                if (!(mapForTile && ClusterVideo.active)) notify(on, width, height)
+            }
             AppLog.i("ProjectionTile: surface lent by another app (#82)")
             synchronized(lock) { this.surface = surface }
             routeTile()
@@ -116,7 +140,9 @@ class ProjectionTileService : Service() {
         private fun detach(why: String) {
             val decoder = decoder()
             synchronized(lock) { unlink(); client = null; surface = null }
-            ClusterVideo.setTile(null)
+            if (App.instance?.let { App.provide(it).settings.mapTarget } == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_DASH) {
+                ClusterVideo.setTile(null)
+            }
             decoder?.setTile(null)
             showing = false
             AppLog.i("ProjectionTile: surface taken back ($why) (#82)")

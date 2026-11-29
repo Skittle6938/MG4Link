@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Mapa adicional</string>
+    <string name="dset_extra_map_summary">Android Auto envía también el mapa reducido de los coches con mapa en el cuadro de instrumentos: mapa y guiado, sin el resto de la pantalla. En la próxima conexión.</string>
+    <string name="dset_map_target">Mostrar el mapa</string>
+    <string name="dset_map_target_summary">Cuadro: en el cuadro de instrumentos, en su página de navegación. MG4 Dash: en el mosaico de MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Cuadro</string>
+    <string name="dset_map_target_dash">MG4 Dash</string>
+</resources>

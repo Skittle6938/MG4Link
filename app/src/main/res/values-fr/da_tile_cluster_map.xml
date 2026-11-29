@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dset_tile_cluster_map">Carte du combiné dans la tuile</string>
-    <string name="dset_tile_cluster_map_summary">Quand une autre appli prête une tuile à MG4Link (MG4 Dash), elle affiche la carte réduite qu\'Android Auto dessine pour les combinés d\'instruments au lieu de tout l\'écran. S\'applique à la connexion suivante.</string>
-</resources>

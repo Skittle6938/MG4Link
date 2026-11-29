@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">خريطة إضافية</string>
+    <string name="dset_extra_map_summary">يرسل Android Auto أيضاً الخريطة المصغرة الخاصة بالسيارات التي تعرض خريطة في لوحة العدادات: الخريطة والإرشاد فقط دون باقي الشاشة. يُطبَّق من الاتصال التالي.</string>
+    <string name="dset_map_target">عرض الخريطة</string>
+    <string name="dset_map_target_summary">لوحة العدادات: في صفحة الملاحة بلوحة العدادات. MG4 Dash: في بلاطة MG4 Dash.</string>
+    <string name="dset_map_target_cluster">لوحة العدادات</string>
+    <string name="dset_map_target_dash">MG4 Dash</string>
+</resources>

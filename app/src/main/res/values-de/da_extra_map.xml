@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Zusätzliche Karte</string>
+    <string name="dset_extra_map_summary">Android Auto sendet zusätzlich die verkleinerte Karte für Fahrzeuge mit Karte im Kombiinstrument: Karte und Zielführung, ohne den Rest des Bildschirms. Ab der nächsten Verbindung.</string>
+    <string name="dset_map_target">Karte anzeigen</string>
+    <string name="dset_map_target_summary">Kombiinstrument: auf dessen Navigationsseite. MG4 Dash: in der Kachel von MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Kombiinstrument</string>
+    <string name="dset_map_target_dash">MG4 Dash</string>
+</resources>

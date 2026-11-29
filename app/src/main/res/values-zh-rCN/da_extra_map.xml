@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">附加地图</string>
+    <string name="dset_extra_map_summary">Android Auto 还会发送为仪表盘带地图的车辆绘制的简化地图：只有地图和导航，没有屏幕其他部分。下次连接时生效。</string>
+    <string name="dset_map_target">显示地图</string>
+    <string name="dset_map_target_summary">仪表盘：显示在仪表盘的导航页面。MG4 Dash：显示在 MG4 Dash 的磁贴中。</string>
+    <string name="dset_map_target_cluster">仪表盘</string>
+    <string name="dset_map_target_dash">MG4 Dash</string>
+</resources>

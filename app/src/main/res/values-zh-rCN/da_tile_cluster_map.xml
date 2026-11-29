@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dset_tile_cluster_map">磁贴中显示仪表盘地图</string>
-    <string name="dset_tile_cluster_map_summary">当其他应用（MG4 Dash）向 MG4Link 提供磁贴时，显示 Android Auto 为仪表盘绘制的简化地图，而不是整个屏幕。下次连接时生效。</string>
-</resources>
