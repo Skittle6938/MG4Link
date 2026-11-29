@@ -63,7 +63,7 @@ object ClusterSinkProbe {
             // session a second after the service discovery, wired and wireless (#77).
             availableType = Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
             addVideoConfigs(Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
-                codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
+                codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1280x720
                 frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
                 setDensity(160)
                 setMarginWidth(0)
@@ -93,7 +93,7 @@ object ClusterSinkProbe {
         }
         services.add(Control.Service.newBuilder().setId(CHANNEL).setMediaSinkService(sink).build())
         stats = ClusterProbeStats(nowMs)
-        AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (800x480 H.264 30 fps, display_type=cluster)")
+        AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (1280x720 H.264 30 fps, display_type=cluster)")
     }
 
     /**

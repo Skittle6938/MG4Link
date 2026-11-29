@@ -36,9 +36,9 @@ class ClusterSinkDeclarationTest {
         assertFalse(sink.hasField(5)) // available_while_in_call
     }
 
-    @Test fun `the video configuration carries 800x480, 30 fps, densities, viewing distance and a UI config`() {
+    @Test fun `the video configuration carries 1280x720, 30 fps, densities, viewing distance and a UI config`() {
         val config = UnknownFieldSet.parseFrom(declared().getField(4).lengthDelimitedList.single())
-        assertEquals(1L, config.getField(1).varintList.single()) // 800x480
+        assertEquals(2L, config.getField(1).varintList.single()) // 1280x720, aa-proxy-rs default
         assertEquals(2L, config.getField(2).varintList.single()) // 30 fps
         assertEquals(160L, config.getField(5).varintList.single()) // density
         assertEquals(0L, config.getField(6).varintList.single()) // decoder_additional_depth
