@@ -6,4 +6,9 @@
     <string name="dset_map_target_summary">Cuadro: en el cuadro de instrumentos, en su página de navegación. MG4 Dash: en el mosaico de MG4 Dash.</string>
     <string name="dset_map_target_cluster">Cuadro</string>
     <string name="dset_map_target_dash">MG4 Dash</string>
+    <string name="dset_map_theme">Tema del mapa</string>
+    <string name="dset_map_theme_summary">Auto sigue el modo noche de Android Auto: Android Auto se reconecta unos segundos en cada cambio día/noche. Waze dibuja este mapa siempre oscuro.</string>
+    <string name="dset_map_theme_auto">Auto</string>
+    <string name="dset_map_theme_light">Claro</string>
+    <string name="dset_map_theme_dark">Oscuro</string>
 </resources>

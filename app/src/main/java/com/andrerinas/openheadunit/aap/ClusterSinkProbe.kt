@@ -55,9 +55,33 @@ object ClusterSinkProbe {
     /** UiTheme: 1 light, 2 dark. Always dark on the cluster; in the tile, as the main screen. */
     fun themeFor(isNight: Boolean?): Long {
         val settings = com.andrerinas.openheadunit.App.instance?.let { com.andrerinas.openheadunit.App.provide(it).settings }
-        val onCluster = settings?.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
-        return if (onCluster || isNight == true) 2L else 1L
+        return mapTheme(settings?.mapTarget, settings?.mapTheme, isNight)
     }
+
+    /** Always dark on the cluster; in the tile, light, dark, or as night mode says. */
+    fun mapTheme(target: Int?, theme: Int?, isNight: Boolean?): Long = when {
+        target == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER -> 2L
+        theme == com.andrerinas.openheadunit.utils.Settings.MAP_THEME_LIGHT -> 1L
+        theme == com.andrerinas.openheadunit.utils.Settings.MAP_THEME_DARK -> 2L
+        isNight == true -> 2L
+        else -> 1L
+    }
+
+    /** The theme the cluster display was declared with this session, null when not declared. */
+    @Volatile var declaredTheme: Long? = null
+        private set
+
+    private val reconnectHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val reconnectForTheme = Runnable {
+        val app = com.andrerinas.openheadunit.App.instance ?: return@Runnable
+        val declared = declaredTheme ?: return@Runnable
+        if (themeFor(night) != declared) {
+            ProjectionReconnect.reconnect(app, "the map's ${if (night == true) "night" else "day"} theme")
+        }
+    }
+
+    /** A settling day/night switch must hold this long before the map reconnects for it. */
+    private const val THEME_SETTLE_MS = 10_000L
 
     /**
      * Night mode changed: the map follows at once, with the runtime UI config update the phone
@@ -67,6 +91,11 @@ object ClusterSinkProbe {
     fun onNight(isNight: Boolean) {
         night = isNight
         pushTheme()
+        // Maps takes the theme only when the display is declared, at the connection: with the
+        // automatic theme in the tile, a day/night switch that holds reconnects (#77).
+        reconnectHandler.removeCallbacks(reconnectForTheme)
+        val declared = declaredTheme ?: return
+        if (themeFor(isNight) != declared) reconnectHandler.postDelayed(reconnectForTheme, THEME_SETTLE_MS)
     }
 
     private fun pushTheme() {
@@ -122,8 +151,10 @@ object ClusterSinkProbe {
     ) {
         stats = null
         declaredLayout = null
+        declaredTheme = null
         if (!enabled) return
         declaredLayout = layout
+        declaredTheme = themeFor(night)
         val resolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType.forNumber(layout.resolution)
         val sink = Control.Service.MediaSinkService.newBuilder().apply {
             // As aa-proxy-rs declares the cluster displays it adds to real head units: no audio type,

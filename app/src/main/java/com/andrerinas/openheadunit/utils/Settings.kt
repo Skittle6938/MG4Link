@@ -383,6 +383,11 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("cluster-refusals", 0)
         set(value) { prefs.edit().putInt("cluster-refusals", value).apply() }
 
+    /** Theme of the map in MG4 Dash's tile: [MAP_THEME_AUTO] follows night mode, reconnecting at each switch. */
+    var mapTheme: Int
+        get() = prefs.getInt("map-theme", MAP_THEME_AUTO)
+        set(value) { prefs.edit().putInt("map-theme", value).apply() }
+
     /** Declare the cluster display: the extra map is on, has somewhere to show, and was not refused. */
     val extraMapDeclared: Boolean
         get() = extraMap && clusterRefusals < com.andrerinas.openheadunit.aap.ClusterRefusals.LIMIT &&
@@ -1349,6 +1354,9 @@ class Settings(private val context: Context) {
     companion object {
         const val MAP_TARGET_CLUSTER = 0
         const val MAP_TARGET_DASH = 1
+        const val MAP_THEME_AUTO = 0
+        const val MAP_THEME_LIGHT = 1
+        const val MAP_THEME_DARK = 2
         /**
          * DiAuto's own ABRP "Telemetry-Only" API key (free, from abetterrouteplanner.com/resources/api).
          * Not a secret: it names the app sending, the user's token names the car.

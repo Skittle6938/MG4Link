@@ -254,7 +254,16 @@ class DaSettingsActivity : BaseActivity() {
                     settings.mapTarget) {
                     settings.mapTarget = it
                     appliesOnReconnect()
+                    showTab(selectedTab)
                 })
+            if (settings.mapTarget == Settings.MAP_TARGET_DASH) {
+                row(R.string.dset_map_theme, R.string.dset_map_theme_summary,
+                    choices(listOf(R.string.dset_map_theme_auto, R.string.dset_map_theme_light, R.string.dset_map_theme_dark)
+                        .map { getString(it) }, settings.mapTheme) {
+                        settings.mapTheme = it
+                        appliesOnReconnect()
+                    })
+            }
         }
         if (!advancedRow()) return
         row(R.string.dset_car_pulldown, R.string.dset_car_pulldown_summary, yesNo(settings.carPullDownOverAndroidAuto) {

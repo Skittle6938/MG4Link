@@ -6,4 +6,9 @@
     <string name="dset_map_target_summary">Combiné : dans le combiné d\'instruments, sur sa page Navigation. MG4 Dash : dans la tuile de MG4 Dash.</string>
     <string name="dset_map_target_cluster">Combiné</string>
     <string name="dset_map_target_dash">MG4 Dash</string>
+    <string name="dset_map_theme">Thème de la carte</string>
+    <string name="dset_map_theme_summary">Auto suit le mode nuit d\'Android Auto : Android Auto se reconnecte alors quelques secondes à chaque passage jour/nuit. Waze dessine toujours cette carte en sombre.</string>
+    <string name="dset_map_theme_auto">Auto</string>
+    <string name="dset_map_theme_light">Clair</string>
+    <string name="dset_map_theme_dark">Sombre</string>
 </resources>
