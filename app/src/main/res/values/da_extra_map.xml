@@ -6,7 +6,7 @@
     <string name="dset_map_target_summary">Cluster: on the instrument cluster, on its navigation page. Other: in the tile of another app, MG4 Dash for example.</string>
     <string name="dset_map_target_cluster">Cluster</string>
     <string name="dset_map_target_dash">Other</string>
-    <string name="dset_map_theme">Map theme</string>
+    <string name="dset_map_theme">Extra map theme</string>
     <string name="dset_map_theme_summary">Auto follows Android Auto\'s night mode, with no reconnection. Waze always draws this map dark.</string>
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Light</string>

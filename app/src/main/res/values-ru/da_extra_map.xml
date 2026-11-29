@@ -6,7 +6,7 @@
     <string name="dset_map_target_summary">Приборная панель: на её странице навигации. Другое: в плитке другого приложения, например MG4 Dash.</string>
     <string name="dset_map_target_cluster">Приборная панель</string>
     <string name="dset_map_target_dash">Другое</string>
-    <string name="dset_map_theme">Тема карты</string>
+    <string name="dset_map_theme">Тема дополнительной карты</string>
     <string name="dset_map_theme_summary">Авто следует ночному режиму Android Auto без переподключения. Waze всегда рисует эту карту тёмной.</string>
     <string name="dset_map_theme_auto">Авто</string>
     <string name="dset_map_theme_light">Светлая</string>

@@ -6,7 +6,7 @@
     <string name="dset_map_target_summary">لوحة العدادات: في صفحة الملاحة بلوحة العدادات. أخرى: في بلاطة تطبيق آخر، مثل MG4 Dash.</string>
     <string name="dset_map_target_cluster">لوحة العدادات</string>
     <string name="dset_map_target_dash">أخرى</string>
-    <string name="dset_map_theme">سمة الخريطة</string>
+    <string name="dset_map_theme">سمة الخريطة الإضافية</string>
     <string name="dset_map_theme_summary">تلقائي يتبع الوضع الليلي في Android Auto دون إعادة الاتصال. يرسم Waze هذه الخريطة داكنة دائماً.</string>
     <string name="dset_map_theme_auto">تلقائي</string>
     <string name="dset_map_theme_light">فاتح</string>

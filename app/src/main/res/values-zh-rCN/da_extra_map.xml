@@ -6,7 +6,7 @@
     <string name="dset_map_target_summary">仪表盘：显示在仪表盘的导航页面。其他：显示在其他应用的磁贴中，例如 MG4 Dash。</string>
     <string name="dset_map_target_cluster">仪表盘</string>
     <string name="dset_map_target_dash">其他</string>
-    <string name="dset_map_theme">地图主题</string>
+    <string name="dset_map_theme">附加地图主题</string>
     <string name="dset_map_theme_summary">自动：跟随 Android Auto 的夜间模式，无需重新连接。Waze 始终以深色绘制此地图。</string>
     <string name="dset_map_theme_auto">自动</string>
     <string name="dset_map_theme_light">浅色</string>

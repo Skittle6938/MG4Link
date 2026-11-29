@@ -6,7 +6,7 @@
     <string name="dset_map_target_summary">Kombiinstrument: auf dessen Navigationsseite. Andere: in der Kachel einer anderen App, zum Beispiel MG4 Dash.</string>
     <string name="dset_map_target_cluster">Kombiinstrument</string>
     <string name="dset_map_target_dash">Andere</string>
-    <string name="dset_map_theme">Kartendesign</string>
+    <string name="dset_map_theme">Design der zusätzlichen Karte</string>
     <string name="dset_map_theme_summary">Auto folgt dem Nachtmodus von Android Auto, ohne neue Verbindung. Waze zeichnet diese Karte immer dunkel.</string>
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Hell</string>
