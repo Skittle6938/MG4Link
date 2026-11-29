@@ -3,9 +3,9 @@
     <string name="dset_extra_map">Дополнительная карта</string>
     <string name="dset_extra_map_summary">Android Auto также отправляет уменьшенную карту для автомобилей с картой на приборной панели: карта и навигация без остального экрана. Со следующего подключения.</string>
     <string name="dset_map_target">Показывать карту</string>
-    <string name="dset_map_target_summary">Приборная панель: на её странице навигации. MG4 Dash: в плитке MG4 Dash.</string>
+    <string name="dset_map_target_summary">Приборная панель: на её странице навигации. Другое: в плитке другого приложения, например MG4 Dash.</string>
     <string name="dset_map_target_cluster">Приборная панель</string>
-    <string name="dset_map_target_dash">MG4 Dash</string>
+    <string name="dset_map_target_dash">Другое</string>
     <string name="dset_map_theme">Тема карты</string>
     <string name="dset_map_theme_summary">Авто следует ночному режиму Android Auto без переподключения. Waze всегда рисует эту карту тёмной.</string>
     <string name="dset_map_theme_auto">Авто</string>

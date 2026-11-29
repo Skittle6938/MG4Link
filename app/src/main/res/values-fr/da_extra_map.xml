@@ -3,9 +3,9 @@
     <string name="dset_extra_map">Carte supplémentaire</string>
     <string name="dset_extra_map_summary">Android Auto envoie aussi la carte réduite des voitures équipées d\'un combiné à carte : carte et guidage, sans le reste de l\'écran. À la prochaine connexion.</string>
     <string name="dset_map_target">Afficher la carte</string>
-    <string name="dset_map_target_summary">Combiné : dans le combiné d\'instruments, sur sa page Navigation. MG4 Dash : dans la tuile de MG4 Dash.</string>
+    <string name="dset_map_target_summary">Combiné : dans le combiné d\'instruments, sur sa page Navigation. Autre : dans la tuile d\'une autre application, MG4 Dash par exemple.</string>
     <string name="dset_map_target_cluster">Combiné</string>
-    <string name="dset_map_target_dash">MG4 Dash</string>
+    <string name="dset_map_target_dash">Autre</string>
     <string name="dset_map_theme">Thème de la carte</string>
     <string name="dset_map_theme_summary">Auto suit le mode nuit d\'Android Auto, sans reconnexion. Waze dessine toujours cette carte en sombre.</string>
     <string name="dset_map_theme_auto">Auto</string>
