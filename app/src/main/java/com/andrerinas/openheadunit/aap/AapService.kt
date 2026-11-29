@@ -1546,7 +1546,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     private fun sendVehicleSensors() {
         vehicleSensorsJob?.cancel()
-        if (!com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.available(this)) return
+        if (!settings.sendCarSensors || !com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.available(this)) return
         vehicleSensorsJob = serviceScope.launch(Dispatchers.IO) {
             var lastSpeed: Float? = null
             var lastGear: Int? = null
@@ -1559,6 +1559,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 }
                 if (plan.speed) lastSpeed = speed
                 if (plan.gear) lastGear = gear
+                VehicleSensors.lastSent = "car ${speed?.let { "%.1f".format(it) } ?: "-"} km/h gear ${gear ?: "-"}"
                 delay(VEHICLE_SENSORS_MS)
             }
         }

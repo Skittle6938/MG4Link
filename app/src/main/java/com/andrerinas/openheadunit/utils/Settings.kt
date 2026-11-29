@@ -126,6 +126,12 @@ class Settings(private val context: Context) {
             prefs.edit().putInt("mic-sample-rate", sampleRate).apply()
         }
 
+    /** Send the car's speed, gear and parking brake to Android Auto (#75): off, the phone gets the
+     *  car's GPS position alone, as in 2.2.7. */
+    var sendCarSensors: Boolean
+        get() = prefs.getBoolean("send-car-sensors", false)
+        set(value) { prefs.edit().putBoolean("send-car-sensors", value).apply() }
+
     var useGpsForNavigation: Boolean
         get() = prefs.getBoolean("gps-navigation", true)
         set(value) {

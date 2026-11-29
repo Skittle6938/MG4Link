@@ -47,7 +47,7 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                     sources.addSensors(makeSensorType(Sensors.SensorType.NIGHT))
 
                     // The car's speed, gear and parking brake, as car-built head units send them (#75).
-                    if (Mg4EnergyProvider.available(context)) {
+                    if (settings.sendCarSensors && Mg4EnergyProvider.available(context)) {
                         sources.addSensors(makeSensorType(Sensors.SensorType.CAR_SPEED))
                         sources.addSensors(makeSensorType(Sensors.SensorType.GEAR))
                         sources.addSensors(makeSensorType(Sensors.SensorType.PARKING_BRAKE))

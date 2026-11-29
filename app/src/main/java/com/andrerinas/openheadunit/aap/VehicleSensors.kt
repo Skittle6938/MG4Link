@@ -12,6 +12,9 @@ import com.andrerinas.openheadunit.aap.protocol.proto.Sensors
  * firmware (measured on SWI69). The MG4 holds the parking brake on in P, so P stands for it too.
  */
 object VehicleSensors {
+    /** The last speed and gear read for the phone, for the position log line. */
+    @Volatile var lastSent: String = "car data off"
+
     /** Raw gear value for P on every studied firmware. */
     const val RAW_PARK = 1
 
