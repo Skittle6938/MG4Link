@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_tile_cluster_map">Cluster map in the tile</string>
+    <string name="dset_tile_cluster_map_summary">When another app lends MG4Link a tile (MG4 Dash), it shows the reduced map Android Auto draws for instrument clusters instead of the whole screen. Applies from the next connection.</string>
+</resources>

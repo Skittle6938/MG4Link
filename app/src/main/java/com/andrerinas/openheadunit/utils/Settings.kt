@@ -353,6 +353,29 @@ class Settings(private val context: Context) {
         get() = testMode && prefs.getBoolean("maps-model-overlay", false)
         set(value) { prefs.edit().putBoolean("maps-model-overlay", value).apply() }
 
+    /** The tile another app lends shows the cluster map Android Auto draws (#77) rather than the whole screen. */
+    var tileClusterMap: Boolean
+        get() = prefs.getBoolean("tile-cluster-map", true)
+        set(value) { prefs.edit().putBoolean("tile-cluster-map", value).putInt("cluster-refusals", 0).apply() }
+
+    /** Size of the tile last lent ([com.andrerinas.openheadunit.aap.ProjectionTileService]), 0 when none. */
+    var tileWidth: Int
+        get() = prefs.getInt("tile-width", 0)
+        set(value) { prefs.edit().putInt("tile-width", value).apply() }
+    var tileHeight: Int
+        get() = prefs.getInt("tile-height", 0)
+        set(value) { prefs.edit().putInt("tile-height", value).apply() }
+
+    /** Sessions in a row the phone dropped right after the cluster display was declared. */
+    var clusterRefusals: Int
+        get() = prefs.getInt("cluster-refusals", 0)
+        set(value) { prefs.edit().putInt("cluster-refusals", value).apply() }
+
+    /** Declare the cluster display for the tile: a tile was lent, and the phone has not refused it. */
+    val tileClusterMapReady: Boolean
+        get() = tileClusterMap && tileWidth > 0 && tileHeight > 0 &&
+            clusterRefusals < com.andrerinas.openheadunit.aap.ClusterRefusals.LIMIT
+
     /** Test mode: declares a cluster video sink and logs what the phone does with it (#77, aap/ClusterSinkProbe). */
     var clusterSinkProbe: Boolean
         get() = testMode && prefs.getBoolean("cluster-sink-probe", false)

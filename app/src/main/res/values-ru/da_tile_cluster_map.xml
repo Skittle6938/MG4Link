@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_tile_cluster_map">Карта приборной панели в плитке</string>
+    <string name="dset_tile_cluster_map_summary">Когда другое приложение предоставляет MG4Link плитку (MG4 Dash), в ней показывается уменьшенная карта, которую Android Auto рисует для приборных панелей, а не весь экран. Применяется со следующего подключения.</string>
+</resources>

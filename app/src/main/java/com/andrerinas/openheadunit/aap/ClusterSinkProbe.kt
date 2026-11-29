@@ -8,7 +8,8 @@ import com.andrerinas.openheadunit.utils.AppLog
 import com.google.protobuf.UnknownFieldSet
 
 /**
- * Test-mode probe for a second video sink in the instrument cluster (#77).
+ * The instrument cluster display Android Auto draws a reduced map for (#77), declared for the
+ * tile another app lends ([ProjectionTileService], [ClusterVideo]) or, in test mode, as a probe.
  *
  * Declares a small H.264 sink marked as a cluster display and records what the phone does with
  * it: whether it opens the channel, sets the sink up, starts it, sends a codec configuration and
@@ -48,11 +49,18 @@ object ClusterSinkProbe {
     // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
     // 9 real_density, 11 ui_config (1 margins, 2 content_insets, 3 stable_content_insets, empty
     // Insets; 4 ui_theme automatic).
-    private fun videoExtras(): UnknownFieldSet {
+    private fun videoExtras(layout: ClusterGeometry.Layout): UnknownFieldSet {
         fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
         val empty = com.google.protobuf.ByteString.EMPTY
+        // Insets: 1 top, 2 bottom, 3 left, 4 right; the margins split evenly.
+        val margins = UnknownFieldSet.newBuilder()
+            .addField(1, varint((layout.marginHeight / 2).toLong()))
+            .addField(2, varint((layout.marginHeight - layout.marginHeight / 2).toLong()))
+            .addField(3, varint((layout.marginWidth / 2).toLong()))
+            .addField(4, varint((layout.marginWidth - layout.marginWidth / 2).toLong()))
+            .build().toByteString()
         val uiConfig = UnknownFieldSet.newBuilder()
-            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
+            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(margins).build())
             .addField(2, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
             .addField(3, UnknownFieldSet.Field.newBuilder().addLengthDelimited(empty).build())
             .addField(4, varint(0))
@@ -65,9 +73,15 @@ object ClusterSinkProbe {
     }
 
     /** Called while the service discovery response is built; adds the sink when enabled. */
-    fun declare(services: MutableList<Control.Service>, enabled: Boolean, nowMs: Long) {
+    fun declare(
+        services: MutableList<Control.Service>,
+        enabled: Boolean,
+        nowMs: Long,
+        layout: ClusterGeometry.Layout = ClusterGeometry.DEFAULT,
+    ) {
         stats = null
         if (!enabled) return
+        val resolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType.forNumber(layout.resolution)
         val sink = Control.Service.MediaSinkService.newBuilder().apply {
             // As aa-proxy-rs declares the cluster displays it adds to real head units: no audio type,
             // not marked for calls, and a full video configuration with its UI config. The first
@@ -75,15 +89,15 @@ object ClusterSinkProbe {
             // session a second after the service discovery, wired and wireless (#77).
             availableType = Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
             addVideoConfigs(Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
-                codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1280x720
+                codecResolution = resolution
                 frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
                 setDensity(160)
-                setMarginWidth(0)
-                setMarginHeight(0)
+                setMarginWidth(layout.marginWidth)
+                setMarginHeight(layout.marginHeight)
                 setDecoderAdditionalDepth(0)
                 setPixelAspectRatioE4(10000)
                 setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
-                mergeUnknownFields(videoExtras())
+                mergeUnknownFields(videoExtras(layout))
             })
             mergeUnknownFields(
                 UnknownFieldSet.newBuilder()
@@ -114,7 +128,9 @@ object ClusterSinkProbe {
         }.build()
         services.add(Control.Service.newBuilder().setId(INPUT_CHANNEL).setInputSourceService(input).build())
         stats = ClusterProbeStats(nowMs)
-        AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (1280x720 H.264 30 fps, display_type=cluster)")
+        ClusterVideo.declared(layout.codecWidth, layout.codecHeight)
+        AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (${layout.codecWidth}x${layout.codecHeight}, " +
+            "picture ${layout.contentWidth}x${layout.contentHeight}, H.264 30 fps, display_type=cluster)")
     }
 
     /**
@@ -136,9 +152,10 @@ object ClusterSinkProbe {
             }
             return true
         }
-        // A continuation fragment has no type of its own: count its bytes only.
+        // A continuation fragment has no type of its own: it is the rest of a frame.
         if (flags and FLAG_FIRST == 0) {
             s.onBytes(message.size)
+            ClusterVideo.process(message)
             return true
         }
         when (message.type) {
@@ -176,6 +193,7 @@ object ClusterSinkProbe {
             Media.MsgType.MEDIA_MESSAGE_CODEC_CONFIG_VALUE, Media.MsgType.MEDIA_MESSAGE_DATA_VALUE -> {
                 val first = s.onFrame(message.type == Media.MsgType.MEDIA_MESSAGE_CODEC_CONFIG_VALUE, message.size, nowMs)
                 if (first) AppLog.i("[ClusterProbe] first ${if (message.type == 1) "codec config" else "frame"} from the phone")
+                ClusterVideo.process(message)
                 transport.sendMediaAck(CHANNEL)
             }
             Media.MsgType.MEDIA_MESSAGE_VIDEO_FOCUS_REQUEST_VALUE -> {
@@ -189,9 +207,17 @@ object ClusterSinkProbe {
 
     /** Logs what the phone did with the sink; called once when the session ends. */
     fun logSummary(nowMs: Long) {
+        ClusterVideo.stop()
         val s = stats ?: return
         stats = null
         AppLog.i("[ClusterProbe] ${s.summary(nowMs)}")
+        // A phone that drops the session as soon as the cluster display is declared would make
+        // Android Auto unusable: after two such sessions in a row, it is no longer declared.
+        val app = com.andrerinas.openheadunit.App.instance ?: return
+        val settings = com.andrerinas.openheadunit.App.provide(app).settings
+        val refused = ClusterRefusals.next(settings.clusterRefusals, s.furthest, nowMs - s.declaredAt)
+        if (refused != settings.clusterRefusals) settings.clusterRefusals = refused
+        if (refused >= ClusterRefusals.LIMIT) AppLog.w("[ClusterProbe] the phone refused the cluster display twice: no longer declared")
     }
 
     private const val FLAG_FIRST = 0x01
@@ -200,6 +226,7 @@ object ClusterSinkProbe {
 
 /** What the phone did with the cluster sink during one session. Times are elapsed-realtime ms. */
 class ClusterProbeStats(private val declaredAtMs: Long) {
+    val declaredAt: Long get() = declaredAtMs
     private var openAtMs = -1L
     private var setupAtMs = -1L
     private var startAtMs = -1L
@@ -245,5 +272,18 @@ class ClusterProbeStats(private val declaredAtMs: Long) {
         return "result=$furthest open=${at(openAtMs)} setup=${at(setupAtMs)} start=${at(startAtMs)} " +
             "firstVideo=${at(firstFrameAtMs)} codecConfigs=$codecConfigs frames=$frames bytes=$bytes " +
             "fps=$fps kbps=$kbps stops=$stops session=${nowMs - declaredAtMs} ms"
+    }
+}
+
+/** Sessions in a row the phone dropped right after the cluster display was declared (#77). */
+object ClusterRefusals {
+    const val LIMIT = 2
+    /** A session shorter than this that never opened the cluster channel counts as a refusal. */
+    const val QUICK_MS = 5_000L
+
+    fun next(previous: Int, furthest: String, sessionMs: Long): Int = when {
+        furthest == "declared, never opened" && sessionMs < QUICK_MS -> previous + 1
+        furthest == "declared, never opened" -> previous
+        else -> 0
     }
 }

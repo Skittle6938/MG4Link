@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_tile_cluster_map">خريطة لوحة العدادات في البلاطة</string>
+    <string name="dset_tile_cluster_map_summary">عندما يعير تطبيق آخر (MG4 Dash) بلاطة لـ MG4Link، تعرض الخريطة المصغرة التي يرسمها Android Auto للوحات العدادات بدلاً من الشاشة كاملة. يُطبَّق من الاتصال التالي.</string>
+</resources>

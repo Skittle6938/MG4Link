@@ -261,6 +261,10 @@ class DaSettingsActivity : BaseActivity() {
         row(R.string.dset_cluster_media, R.string.dset_cluster_media_summary, yesNo(settings.clusterMedia) {
             settings.clusterMedia = it
         })
+        row(R.string.dset_tile_cluster_map, R.string.dset_tile_cluster_map_summary, yesNo(settings.tileClusterMap) {
+            settings.tileClusterMap = it
+            appliesOnReconnect()
+        })
         if (settings.testMode) {
             row(R.string.dset_cluster_probe, R.string.dset_cluster_probe_summary, yesNo(settings.clusterSinkProbe) {
                 settings.clusterSinkProbe = it

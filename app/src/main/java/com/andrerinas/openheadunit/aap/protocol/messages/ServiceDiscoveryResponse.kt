@@ -348,7 +348,8 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
             services.add(navigationStatus)
             // Last, as aa-proxy-rs appends the displays it adds (#77).
             com.andrerinas.openheadunit.aap.ClusterSinkProbe.declare(
-                services, settings.clusterSinkProbe, android.os.SystemClock.elapsedRealtime())
+                services, settings.clusterSinkProbe || settings.tileClusterMapReady, android.os.SystemClock.elapsedRealtime(),
+                com.andrerinas.openheadunit.aap.ClusterGeometry.forTile(settings.tileWidth, settings.tileHeight))
 
             return Control.ServiceDiscoveryResponse.newBuilder().apply {
                 make = settings.vehicleMake

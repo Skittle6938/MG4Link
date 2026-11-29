@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_tile_cluster_map">Mapa del cuadro en el mosaico</string>
+    <string name="dset_tile_cluster_map_summary">Cuando otra app presta un mosaico a MG4Link (MG4 Dash), muestra el mapa reducido que Android Auto dibuja para los cuadros de instrumentos en lugar de toda la pantalla. Se aplica en la próxima conexión.</string>
+</resources>

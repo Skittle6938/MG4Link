@@ -16,7 +16,8 @@ import com.andrerinas.openheadunit.utils.AppLog
  *
  * Plain binder calls, no AIDL, on [DESCRIPTOR]:
  * - [TX_ATTACH] (synchronous): an int 1 then the Surface (Surface.writeToParcel), then a client
- *   binder. Replies with an int, 1 when the picture is on the tile now, 0 when it will come once
+ *   binder, then optionally the tile's width and height in pixels: the cluster map (#77) is then
+ *   declared to the phone with the tile's shape, from the next connection. Replies with an int, 1 when the picture is on the tile now, 0 when it will come once
  *   the projection screen is left. The client binder gets [CB_STATE] (one-way: showing 0/1, video
  *   width, video height) on every change, and its death takes the surface back.
  * - [TX_DETACH] (synchronous): takes the surface back. Once it returns nothing renders on it any
@@ -36,6 +37,7 @@ class ProjectionTileService : Service() {
                 TX_ATTACH -> {
                     val surface = if (data.readInt() != 0) Surface.CREATOR.createFromParcel(data) else null
                     val client = data.readStrongBinder()
+                    if (data.dataAvail() >= 8) rememberSize(data.readInt(), data.readInt())
                     if (surface == null || !surface.isValid) {
                         reply?.writeInt(0)
                         return true
@@ -66,6 +68,33 @@ class ProjectionTileService : Service() {
         @Volatile private var showing = false
 
         private fun decoder() = App.instance?.let { App.provide(it).videoDecoder }
+        private var surface: Surface? = null
+
+        private fun rememberSize(width: Int, height: Int) {
+            val settings = App.instance?.let { App.provide(it).settings } ?: return
+            if (width <= 0 || height <= 0 || (settings.tileWidth == width && settings.tileHeight == height)) return
+            settings.tileWidth = width
+            settings.tileHeight = height
+            AppLog.i("ProjectionTile: tile of ${width}x$height remembered for the cluster map, from the next connection (#77)")
+        }
+
+        /** The cluster stream started or stopped: it takes the tile while it runs, the main picture otherwise. */
+        private fun routeTile() {
+            val tile = synchronized(lock) { surface }
+            val decoder = decoder()
+            if (ClusterVideo.active && tile != null) {
+                decoder?.setTile(null)
+                ClusterVideo.setTile(tile)
+            } else {
+                ClusterVideo.setTile(null)
+                decoder?.setTile(tile)
+            }
+        }
+
+        init {
+            ClusterVideo.listener = { on -> if (on) notify(true, 0, 0) else routeTile() }
+            ClusterVideo.onRunning = { routeTile() }
+        }
 
         private fun attach(surface: Surface, newClient: IBinder?) {
             val decoder = decoder() ?: return
@@ -78,14 +107,16 @@ class ProjectionTileService : Service() {
                     }
                 }
             }
-            decoder.tileListener = { on, width, height -> notify(on, width, height) }
+            decoder.tileListener = { on, width, height -> if (!ClusterVideo.active) notify(on, width, height) }
             AppLog.i("ProjectionTile: surface lent by another app (#82)")
-            decoder.setTile(surface)
+            synchronized(lock) { this.surface = surface }
+            routeTile()
         }
 
         private fun detach(why: String) {
             val decoder = decoder()
-            synchronized(lock) { unlink(); client = null }
+            synchronized(lock) { unlink(); client = null; surface = null }
+            ClusterVideo.setTile(null)
             decoder?.setTile(null)
             showing = false
             AppLog.i("ProjectionTile: surface taken back ($why) (#82)")

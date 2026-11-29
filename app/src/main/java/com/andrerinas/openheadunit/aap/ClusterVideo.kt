@@ -1,0 +1,187 @@
+package com.andrerinas.openheadunit.aap
+
+import android.graphics.SurfaceTexture
+import android.media.MediaCodec
+import android.media.MediaFormat
+import android.view.Surface
+import com.andrerinas.openheadunit.utils.AppLog
+import java.nio.ByteBuffer
+
+/**
+ * The cluster display's stream (#77): the reduced map and guidance Android Auto draws for a car's
+ * instrument cluster, decoded into the tile another app lends ([ProjectionTileService]), or into
+ * nothing while no tile is lent so the stream stays current.
+ *
+ * Fed on the poll thread with the cluster channel's messages, reassembled as the main stream is
+ * ([VideoFragmentAssembler]); frames are rendered by an output thread as they come.
+ */
+object ClusterVideo {
+    private const val MAX_FRAME_BYTES = 2 * 1024 * 1024
+    private const val TIMEOUT_US = 10_000L
+
+    private val lock = Any()
+    private val assembler = VideoFragmentAssembler()
+    private val frame = ByteBuffer.allocate(MAX_FRAME_BYTES)
+
+    private var codec: MediaCodec? = null
+    private var outputThread: Thread? = null
+    @Volatile private var running = false
+    private var width = 0
+    private var height = 0
+    private var tile: Surface? = null
+    private var idleTexture: SurfaceTexture? = null
+    private var idleSurface: Surface? = null
+    @Volatile private var shownOnTile = false
+
+    /** Told when the stream starts running (outside the lock), so the tile moves to it. */
+    @Volatile var onRunning: (() -> Unit)? = null
+
+    /** Told when the cluster picture starts or stops showing on the tile. */
+    @Volatile var listener: ((showing: Boolean) -> Unit)? = null
+
+    /** The stream is running this session: the tile should show it rather than the main screen. */
+    val active: Boolean get() = running
+
+    /** The codec size the cluster display was declared with, set at each service discovery. */
+    fun declared(codecWidth: Int, codecHeight: Int) = synchronized(lock) {
+        width = codecWidth
+        height = codecHeight
+    }
+
+    /** Lends the tile's surface, or takes it back with null. Synchronous, as for the main stream. */
+    fun setTile(surface: Surface?) = synchronized(lock) {
+        if (surface === tile) return@synchronized
+        tile = surface
+        shownOnTile = false
+        val current = codec ?: return@synchronized
+        val target = surface ?: idle()
+        try {
+            current.setOutputSurface(target)
+            current.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
+        } catch (e: Exception) {
+            AppLog.w("ClusterVideo: could not move the output (${e.message})")
+        }
+        if (surface == null) listener?.invoke(false)
+    }
+
+    /** One message of the cluster channel carrying video (codec config, frame or fragment). */
+    fun process(message: AapMessage) {
+        val buf = message.data
+        val len = message.size
+        val decision = assembler.onMessage(
+            message.flags.toInt(),
+            startsAt(buf, VideoFragmentAssembler.OFFSET_TIMESTAMP_INDICATION, len),
+            startsAt(buf, VideoFragmentAssembler.OFFSET_MEDIA_INDICATION, len),
+        )
+        when (val action = decision.action) {
+            is VideoFragmentAssembler.Action.DecodeWhole -> {
+                frame.clear()
+                decode(buf, action.payloadOffset, len - action.payloadOffset)
+            }
+            is VideoFragmentAssembler.Action.BeginAssembly -> {
+                frame.clear()
+                put(buf, action.payloadOffset, len - action.payloadOffset)
+            }
+            VideoFragmentAssembler.Action.Append -> put(buf, 0, len)
+            VideoFragmentAssembler.Action.AppendAndDecode -> {
+                if (put(buf, 0, len)) decode(frame.array(), 0, frame.position())
+                frame.clear()
+            }
+            is VideoFragmentAssembler.Action.Discard -> Unit
+        }
+    }
+
+    private fun put(buf: ByteArray, offset: Int, length: Int): Boolean {
+        if (length < 0 || frame.remaining() < length) {
+            frame.clear()
+            assembler.onOverflow()
+            return false
+        }
+        frame.put(buf, offset, length)
+        return true
+    }
+
+    private fun decode(buf: ByteArray, offset: Int, length: Int) = synchronized(lock) {
+        if (length <= 0) return@synchronized
+        val current = codec ?: start() ?: return@synchronized
+        try {
+            val index = current.dequeueInputBuffer(TIMEOUT_US)
+            if (index < 0) return@synchronized
+            val input = current.getInputBuffer(index) ?: return@synchronized
+            input.clear()
+            input.put(buf, offset, length.coerceAtMost(input.capacity()))
+            current.queueInputBuffer(index, 0, length.coerceAtMost(input.capacity()), System.nanoTime() / 1000, 0)
+        } catch (e: Exception) {
+            AppLog.w("ClusterVideo: decode failed (${e.message}), restarting the decoder")
+            stopLocked()
+        }
+    }
+
+    /** Under the lock: a decoder for the declared size, onto the tile or into nothing. */
+    private fun start(): MediaCodec? {
+        if (width <= 0 || height <= 0) return null
+        return try {
+            val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
+            val created = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            created.configure(format, tile ?: idle(), null, 0)
+            created.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
+            created.start()
+            codec = created
+            running = true
+            outputThread = Thread({ drain(created) }, "cluster-video").apply { start() }
+            AppLog.i("ClusterVideo: decoder started ${width}x$height (#77)")
+            Thread { onRunning?.invoke() }.start()
+            created
+        } catch (e: Exception) {
+            AppLog.w("ClusterVideo: could not start a decoder (${e.message})")
+            null
+        }
+    }
+
+    private fun drain(owner: MediaCodec) {
+        val info = MediaCodec.BufferInfo()
+        while (running && codec === owner) {
+            val index = try { owner.dequeueOutputBuffer(info, TIMEOUT_US) } catch (e: Exception) { break }
+            if (index < 0) continue
+            val onTile = synchronized(lock) { tile != null }
+            runCatching { owner.releaseOutputBuffer(index, true) }
+            if (onTile && !shownOnTile) {
+                shownOnTile = true
+                AppLog.i("ClusterVideo: first cluster frame on the tile (#77)")
+                listener?.invoke(true)
+            }
+        }
+    }
+
+    private fun idle(): Surface = idleSurface ?: SurfaceTexture(0).let { texture ->
+        texture.setDefaultBufferSize(width.coerceAtLeast(1), height.coerceAtLeast(1))
+        idleTexture = texture
+        Surface(texture).also { idleSurface = it }
+    }
+
+    /** The session ended: the decoder goes, the tile is kept for the next session. */
+    fun stop() = synchronized(lock) { stopLocked() }
+
+    private fun stopLocked() {
+        val current = codec ?: return
+        running = false
+        codec = null
+        assembler.reset()
+        frame.clear()
+        runCatching { outputThread?.join(200) }
+        outputThread = null
+        runCatching { current.stop() }
+        runCatching { current.release() }
+        shownOnTile = false
+        listener?.invoke(false)
+        AppLog.i("ClusterVideo: decoder stopped")
+    }
+
+    private fun startsAt(buf: ByteArray, offset: Int, len: Int): Boolean {
+        if (len < offset + 4) return false
+        val three = buf[offset] == 0.toByte() && buf[offset + 1] == 0.toByte() && buf[offset + 2] == 1.toByte()
+        val four = len >= offset + 5 && buf[offset] == 0.toByte() && buf[offset + 1] == 0.toByte() &&
+            buf[offset + 2] == 0.toByte() && buf[offset + 3] == 1.toByte()
+        return three || four
+    }
+}
