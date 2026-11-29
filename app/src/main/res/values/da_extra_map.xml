@@ -7,7 +7,7 @@
     <string name="dset_map_target_cluster">Cluster</string>
     <string name="dset_map_target_dash">MG4 Dash</string>
     <string name="dset_map_theme">Map theme</string>
-    <string name="dset_map_theme_summary">Auto follows Android Auto\'s night mode: Android Auto then reconnects for a few seconds at each day/night switch. Waze always draws this map dark.</string>
+    <string name="dset_map_theme_summary">Auto follows Android Auto\'s night mode, with no reconnection. Waze always draws this map dark.</string>
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Light</string>
     <string name="dset_map_theme_dark">Dark</string>

@@ -59,37 +59,39 @@ class AdbVideoTestReceiver : BroadcastReceiver() {
                 intent.getStringExtra("lang") ?: java.util.Locale.getDefault().language, phrase,
                 intent.getStringExtra("engine"))
         }
-        clusterExperiment(context, intent, settings)
+        clusterTest(context, intent, settings)
         AppLog.i("ADB video test: resolutionId=${settings.resolutionId} lowLatency=${settings.debugVideoLowLatency}")
     }
 
     /**
-     * How the cluster display's size is told to the phone (#77): --ei clusterMode N (bits of
-     * [com.andrerinas.openheadunit.aap.ClusterExperiment]) [--ei clusterAspect E4]
-     * [--ei clusterW W --ei clusterH H] [--ez clusterReconnect true] [--ez clusterLive true]
-     * [--ez clusterGrab true]. Read back in logcat under MG4LinkCluster.
+     * The cluster map in a tile (#77), without the app that lends it: --ei clusterW W --ei clusterH H
+     * declares that tile size from the next connection ([--ez clusterReconnect true] connects again
+     * now), --ei nightMode N sets the night mode setting, and --ez clusterGrab true saves the next whole decoded frame as a PNG
+     * (Android/data/<package>/files/cluster/), to see what the phone drew and where. Read back in
+     * logcat under MG4LinkCluster; on the phone, "dumpsys display" gives the size Maps draws.
      */
-    private fun clusterExperiment(context: Context, intent: Intent, settings: Settings) {
-        val keys = listOf("clusterMode", "clusterAspect", "clusterW", "clusterH", "clusterReconnect", "clusterLive", "clusterGrab")
-        if (keys.none { intent.hasExtra(it) }) return
-        if (intent.hasExtra("clusterMode")) settings.clusterExperiment = intent.getIntExtra("clusterMode", 0)
-        if (intent.hasExtra("clusterAspect")) settings.clusterPixelAspect = intent.getIntExtra("clusterAspect", 10000)
+    private fun clusterTest(context: Context, intent: Intent, settings: Settings) {
         val w = intent.getIntExtra("clusterW", 0)
         val h = intent.getIntExtra("clusterH", 0)
         if (w > 0 && h > 0) {
             settings.tileWidth = w
             settings.tileHeight = h
+            settings.clusterRefusals = 0
+            com.andrerinas.openheadunit.aap.ClusterLog.i("test: tile size set to ${w}x$h")
         }
-        settings.clusterRefusals = 0
-        com.andrerinas.openheadunit.aap.ClusterExperiment.log("experiment set: mode=${settings.clusterExperiment} " +
-            "aspectE4=${settings.clusterPixelAspect} tile=${settings.tileWidth}x${settings.tileHeight}")
+        // The night mode setting, sent to the phone at once: --ei nightMode 0 (like the car), 1 (day),
+        // 2 (night) or 8 (sun). The map declared with the automatic theme follows it with no reconnection.
+        if (intent.hasExtra("nightMode")) {
+            Settings.NightMode.fromInt(intent.getIntExtra("nightMode", 0))?.let { mode ->
+                com.andrerinas.openheadunit.aap.ClusterLog.i("test: night mode setting ${settings.nightMode} -> $mode")
+                settings.nightMode = mode
+                context.sendBroadcast(Intent(com.andrerinas.openheadunit.aap.AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE)
+                    .setPackage(context.packageName))
+            }
+        }
         if (intent.getBooleanExtra("clusterGrab", false)) com.andrerinas.openheadunit.aap.ClusterVideo.grab(context.applicationContext)
-        if (intent.getBooleanExtra("clusterLive", false)) {
-            val sent = com.andrerinas.openheadunit.aap.ClusterSinkProbe.pushLive()
-            if (!sent) com.andrerinas.openheadunit.aap.ClusterExperiment.log("live: no cluster session")
-        }
         if (intent.getBooleanExtra("clusterReconnect", false)) {
-            com.andrerinas.openheadunit.aap.ProjectionReconnect.reconnect(context, "a cluster experiment")
+            com.andrerinas.openheadunit.aap.ProjectionReconnect.reconnect(context, "a cluster map test")
         }
     }
 }

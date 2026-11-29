@@ -960,7 +960,6 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun setupNightMode() {
         nightModeManager = NightModeManager(this, App.provide(this).settings) { isNight ->
             AppLog.i("NightMode update: $isNight")
-            ClusterSinkProbe.onNight(isNight)
             commManager.send(NightModeEvent(isNight))
             // Also notify local components (for AA monochrome filter)
             val intent = Intent(ACTION_NIGHT_MODE_CHANGED).apply {

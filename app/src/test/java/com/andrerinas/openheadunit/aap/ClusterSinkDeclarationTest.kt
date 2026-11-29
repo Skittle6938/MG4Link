@@ -20,9 +20,12 @@ import org.robolectric.annotation.ConscryptMode
 @Config(application = android.app.Application::class, sdk = [28])
 class ClusterSinkDeclarationTest {
 
-    private fun declared(): UnknownFieldSet {
+    private fun declared(
+        layout: ClusterGeometry.Layout = ClusterGeometry.DEFAULT,
+        theme: Long = ClusterSinkProbe.THEME_AUTOMATIC,
+    ): UnknownFieldSet {
         val services = mutableListOf<Control.Service>()
-        ClusterSinkProbe.declare(services, enabled = true, nowMs = 0)
+        ClusterSinkProbe.declare(services, enabled = true, nowMs = 0, layout = layout, theme = theme)
         val service = UnknownFieldSet.parseFrom(services.first { it.id == ClusterSinkProbe.CHANNEL }.toByteArray())
         assertEquals(ClusterSinkProbe.CHANNEL.toLong(), service.getField(1).varintList.single())
         return UnknownFieldSet.parseFrom(service.getField(3).lengthDelimitedList.single())
@@ -46,6 +49,72 @@ class ClusterSinkDeclarationTest {
         assertEquals(10000L, config.getField(8).varintList.single()) // pixel_aspect_ratio_e4
         assertEquals(160L, config.getField(9).varintList.single()) // real_density
         assertTrue(config.hasField(11)) // ui_config
+    }
+
+    private fun videoConfig(layout: ClusterGeometry.Layout, theme: Long = ClusterSinkProbe.THEME_AUTOMATIC) =
+        UnknownFieldSet.parseFrom(declared(layout, theme).getField(4).lengthDelimitedList.single())
+
+    private fun uiConfig(config: UnknownFieldSet) = UnknownFieldSet.parseFrom(config.getField(11).lengthDelimitedList.single())
+
+    /** UiConfig.margins, an Insets message: 1 top, 2 bottom, 3 left, 4 right. */
+    private fun margins(config: UnknownFieldSet): List<Long> {
+        val insets = UnknownFieldSet.parseFrom(uiConfig(config).getField(1).lengthDelimitedList.single())
+        return (1..4).map { insets.getField(it).varintList.single() }
+    }
+
+    /**
+     * The regression of 2026-11-29: the margins left this message, the phone ignored the older
+     * margin fields and drew the whole 1280x720 frame, and the tile showed the middle of a wider
+     * map with its sides cut.
+     */
+    @Test fun `the tile's size is told in the UI config's margins, top, bottom, left, right`() {
+        val config = videoConfig(ClusterGeometry.forTile(587, 696))
+        assertEquals(2L, config.getField(1).varintList.single()) // 1280x720
+        assertEquals(listOf(12L, 12L, 346L, 347L), margins(config))
+        // The older fields say the same totals.
+        assertEquals(693L, config.getField(3).varintList.single())
+        assertEquals(24L, config.getField(4).varintList.single())
+    }
+
+    @Test fun `for every tile of MG4 Dash the margins leave exactly its size in the frame`() {
+        val frames = mapOf(1L to (800 to 480), 2L to (1280 to 720), 3L to (1920 to 1080))
+        val tiles = listOf(595 to 411, 595 to 274, 595 to 696, 1202 to 696, 1202 to 411, 879 to 336, 879 to 688,
+            1773 to 336, 587 to 411, 587 to 696, 659 to 252, 1189 to 410, 260 to 260)
+        for ((w, h) in tiles) {
+            val config = videoConfig(ClusterGeometry.forTile(w, h))
+            val (frameWidth, frameHeight) = frames.getValue(config.getField(1).varintList.single())
+            val (top, bottom, left, right) = margins(config)
+            assertEquals("$w x $h", w.toLong(), frameWidth - left - right)
+            assertEquals("$w x $h", h.toLong(), frameHeight - top - bottom)
+            // The picture is centred, the odd pixel to the right or the bottom.
+            assertTrue("$w x $h", right - left in 0L..1L && bottom - top in 0L..1L)
+        }
+    }
+
+    @Test fun `without a tile size the whole frame, margins of zero`() {
+        assertEquals(listOf(0L, 0L, 0L, 0L), margins(videoConfig(ClusterGeometry.DEFAULT)))
+    }
+
+    @Test fun `the theme is declared in the UI config, automatic, light or dark`() {
+        for (theme in listOf(ClusterSinkProbe.THEME_AUTOMATIC, ClusterSinkProbe.THEME_LIGHT, ClusterSinkProbe.THEME_DARK)) {
+            val ui = uiConfig(videoConfig(ClusterGeometry.forTile(587, 696), theme))
+            assertEquals(theme, ui.getField(4).varintList.single())
+        }
+        assertEquals(0L, ClusterSinkProbe.THEME_AUTOMATIC)
+        assertEquals(1L, ClusterSinkProbe.THEME_LIGHT)
+        assertEquals(2L, ClusterSinkProbe.THEME_DARK)
+    }
+
+    @Test fun `the session knows what it declared and when`() {
+        val layout = ClusterGeometry.forTile(879, 688)
+        val services = mutableListOf<Control.Service>()
+        ClusterSinkProbe.declare(services, enabled = true, nowMs = 5_000, layout = layout, theme = ClusterSinkProbe.THEME_AUTOMATIC)
+        assertEquals(layout, ClusterSinkProbe.declaredLayout)
+        assertEquals(1_500L, ClusterSinkProbe.declaredAgoMs(6_500))
+        assertEquals(879 to 688, ClusterVideo.picture)
+        ClusterSinkProbe.declare(mutableListOf(), enabled = false, nowMs = 9_000)
+        assertEquals(null, ClusterSinkProbe.declaredLayout)
+        assertEquals(null, ClusterSinkProbe.declaredAgoMs(9_500))
     }
 
     @Test fun `nothing is declared with the probe off`() {

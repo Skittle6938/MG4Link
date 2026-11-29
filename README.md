@@ -140,8 +140,11 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
 - The same apps can show the Android Auto picture in a tile of their own, a home-screen map
   for example (#82): bind to the service with action `com.allgo.app.androidauto.PROJECTION_TILE`
   (permission `com.allgo.app.androidauto.permission.PROJECTION_TILE`) and lend it the Surface of a
-  `SurfaceView`. MG4Link shows the picture there whenever its own projection screen is not in
-  front. The calls are described in `aap/ProjectionTileService.kt`.
+  `SurfaceView`, with its exact size in pixels. With the extra map on and shown in the tile, the
+  phone draws the map at exactly that size and MG4Link copies it pixel for pixel: the app shows
+  the surface as it is, nothing is cut or stretched. A new size takes one reconnection of a few
+  seconds. Otherwise MG4Link shows the main picture there whenever its own projection screen is
+  not in front. The calls are described in `aap/ProjectionTileService.kt`.
 
 ### Simple screens, in your language
 - A home screen and settings in five tabs (Connection, Display, Sound, Car, About) with large

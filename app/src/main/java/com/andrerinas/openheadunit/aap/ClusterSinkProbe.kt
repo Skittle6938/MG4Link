@@ -9,17 +9,14 @@ import com.google.protobuf.UnknownFieldSet
 
 /**
  * The instrument cluster display Android Auto draws a reduced map for (#77), declared for the
- * tile another app lends ([ProjectionTileService], [ClusterVideo]) or, in test mode, as a probe.
+ * tile another app lends ([ProjectionTileService], [ClusterVideo]), for the car's own cluster, or
+ * in test mode as a probe.
  *
- * Declares a small H.264 sink marked as a cluster display and records what the phone does with
- * it: whether it opens the channel, sets the sink up, starts it, sends a codec configuration and
- * frames, and at which rate. Nothing is decoded or drawn: the frames are counted, acknowledged so
- * the phone keeps sending, and dropped. The answer is the `[ClusterProbe]` summary in the log at
- * the end of the session; "declared, never opened" means the phone does not offer a cluster
- * stream to this head unit and #77 stops there.
- *
- * Off unless test mode and the probe setting are both on, so a normal session declares exactly
- * what it declared before.
+ * Declares an H.264 sink marked as a cluster display, at the tile's exact size
+ * ([ClusterGeometry]), and records what the phone does with it: whether it opens the channel, sets
+ * the sink up, starts it, sends a codec configuration and frames, and at which rate. The answer is
+ * the `[ClusterProbe]` summary in the log at the end of the session; "declared, never opened"
+ * means the phone does not offer a cluster stream to this head unit.
  */
 object ClusterSinkProbe {
 
@@ -44,145 +41,81 @@ object ClusterSinkProbe {
     private const val DISPLAY_ID = 1L
     private const val DISPLAY_TYPE_CLUSTER = 1L
 
+    /** The density the cluster display is declared with: the map's text is drawn at 1:1 with it. */
+    const val DENSITY = 160
+
+    /** UiTheme values. */
+    const val THEME_AUTOMATIC = 0L
+    const val THEME_LIGHT = 1L
+    const val THEME_DARK = 2L
+
     @Volatile private var stats: ClusterProbeStats? = null
-    /**
-     * The last night mode sent to the phone: the cluster display is declared light or dark with
-     * it, as Android Auto draws cluster maps dark otherwise (UI_THEME 1 light, 2 dark, 0 automatic).
-     */
-    @Volatile var night: Boolean? = null
-    @Volatile private var transport: AapTransport? = null
 
-    /** UiTheme: 1 light, 2 dark. Always dark on the cluster; in the tile, as the main screen. */
-    fun themeFor(isNight: Boolean?): Long {
+    /** The theme the extra map is declared with, from the settings. */
+    fun declaredThemeNow(): Long {
         val settings = com.andrerinas.openheadunit.App.instance?.let { com.andrerinas.openheadunit.App.provide(it).settings }
-        return mapTheme(settings?.mapTarget, settings?.mapTheme, isNight)
+        return mapTheme(settings?.mapTarget, settings?.mapTheme)
     }
-
-    /** Always dark on the cluster; in the tile, light, dark, or as night mode says. */
-    fun mapTheme(target: Int?, theme: Int?, isNight: Boolean?): Long = when {
-        target == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER -> 2L
-        theme == com.andrerinas.openheadunit.utils.Settings.MAP_THEME_LIGHT -> 1L
-        theme == com.andrerinas.openheadunit.utils.Settings.MAP_THEME_DARK -> 2L
-        isNight == true -> 2L
-        else -> 1L
-    }
-
-    /** The theme the cluster display was declared with this session, null when not declared. */
-    @Volatile var declaredTheme: Long? = null
-        private set
-
-    private val reconnectHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
-    private val reconnectForTheme = Runnable {
-        val app = com.andrerinas.openheadunit.App.instance ?: return@Runnable
-        val declared = declaredTheme ?: return@Runnable
-        if (themeFor(night) != declared) {
-            ProjectionReconnect.reconnect(app, "the map's ${if (night == true) "night" else "day"} theme")
-        }
-    }
-
-    /** A settling day/night switch must hold this long before the map reconnects for it. */
-    private const val THEME_SETTLE_MS = 10_000L
 
     /**
-     * Night mode changed: the map follows at once, with the runtime UI config update the phone
-     * takes on a display's channel (MEDIA_MESSAGE_UPDATE_UI_CONFIG, AdditionalVideoConfig.ui_theme),
-     * no reconnection.
+     * Always dark on the cluster. In the tile: light, dark, or automatic. Declared automatic, the
+     * phone itself follows the night mode it is sent, at once and without a reconnection (measured
+     * 2026-11-29: Android Auto's "Setting theme for display 1 to UI_THEME_AUTOMATIC", then the map
+     * switches with each night mode change). A light or dark declaration holds for the session.
      */
-    fun onNight(isNight: Boolean) {
-        night = isNight
-        pushTheme()
-        // Maps takes the theme only when the display is declared, at the connection: with the
-        // automatic theme in the tile, a day/night switch that holds reconnects (#77).
-        reconnectHandler.removeCallbacks(reconnectForTheme)
-        val declared = declaredTheme ?: return
-        if (themeFor(isNight) != declared) reconnectHandler.postDelayed(reconnectForTheme, THEME_SETTLE_MS)
+    fun mapTheme(target: Int?, theme: Int?): Long = when {
+        target == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER -> THEME_DARK
+        theme == com.andrerinas.openheadunit.utils.Settings.MAP_THEME_LIGHT -> THEME_LIGHT
+        theme == com.andrerinas.openheadunit.utils.Settings.MAP_THEME_DARK -> THEME_DARK
+        else -> THEME_AUTOMATIC
     }
 
-    private fun pushTheme() {
-        val t = transport ?: return
-        if (stats == null) return
-        val theme = themeFor(night)
-        val config = UnknownFieldSet.newBuilder()
-            .addField(4, UnknownFieldSet.Field.newBuilder().addVarint(theme).build()).build()
-        val request = UnknownFieldSet.newBuilder()
-            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(config.toByteString()).build()).build()
-        runCatching {
-            t.send(AapMessage(CHANNEL, MSG_UPDATE_UI_CONFIG,
-                com.google.protobuf.Empty.newBuilder().setUnknownFields(request).build()))
-        }.onFailure { AppLog.w("[ClusterProbe] could not send the theme: ${it.message}") }
-        AppLog.i("[ClusterProbe] theme ${if (theme == 1L) "light" else "dark"} sent to the cluster display")
-    }
     /** The layout declared for the running session, null when no cluster display was declared. */
     @Volatile var declaredLayout: ClusterGeometry.Layout? = null
         private set
 
+    /** When this session declared the cluster display (elapsed realtime), null between sessions. */
+    @Volatile private var declaredAtMs: Long? = null
+
+    /** How long ago this session declared the cluster display, null when it did not. */
+    fun declaredAgoMs(nowMs: Long): Long? = declaredAtMs?.let { nowMs - it }
+
+    /** Told (outside any lock) when a session declares the cluster display. */
+    @Volatile var onDeclared: (() -> Unit)? = null
+
     // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
-    // 9 real_density, 11 ui_config (AdditionalVideoConfig, see [additionalConfig]).
-    private fun videoExtras(layout: ClusterGeometry.Layout, mode: Int): UnknownFieldSet {
+    // 9 real_density, 11 ui_config.
+    private fun videoExtras(layout: ClusterGeometry.Layout, theme: Long): UnknownFieldSet {
         fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
         return UnknownFieldSet.newBuilder()
             .addField(7, varint(300))
-            .addField(9, varint(160))
-            .addField(11, UnknownFieldSet.Field.newBuilder().addLengthDelimited(additionalConfig(layout, mode).toByteString()).build())
+            .addField(9, varint(DENSITY.toLong()))
+            .addField(11, UnknownFieldSet.Field.newBuilder().addLengthDelimited(uiConfig(layout, theme).toByteString()).build())
             .build()
     }
 
     /**
-     * VideoConfiguration field 11, also the body of a runtime UI config update. The theme always
-     * (4 ui_theme); the rest only in the experiments of [ClusterExperiment], which look for the way
-     * the phone draws the cluster display at the tile's size:
-     * - AdditionalVideoConfig (open-android-auto's trace): 1 min, 2 max, 3 preferred resolution
-     *   (VideoResolutionRange 1 width, 2 height, 3 density, 4 fps), 7 margin_configs
-     *   (VideoMarginConfig 1 insets: VideoInsets 1 left, 2 top, 3 right, 4 bottom);
-     * - the older UiConfig reading (aa-proxy-rs's declaration): 1 margins, 2 content_insets,
-     *   3 stable_content_insets, as Insets 1 top, 2 bottom, 3 left, 4 right.
+     * VideoConfiguration field 11, UiConfig: 1 margins (Insets: 1 top, 2 bottom, 3 left, 4 right),
+     * 4 ui_theme.
+     *
+     * The margins here are what gives the picture its size: the phone draws in the frame less these
+     * margins, at (left, top). Without them it ignores the older margin fields (3 and 4) and draws
+     * the whole frame, and a tile then shows the middle of a wider map with its sides cut. That is
+     * what happened when they were taken out of this message on 2026-11-29; measured since on the
+     * phone for every tile size.
      */
-    internal fun additionalConfig(layout: ClusterGeometry.Layout, mode: Int, theme: Long = themeFor(night)): UnknownFieldSet {
+    internal fun uiConfig(layout: ClusterGeometry.Layout, theme: Long): UnknownFieldSet {
         fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
-        fun message(set: UnknownFieldSet) = UnknownFieldSet.Field.newBuilder().addLengthDelimited(set.toByteString()).build()
-        fun fields(vararg values: Long) = UnknownFieldSet.newBuilder().apply {
-            values.forEachIndexed { i, v -> addField(i + 1, varint(v)) }
-        }.build()
-        val left = (layout.marginWidth / 2).toLong()
-        val right = (layout.marginWidth - layout.marginWidth / 2).toLong()
-        val top = (layout.marginHeight / 2).toLong()
-        val bottom = (layout.marginHeight - layout.marginHeight / 2).toLong()
-        val range = fields(layout.contentWidth.toLong(), layout.contentHeight.toLong(), 160, 30)
-        val config = UnknownFieldSet.newBuilder()
-        if (mode and ClusterExperiment.LEGACY_MARGINS != 0) config.addField(1, message(fields(top, bottom, left, right)))
-        if (mode and ClusterExperiment.LEGACY_CONTENT != 0) {
-            config.addField(2, message(fields(top, bottom, left, right)))
-            config.addField(3, message(fields(top, bottom, left, right)))
-        }
-        if (mode and ClusterExperiment.MIN_MAX != 0) {
-            config.addField(1, message(range))
-            config.addField(2, message(range))
-        }
-        if (mode and ClusterExperiment.PREFERRED != 0) config.addField(3, message(range))
-        config.addField(4, varint(theme))
-        if (mode and ClusterExperiment.MARGIN_CONFIGS != 0) {
-            val insets = fields(left, top, right, bottom)
-            config.addField(7, message(UnknownFieldSet.newBuilder().addField(1, message(insets)).build()))
-        }
-        return config.build()
-    }
-
-    /**
-     * Test (#77): the declared layout's [additionalConfig] sent now on the cluster channel as a
-     * runtime UI config update, to see whether the phone resizes without a reconnection.
-     */
-    fun pushLive(): Boolean {
-        val t = transport ?: return false
-        val layout = declaredLayout ?: return false
-        val mode = ClusterExperiment.current() or ClusterExperiment.MARGIN_CONFIGS
-        val config = additionalConfig(layout, mode)
-        val request = UnknownFieldSet.newBuilder()
-            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(config.toByteString()).build()).build()
-        return runCatching {
-            t.send(AapMessage(CHANNEL, MSG_UPDATE_UI_CONFIG, com.google.protobuf.Empty.newBuilder().setUnknownFields(request).build()))
-            ClusterExperiment.log("live UI config sent: mode=$mode ${ClusterExperiment.hex(config.toByteArray())}")
-            true
-        }.getOrDefault(false)
+        val margins = UnknownFieldSet.newBuilder()
+            .addField(1, varint(layout.top.toLong()))
+            .addField(2, varint(layout.bottom.toLong()))
+            .addField(3, varint(layout.left.toLong()))
+            .addField(4, varint(layout.right.toLong()))
+            .build()
+        return UnknownFieldSet.newBuilder()
+            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(margins.toByteString()).build())
+            .addField(4, varint(theme))
+            .build()
     }
 
     /** Called while the service discovery response is built; adds the sink when enabled. */
@@ -191,17 +124,15 @@ object ClusterSinkProbe {
         enabled: Boolean,
         nowMs: Long,
         layout: ClusterGeometry.Layout = ClusterGeometry.DEFAULT,
+        theme: Long = declaredThemeNow(),
     ) {
         stats = null
         declaredLayout = null
-        declaredTheme = null
+        declaredAtMs = null
         if (!enabled) return
         declaredLayout = layout
-        declaredTheme = themeFor(night)
+        declaredAtMs = nowMs
         val resolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType.forNumber(layout.resolution)
-        val mode = ClusterExperiment.current()
-        val aspect = ClusterExperiment.pixelAspect()
-        val noMargins = mode and ClusterExperiment.NO_VC_MARGINS != 0
         val sink = Control.Service.MediaSinkService.newBuilder().apply {
             // As aa-proxy-rs declares the cluster displays it adds to real head units: no audio type,
             // not marked for calls, and a full video configuration with its UI config. The first
@@ -211,13 +142,14 @@ object ClusterSinkProbe {
             addVideoConfigs(Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
                 codecResolution = resolution
                 frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
-                setDensity(160)
-                setMarginWidth(if (noMargins) 0 else layout.marginWidth)
-                setMarginHeight(if (noMargins) 0 else layout.marginHeight)
+                setDensity(DENSITY)
+                // The older margin fields, kept in step with the UI config's margins.
+                setMarginWidth(layout.marginWidth)
+                setMarginHeight(layout.marginHeight)
                 setDecoderAdditionalDepth(0)
-                setPixelAspectRatioE4(aspect)
+                setPixelAspectRatioE4(10000)
                 setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
-                mergeUnknownFields(videoExtras(layout, mode))
+                mergeUnknownFields(videoExtras(layout, theme))
             })
             mergeUnknownFields(
                 UnknownFieldSet.newBuilder()
@@ -248,13 +180,16 @@ object ClusterSinkProbe {
         }.build()
         services.add(Control.Service.newBuilder().setId(INPUT_CHANNEL).setInputSourceService(input).build())
         stats = ClusterProbeStats(nowMs)
-        ClusterVideo.declared(layout.codecWidth, layout.codecHeight)
-        AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (${layout.codecWidth}x${layout.codecHeight}, " +
-            "picture ${layout.contentWidth}x${layout.contentHeight}, H.264 30 fps, display_type=cluster)")
-        ClusterExperiment.log("declared codec=${layout.codecWidth}x${layout.codecHeight} " +
-            "margins=${if (noMargins) 0 else layout.marginWidth}x${if (noMargins) 0 else layout.marginHeight} " +
-            "content=${layout.contentWidth}x${layout.contentHeight} mode=$mode aspectE4=$aspect " +
-            "field11=${ClusterExperiment.hex(additionalConfig(layout, mode).toByteArray())}")
+        ClusterVideo.declared(layout)
+        ClusterLog.i("declared ${layout.codecWidth}x${layout.codecHeight}, picture ${layout.contentWidth}x${layout.contentHeight} " +
+            "at ${layout.left},${layout.top}, $DENSITY dpi, theme ${themeName(theme)}")
+        onDeclared?.let { hook -> Thread { hook() }.start() }
+    }
+
+    private fun themeName(theme: Long) = when (theme) {
+        THEME_LIGHT -> "light"
+        THEME_DARK -> "dark"
+        else -> "automatic"
     }
 
     /**
@@ -308,8 +243,6 @@ object ClusterSinkProbe {
                 val start = message.parse(Media.Start.newBuilder()).build()
                 transport.setSessionId(CHANNEL, start.sessionId)
                 s.onStart(nowMs)
-                this.transport = transport
-                pushTheme()
                 AppLog.i("[ClusterProbe] start, session ${start.sessionId}, config ${start.configurationIndex}")
             }
             Media.MsgType.MEDIA_MESSAGE_STOP_VALUE -> {
@@ -326,14 +259,7 @@ object ClusterSinkProbe {
                 val focus = message.parse(Media.VideoFocusRequestNotification.newBuilder()).build()
                 AppLog.i("[ClusterProbe] focus request ${focus.mode} (${focus.reason})")
             }
-            MSG_UPDATE_UI_CONFIG_REPLY_FROM_PHONE, MSG_UPDATE_UI_CONFIG -> {
-                AppLog.i("[ClusterProbe] UI config message ${message.type} from the phone, ${message.size} bytes")
-                ClusterExperiment.log("phone UI config message ${message.type}: ${ClusterExperiment.hex(message.data.copyOf(message.size))}")
-            }
-            else -> {
-                AppLog.i("[ClusterProbe] message type ${message.type}, ${message.size} bytes")
-                ClusterExperiment.log("phone message ${message.type}: ${ClusterExperiment.hex(message.data.copyOf(message.size.coerceAtMost(64)))}")
-            }
+            else -> AppLog.i("[ClusterProbe] message type ${message.type}, ${message.size} bytes")
         }
         return true
     }
@@ -341,7 +267,7 @@ object ClusterSinkProbe {
     /** Logs what the phone did with the sink; called once when the session ends. */
     fun logSummary(nowMs: Long) {
         ClusterVideo.stop()
-        transport = null
+        declaredAtMs = null
         val s = stats ?: return
         stats = null
         AppLog.i("[ClusterProbe] ${s.summary(nowMs)}")
@@ -354,9 +280,6 @@ object ClusterSinkProbe {
         if (refused >= ClusterRefusals.LIMIT) AppLog.w("[ClusterProbe] the phone refused the cluster display twice: no longer declared")
     }
 
-    /** UpdateUiConfigRequest: 0x8009 phone to head unit, 0x800A head unit to phone. */
-    private const val MSG_UPDATE_UI_CONFIG = 0x800A
-    private const val MSG_UPDATE_UI_CONFIG_REPLY_FROM_PHONE = 0x8009
     private const val FLAG_FIRST = 0x01
     private const val MSG_CHANNEL_OPEN = Control.ControlMsgType.MESSAGE_CHANNEL_OPEN_REQUEST_VALUE
 }
@@ -426,35 +349,15 @@ object ClusterRefusals {
 }
 
 /**
- * Test only (#77), set from adb: the ways of telling the phone the cluster display's size, to find
- * the one it draws the tile's exact size with. Logged under [TAG] in logcat, read back on the phone
- * (its virtual display's size) and in a grabbed frame ([ClusterVideo.grab]).
+ * The cluster map's few key facts (what was declared, what the decoder got, what the tile shows),
+ * in logcat as well as the app's log: the app's log is off by default, and these lines are what
+ * tells a wrong size from a wrong picture. No position, no personal data.
  */
-object ClusterExperiment {
+object ClusterLog {
     const val TAG = "MG4LinkCluster"
-    /** The tile's exact size as content, the rest of the codec frame as margins. */
-    const val EXACT = 1
-    /** AdditionalVideoConfig.margin_configs (field 7). */
-    const val MARGIN_CONFIGS = 2
-    /** AdditionalVideoConfig.preferred_resolution (field 3) at the content's size. */
-    const val PREFERRED = 4
-    /** AdditionalVideoConfig.min_resolution and max_resolution (fields 1 and 2) at the content's size. */
-    const val MIN_MAX = 8
-    /** VideoConfiguration margins (fields 3 and 4) left at 0. */
-    const val NO_VC_MARGINS = 16
-    /** The older UiConfig reading: margins as Insets in field 1. */
-    const val LEGACY_MARGINS = 32
-    /** The older UiConfig reading: content and stable content insets in fields 2 and 3. */
-    const val LEGACY_CONTENT = 64
 
-    private fun settings() = com.andrerinas.openheadunit.App.instance?.let { com.andrerinas.openheadunit.App.provide(it).settings }
-    fun current(): Int = settings()?.clusterExperiment ?: 0
-    fun pixelAspect(): Int = settings()?.clusterPixelAspect?.takeIf { it > 0 } ?: 10000
-
-    fun log(message: String) {
+    fun i(message: String) {
         android.util.Log.i(TAG, message)
-        AppLog.i("[ClusterExperiment] $message")
+        AppLog.i("[Cluster] $message")
     }
-
-    fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 }

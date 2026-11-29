@@ -17,7 +17,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Test only (#77): one decoded cluster frame, whole, saved as a PNG. The decoder renders into
+ * Test only (#77, from adb): one decoded cluster frame, whole, saved as a PNG. The decoder renders into
  * [start]'s surface; the frame is drawn into an off-screen buffer of the codec's size and read back.
  */
 internal class ClusterFrameGrab(
@@ -41,7 +41,7 @@ internal class ClusterFrameGrab(
         val ready = java.util.concurrent.CountDownLatch(1)
         handler.post {
             try { setUp() } catch (e: Exception) {
-                ClusterExperiment.log("grab: EGL set-up failed (${e.message})")
+                ClusterLog.i("grab: EGL set-up failed (${e.message})")
                 tearDown()
             }
             ready.countDown()
@@ -121,7 +121,7 @@ internal class ClusterFrameGrab(
             bitmap.recycle()
             true
         } catch (e: Exception) {
-            ClusterExperiment.log("grab: read-back failed (${e.message})")
+            ClusterLog.i("grab: read-back failed (${e.message})")
             false
         }
         onDone(ok)

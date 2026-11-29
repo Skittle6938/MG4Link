@@ -7,7 +7,7 @@
     <string name="dset_map_target_cluster">Kombiinstrument</string>
     <string name="dset_map_target_dash">MG4 Dash</string>
     <string name="dset_map_theme">Kartendesign</string>
-    <string name="dset_map_theme_summary">Auto folgt dem Nachtmodus von Android Auto: Android Auto verbindet sich dann bei jedem Tag/Nacht-Wechsel einige Sekunden neu. Waze zeichnet diese Karte immer dunkel.</string>
+    <string name="dset_map_theme_summary">Auto folgt dem Nachtmodus von Android Auto, ohne neue Verbindung. Waze zeichnet diese Karte immer dunkel.</string>
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Hell</string>
     <string name="dset_map_theme_dark">Dunkel</string>

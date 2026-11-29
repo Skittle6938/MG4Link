@@ -1,9 +1,18 @@
 package com.andrerinas.openheadunit.aap
 
 /**
- * The cluster display's declared size for a tile (#77). Android Auto only takes fixed codec sizes;
- * the tile's shape comes from margins: the phone draws in the centred area left inside them, and
- * the decoder crops the margins away when it scales the frame to the tile.
+ * The cluster display declared for a tile (#77), so that the phone draws exactly the tile's pixels.
+ *
+ * Android Auto only takes fixed codec frames; the tile's size comes from margins. The phone reads
+ * them in the video configuration's UI config (field 11, `margins` as top, bottom, left, right) and
+ * draws in what is left of the frame, at ([Layout.left], [Layout.top]). [ClusterBlit] copies that
+ * area into the tile at 1:1.
+ *
+ * Measured on a phone on 2026-11-29 (Android Auto's own display parameters and a grabbed frame),
+ * for every tile size of MG4 Dash: a 587x696 tile in 1280x720 is drawn in Rect(346, 12 - 933, 708).
+ * An odd margin gives its extra pixel to the right or the bottom. Without the UI config margins the
+ * phone ignores the older margin fields and draws the whole frame; a portrait codec frame makes it
+ * drop the connection.
  */
 object ClusterGeometry {
     /** VideoCodecResolutionType values. */
@@ -18,39 +27,45 @@ object ClusterGeometry {
         val marginWidth: Int,
         val marginHeight: Int,
     ) {
+        /** The area the phone draws in. */
         val contentWidth get() = codecWidth - marginWidth
         val contentHeight get() = codecHeight - marginHeight
+        /** The margins on each side, as declared and as the phone places the picture. */
+        val left get() = marginWidth / 2
+        val right get() = marginWidth - left
+        val top get() = marginHeight / 2
+        val bottom get() = marginHeight - top
     }
+
+    private class Frame(val resolution: Int, val width: Int, val height: Int)
+
+    /** Landscape frames only, smallest first. */
+    private val FRAMES = listOf(
+        Frame(RES_800x480, 800, 480),
+        Frame(RES_1280x720, 1280, 720),
+        Frame(RES_1920x1080, 1920, 1080),
+    )
 
     /** 1280x720 without margins: what aa-proxy-rs declares, used when no tile size is known. */
     val DEFAULT = Layout(RES_1280x720, 1280, 720, 0, 0)
 
+    /**
+     * The smallest frame that holds the tile, the rest as margins: the phone then draws the tile's
+     * exact size. A tile larger than the largest frame keeps its shape, as large as fits, and is
+     * scaled once, uniformly, when it is copied.
+     */
     fun forTile(tileWidth: Int, tileHeight: Int): Layout {
         if (tileWidth <= 0 || tileHeight <= 0) return DEFAULT
-        val small = tileWidth <= 800 && tileHeight <= 480
-        val (resolution, w, h) = if (small) Triple(RES_800x480, 800, 480) else Triple(RES_1280x720, 1280, 720)
-        // The tile's shape, as large as fits in the codec frame.
-        val (contentW, contentH) = if (tileWidth.toLong() * h >= tileHeight.toLong() * w) {
-            w to even(w.toLong() * tileHeight / tileWidth)
-        } else {
-            even(h.toLong() * tileWidth / tileHeight) to h
+        val frame = FRAMES.firstOrNull { tileWidth <= it.width && tileHeight <= it.height }
+        if (frame != null) {
+            return Layout(frame.resolution, frame.width, frame.height, frame.width - tileWidth, frame.height - tileHeight)
         }
-        return Layout(resolution, w, h, w - contentW.coerceIn(2, w), h - contentH.coerceIn(2, h))
+        val largest = FRAMES.last()
+        val w = largest.width
+        val h = largest.height
+        val wide = tileWidth.toLong() * h >= tileHeight.toLong() * w
+        val contentWidth = if (wide) w else Math.round(h.toDouble() * tileWidth / tileHeight).toInt()
+        val contentHeight = if (wide) Math.round(w.toDouble() * tileHeight / tileWidth).toInt() else h
+        return Layout(largest.resolution, w, h, w - contentWidth.coerceIn(1, w), h - contentHeight.coerceIn(1, h))
     }
-
-    /**
-     * Test (#77): the tile's exact size in the smallest landscape codec frame that holds it, the
-     * rest as margins, for the experiments that look for what the phone honours.
-     */
-    fun exact(tileWidth: Int, tileHeight: Int): Layout {
-        if (tileWidth <= 0 || tileHeight <= 0) return DEFAULT
-        val (resolution, w, h) = when {
-            tileWidth <= 800 && tileHeight <= 480 -> Triple(RES_800x480, 800, 480)
-            tileWidth <= 1280 && tileHeight <= 720 -> Triple(RES_1280x720, 1280, 720)
-            else -> Triple(RES_1920x1080, 1920, 1080)
-        }
-        return Layout(resolution, w, h, w - tileWidth.coerceAtMost(w), h - tileHeight.coerceAtMost(h))
-    }
-
-    private fun even(value: Long): Int = (value.toInt() / 2) * 2
 }

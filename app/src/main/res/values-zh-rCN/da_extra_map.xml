@@ -7,7 +7,7 @@
     <string name="dset_map_target_cluster">仪表盘</string>
     <string name="dset_map_target_dash">MG4 Dash</string>
     <string name="dset_map_theme">地图主题</string>
-    <string name="dset_map_theme_summary">自动：跟随 Android Auto 的夜间模式，每次昼夜切换时 Android Auto 会重新连接几秒钟。Waze 始终以深色绘制此地图。</string>
+    <string name="dset_map_theme_summary">自动：跟随 Android Auto 的夜间模式，无需重新连接。Waze 始终以深色绘制此地图。</string>
     <string name="dset_map_theme_auto">自动</string>
     <string name="dset_map_theme_light">浅色</string>
     <string name="dset_map_theme_dark">深色</string>
