@@ -57,6 +57,11 @@
         android:name="com.allgo.app.androidauto.permission.SESSION_STATE"
         android:protectionLevel="signature" />
 
+    <!-- Apps signed like MG4Link (platform key) show the Android Auto picture in a tile (#82). -->
+    <permission
+        android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE"
+        android:protectionLevel="signature" />
+
     <!-- Apps signed like MG4Link (platform key) say a sentence to the phone's assistant (#71). -->
     <permission
         android:name="com.allgo.app.androidauto.permission.ASSISTANT_COMMAND"
@@ -336,6 +341,15 @@
                 <action android:name="com.allgo.app.androidauto.QUERY_SESSION_STATE" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".aap.ProjectionTileService"
+            android:exported="true"
+            android:permission="com.allgo.app.androidauto.permission.PROJECTION_TILE">
+            <intent-filter>
+                <action android:name="com.allgo.app.androidauto.PROJECTION_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".aap.SideMarginReceiver"

@@ -69,4 +69,6 @@ com.allgo.app.androidauto.permission.RESERVE_MARGIN
 com.allgo.app.androidauto.permission.SESSION_STATE
 # signature: platform-signed apps say a sentence to the phone's assistant (#71).
 com.allgo.app.androidauto.permission.ASSISTANT_COMMAND
+# signature: platform-signed apps show the Android Auto picture in a home-screen tile (#82).
+com.allgo.app.androidauto.permission.PROJECTION_TILE
 com.andrerinas.openheadunit.permission.NAVIGATION_UPDATE

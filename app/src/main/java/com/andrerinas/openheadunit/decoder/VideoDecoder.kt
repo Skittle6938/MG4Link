@@ -200,6 +200,15 @@ class VideoDecoder(
     /** See [parkFrom]. */
     @Volatile private var parked = false
     private var parkingTexture: android.graphics.SurfaceTexture? = null
+    /**
+     * A surface another app lends for the projection (#82, a home-screen map tile): while parked,
+     * frames go there and are shown instead of being held off-screen. See [setTile].
+     */
+    @Volatile private var tileSurface: Surface? = null
+    /** Parked frames are rendered on [tileSurface] right now. */
+    @Volatile private var onTile = false
+    /** Told when the picture starts or stops showing on the tile, with the video size. */
+    @Volatile var tileListener: ((showing: Boolean, width: Int, height: Int) -> Unit)? = null
     // While parked, the newest decoded frame is held instead of dropped, and shown the moment the
     // screen comes back: a still Android Auto screen sends no new frame until something on it
     // changes, which left the returning screen black for seconds.
@@ -529,12 +538,64 @@ class VideoDecoder(
             parkingTexture = texture
             mSurface = offscreen
             AppLog.i("Decoder parked off-screen: the stream keeps running for a quick return")
+            if (tileSurface != null) moveParkedOutput()
             true
         } catch (e: Exception) {
             parked = false
             AppLog.w("Decoder could not park off-screen (${e.message}); stopping as usual")
             false
         }
+    }
+
+    /**
+     * Lends [surface] for the projection while the projection screen is away (#82), or takes it
+     * back with null. Synchronous: when it returns with null, nothing renders on the old surface
+     * any more, so the lender may destroy it.
+     */
+    fun setTile(surface: Surface?) = synchronized(this) {
+        if (surface === tileSurface) return@synchronized
+        tileSurface = surface
+        if (parked) moveParkedOutput() else setOnTile(false)
+    }
+
+    /** Under the lock, while parked: frames go to the tile when there is one, else off-screen. */
+    private fun moveParkedOutput() {
+        val current = codec
+        val tile = tileSurface
+        val target = tile ?: mSurface
+        if (current == null || !running || target == null || Build.VERSION.SDK_INT < 23) {
+            setOnTile(false)
+            return
+        }
+        try {
+            current.setOutputSurface(target)
+            if (tile != null) {
+                // The newest decoded frame goes up at once: a still screen sends no new one.
+                synchronized(parkHoldLock) {
+                    val held = heldParkedFrame
+                    heldParkedFrame = null
+                    onTile = true
+                    if (held != null && held.first === current) runCatching { current.releaseOutputBuffer(held.second, true) }
+                }
+                AppLog.i("Decoder shows the projection on the lent tile surface (#82)")
+            } else {
+                AppLog.i("Decoder back off-screen: the tile surface was taken back (#82)")
+            }
+            setOnTile(tile != null)
+        } catch (e: Exception) {
+            AppLog.w("Decoder could not move to the ${if (tile != null) "tile" else "off-screen"} surface (${e.message})")
+            if (tile != null) {
+                tileSurface = null
+                runCatching { mSurface?.let { current.setOutputSurface(it) } }
+            }
+            setOnTile(false)
+        }
+    }
+
+    private fun setOnTile(value: Boolean) {
+        val changed = onTile != value
+        onTile = value
+        if (changed || value) tileListener?.invoke(value, mWidth, mHeight)
     }
 
     private fun releaseParking() {
@@ -574,6 +635,7 @@ class VideoDecoder(
                         parked = false
                         ok
                     }
+                    setOnTile(false)
                     val parking = mSurface
                     mSurface = surface
                     releaseParking()
@@ -667,6 +729,7 @@ class VideoDecoder(
             // (error -19 twenty times a second, each asking the phone for a keyframe; 2026-10-28).
             val parkedSurface = if (parked) mSurface else null
             synchronized(parkHoldLock) { heldParkedFrame = null; deferredFrame = null; holdingForRescale = false }
+            setOnTile(false)
             try {
                 // If calling from output thread, don't join itself to avoid deadlock
                 if (outputThread != null && outputThread != Thread.currentThread()) {
@@ -1850,9 +1913,9 @@ class VideoDecoder(
         fun releaseFrame(codec: MediaCodec, index: Int): Boolean {
             // Parked: decoded to keep the stream current, nothing is shown. Counted as delivered,
             // or the stall watchdog sees no frame and restarts the decoder over and over.
-            if (parked) {
+            if (parked && !onTile) {
                 synchronized(parkHoldLock) {
-                    if (parked) {
+                    if (parked && !onTile) {
                         val previous = heldParkedFrame
                         heldParkedFrame = codec to index
                         if (previous != null && previous.first === codec) {

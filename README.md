@@ -137,6 +137,11 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   `com.allgo.app.androidauto.permission.SESSION_STATE`, with `connected` (boolean) and `transport`
   (`wireless`, `usb`, or empty). Send `com.allgo.app.androidauto.QUERY_SESSION_STATE` to ask: as an
   ordered broadcast the answer is in the result extras, otherwise `SESSION_STATE` is sent again.
+- The same apps can show the Android Auto picture in a tile of their own, a home-screen map
+  for example (#82): bind to the service with action `com.allgo.app.androidauto.PROJECTION_TILE`
+  (permission `com.allgo.app.androidauto.permission.PROJECTION_TILE`) and lend it the Surface of a
+  `SurfaceView`. MG4Link shows the picture there whenever its own projection screen is not in
+  front. The calls are described in `aap/ProjectionTileService.kt`.
 
 ### Simple screens, in your language
 - A home screen and settings in five tabs (Connection, Display, Sound, Car, About) with large
