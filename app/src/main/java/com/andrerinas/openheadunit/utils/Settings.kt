@@ -400,9 +400,22 @@ class Settings(private val context: Context) {
         get() = extraMap && clusterRefusals < com.andrerinas.openheadunit.aap.ClusterRefusals.LIMIT &&
             (mapTarget == MAP_TARGET_CLUSTER || (tileWidth > 0 && tileHeight > 0))
 
+    /** Test only, from adb ([com.andrerinas.openheadunit.app.AdbVideoTestReceiver]): how the cluster
+     *  display's size is told to the phone ([com.andrerinas.openheadunit.aap.ClusterExperiment]). */
+    var clusterExperiment: Int
+        get() = prefs.getInt("cluster-experiment", 0)
+        set(value) { prefs.edit().putInt("cluster-experiment", value).apply() }
+    var clusterPixelAspect: Int
+        get() = prefs.getInt("cluster-pixel-aspect", 10000)
+        set(value) { prefs.edit().putInt("cluster-pixel-aspect", value).apply() }
+
     /** The declared shape: the tile's, or the cluster's free square. */
     val extraMapLayout: com.andrerinas.openheadunit.aap.ClusterGeometry.Layout
-        get() = if (mapTarget == MAP_TARGET_DASH) com.andrerinas.openheadunit.aap.ClusterGeometry.forTile(tileWidth, tileHeight)
+        get() = if (mapTarget == MAP_TARGET_DASH) {
+            if (clusterExperiment and com.andrerinas.openheadunit.aap.ClusterExperiment.EXACT != 0)
+                com.andrerinas.openheadunit.aap.ClusterGeometry.exact(tileWidth, tileHeight)
+            else com.andrerinas.openheadunit.aap.ClusterGeometry.forTile(tileWidth, tileHeight)
+        }
         else com.andrerinas.openheadunit.aap.ClusterGeometry.forTile(
             com.andrerinas.openheadunit.hud.ClusterMediaPolicy.MAX_SIDE, com.andrerinas.openheadunit.hud.ClusterMediaPolicy.MAX_SIDE)
 

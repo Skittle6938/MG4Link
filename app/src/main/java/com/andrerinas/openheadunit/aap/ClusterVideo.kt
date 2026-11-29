@@ -176,6 +176,10 @@ object ClusterVideo {
         val info = MediaCodec.BufferInfo()
         while (running && codec === owner) {
             val index = try { owner.dequeueOutputBuffer(info, TIMEOUT_US) } catch (e: Exception) { break }
+            if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                ClusterExperiment.log("decoder output format ${runCatching { owner.outputFormat }.getOrNull()}")
+                continue
+            }
             if (index < 0) continue
             val onTile = synchronized(lock) { tile != null }
             runCatching { owner.releaseOutputBuffer(index, true) }
@@ -185,6 +189,52 @@ object ClusterVideo {
                 listener?.invoke(true)
             }
         }
+    }
+
+    /**
+     * Test (#77): the next decoded frame, whole, saved as a PNG in the app's external files
+     * (cluster/frame-N.png), to see where the phone drew inside the codec frame. The tile, if any,
+     * gets the stream back right after.
+     */
+    fun grab(context: android.content.Context) = synchronized(lock) {
+        val current = codec
+        if (current == null || width <= 0 || height <= 0) {
+            ClusterExperiment.log("grab: no cluster stream")
+            return@synchronized
+        }
+        val dir = context.getExternalFilesDir("cluster") ?: return@synchronized
+        val file = java.io.File(dir, "frame-${System.currentTimeMillis()}.png")
+        val w = width
+        val h = height
+        lateinit var grabber: ClusterFrameGrab
+        var restored = false
+        val restore = Runnable {
+            synchronized(lock) {
+                if (restored) return@synchronized
+                restored = true
+                val c = codec
+                if (c != null) runCatching { c.setOutputSurface(tile ?: idle()) }
+            }
+            grabber.release()
+        }
+        grabber = ClusterFrameGrab(w, h, file) { ok ->
+            ClusterExperiment.log("grab: ${if (ok) "saved ${file.absolutePath}" else "failed"} (${w}x$h)")
+            android.os.Handler(android.os.Looper.getMainLooper()).post(restore)
+        }
+        val input = grabber.start()
+        if (input == null) {
+            ClusterExperiment.log("grab: could not set up")
+            grabber.release()
+            return@synchronized
+        }
+        try {
+            current.setOutputSurface(input)
+        } catch (e: Exception) {
+            ClusterExperiment.log("grab: could not move the output (${e.message})")
+            grabber.release()
+            return@synchronized
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(restore, 4_000L)
     }
 
     private const val RETRY_MS = 2_000L

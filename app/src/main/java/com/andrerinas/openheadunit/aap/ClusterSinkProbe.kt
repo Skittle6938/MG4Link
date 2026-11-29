@@ -117,29 +117,72 @@ object ClusterSinkProbe {
         private set
 
     // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
-    // 9 real_density, 11 ui_config (1 margins, 2 content_insets, 3 stable_content_insets, empty
-    // Insets; 4 ui_theme automatic).
-    private fun videoExtras(layout: ClusterGeometry.Layout): UnknownFieldSet {
+    // 9 real_density, 11 ui_config (AdditionalVideoConfig, see [additionalConfig]).
+    private fun videoExtras(layout: ClusterGeometry.Layout, mode: Int): UnknownFieldSet {
         fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
-        val empty = com.google.protobuf.ByteString.EMPTY
-        // Insets: 1 top, 2 bottom, 3 left, 4 right; the margins split evenly.
-        val margins = UnknownFieldSet.newBuilder()
-            .addField(1, varint((layout.marginHeight / 2).toLong()))
-            .addField(2, varint((layout.marginHeight - layout.marginHeight / 2).toLong()))
-            .addField(3, varint((layout.marginWidth / 2).toLong()))
-            .addField(4, varint((layout.marginWidth - layout.marginWidth / 2).toLong()))
-            .build().toByteString()
-        // Field 11 is really AdditionalVideoConfig, whose fields 1 to 3 are resolution ranges, not
-        // insets (open-android-auto's trace, in aa-proxy-rs's protos): only the theme goes there;
-        // the margins are VideoConfiguration's own fields 3 and 4.
-        val uiConfig = UnknownFieldSet.newBuilder()
-            .addField(4, varint(themeFor(night)))
-            .build()
         return UnknownFieldSet.newBuilder()
             .addField(7, varint(300))
             .addField(9, varint(160))
-            .addField(11, UnknownFieldSet.Field.newBuilder().addLengthDelimited(uiConfig.toByteString()).build())
+            .addField(11, UnknownFieldSet.Field.newBuilder().addLengthDelimited(additionalConfig(layout, mode).toByteString()).build())
             .build()
+    }
+
+    /**
+     * VideoConfiguration field 11, also the body of a runtime UI config update. The theme always
+     * (4 ui_theme); the rest only in the experiments of [ClusterExperiment], which look for the way
+     * the phone draws the cluster display at the tile's size:
+     * - AdditionalVideoConfig (open-android-auto's trace): 1 min, 2 max, 3 preferred resolution
+     *   (VideoResolutionRange 1 width, 2 height, 3 density, 4 fps), 7 margin_configs
+     *   (VideoMarginConfig 1 insets: VideoInsets 1 left, 2 top, 3 right, 4 bottom);
+     * - the older UiConfig reading (aa-proxy-rs's declaration): 1 margins, 2 content_insets,
+     *   3 stable_content_insets, as Insets 1 top, 2 bottom, 3 left, 4 right.
+     */
+    internal fun additionalConfig(layout: ClusterGeometry.Layout, mode: Int, theme: Long = themeFor(night)): UnknownFieldSet {
+        fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
+        fun message(set: UnknownFieldSet) = UnknownFieldSet.Field.newBuilder().addLengthDelimited(set.toByteString()).build()
+        fun fields(vararg values: Long) = UnknownFieldSet.newBuilder().apply {
+            values.forEachIndexed { i, v -> addField(i + 1, varint(v)) }
+        }.build()
+        val left = (layout.marginWidth / 2).toLong()
+        val right = (layout.marginWidth - layout.marginWidth / 2).toLong()
+        val top = (layout.marginHeight / 2).toLong()
+        val bottom = (layout.marginHeight - layout.marginHeight / 2).toLong()
+        val range = fields(layout.contentWidth.toLong(), layout.contentHeight.toLong(), 160, 30)
+        val config = UnknownFieldSet.newBuilder()
+        if (mode and ClusterExperiment.LEGACY_MARGINS != 0) config.addField(1, message(fields(top, bottom, left, right)))
+        if (mode and ClusterExperiment.LEGACY_CONTENT != 0) {
+            config.addField(2, message(fields(top, bottom, left, right)))
+            config.addField(3, message(fields(top, bottom, left, right)))
+        }
+        if (mode and ClusterExperiment.MIN_MAX != 0) {
+            config.addField(1, message(range))
+            config.addField(2, message(range))
+        }
+        if (mode and ClusterExperiment.PREFERRED != 0) config.addField(3, message(range))
+        config.addField(4, varint(theme))
+        if (mode and ClusterExperiment.MARGIN_CONFIGS != 0) {
+            val insets = fields(left, top, right, bottom)
+            config.addField(7, message(UnknownFieldSet.newBuilder().addField(1, message(insets)).build()))
+        }
+        return config.build()
+    }
+
+    /**
+     * Test (#77): the declared layout's [additionalConfig] sent now on the cluster channel as a
+     * runtime UI config update, to see whether the phone resizes without a reconnection.
+     */
+    fun pushLive(): Boolean {
+        val t = transport ?: return false
+        val layout = declaredLayout ?: return false
+        val mode = ClusterExperiment.current() or ClusterExperiment.MARGIN_CONFIGS
+        val config = additionalConfig(layout, mode)
+        val request = UnknownFieldSet.newBuilder()
+            .addField(1, UnknownFieldSet.Field.newBuilder().addLengthDelimited(config.toByteString()).build()).build()
+        return runCatching {
+            t.send(AapMessage(CHANNEL, MSG_UPDATE_UI_CONFIG, com.google.protobuf.Empty.newBuilder().setUnknownFields(request).build()))
+            ClusterExperiment.log("live UI config sent: mode=$mode ${ClusterExperiment.hex(config.toByteArray())}")
+            true
+        }.getOrDefault(false)
     }
 
     /** Called while the service discovery response is built; adds the sink when enabled. */
@@ -156,6 +199,9 @@ object ClusterSinkProbe {
         declaredLayout = layout
         declaredTheme = themeFor(night)
         val resolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType.forNumber(layout.resolution)
+        val mode = ClusterExperiment.current()
+        val aspect = ClusterExperiment.pixelAspect()
+        val noMargins = mode and ClusterExperiment.NO_VC_MARGINS != 0
         val sink = Control.Service.MediaSinkService.newBuilder().apply {
             // As aa-proxy-rs declares the cluster displays it adds to real head units: no audio type,
             // not marked for calls, and a full video configuration with its UI config. The first
@@ -166,12 +212,12 @@ object ClusterSinkProbe {
                 codecResolution = resolution
                 frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
                 setDensity(160)
-                setMarginWidth(layout.marginWidth)
-                setMarginHeight(layout.marginHeight)
+                setMarginWidth(if (noMargins) 0 else layout.marginWidth)
+                setMarginHeight(if (noMargins) 0 else layout.marginHeight)
                 setDecoderAdditionalDepth(0)
-                setPixelAspectRatioE4(10000)
+                setPixelAspectRatioE4(aspect)
                 setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
-                mergeUnknownFields(videoExtras(layout))
+                mergeUnknownFields(videoExtras(layout, mode))
             })
             mergeUnknownFields(
                 UnknownFieldSet.newBuilder()
@@ -205,6 +251,10 @@ object ClusterSinkProbe {
         ClusterVideo.declared(layout.codecWidth, layout.codecHeight)
         AppLog.i("[ClusterProbe] declared cluster sink on channel $CHANNEL (${layout.codecWidth}x${layout.codecHeight}, " +
             "picture ${layout.contentWidth}x${layout.contentHeight}, H.264 30 fps, display_type=cluster)")
+        ClusterExperiment.log("declared codec=${layout.codecWidth}x${layout.codecHeight} " +
+            "margins=${if (noMargins) 0 else layout.marginWidth}x${if (noMargins) 0 else layout.marginHeight} " +
+            "content=${layout.contentWidth}x${layout.contentHeight} mode=$mode aspectE4=$aspect " +
+            "field11=${ClusterExperiment.hex(additionalConfig(layout, mode).toByteArray())}")
     }
 
     /**
@@ -276,9 +326,14 @@ object ClusterSinkProbe {
                 val focus = message.parse(Media.VideoFocusRequestNotification.newBuilder()).build()
                 AppLog.i("[ClusterProbe] focus request ${focus.mode} (${focus.reason})")
             }
-            MSG_UPDATE_UI_CONFIG_REPLY_FROM_PHONE, MSG_UPDATE_UI_CONFIG ->
+            MSG_UPDATE_UI_CONFIG_REPLY_FROM_PHONE, MSG_UPDATE_UI_CONFIG -> {
                 AppLog.i("[ClusterProbe] UI config message ${message.type} from the phone, ${message.size} bytes")
-            else -> AppLog.i("[ClusterProbe] message type ${message.type}, ${message.size} bytes")
+                ClusterExperiment.log("phone UI config message ${message.type}: ${ClusterExperiment.hex(message.data.copyOf(message.size))}")
+            }
+            else -> {
+                AppLog.i("[ClusterProbe] message type ${message.type}, ${message.size} bytes")
+                ClusterExperiment.log("phone message ${message.type}: ${ClusterExperiment.hex(message.data.copyOf(message.size.coerceAtMost(64)))}")
+            }
         }
         return true
     }
@@ -368,4 +423,38 @@ object ClusterRefusals {
         furthest == "declared, never opened" -> previous
         else -> 0
     }
+}
+
+/**
+ * Test only (#77), set from adb: the ways of telling the phone the cluster display's size, to find
+ * the one it draws the tile's exact size with. Logged under [TAG] in logcat, read back on the phone
+ * (its virtual display's size) and in a grabbed frame ([ClusterVideo.grab]).
+ */
+object ClusterExperiment {
+    const val TAG = "MG4LinkCluster"
+    /** The tile's exact size as content, the rest of the codec frame as margins. */
+    const val EXACT = 1
+    /** AdditionalVideoConfig.margin_configs (field 7). */
+    const val MARGIN_CONFIGS = 2
+    /** AdditionalVideoConfig.preferred_resolution (field 3) at the content's size. */
+    const val PREFERRED = 4
+    /** AdditionalVideoConfig.min_resolution and max_resolution (fields 1 and 2) at the content's size. */
+    const val MIN_MAX = 8
+    /** VideoConfiguration margins (fields 3 and 4) left at 0. */
+    const val NO_VC_MARGINS = 16
+    /** The older UiConfig reading: margins as Insets in field 1. */
+    const val LEGACY_MARGINS = 32
+    /** The older UiConfig reading: content and stable content insets in fields 2 and 3. */
+    const val LEGACY_CONTENT = 64
+
+    private fun settings() = com.andrerinas.openheadunit.App.instance?.let { com.andrerinas.openheadunit.App.provide(it).settings }
+    fun current(): Int = settings()?.clusterExperiment ?: 0
+    fun pixelAspect(): Int = settings()?.clusterPixelAspect?.takeIf { it > 0 } ?: 10000
+
+    fun log(message: String) {
+        android.util.Log.i(TAG, message)
+        AppLog.i("[ClusterExperiment] $message")
+    }
+
+    fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 }

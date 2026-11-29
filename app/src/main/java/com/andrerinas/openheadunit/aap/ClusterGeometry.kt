@@ -9,6 +9,7 @@ object ClusterGeometry {
     /** VideoCodecResolutionType values. */
     const val RES_800x480 = 1
     const val RES_1280x720 = 2
+    const val RES_1920x1080 = 3
 
     data class Layout(
         val resolution: Int,
@@ -35,6 +36,20 @@ object ClusterGeometry {
             even(h.toLong() * tileWidth / tileHeight) to h
         }
         return Layout(resolution, w, h, w - contentW.coerceIn(2, w), h - contentH.coerceIn(2, h))
+    }
+
+    /**
+     * Test (#77): the tile's exact size in the smallest landscape codec frame that holds it, the
+     * rest as margins, for the experiments that look for what the phone honours.
+     */
+    fun exact(tileWidth: Int, tileHeight: Int): Layout {
+        if (tileWidth <= 0 || tileHeight <= 0) return DEFAULT
+        val (resolution, w, h) = when {
+            tileWidth <= 800 && tileHeight <= 480 -> Triple(RES_800x480, 800, 480)
+            tileWidth <= 1280 && tileHeight <= 720 -> Triple(RES_1280x720, 1280, 720)
+            else -> Triple(RES_1920x1080, 1920, 1080)
+        }
+        return Layout(resolution, w, h, w - tileWidth.coerceAtMost(w), h - tileHeight.coerceAtMost(h))
     }
 
     private fun even(value: Long): Int = (value.toInt() / 2) * 2

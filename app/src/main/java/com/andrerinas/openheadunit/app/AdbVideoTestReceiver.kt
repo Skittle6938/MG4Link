@@ -59,6 +59,37 @@ class AdbVideoTestReceiver : BroadcastReceiver() {
                 intent.getStringExtra("lang") ?: java.util.Locale.getDefault().language, phrase,
                 intent.getStringExtra("engine"))
         }
+        clusterExperiment(context, intent, settings)
         AppLog.i("ADB video test: resolutionId=${settings.resolutionId} lowLatency=${settings.debugVideoLowLatency}")
+    }
+
+    /**
+     * How the cluster display's size is told to the phone (#77): --ei clusterMode N (bits of
+     * [com.andrerinas.openheadunit.aap.ClusterExperiment]) [--ei clusterAspect E4]
+     * [--ei clusterW W --ei clusterH H] [--ez clusterReconnect true] [--ez clusterLive true]
+     * [--ez clusterGrab true]. Read back in logcat under MG4LinkCluster.
+     */
+    private fun clusterExperiment(context: Context, intent: Intent, settings: Settings) {
+        val keys = listOf("clusterMode", "clusterAspect", "clusterW", "clusterH", "clusterReconnect", "clusterLive", "clusterGrab")
+        if (keys.none { intent.hasExtra(it) }) return
+        if (intent.hasExtra("clusterMode")) settings.clusterExperiment = intent.getIntExtra("clusterMode", 0)
+        if (intent.hasExtra("clusterAspect")) settings.clusterPixelAspect = intent.getIntExtra("clusterAspect", 10000)
+        val w = intent.getIntExtra("clusterW", 0)
+        val h = intent.getIntExtra("clusterH", 0)
+        if (w > 0 && h > 0) {
+            settings.tileWidth = w
+            settings.tileHeight = h
+        }
+        settings.clusterRefusals = 0
+        com.andrerinas.openheadunit.aap.ClusterExperiment.log("experiment set: mode=${settings.clusterExperiment} " +
+            "aspectE4=${settings.clusterPixelAspect} tile=${settings.tileWidth}x${settings.tileHeight}")
+        if (intent.getBooleanExtra("clusterGrab", false)) com.andrerinas.openheadunit.aap.ClusterVideo.grab(context.applicationContext)
+        if (intent.getBooleanExtra("clusterLive", false)) {
+            val sent = com.andrerinas.openheadunit.aap.ClusterSinkProbe.pushLive()
+            if (!sent) com.andrerinas.openheadunit.aap.ClusterExperiment.log("live: no cluster session")
+        }
+        if (intent.getBooleanExtra("clusterReconnect", false)) {
+            com.andrerinas.openheadunit.aap.ProjectionReconnect.reconnect(context, "a cluster experiment")
+        }
     }
 }
