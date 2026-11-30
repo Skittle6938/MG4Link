@@ -302,24 +302,6 @@ class DaSettingsActivity : BaseActivity() {
             appliesOnReconnect()
             showTab(selectedTab)
         })
-        // On its own channel the voice can be cleaned up instead (from the next prompt on).
-        // Voice processing is still being tested: only in test mode (Settings > About).
-        if (settings.testMode && (settings.separateAudioStreams || settings.musicViaBluetooth)) {
-            note(R.string.dset_voice_experimental)
-            row(R.string.dset_voice_enhance, R.string.dset_voice_enhance_summary,
-                choices(listOf(R.string.dset_voice_enhance_standard, R.string.dset_voice_enhance_light,
-                    R.string.dset_voice_enhance_strong, R.string.dset_voice_enhance_neural).map { getString(it) }, settings.voiceEnhancement) {
-                    settings.voiceEnhancement = it
-                })
-            row(R.string.dset_voice_clarity, R.string.dset_voice_clarity_summary, yesNo(settings.voiceClarity) {
-                settings.voiceClarity = it
-            })
-            val pads = listOf(0, 3, 6)
-            row(R.string.dset_voice_headroom, R.string.dset_voice_headroom_summary,
-                choices(listOf("0 dB", "-3 dB", "-6 dB"), pads.indexOf(settings.voiceHeadroomDb).coerceAtLeast(0)) {
-                    settings.voiceHeadroomDb = pads[it]
-                })
-        }
         // Only mixed with the music can the voice be boosted (see AapAudio).
         if (!settings.separateAudioStreams && !settings.musicViaBluetooth) {
             row(R.string.dset_voice_volume, R.string.dset_voice_volume_summary, level(settings.assistantVolumeOffset) {
@@ -335,6 +317,23 @@ class DaSettingsActivity : BaseActivity() {
             showTab(selectedTab)
         })
         if (!advancedRow()) return
+        // On its own channel the voice can be cleaned up (from the next prompt on, #85).
+        if (settings.separateAudioStreams || settings.musicViaBluetooth) {
+            note(R.string.dset_voice_experimental)
+            row(R.string.dset_voice_enhance, R.string.dset_voice_enhance_summary,
+                choices(listOf(R.string.dset_voice_enhance_standard, R.string.dset_voice_enhance_light,
+                    R.string.dset_voice_enhance_strong, R.string.dset_voice_enhance_neural).map { getString(it) }, settings.voiceEnhancement) {
+                    settings.voiceEnhancement = it
+                })
+            row(R.string.dset_voice_clarity, R.string.dset_voice_clarity_summary, yesNo(settings.voiceClarity) {
+                settings.voiceClarity = it
+            })
+            val pads = listOf(0, 3, 6)
+            row(R.string.dset_voice_headroom, R.string.dset_voice_headroom_summary,
+                choices(listOf("0 dB", "-3 dB", "-6 dB"), pads.indexOf(settings.voiceHeadroomDb).coerceAtLeast(0)) {
+                    settings.voiceHeadroomDb = pads[it]
+                })
+        }
         if (!settings.musicViaBluetooth) {
             row(R.string.dset_music_pcm, R.string.dset_music_pcm_summary, yesNo(!settings.useAacAudio) {
                 settings.useAacAudio = !it
