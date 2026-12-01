@@ -22,6 +22,13 @@ import java.nio.ByteBuffer
  */
 object ClusterVideo {
     private const val MAX_FRAME_BYTES = 2 * 1024 * 1024
+
+    /**
+     * The cluster map's corner radius, in the 260 px map's pixels (#86): a little rounder than Maps'
+     * own cards on the cluster (about 4 px at 65 %, measured on a tester's photo), short of its
+     * arrival bar's pill.
+     */
+    const val CLUSTER_CORNER = 8f
     private const val TIMEOUT_US = 10_000L
 
     private val lock = Any()
@@ -219,6 +226,9 @@ object ClusterVideo {
                 // The battery at arrival over the map, on the cluster and in a tile alike (#86).
                 label = { app?.let { com.andrerinas.openheadunit.hud.ArrivalBattery.label(it) } },
                 labelScale = com.andrerinas.openheadunit.hud.ArrivalBattery.scale(ClusterSinkProbe.declaredDensity),
+                // Rounded on the cluster, as its other displays are; an app's tile has its own corners.
+                cornerRadius = if (app?.let { com.andrerinas.openheadunit.App.provide(it).settings.mapTarget } ==
+                    com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER) CLUSTER_CORNER * l.contentWidth / 260f else 0f,
             )
             val input = created.start()
             if (input != null) {

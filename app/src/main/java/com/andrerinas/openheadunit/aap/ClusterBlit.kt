@@ -44,6 +44,8 @@ internal class ClusterBlit(
     private val label: () -> com.andrerinas.openheadunit.hud.ArrivalBattery.Label? = { null },
     /** How much larger than its design the label is drawn (see ArrivalBattery.scale). */
     private val labelScale: Float = 1f,
+    /** Rounded corners for the picture, in picture pixels; 0 for square ones (#86). */
+    private val cornerRadius: Float = 0f,
 ) {
     private val thread = HandlerThread("cluster-blit").also { it.start() }
     private val handler = Handler(thread.looper)
@@ -72,6 +74,10 @@ internal class ClusterBlit(
     private var labelWidth = 0
     private var labelHeight = 0
     private val labelCoords = floats(FLIPPED)
+    private var cornerProgram = 0
+    private var cornerPositionLocation = 0
+    private var cornerRectLocation = 0
+    private var cornerRadiusLocation = 0
     private var shownOnWindow = false
     /** The picture is being fitted to a surface of another size; null before the first draw on it. */
     private var scaled: Boolean? = null
@@ -140,6 +146,10 @@ internal class ClusterBlit(
         input = Surface(st)
         AppLog.i("ClusterBlit: ${cropWidth}x$cropHeight at $cropLeft,$cropTop of ${codecWidth}x$codecHeight (#77)")
 
+        cornerProgram = program(CORNER_VERTEX, CORNER_FRAGMENT)
+        cornerPositionLocation = GLES20.glGetAttribLocation(cornerProgram, "aPosition")
+        cornerRectLocation = GLES20.glGetUniformLocation(cornerProgram, "uRect")
+        cornerRadiusLocation = GLES20.glGetUniformLocation(cornerProgram, "uRadius")
         labelProgram = program(LABEL_VERTEX, LABEL_FRAGMENT)
         labelPositionLocation = GLES20.glGetAttribLocation(labelProgram, "aPosition")
         labelCoordLocation = GLES20.glGetAttribLocation(labelProgram, "aTexCoord")
@@ -178,6 +188,26 @@ internal class ClusterBlit(
     }
 
     /** The label over the bottom right of the picture's area, blended (the bitmap is premultiplied). */
+    /**
+     * Rounds the picture's corners (#86): outside each corner's arc the surface's black is painted
+     * back, with a one-pixel soft edge. Drawn over the picture's area only.
+     */
+    private fun drawCorners(target: ClusterCrop.Viewport) {
+        if (cornerRadius <= 0f) return
+        val radius = cornerRadius * target.width / cropWidth.toFloat()
+        GLES20.glViewport(target.left, target.bottom, target.width, target.height)
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glUseProgram(cornerProgram)
+        GLES20.glUniform4f(cornerRectLocation, target.left.toFloat(), target.bottom.toFloat(),
+            target.width.toFloat(), target.height.toFloat())
+        GLES20.glUniform1f(cornerRadiusLocation, radius)
+        GLES20.glEnableVertexAttribArray(cornerPositionLocation)
+        GLES20.glVertexAttribPointer(cornerPositionLocation, 2, GLES20.GL_FLOAT, false, 0, quadVertices)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisable(GLES20.GL_BLEND)
+    }
+
     private fun drawLabel(target: ClusterCrop.Viewport) {
         if (labelText == null || labelWidth == 0) return
         val at = com.andrerinas.openheadunit.hud.ArrivalBattery.placement(target.left, target.bottom, target.width,
@@ -286,6 +316,7 @@ internal class ClusterBlit(
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             GLES20.glViewport(target.left, target.bottom, target.width, target.height)
             drawQuad(pictureCoords)
+            drawCorners(target)
             drawLabel(target)
             if (!EGL14.eglSwapBuffers(display, window)) {
                 AppLog.w("ClusterBlit: the tile's surface is gone (EGL error 0x${Integer.toHexString(EGL14.eglGetError())})")
@@ -422,6 +453,22 @@ internal class ClusterBlit(
             void main() {
                 gl_Position = aPosition;
                 vTexCoord = aTexCoord;
+            }"""
+        const val CORNER_VERTEX = """
+            attribute vec4 aPosition;
+            void main() { gl_Position = aPosition; }"""
+        /** Black outside the rounded rectangle [uRect] (left, bottom, width, height in pixels). */
+        const val CORNER_FRAGMENT = """
+            precision mediump float;
+            uniform vec4 uRect;
+            uniform float uRadius;
+            void main() {
+                vec2 p = gl_FragCoord.xy - uRect.xy;
+                vec2 inner = clamp(p, vec2(uRadius), uRect.zw - vec2(uRadius));
+                float outside = length(p - inner) - uRadius;
+                float alpha = clamp(outside + 0.5, 0.0, 1.0);
+                if (alpha <= 0.0) discard;
+                gl_FragColor = vec4(0.0, 0.0, 0.0, alpha);
             }"""
         const val LABEL_FRAGMENT = """
             precision mediump float;
