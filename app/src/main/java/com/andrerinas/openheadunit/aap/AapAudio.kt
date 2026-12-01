@@ -597,6 +597,7 @@ internal class AapAudio(
                 "latencyMultiplier=$effectiveMultiplier, queueCapacity=$audioQueueCapacity, " +
                 "mediaJitterMs=$jitterMs, attachHwDspEqualizer=$attachHwDspEqualizer",
         )
+        if (channel == Channel.ID_AU1) GuidanceRate.onTrackOpened(config.sampleRate)
         audioDecoder.start(
             channel,
             stream,

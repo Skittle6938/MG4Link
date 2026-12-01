@@ -1,13 +1,18 @@
 package com.andrerinas.openheadunit.aap.protocol
 
 import android.media.AudioManager
-import android.util.SparseArray
+import com.andrerinas.openheadunit.aap.GuidanceRate
 import com.andrerinas.openheadunit.aap.protocol.proto.Media
 
 import com.andrerinas.openheadunit.decoder.AudioDecoder
 
 object AudioConfigs {
-    private val audioTracks = SparseArray<Media.AudioConfiguration>(3)
+    /**
+     * The guidance voice's rate for this session, as the phone is told in the service discovery
+     * (see [GuidanceRate]); the track that plays the channel is opened at the same rate.
+     */
+    @Volatile
+    var guidanceSampleRate = GuidanceRate.STANDARD
 
     fun stream(channel: Int, separateAudioStreams: Boolean = true) : Int
     {
@@ -21,32 +26,26 @@ object AudioConfigs {
         return AudioManager.STREAM_MUSIC
     }
 
-    fun get(channel: Int): Media.AudioConfiguration {
-        return audioTracks.get(channel)
+    fun get(channel: Int): Media.AudioConfiguration = when (channel) {
+        Channel.ID_AUD -> media
+        Channel.ID_AU1 -> if (guidanceSampleRate == GuidanceRate.HIGH) guidanceHigh else voice
+        else -> voice
     }
 
-    init {
-        val audioConfig0 = Media.AudioConfiguration.newBuilder().apply {
-            sampleRate = AudioDecoder.SAMPLE_RATE_HZ_48
+    private fun config(rate: Int, channels: Int): Media.AudioConfiguration =
+        Media.AudioConfiguration.newBuilder().apply {
+            sampleRate = rate
             numberOfBits = 16
-            numberOfChannels = 2
+            numberOfChannels = channels
         }.build()
-        audioTracks.put(Channel.ID_AUD, audioConfig0)
 
-        // Speech and system stay at 16 kHz mono: phones refuse to connect when they are announced
-        // at 48 kHz (2.1.0-beta9/10, 2026-10-28).
-        val audioConfig1 = Media.AudioConfiguration.newBuilder().apply {
-            sampleRate = AudioDecoder.SAMPLE_RATE_HZ_16
-            numberOfBits = 16
-            numberOfChannels = 1
-        }.build()
-        audioTracks.put(Channel.ID_AU1, audioConfig1)
+    private val media = config(AudioDecoder.SAMPLE_RATE_HZ_48, 2)
 
-        val audioConfig2 = Media.AudioConfiguration.newBuilder().apply {
-            sampleRate = AudioDecoder.SAMPLE_RATE_HZ_16
-            numberOfBits = 16
-            numberOfChannels = 1
-        }.build()
-        audioTracks.put(Channel.ID_AU2, audioConfig2)
-    }
+    // System sounds always, and the guidance voice when 48 kHz is off or was refused: 16 kHz mono.
+    // The phone no longer connected when system sounds were announced at 48 kHz too
+    // (2.1.0-beta9/10, 2026-10-28).
+    private val voice = config(AudioDecoder.SAMPLE_RATE_HZ_16, 1)
+
+    // The guidance voice as the car's own Android Auto announces it: 48 kHz mono (#85).
+    private val guidanceHigh = config(GuidanceRate.HIGH, 1)
 }

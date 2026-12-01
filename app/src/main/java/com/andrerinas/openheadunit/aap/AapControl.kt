@@ -539,6 +539,7 @@ internal class AapControlGateway(
             AppLog.i("RX: channel=${Channel.name(message.channel)} type=${message.type} size=${message.size}")
         }
         if (message.type == 7) {
+            if (message.channel == Channel.ID_AU1) GuidanceRate.onChannelOpened()
             val request = message.parse(Control.ChannelOpenRequest.newBuilder()).build()
             return channelOpenRequest(request, message.channel)
         }

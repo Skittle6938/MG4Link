@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">صوت بجودة عالية</string>
+    <string name="dset_voice_hq_summary">يطلب من الهاتف الإرشادات وصوت المساعد بتردد 48 كيلوهرتز، كما يفعل Android Auto الأصلي في السيارة، بدلًا من 16 كيلوهرتز. بدءًا من الاتصال التالي.</string>
+    <string name="dset_voice_hq_refused">قطع الهاتف الاتصال مرتين عندما كان الصوت بتردد 48 كيلوهرتز، لذلك عاد الطلب إلى 16 كيلوهرتز. أوقف هذا الخيار ثم شغّله للمحاولة من جديد.</string>
+</resources>

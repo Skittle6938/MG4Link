@@ -430,7 +430,21 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("wifi-auto-channel", 36).let { if (it in WifiChannelPicker.CHANNELS) it else 36 }
         set(value) { prefs.edit().putInt("wifi-auto-channel", value).apply() }
 
-    /** Clarity equaliser on prompts and the assistant (separate audio streams). */
+    /**
+     * The guidance voice (prompts, the assistant) asked at 48 kHz, as the car's own Android Auto
+     * does, rather than 16 kHz (#85). Setting it forgets what the phone refused, so that switching
+     * it off and on tries 48 kHz again.
+     */
+    var guidanceHighQuality: Boolean
+        get() = prefs.getBoolean("guidance-high-quality", true)
+        set(value) { prefs.edit().putBoolean("guidance-high-quality", value).putInt("guidance-refusals", 0).apply() }
+
+    /** Sessions in a row the phone ended without opening the 48 kHz guidance channel (GuidanceRate). */
+    var guidanceRefusals: Int
+        get() = prefs.getInt("guidance-refusals", 0)
+        set(value) { prefs.edit().putInt("guidance-refusals", value).apply() }
+
+    /** Clarity equaliser on prompts and the assistant, when they come at 16 kHz. */
     var voiceClarity: Boolean
         get() = prefs.getBoolean("voice-clarity", false)
         set(value) { prefs.edit().putBoolean("voice-clarity", value).apply() }

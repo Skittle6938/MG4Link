@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Voix en haute qualité</string>
+    <string name="dset_voice_hq_summary">Demande au téléphone le guidage et l\'assistant en 48 kHz, comme l\'Android Auto d\'origine de la voiture, au lieu de 16 kHz. À la prochaine connexion.</string>
+    <string name="dset_voice_hq_refused">Le téléphone a coupé deux fois la connexion avec la voix en 48 kHz : elle est de nouveau demandée en 16 kHz. Désactivez puis réactivez cette option pour réessayer.</string>
+</resources>

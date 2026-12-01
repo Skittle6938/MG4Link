@@ -37,6 +37,13 @@ class VoiceCapture private constructor(private val file: File, private val sampl
         private const val KEEP = 6
         private const val MAX_SECONDS = 30
 
+        /**
+         * Asked for over ADB (AdbVideoTestReceiver): the next voices are kept as in test mode,
+         * until the app restarts.
+         */
+        @Volatile
+        var forced = false
+
         /** Null when the folder cannot be written; never stops the audio. */
         fun open(channelName: String, sampleRate: Int, channels: Int): VoiceCapture? = runCatching {
             @Suppress("DEPRECATION")

@@ -222,6 +222,15 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
             services.add(audio2)
 
             if (settings.enableAudioSink) {
+                // The guidance voice at the rate the car's own Android Auto asks for (#85). Kept for
+                // the session: the track that plays the channel follows what the phone is told here.
+                val guidanceRate = com.andrerinas.openheadunit.aap.GuidanceRate.declared(
+                    settings.guidanceHighQuality, settings.guidanceRefusals)
+                AudioConfigs.guidanceSampleRate = guidanceRate
+                com.andrerinas.openheadunit.aap.GuidanceRate.onDeclared(guidanceRate)
+                com.andrerinas.openheadunit.aap.GuidanceLog.i(
+                    "guidance voice announced at $guidanceRate Hz mono " +
+                        "(high quality=${settings.guidanceHighQuality}, refusals=${settings.guidanceRefusals})")
                 val audio1 = Control.Service.newBuilder().also { service ->
                     service.id = Channel.ID_AU1
                     service.mediaSinkService = Control.Service.MediaSinkService.newBuilder().also {

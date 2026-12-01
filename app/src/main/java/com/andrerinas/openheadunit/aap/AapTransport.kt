@@ -495,6 +495,16 @@ class AapTransport(
 
         AppLog.i("AapTransport quitting (clean=$clean)")
         ClusterSinkProbe.logSummary(SystemClock.elapsedRealtime())
+        // A phone that ends sessions without opening the guidance channel announced at 48 kHz
+        // would make Android Auto unusable: after two in a row it is announced at 16 kHz again.
+        GuidanceRate.endSession(settings.guidanceRefusals)?.let { refusals ->
+            if (refusals != settings.guidanceRefusals) {
+                settings.guidanceRefusals = refusals
+                if (refusals >= GuidanceRate.LIMIT) {
+                    AppLog.w("[Voice] the phone refused the 48 kHz guidance voice twice: back to 16 kHz")
+                }
+            }
+        }
         bluetoothControl.close()
         cb.invoke(clean)
         micRecorder.stop()

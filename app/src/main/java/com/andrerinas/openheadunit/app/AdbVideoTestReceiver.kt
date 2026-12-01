@@ -59,6 +59,17 @@ class AdbVideoTestReceiver : BroadcastReceiver() {
                 intent.getStringExtra("lang") ?: java.util.Locale.getDefault().language, phrase,
                 intent.getStringExtra("engine"))
         }
+        // The guidance voice's rate (#85), from the next connection: --ez guidanceHigh true (48 kHz,
+        // as the car's own Android Auto) or false (16 kHz). --ez voiceCapture true keeps the next
+        // voices as WAV files (Download/OpenHeadunitLogs/voice), as test mode does.
+        if (intent.hasExtra("guidanceHigh")) {
+            settings.guidanceHighQuality = intent.getBooleanExtra("guidanceHigh", true)
+            com.andrerinas.openheadunit.aap.GuidanceLog.i("test: high quality set to ${settings.guidanceHighQuality}")
+        }
+        if (intent.hasExtra("voiceCapture")) {
+            com.andrerinas.openheadunit.decoder.VoiceCapture.forced = intent.getBooleanExtra("voiceCapture", false)
+            com.andrerinas.openheadunit.aap.GuidanceLog.i("test: voice capture ${com.andrerinas.openheadunit.decoder.VoiceCapture.forced}")
+        }
         clusterTest(context, intent, settings)
         AppLog.i("ADB video test: resolutionId=${settings.resolutionId} lowLatency=${settings.debugVideoLowLatency}")
     }

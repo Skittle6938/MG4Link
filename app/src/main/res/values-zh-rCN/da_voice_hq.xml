@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">高音质语音</string>
+    <string name="dset_voice_hq_summary">向手机请求 48 kHz 的导航提示和助理语音（与车机原装 Android Auto 相同），而不是 16 kHz。下次连接时生效。</string>
+    <string name="dset_voice_hq_refused">语音为 48 kHz 时手机两次断开连接，因此已恢复为请求 16 kHz。关闭再打开此选项可重试。</string>
+</resources>

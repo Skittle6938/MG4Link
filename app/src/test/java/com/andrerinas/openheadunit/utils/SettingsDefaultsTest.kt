@@ -74,4 +74,23 @@ class SettingsDefaultsTest {
         settings.micInputSource = 1
         assertEquals(1, Settings(context).micInputSource)
     }
+
+    /** #85: the car's own Android Auto asks the phone for the guidance voice at 48 kHz. */
+    @Test
+    fun `the guidance voice is asked in high quality by default, with nothing refused`() {
+        assertTrue(settings.guidanceHighQuality)
+        assertEquals(0, settings.guidanceRefusals)
+    }
+
+    @Test
+    fun `switching the high-quality voice off or on forgets what the phone refused`() {
+        settings.guidanceRefusals = 2
+        assertEquals(2, Settings(context).guidanceRefusals)
+        settings.guidanceHighQuality = false
+        assertFalse(settings.guidanceHighQuality)
+        assertEquals(0, settings.guidanceRefusals)
+        settings.guidanceRefusals = 2
+        settings.guidanceHighQuality = true
+        assertEquals(0, settings.guidanceRefusals)
+    }
 }

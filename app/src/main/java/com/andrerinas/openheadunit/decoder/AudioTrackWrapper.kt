@@ -129,7 +129,10 @@ class AudioTrackWrapper(
     @Volatile private var mediaPlaybackStarted: Boolean = true
     @Volatile private var lastWriteMs = 0L
 
-    /** 16 kHz mono voice played straight to a track is upsampled here rather than by the car. */
+    /**
+     * The voice asked at 16 kHz (see GuidanceRate) is brought to 48 kHz here rather than by the
+     * car. Asked at 48 kHz, as the car's own Android Auto does, it is played as it comes.
+     */
     private val voiceSettings = if (!isAac && sampleRateInHz == 16_000 && channelCount == 1 && bitDepth == 16)
         com.andrerinas.openheadunit.App.instance?.let { app -> com.andrerinas.openheadunit.App.provide(app).settings } else null
     private val upsampler: VoiceUpsampler? =
@@ -160,10 +163,11 @@ class AudioTrackWrapper(
 
     /** The voice as the phone sent it, kept to compare with what the speakers play. */
     private val voiceCapture: VoiceCapture? =
-        // Kept only in test mode, to compare the voice settings being tested.
-        if (voiceSettings?.testMode == true && !isAac && sampleRateInHz == 16_000 && (channelId == com.andrerinas.openheadunit.aap.protocol.Channel.ID_AU1 ||
-                channelId == com.andrerinas.openheadunit.aap.protocol.Channel.ID_AU2))
-            VoiceCapture.open(com.andrerinas.openheadunit.aap.protocol.Channel.name(channelId), sampleRateInHz, channelCount)
+        // Kept only in test mode (or asked for over ADB), at either rate the voice can come at.
+        if (!isAac && (channelId == Channel.ID_AU1 || channelId == Channel.ID_AU2) &&
+            (VoiceCapture.forced || com.andrerinas.openheadunit.App.instance?.let { app ->
+                com.andrerinas.openheadunit.App.provide(app).settings.testMode } == true))
+            VoiceCapture.open(Channel.name(channelId), sampleRateInHz, channelCount)
         else null
 
     init {
@@ -528,10 +532,11 @@ class AudioTrackWrapper(
                         .setEncoding(dataFormat)
                         .build()
                 )
-                // As the car's own Android Auto plays prompts: 48 kHz (converted by this wrapper)
-                // on a normal mixer track with a ~210 ms buffer. A small buffer became a fast
-                // track, which the car resampled from 16 kHz with its basic converter (measured
-                // 2026-10-30: AllGo 48 kHz, flags 0, 10240 frames; DiAuto 16 kHz, fast, 3104).
+                // As the car's own Android Auto plays prompts: 48 kHz (from the phone, or converted
+                // by this wrapper when it was asked for 16 kHz) on a normal mixer track with a
+                // ~210 ms buffer. A small buffer became a fast track, which the car resampled from
+                // 16 kHz with its basic converter (measured 2026-10-30: AllGo 48 kHz, flags 0,
+                // 10240 frames, its 0x5000-byte buffer; DiAuto 16 kHz, fast, 3104).
                 .setBufferSizeInBytes(maxOf(bufferSize, sampleRateInHz * channelCount * 2 * 210 / 1000))
                 .apply {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

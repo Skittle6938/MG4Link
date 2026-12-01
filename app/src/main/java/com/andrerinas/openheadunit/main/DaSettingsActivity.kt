@@ -317,8 +317,18 @@ class DaSettingsActivity : BaseActivity() {
             showTab(selectedTab)
         })
         if (!advancedRow()) return
-        // On its own channel the voice can be cleaned up (from the next prompt on, #85).
-        if (settings.separateAudioStreams || settings.musicViaBluetooth) {
+        // The voice at the rate the car's own Android Auto asks the phone for (#85).
+        val voiceRate = com.andrerinas.openheadunit.aap.GuidanceRate
+        val refused = settings.guidanceHighQuality && settings.guidanceRefusals >= voiceRate.LIMIT
+        row(R.string.dset_voice_hq, if (refused) R.string.dset_voice_hq_refused else R.string.dset_voice_hq_summary,
+            yesNo(settings.guidanceHighQuality) {
+                settings.guidanceHighQuality = it
+                appliesOnReconnect()
+                showTab(selectedTab)
+            })
+        // Asked at 16 kHz, the voice can be cleaned up on its own channel (from the next prompt on).
+        val standardVoice = voiceRate.declared(settings.guidanceHighQuality, settings.guidanceRefusals) == voiceRate.STANDARD
+        if (standardVoice && (settings.separateAudioStreams || settings.musicViaBluetooth)) {
             note(R.string.dset_voice_experimental)
             row(R.string.dset_voice_enhance, R.string.dset_voice_enhance_summary,
                 choices(listOf(R.string.dset_voice_enhance_standard, R.string.dset_voice_enhance_light,

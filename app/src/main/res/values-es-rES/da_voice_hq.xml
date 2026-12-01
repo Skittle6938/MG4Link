@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Voz en alta calidad</string>
+    <string name="dset_voice_hq_summary">Pide al teléfono las indicaciones y el asistente a 48 kHz, como el Android Auto original del coche, en lugar de a 16 kHz. Desde la próxima conexión.</string>
+    <string name="dset_voice_hq_refused">El teléfono cortó la conexión dos veces con la voz a 48 kHz, así que se vuelve a pedir a 16 kHz. Desactiva y vuelve a activar esta opción para intentarlo de nuevo.</string>
+</resources>

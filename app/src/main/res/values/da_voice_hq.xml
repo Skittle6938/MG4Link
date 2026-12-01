@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">High-quality voice</string>
+    <string name="dset_voice_hq_summary">Asks the phone for prompts and the assistant at 48 kHz, as the car\'s own Android Auto does, instead of 16 kHz. From the next connection.</string>
+    <string name="dset_voice_hq_refused">The phone ended the connection twice with the voice at 48 kHz, so it is asked for at 16 kHz again. Switch this option off then on to try again.</string>
+</resources>
