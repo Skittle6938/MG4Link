@@ -32,17 +32,17 @@ internal object ArrivalBattery {
         return left.roundToInt().coerceIn(0, 100)
     }
 
-    /** Where the label sits, from the display's right and bottom edges: bottom right of the map. */
+    /**
+     * Where the label sits, from the display's right and bottom edges: in the map's bottom right
+     * corner, at the right end of Maps' arrival-time bar when Maps shows it.
+     */
     fun offsets(displayWidth: Int, displayHeight: Int, mapX: Int, mapY: Int, side: Int): IntArray {
-        val scale = side / 260f
-        val right = displayWidth - (mapX + side) + Math.round(MARGIN * scale)
-        val bottom = displayHeight - (mapY + side) + Math.round(ABOVE_ETA * scale)
+        val margin = Math.round(MARGIN * side / 260f)
+        val right = displayWidth - (mapX + side) + margin
+        val bottom = displayHeight - (mapY + side) + margin
         return intArrayOf(right.coerceAtLeast(0), bottom.coerceAtLeast(0))
     }
 
-    /** Margin from the map's right edge, in the 260 px design's pixels. */
+    /** Margin from the map's right and bottom edges, in the 260 px design's pixels. */
     private const val MARGIN = 6f
-
-    /** Room left under the label for Maps' arrival-time bar, shown at the smaller sizes. */
-    private const val ABOVE_ETA = 38f
 }

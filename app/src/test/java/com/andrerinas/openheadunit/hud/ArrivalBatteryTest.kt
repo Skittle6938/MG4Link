@@ -39,9 +39,9 @@ class ArrivalBatteryTest {
         assertNull(ArrivalBattery.remaining(nowMs = 2_000))
     }
 
-    @Test fun `the label sits at the map's bottom right, above Maps' arrival bar`() {
+    @Test fun `the label sits in the map's bottom right corner`() {
         // A 260 px map at (1300, 130) on a 1920 x 720 cluster.
-        assertArrayEquals(intArrayOf(1920 - 1560 + 6, 720 - 390 + 38),
+        assertArrayEquals(intArrayOf(1920 - 1560 + 6, 720 - 390 + 6),
             ArrivalBattery.offsets(1920, 720, 1300, 130, 260))
     }
 }
