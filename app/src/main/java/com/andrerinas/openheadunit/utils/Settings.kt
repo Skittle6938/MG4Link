@@ -411,12 +411,16 @@ class Settings(private val context: Context) {
             MAP_TARGET_DASH else MAP_TARGET_CLUSTER
 
     /**
-     * The map's size on the instrument cluster (#86): 0 normal, then 85, 75 and 65 % (see
-     * ClusterSinkProbe.CLUSTER_DENSITIES). From the next connection.
+     * The map's size on the instrument cluster (#86): 0 normal, then 85, 75, 65 (the default), 50
+     * and 35 % (see ClusterSinkProbe.CLUSTER_DENSITIES). From the next connection.
      */
     var clusterMapScale: Int
-        get() = prefs.getInt("cluster-map-scale", 0).coerceIn(0, 3)
-        set(value) { prefs.edit().putInt("cluster-map-scale", value.coerceIn(0, 3)).apply() }
+        get() = prefs.getInt("cluster-map-scale", com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_CLUSTER_SCALE)
+            .coerceIn(0, com.andrerinas.openheadunit.aap.ClusterSinkProbe.CLUSTER_DENSITIES.lastIndex)
+        set(value) {
+            prefs.edit().putInt("cluster-map-scale",
+                value.coerceIn(0, com.andrerinas.openheadunit.aap.ClusterSinkProbe.CLUSTER_DENSITIES.lastIndex)).apply()
+        }
 
     /** MG4Link's battery-at-arrival estimate over the cluster map (#86); off by default. */
     var clusterArrivalBattery: Boolean

@@ -47,9 +47,12 @@ object ClusterSinkProbe {
     /**
      * Densities for the map's size on the instrument cluster (#86), largest first. Maps sizes its
      * panels in dp, and one dp takes density / 160 pixels: a lower density draws smaller panels and
-     * more map on the same picture. 100 %, 85 %, 75 % and 65 % of the normal size.
+     * more map on the same picture. 100, 85, 75, 65, 50 and 35 % of the normal size.
      */
-    val CLUSTER_DENSITIES = listOf(160, 136, 120, 104)
+    val CLUSTER_DENSITIES = listOf(160, 136, 120, 104, 80, 56)
+
+    /** The size the cluster map starts at: 65 %, the first to leave room for Maps' arrival bar. */
+    const val DEFAULT_CLUSTER_SCALE = 3
 
     /** The density to declare: the chosen size on the cluster (normal when unknown), always 160 in an app's tile. */
     fun density(target: Int?, clusterScale: Int): Int =

@@ -278,7 +278,7 @@ class DaSettingsActivity : BaseActivity() {
         // The size Maps draws its panels at on the instrument cluster (#86).
         if (settings.extraMap && settings.mapTarget == Settings.MAP_TARGET_CLUSTER) {
             row(R.string.dset_cluster_map_size, R.string.dset_cluster_map_size_summary,
-                choices(listOf("100 %", "85 %", "75 %", "65 %"), settings.clusterMapScale) {
+                choices(listOf("100 %", "85 %", "75 %", "65 %", "50 %", "35 %"), settings.clusterMapScale) {
                     settings.clusterMapScale = it
                     appliesOnReconnect()
                 })

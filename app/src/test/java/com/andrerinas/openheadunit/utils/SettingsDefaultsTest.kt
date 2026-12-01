@@ -75,6 +75,16 @@ class SettingsDefaultsTest {
         assertEquals(1, Settings(context).micInputSource)
     }
 
+    /** #86: 65 %, the first size that leaves Maps room for its arrival bar on the cluster. */
+    @Test
+    fun `the cluster map starts at 65 %, and goes down to 35 %`() {
+        assertEquals(3, settings.clusterMapScale)
+        settings.clusterMapScale = 9
+        assertEquals(5, settings.clusterMapScale)
+        settings.clusterMapScale = 0
+        assertEquals(0, Settings(context).clusterMapScale)
+    }
+
     /** #85: the car's own Android Auto asks the phone for the guidance voice at 48 kHz. */
     @Test
     fun `the guidance voice is asked in high quality by default, with nothing refused`() {
