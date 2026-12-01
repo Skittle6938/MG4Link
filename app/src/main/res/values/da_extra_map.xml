@@ -2,7 +2,7 @@
 <resources>
     <string name="dset_extra_map">Extra map</string>
     <string name="dset_extra_map_summary">Android Auto also sends the reduced map it draws for cars with a map in the instrument cluster: map and guidance, without the rest of the screen. From the next connection.</string>
-    <string name="dset_map_target">Show the map</string>
+    <string name="dset_map_target">Show the extra map</string>
     <string name="dset_map_target_summary">Cluster: on the instrument cluster, on its navigation page. Other: in the tile of another app, MG4 Dash for example.</string>
     <string name="dset_map_target_cluster">Cluster</string>
     <string name="dset_map_target_dash">Other</string>

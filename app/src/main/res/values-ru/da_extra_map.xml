@@ -2,7 +2,7 @@
 <resources>
     <string name="dset_extra_map">Дополнительная карта</string>
     <string name="dset_extra_map_summary">Android Auto также отправляет уменьшенную карту для автомобилей с картой на приборной панели: карта и навигация без остального экрана. Со следующего подключения.</string>
-    <string name="dset_map_target">Показывать карту</string>
+    <string name="dset_map_target">Показывать дополнительную карту</string>
     <string name="dset_map_target_summary">Приборная панель: на её странице навигации. Другое: в плитке другого приложения, например MG4 Dash.</string>
     <string name="dset_map_target_cluster">Приборная панель</string>
     <string name="dset_map_target_dash">Другое</string>
