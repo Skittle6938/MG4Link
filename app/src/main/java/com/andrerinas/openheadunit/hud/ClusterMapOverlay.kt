@@ -158,7 +158,7 @@ internal class ClusterMapOverlay(
         }
         val text = context.getString(com.andrerinas.openheadunit.R.string.cluster_arrival_value, value)
         label?.let {
-            if (it.text != text) it.text = text
+            if (it.text.toString() != text) it.text = mapsStyle(text)
             return
         }
         val display = clusterDisplay() ?: return
@@ -167,15 +167,17 @@ internal class ClusterMapOverlay(
             val wm = displayContext.getSystemService(WindowManager::class.java)
             val scale = bounds[2] / 260f
             val textView = android.widget.TextView(displayContext).apply {
-                this.text = text
+                this.text = mapsStyle(text)
                 setTextColor(android.graphics.Color.WHITE)
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 15f * scale)
                 includeFontPadding = false
-                setPadding(Math.round(7 * scale), Math.round(3 * scale), Math.round(7 * scale), Math.round(4 * scale))
+                setPadding(Math.round(10 * scale), Math.round(4 * scale), Math.round(10 * scale), Math.round(5 * scale))
+                // As Maps' own chips in its dark theme: grey surface, thin outline, fully rounded.
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(LABEL_BACKGROUND)
-                    cornerRadius = 7f * scale
+                    setStroke(maxOf(1, Math.round(scale)), LABEL_OUTLINE)
+                    cornerRadius = 100f * scale
                 }
             }
             val offsets = ArrivalBattery.offsets(size.x, size.y, bounds[0], bounds[1], bounds[2])
@@ -194,6 +196,16 @@ internal class ClusterMapOverlay(
             AppLog.i("ClusterMap: battery at arrival shown on the cluster (#86)")
         } catch (e: Exception) {
             AppLog.w("ClusterMap: cannot show the battery at arrival: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    /** The "≈" in Maps' secondary text colour, the figure in white. */
+    private fun mapsStyle(text: String): CharSequence {
+        val i = text.indexOf('≈')
+        if (i < 0) return text
+        return android.text.SpannableString(text).apply {
+            setSpan(android.text.style.ForegroundColorSpan(LABEL_SECONDARY), i, i + 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -218,8 +230,10 @@ internal class ClusterMapOverlay(
 
     private companion object {
         const val TICK_MS = 250L
-        /** MG4 Dash's card background, slightly see-through over the map. */
-        const val LABEL_BACKGROUND = 0xE606252C.toInt()
+        /** Google Maps' dark theme: surface, outline and secondary text. */
+        const val LABEL_BACKGROUND = 0xF2202124.toInt()
+        const val LABEL_OUTLINE = 0xFF3C4043.toInt()
+        const val LABEL_SECONDARY = 0xFF9AA0A6.toInt()
     }
 }
 
