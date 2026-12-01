@@ -23,9 +23,10 @@ class ClusterSinkDeclarationTest {
     private fun declared(
         layout: ClusterGeometry.Layout = ClusterGeometry.DEFAULT,
         theme: Long = ClusterSinkProbe.THEME_AUTOMATIC,
+        density: Int = ClusterSinkProbe.DENSITY,
     ): UnknownFieldSet {
         val services = mutableListOf<Control.Service>()
-        ClusterSinkProbe.declare(services, enabled = true, nowMs = 0, layout = layout, theme = theme)
+        ClusterSinkProbe.declare(services, enabled = true, nowMs = 0, layout = layout, theme = theme, density = density)
         val service = UnknownFieldSet.parseFrom(services.first { it.id == ClusterSinkProbe.CHANNEL }.toByteArray())
         assertEquals(ClusterSinkProbe.CHANNEL.toLong(), service.getField(1).varintList.single())
         return UnknownFieldSet.parseFrom(service.getField(3).lengthDelimitedList.single())
@@ -165,5 +166,21 @@ class ClusterSinkDeclarationTest {
             }
         }
         assertEquals(listOf(19L, 20L, 21L, 22L, 23L), keys)
+    }
+
+    /** #86: a smaller map on the cluster is a lower density, in both density fields. */
+    @Test fun `the chosen density is declared in both density fields`() {
+        val config = UnknownFieldSet.parseFrom(declared(density = 120).getField(4).lengthDelimitedList.single())
+        assertEquals(120L, config.getField(5).varintList.single())
+        assertEquals(120L, config.getField(9).varintList.single())
+    }
+
+    @Test fun `the size setting changes the cluster only, never an app's tile`() {
+        val cluster = com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
+        val tile = com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_DASH
+        assertEquals(listOf(160, 136, 120, 104), (0..3).map { ClusterSinkProbe.density(cluster, it) })
+        assertEquals(160, ClusterSinkProbe.density(cluster, 9))
+        assertEquals(160, ClusterSinkProbe.density(cluster, -1))
+        assertEquals(160, ClusterSinkProbe.density(tile, 3))
     }
 }

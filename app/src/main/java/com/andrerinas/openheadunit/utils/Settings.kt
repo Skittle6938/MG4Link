@@ -410,6 +410,14 @@ class Settings(private val context: Context) {
         if (runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() == com.evsuite.hardware.FirmwareInfo.Gen.SWI69)
             MAP_TARGET_DASH else MAP_TARGET_CLUSTER
 
+    /**
+     * The map's size on the instrument cluster (#86): 0 normal, then 85, 75 and 65 % (see
+     * ClusterSinkProbe.CLUSTER_DENSITIES). From the next connection.
+     */
+    var clusterMapScale: Int
+        get() = prefs.getInt("cluster-map-scale", 0).coerceIn(0, 3)
+        set(value) { prefs.edit().putInt("cluster-map-scale", value.coerceIn(0, 3)).apply() }
+
     /** Test mode: declares a cluster video sink and logs what the phone does with it (#77, aap/ClusterSinkProbe). */
     var clusterSinkProbe: Boolean
         get() = testMode && prefs.getBoolean("cluster-sink-probe", false)

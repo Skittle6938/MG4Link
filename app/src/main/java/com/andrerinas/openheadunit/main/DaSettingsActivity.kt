@@ -270,6 +270,14 @@ class DaSettingsActivity : BaseActivity() {
             }
         }
         if (!advancedRow()) return
+        // The size Maps draws its panels at on the instrument cluster (#86).
+        if (settings.extraMap && settings.mapTarget == Settings.MAP_TARGET_CLUSTER) {
+            row(R.string.dset_cluster_map_size, R.string.dset_cluster_map_size_summary,
+                choices(listOf("100 %", "85 %", "75 %", "65 %"), settings.clusterMapScale) {
+                    settings.clusterMapScale = it
+                    appliesOnReconnect()
+                })
+        }
         row(R.string.dset_car_pulldown, R.string.dset_car_pulldown_summary, yesNo(settings.carPullDownOverAndroidAuto) {
             settings.carPullDownOverAndroidAuto = it
         })

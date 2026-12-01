@@ -358,7 +358,8 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
             // Last, as aa-proxy-rs appends the displays it adds (#77).
             com.andrerinas.openheadunit.aap.ClusterSinkProbe.declare(
                 services, settings.clusterSinkProbe || settings.extraMapDeclared, android.os.SystemClock.elapsedRealtime(),
-                settings.extraMapLayout)
+                settings.extraMapLayout,
+                density = com.andrerinas.openheadunit.aap.ClusterSinkProbe.density(settings.mapTarget, settings.clusterMapScale))
 
             return Control.ServiceDiscoveryResponse.newBuilder().apply {
                 make = settings.vehicleMake

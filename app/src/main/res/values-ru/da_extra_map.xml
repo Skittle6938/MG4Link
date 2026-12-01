@@ -11,4 +11,6 @@
     <string name="dset_map_theme_auto">Авто</string>
     <string name="dset_map_theme_light">Светлая</string>
     <string name="dset_map_theme_dark">Тёмная</string>
+    <string name="dset_cluster_map_size">Размер карты на приборной панели</string>
+    <string name="dset_cluster_map_size_summary">Размер подсказок навигации и текста на карте приборной панели. Чем меньше, тем больше видно карты. Со следующего подключения.</string>
 </resources>

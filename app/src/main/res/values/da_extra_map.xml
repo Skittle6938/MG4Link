@@ -11,4 +11,6 @@
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Light</string>
     <string name="dset_map_theme_dark">Dark</string>
+    <string name="dset_cluster_map_size">Map size on the cluster</string>
+    <string name="dset_cluster_map_size_summary">Size of the guidance panels and text on the instrument cluster\'s map. Smaller shows more map. From the next connection.</string>
 </resources>

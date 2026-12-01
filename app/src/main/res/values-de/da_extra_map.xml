@@ -11,4 +11,6 @@
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Hell</string>
     <string name="dset_map_theme_dark">Dunkel</string>
+    <string name="dset_cluster_map_size">Kartengröße im Kombiinstrument</string>
+    <string name="dset_cluster_map_size_summary">Größe der Navigationsfelder und Texte auf der Karte im Kombiinstrument. Kleiner zeigt mehr Karte. Ab der nächsten Verbindung.</string>
 </resources>

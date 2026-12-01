@@ -44,6 +44,19 @@ object ClusterSinkProbe {
     /** The density the cluster display is declared with: the map's text is drawn at 1:1 with it. */
     const val DENSITY = 160
 
+    /**
+     * Densities for the map's size on the instrument cluster (#86), largest first. Maps sizes its
+     * panels in dp, and one dp takes density / 160 pixels: a lower density draws smaller panels and
+     * more map on the same picture. 100 %, 85 %, 75 % and 65 % of the normal size.
+     */
+    val CLUSTER_DENSITIES = listOf(160, 136, 120, 104)
+
+    /** The density to declare: the chosen size on the cluster (normal when unknown), always 160 in an app's tile. */
+    fun density(target: Int?, clusterScale: Int): Int =
+        if (target == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER)
+            CLUSTER_DENSITIES.getOrElse(clusterScale) { DENSITY }
+        else DENSITY
+
     /** UiTheme values. */
     const val THEME_AUTOMATIC = 0L
     const val THEME_LIGHT = 1L
@@ -85,11 +98,11 @@ object ClusterSinkProbe {
 
     // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
     // 9 real_density, 11 ui_config.
-    private fun videoExtras(layout: ClusterGeometry.Layout, theme: Long): UnknownFieldSet {
+    private fun videoExtras(layout: ClusterGeometry.Layout, theme: Long, density: Int): UnknownFieldSet {
         fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
         return UnknownFieldSet.newBuilder()
             .addField(7, varint(300))
-            .addField(9, varint(DENSITY.toLong()))
+            .addField(9, varint(density.toLong()))
             .addField(11, UnknownFieldSet.Field.newBuilder().addLengthDelimited(uiConfig(layout, theme).toByteString()).build())
             .build()
     }
@@ -125,6 +138,7 @@ object ClusterSinkProbe {
         nowMs: Long,
         layout: ClusterGeometry.Layout = ClusterGeometry.DEFAULT,
         theme: Long = declaredThemeNow(),
+        density: Int = DENSITY,
     ) {
         stats = null
         declaredLayout = null
@@ -142,14 +156,14 @@ object ClusterSinkProbe {
             addVideoConfigs(Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
                 codecResolution = resolution
                 frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
-                setDensity(DENSITY)
+                setDensity(density)
                 // The older margin fields, kept in step with the UI config's margins.
                 setMarginWidth(layout.marginWidth)
                 setMarginHeight(layout.marginHeight)
                 setDecoderAdditionalDepth(0)
                 setPixelAspectRatioE4(10000)
                 setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
-                mergeUnknownFields(videoExtras(layout, theme))
+                mergeUnknownFields(videoExtras(layout, theme, density))
             })
             mergeUnknownFields(
                 UnknownFieldSet.newBuilder()
@@ -182,7 +196,7 @@ object ClusterSinkProbe {
         stats = ClusterProbeStats(nowMs)
         ClusterVideo.declared(layout)
         ClusterLog.i("declared ${layout.codecWidth}x${layout.codecHeight}, picture ${layout.contentWidth}x${layout.contentHeight} " +
-            "at ${layout.left},${layout.top}, $DENSITY dpi, theme ${themeName(theme)}")
+            "at ${layout.left},${layout.top}, $density dpi, theme ${themeName(theme)}")
         onDeclared?.let { hook -> Thread { hook() }.start() }
     }
 

@@ -11,4 +11,6 @@
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Clair</string>
     <string name="dset_map_theme_dark">Sombre</string>
+    <string name="dset_cluster_map_size">Taille de la carte sur le combiné</string>
+    <string name="dset_cluster_map_size_summary">Taille des panneaux de guidage et du texte sur la carte du combiné. Plus petit montre plus de carte. À la prochaine connexion.</string>
 </resources>

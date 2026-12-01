@@ -11,4 +11,6 @@
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Claro</string>
     <string name="dset_map_theme_dark">Oscuro</string>
+    <string name="dset_cluster_map_size">Tamaño del mapa en el cuadro</string>
+    <string name="dset_cluster_map_size_summary">Tamaño de los paneles de navegación y del texto en el mapa del cuadro de instrumentos. Más pequeño muestra más mapa. Desde la próxima conexión.</string>
 </resources>
