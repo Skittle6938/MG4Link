@@ -46,6 +46,7 @@ class AapNavigation(
         return when (message.type) {
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_START_VALUE -> {
                 if (AppLog.LOG_DEBUG) AppLog.d("Nav: Instrument cluster start")
+                NavFieldProbe.reset()
                 clearAccumulatedData()
                 scheduleDebouncedBroadcast(NAV_EVENT_TYPE_START)
                 true
@@ -60,6 +61,7 @@ class AapNavigation(
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_STATUS_VALUE -> {
                 try {
                     val status = message.parse(NavigationStatus.NavigationClusterStatus.newBuilder()).build()
+                    NavFieldProbe.check("status", status, helper.nowElapsedRealtimeMs())
                     if (AppLog.LOG_DEBUG) AppLog.d("Nav: Navigation status=${status.status}")
                     updateClusterStatus(status)
                     scheduleDebouncedBroadcast(NAV_EVENT_TYPE_STATUS)
@@ -72,6 +74,7 @@ class AapNavigation(
             NavigationStatus.MsgType.NEXTTURNDETAILS_VALUE -> {
                 try {
                     val detail = message.parse(NavigationStatus.NextTurnDetail.newBuilder()).buildPartial()
+                    NavFieldProbe.check("nextTurn", detail, helper.nowElapsedRealtimeMs())
                     logOnChange(
                         "legacy",
                         "nextTurn=${if (detail.hasNextTurn()) detail.nextTurn.name else "-"} " +
@@ -104,6 +107,7 @@ class AapNavigation(
             NavigationStatus.MsgType.NEXTTURNDISTANCEANDTIME_VALUE -> {
                 try {
                     val event = message.parse(NavigationStatus.NextTurnDistanceEvent.newBuilder()).buildPartial()
+                    NavFieldProbe.check("nextTurnDistance", event, helper.nowElapsedRealtimeMs())
                     snapshot.nextTurnDistance = AapNavigationHelper.TimedMessage(event, helper.nowElapsedRealtimeMs())
                     val distanceMeters = event.distanceMeters.takeIf { it >= 0 }
                     if (AppLog.LOG_DEBUG) {
@@ -126,6 +130,7 @@ class AapNavigation(
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_STATE_VALUE -> {
                 try {
                     val state = message.parse(NavigationStatus.NavigationState.newBuilder()).build()
+                    NavFieldProbe.check("state", state, helper.nowElapsedRealtimeMs())
                     val maneuver = state.stepsList.firstOrNull()?.takeIf { it.hasManeuver() }?.maneuver
                     logOnChange(
                         "state",
@@ -154,6 +159,7 @@ class AapNavigation(
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_CURRENT_POSITION_VALUE -> {
                 try {
                     val position = message.parse(NavigationStatus.NavigationCurrentPosition.newBuilder()).build()
+                    NavFieldProbe.check("position", position, helper.nowElapsedRealtimeMs())
                     snapshot.currentPosition = AapNavigationHelper.TimedMessage(position, helper.nowElapsedRealtimeMs())
                     val road = position
                         .takeIf { it.hasCurrentRoad() && it.currentRoad.hasName() }
@@ -173,6 +179,10 @@ class AapNavigation(
             }
             else -> {
                 if (AppLog.LOG_DEBUG) AppLog.d("Nav: passthrough type ${message.type}")
+                // A message kind this app does not know at all (#86): all its fields are unknown ones.
+                runCatching { message.parse(com.google.protobuf.Empty.newBuilder()).buildPartial() }.getOrNull()?.let {
+                    NavFieldProbe.check("type ${message.type}", it, helper.nowElapsedRealtimeMs())
+                }
                 false
             }
         }
