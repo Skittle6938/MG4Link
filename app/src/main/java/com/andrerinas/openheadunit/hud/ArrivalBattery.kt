@@ -23,10 +23,10 @@ internal object ArrivalBattery {
     /** The density the label's sizes are designed at: the cluster's 65 %, approved on 2026-12-01. */
     const val DESIGN_DENSITY = 104f
 
-    /** Google Maps' dark theme: chip surface, outline and secondary text. */
-    const val BACKGROUND = 0xF2202124.toInt()
-    const val OUTLINE = 0xFF3C4043.toInt()
-    const val SECONDARY = 0xFF9AA0A6.toInt()
+    /** Google's light text on dark maps, for the battery's outline and the figure, and its soft shadow. */
+    const val INK = 0xFFE8EAED.toInt()
+    const val SECONDARY = 0xFFBDC1C6.toInt()
+    const val SHADOW = 0xB3000000.toInt()
 
     /** Margin from the picture's right and bottom edges, at the design density. */
     const val MARGIN = 6f
@@ -65,37 +65,53 @@ internal object ArrivalBattery {
     fun scale(density: Int): Float = density / DESIGN_DENSITY
 
     /**
-     * The label as Maps draws its chips in its dark theme: grey surface, thin outline, fully rounded,
-     * the "≈" in Maps' secondary text colour and the figure in white. [scale] times the design.
+     * The label as a small horizontal battery in Google's style, with no background: a rounded
+     * outline and its terminal in Maps' light text colour, the figure inside, both with a soft shadow
+     * so they read on any map. [scale] times the design.
      */
     fun bitmap(text: String, scale: Float): Bitmap {
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 15f * scale
+            textSize = 13f * scale
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setShadowLayer(2f * scale, 0f, 0f, SHADOW)
         }
-        val metrics = textPaint.fontMetrics
-        val padX = 10f * scale
-        val padTop = 4f * scale
-        val padBottom = 5f * scale
-        val width = ceil(textPaint.measureText(text) + 2 * padX).toInt().coerceAtLeast(1)
-        val height = ceil(metrics.descent - metrics.ascent + padTop + padBottom).toInt().coerceAtLeast(1)
+        val bounds = android.graphics.Rect()
+        textPaint.getTextBounds("0123456789%", 0, 11, bounds)
+        val stroke = maxOf(1f, 1.5f * scale)
+        val padX = 5f * scale
+        val padY = 3f * scale
+        val room = 3f * scale // for the shadow
+        val bodyWidth = textPaint.measureText(text) + 2 * padX + 2 * stroke
+        val bodyHeight = bounds.height() + 2 * padY + 2 * stroke
+        val tipWidth = 2.5f * scale
+        val tipHeight = bodyHeight * 0.42f
+        val gap = maxOf(1f, 0.8f * scale)
+        val width = ceil(room + bodyWidth + gap + tipWidth + room).toInt()
+        val height = ceil(room + bodyHeight + room).toInt()
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val stroke = maxOf(1f, scale.roundToInt().toFloat())
-        val rect = RectF(stroke / 2, stroke / 2, width - stroke / 2, height - stroke / 2)
-        val radius = height / 2f
-        canvas.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BACKGROUND })
-        canvas.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = stroke
-            color = OUTLINE
+            color = INK
+            setShadowLayer(2f * scale, 0f, 0f, SHADOW)
+        }
+        val body = RectF(room + stroke / 2, room + stroke / 2, room + bodyWidth - stroke / 2, room + bodyHeight - stroke / 2)
+        val corner = 3.5f * scale
+        canvas.drawRoundRect(body, corner, corner, line)
+        val tipTop = room + (bodyHeight - tipHeight) / 2
+        val tip = RectF(room + bodyWidth + gap, tipTop, room + bodyWidth + gap + tipWidth, tipTop + tipHeight)
+        canvas.drawRoundRect(tip, 1.2f * scale, 1.2f * scale, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = INK
+            setShadowLayer(2f * scale, 0f, 0f, SHADOW)
         })
-        val baseline = padTop - metrics.ascent
+        val left = room + stroke + padX
+        val baseline = room + (bodyHeight + bounds.height()) / 2f - bounds.bottom
         val split = text.indexOf('≈').let { if (it < 0) 0 else it + 1 }
         textPaint.color = SECONDARY
-        canvas.drawText(text, 0, split, padX, baseline, textPaint)
+        canvas.drawText(text, 0, split, left, baseline, textPaint)
         textPaint.color = 0xFFFFFFFF.toInt()
-        canvas.drawText(text, split, text.length, padX + textPaint.measureText(text, 0, split), baseline, textPaint)
+        canvas.drawText(text, split, text.length, left + textPaint.measureText(text, 0, split), baseline, textPaint)
         return bitmap
     }
 

@@ -64,13 +64,16 @@ class ArrivalBatteryTest {
             ArrivalBattery.placement(100, 0, 520, 60, 24, labelScale = 1f, pictureScale = 2f))
     }
 
-    @Test fun `the label is a rounded chip wide enough for its text`() {
+    @Test fun `the label is a small battery with no background, wide enough for its text`() {
         val small = ArrivalBattery.bitmap("≈ 42 %", 1f)
         val large = ArrivalBattery.bitmap("≈ 42 %", 2f)
-        assertTrue(small.width > small.height)
+        assertTrue(small.width > small.height * 2)
         assertTrue(large.width > small.width * 1.8)
-        // Fully rounded: the corner pixel stays transparent, the middle is the chip's grey.
+        // No background: the corner and the space between outline and figure stay see-through.
         assertEquals(0, small.getPixel(0, 0) ushr 24)
-        assertTrue((small.getPixel(2, small.height / 2) ushr 24) > 0)
+        assertTrue((small.getPixel(small.width / 2, small.height / 2 - small.height / 3) ushr 24) < 0xFF)
+        // The outline's left side is drawn, opaque, half-way down.
+        val outline = (0 until small.width / 4).maxOf { small.getPixel(it, small.height / 2) ushr 24 }
+        assertEquals(0xFF, outline)
     }
 }
