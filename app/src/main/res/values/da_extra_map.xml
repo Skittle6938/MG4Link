@@ -11,8 +11,8 @@
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Light</string>
     <string name="dset_map_theme_dark">Dark</string>
-    <string name="dset_cluster_map_size">Map size on the cluster</string>
-    <string name="dset_cluster_map_size_summary">Size of the guidance panels and text on the instrument cluster\'s map. Smaller shows more map. From the next connection.</string>
+    <string name="dset_cluster_map_size">Extra map size</string>
+    <string name="dset_cluster_map_size_summary">Size of the guidance panels and text on the extra map, kept for the cluster and for the other app. Smaller shows more map. From the next connection.</string>
     <string name="dset_cluster_arrival">Battery at arrival on the cluster</string>
     <string name="dset_cluster_arrival_summary">Adds to the cluster map an estimate of the battery left at the next stop. This is MG4Link\'s own estimate from the car\'s battery and range, not Google Maps\' figure.</string>
     <string name="cluster_arrival_value">≈ %1$d%%</string>

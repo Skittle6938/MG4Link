@@ -175,12 +175,9 @@ class ClusterSinkDeclarationTest {
         assertEquals(120L, config.getField(9).varintList.single())
     }
 
-    @Test fun `the size setting changes the cluster only, never an app's tile`() {
-        val cluster = com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
-        val tile = com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_DASH
-        assertEquals(listOf(160, 136, 120, 104, 80, 56), (0..5).map { ClusterSinkProbe.density(cluster, it) })
-        assertEquals(160, ClusterSinkProbe.density(cluster, 9))
-        assertEquals(160, ClusterSinkProbe.density(cluster, -1))
-        assertEquals(160, ClusterSinkProbe.density(tile, 3))
+    @Test fun `each size is a density, 160 at 100 %`() {
+        assertEquals(listOf(56, 80, 104, 120, 136, 160, 200, 240), ClusterSinkProbe.MAP_SIZES.map { ClusterSinkProbe.density(it) })
+        assertEquals(160, ClusterSinkProbe.density(90))
+        assertEquals(160, ClusterSinkProbe.density(0))
     }
 }

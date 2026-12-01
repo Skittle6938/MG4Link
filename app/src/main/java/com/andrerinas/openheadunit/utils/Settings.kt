@@ -411,18 +411,35 @@ class Settings(private val context: Context) {
             MAP_TARGET_DASH else MAP_TARGET_CLUSTER
 
     /**
-     * The map's size on the instrument cluster (#86): 0 normal, then 85, 75, 65 (the default), 50
-     * and 35 % (see ClusterSinkProbe.CLUSTER_DENSITIES). From the next connection.
+     * The extra map's size on the instrument cluster (#86), in percent of the normal size: 65 by
+     * default (see ClusterSinkProbe.MAP_SIZES). From the next connection.
      */
-    var clusterMapScale: Int
-        get() = prefs.getInt("cluster-map-scale", com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_CLUSTER_SCALE)
-            .coerceIn(0, com.andrerinas.openheadunit.aap.ClusterSinkProbe.CLUSTER_DENSITIES.lastIndex)
-        set(value) {
-            // A new size is tried afresh even if the phone refused the last one twice.
-            prefs.edit().putInt("cluster-map-scale",
-                value.coerceIn(0, com.andrerinas.openheadunit.aap.ClusterSinkProbe.CLUSTER_DENSITIES.lastIndex))
-                .putInt("cluster-refusals", 0).apply()
-        }
+    var clusterMapPercent: Int
+        get() = mapPercent("cluster-map-percent",
+            legacyClusterPercent() ?: com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_CLUSTER_SIZE)
+        set(value) = setMapPercent("cluster-map-percent", value)
+
+    /** The extra map's size in another app's tile (#86), in percent of the normal size: 100 by default. */
+    var tileMapPercent: Int
+        get() = mapPercent("tile-map-percent", com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_TILE_SIZE)
+        set(value) = setMapPercent("tile-map-percent", value)
+
+    /** The extra map's size where it goes now, the cluster or an app's tile. */
+    val extraMapPercent: Int
+        get() = if (mapTarget == MAP_TARGET_CLUSTER) clusterMapPercent else tileMapPercent
+
+    private fun mapPercent(key: String, default: Int): Int =
+        prefs.getInt(key, default).takeIf { it in com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_SIZES } ?: default
+
+    private fun setMapPercent(key: String, value: Int) {
+        if (value !in com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_SIZES) return
+        // A new size is tried afresh even if the phone refused the last one twice.
+        prefs.edit().putInt(key, value).putInt("cluster-refusals", 0).apply()
+    }
+
+    /** 2.2.8-beta15 kept the cluster's size as a position in 100, 85, 75 and 65 %. */
+    private fun legacyClusterPercent(): Int? =
+        if (prefs.contains("cluster-map-scale")) listOf(100, 85, 75, 65).getOrNull(prefs.getInt("cluster-map-scale", -1)) else null
 
     /** MG4Link's battery-at-arrival estimate over the cluster map (#86); off by default. */
     var clusterArrivalBattery: Boolean

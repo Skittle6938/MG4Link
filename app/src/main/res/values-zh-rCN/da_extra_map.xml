@@ -11,8 +11,8 @@
     <string name="dset_map_theme_auto">自动</string>
     <string name="dset_map_theme_light">浅色</string>
     <string name="dset_map_theme_dark">深色</string>
-    <string name="dset_cluster_map_size">仪表盘地图大小</string>
-    <string name="dset_cluster_map_size_summary">仪表盘地图上导航面板和文字的大小。越小显示的地图越多。下次连接时生效。</string>
+    <string name="dset_cluster_map_size">附加地图大小</string>
+    <string name="dset_cluster_map_size_summary">附加地图上导航面板和文字的大小，仪表盘和其他应用分别保存。越小显示的地图越多。下次连接时生效。</string>
     <string name="dset_cluster_arrival">仪表盘显示到达时电量</string>
     <string name="dset_cluster_arrival_summary">在仪表盘地图上显示到达下一站时的电量估算。这是 MG4Link 根据车辆电量和续航里程估算的，并非 Google Maps 的数值。</string>
     <string name="cluster_arrival_value">≈ %1$d%%</string>

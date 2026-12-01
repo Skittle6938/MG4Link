@@ -11,8 +11,8 @@
     <string name="dset_map_theme_auto">تلقائي</string>
     <string name="dset_map_theme_light">فاتح</string>
     <string name="dset_map_theme_dark">داكن</string>
-    <string name="dset_cluster_map_size">حجم الخريطة في لوحة العدادات</string>
-    <string name="dset_cluster_map_size_summary">حجم لوحات الإرشاد والنصوص على خريطة لوحة العدادات. الأصغر يعرض مساحة أكبر من الخريطة. بدءًا من الاتصال التالي.</string>
+    <string name="dset_cluster_map_size">حجم الخريطة الإضافية</string>
+    <string name="dset_cluster_map_size_summary">حجم لوحات الإرشاد والنصوص على الخريطة الإضافية، يُحفظ لكل من لوحة العدادات والتطبيق الآخر. الأصغر يعرض مساحة أكبر من الخريطة. بدءًا من الاتصال التالي.</string>
     <string name="dset_cluster_arrival">البطارية عند الوصول على لوحة العدادات</string>
     <string name="dset_cluster_arrival_summary">يضيف إلى خريطة لوحة العدادات تقديرًا للبطارية المتبقية عند المحطة التالية. هذا تقدير من MG4Link بناءً على بطارية السيارة ومداها، وليس رقم Google Maps.</string>
     <string name="cluster_arrival_value">≈ %1$d%%</string>

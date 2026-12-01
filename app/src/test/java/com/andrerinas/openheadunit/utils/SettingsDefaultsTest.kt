@@ -75,14 +75,30 @@ class SettingsDefaultsTest {
         assertEquals(1, Settings(context).micInputSource)
     }
 
-    /** #86: 65 %, the first size that leaves Maps room for its arrival bar on the cluster. */
+    /** #86: 65 % on the cluster, the first size that leaves Maps room for its arrival bar; 100 % in a tile. */
     @Test
-    fun `the cluster map starts at 65 %, and goes down to 35 %`() {
-        assertEquals(3, settings.clusterMapScale)
-        settings.clusterMapScale = 9
-        assertEquals(5, settings.clusterMapScale)
-        settings.clusterMapScale = 0
-        assertEquals(0, Settings(context).clusterMapScale)
+    fun `the extra map starts at 65 % on the cluster and 100 % in an app's tile`() {
+        assertEquals(65, settings.clusterMapPercent)
+        assertEquals(100, settings.tileMapPercent)
+        settings.mapTarget = Settings.MAP_TARGET_CLUSTER
+        assertEquals(65, settings.extraMapPercent)
+        settings.mapTarget = Settings.MAP_TARGET_DASH
+        assertEquals(100, settings.extraMapPercent)
+    }
+
+    @Test
+    fun `each target keeps its own size, and only listed sizes are kept`() {
+        settings.tileMapPercent = 150
+        settings.clusterMapPercent = 35
+        settings.tileMapPercent = 90
+        assertEquals(150, Settings(context).tileMapPercent)
+        assertEquals(35, Settings(context).clusterMapPercent)
+    }
+
+    @Test
+    fun `a size chosen in 2_2_8-beta15 is kept`() {
+        prefs().edit().putInt("cluster-map-scale", 2).commit()
+        assertEquals(75, Settings(context).clusterMapPercent)
     }
 
     /** #85: the car's own Android Auto asks the phone for the guidance voice at 48 kHz. */

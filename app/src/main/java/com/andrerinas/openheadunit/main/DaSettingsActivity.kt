@@ -275,11 +275,13 @@ class DaSettingsActivity : BaseActivity() {
             }
         }
         if (!advancedRow()) return
-        // The size Maps draws its panels at on the instrument cluster (#86).
-        if (settings.extraMap && settings.mapTarget == Settings.MAP_TARGET_CLUSTER) {
+        // The size Maps draws its panels at, on the cluster or in an app's tile, kept for each (#86).
+        if (settings.extraMap) {
+            val sizes = com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_SIZES
+            val cluster = settings.mapTarget == Settings.MAP_TARGET_CLUSTER
             row(R.string.dset_cluster_map_size, R.string.dset_cluster_map_size_summary,
-                choices(listOf("100 %", "85 %", "75 %", "65 %", "50 %", "35 %"), settings.clusterMapScale) {
-                    settings.clusterMapScale = it
+                choices(sizes.map { "$it %" }, sizes.indexOf(settings.extraMapPercent)) {
+                    if (cluster) settings.clusterMapPercent = sizes[it] else settings.tileMapPercent = sizes[it]
                     appliesOnReconnect()
                 })
         }

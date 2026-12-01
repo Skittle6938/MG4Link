@@ -11,8 +11,8 @@
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Claro</string>
     <string name="dset_map_theme_dark">Oscuro</string>
-    <string name="dset_cluster_map_size">Tamaño del mapa en el cuadro</string>
-    <string name="dset_cluster_map_size_summary">Tamaño de los paneles de navegación y del texto en el mapa del cuadro de instrumentos. Más pequeño muestra más mapa. Desde la próxima conexión.</string>
+    <string name="dset_cluster_map_size">Tamaño del mapa adicional</string>
+    <string name="dset_cluster_map_size_summary">Tamaño de los paneles de navegación y del texto en el mapa adicional, guardado para el cuadro y para la otra app. Más pequeño muestra más mapa. Desde la próxima conexión.</string>
     <string name="dset_cluster_arrival">Batería a la llegada en el cuadro</string>
     <string name="dset_cluster_arrival_summary">Añade al mapa del cuadro una estimación de la batería al llegar a la próxima parada. Es una estimación de MG4Link a partir de la batería y la autonomía del coche, no el dato de Google Maps.</string>
     <string name="cluster_arrival_value">≈ %1$d %%</string>

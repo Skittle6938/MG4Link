@@ -45,20 +45,21 @@ object ClusterSinkProbe {
     const val DENSITY = 160
 
     /**
-     * Densities for the map's size on the instrument cluster (#86), largest first. Maps sizes its
+     * The extra map's sizes (#86), in percent of the normal size, smallest first. Maps sizes its
      * panels in dp, and one dp takes density / 160 pixels: a lower density draws smaller panels and
-     * more map on the same picture. 100, 85, 75, 65, 50 and 35 % of the normal size.
+     * more map on the same picture, a higher one larger panels. The picture's size does not change.
      */
-    val CLUSTER_DENSITIES = listOf(160, 136, 120, 104, 80, 56)
+    val MAP_SIZES = listOf(35, 50, 65, 75, 85, 100, 125, 150)
 
-    /** The size the cluster map starts at: 65 %, the first to leave room for Maps' arrival bar. */
-    const val DEFAULT_CLUSTER_SCALE = 3
+    /** The cluster starts at 65 %, the first size that leaves Maps room for its arrival bar. */
+    const val DEFAULT_CLUSTER_SIZE = 65
 
-    /** The density to declare: the chosen size on the cluster (normal when unknown), always 160 in an app's tile. */
-    fun density(target: Int?, clusterScale: Int): Int =
-        if (target == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER)
-            CLUSTER_DENSITIES.getOrElse(clusterScale) { DENSITY }
-        else DENSITY
+    /** An app's tile starts at the normal size. */
+    const val DEFAULT_TILE_SIZE = 100
+
+    /** The density that draws the map at [percent] of its normal size; normal when not a listed size. */
+    fun density(percent: Int): Int =
+        if (percent in MAP_SIZES) Math.round(DENSITY * percent / 100f) else DENSITY
 
     /** UiTheme values. */
     const val THEME_AUTOMATIC = 0L
