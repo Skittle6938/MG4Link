@@ -87,6 +87,10 @@ object ClusterSinkProbe {
         else -> THEME_AUTOMATIC
     }
 
+    /** The density declared for the running session's extra map. */
+    @Volatile var declaredDensity: Int = DENSITY
+        private set
+
     /** The layout declared for the running session, null when no cluster display was declared. */
     @Volatile var declaredLayout: ClusterGeometry.Layout? = null
         private set
@@ -149,6 +153,7 @@ object ClusterSinkProbe {
         declaredAtMs = null
         if (!enabled) return
         declaredLayout = layout
+        declaredDensity = density
         declaredAtMs = nowMs
         val resolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType.forNumber(layout.resolution)
         val sink = Control.Service.MediaSinkService.newBuilder().apply {

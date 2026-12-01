@@ -209,11 +209,17 @@ object ClusterVideo {
         releaseOutput()
         val l = layout
         if (l != null) {
-            val created = ClusterBlit(l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight) {
-                ClusterLog.i("picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +
-                    "of ${l.codecWidth}x${l.codecHeight}")
-                listener?.invoke(true)
-            }
+            val app = com.andrerinas.openheadunit.App.instance
+            val created = ClusterBlit(l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight,
+                onShown = {
+                    ClusterLog.i("picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +
+                        "of ${l.codecWidth}x${l.codecHeight}")
+                    listener?.invoke(true)
+                },
+                // The battery at arrival over the map, on the cluster and in a tile alike (#86).
+                label = { app?.let { com.andrerinas.openheadunit.hud.ArrivalBattery.text(it) } },
+                labelScale = com.andrerinas.openheadunit.hud.ArrivalBattery.scale(ClusterSinkProbe.declaredDensity),
+            )
             val input = created.start()
             if (input != null) {
                 blit = created

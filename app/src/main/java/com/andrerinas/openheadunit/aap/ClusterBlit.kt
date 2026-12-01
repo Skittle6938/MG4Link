@@ -40,6 +40,10 @@ internal class ClusterBlit(
     private val cropHeight: Int,
     /** A picture was drawn on a surface for the first time since it was lent. */
     private val onShown: () -> Unit,
+    /** The battery-at-arrival label's text, read every second; null for none (#86). */
+    private val label: () -> String? = { null },
+    /** How much larger than its design the label is drawn (see ArrivalBattery.scale). */
+    private val labelScale: Float = 1f,
 ) {
     private val thread = HandlerThread("cluster-blit").also { it.start() }
     private val handler = Handler(thread.looper)
@@ -60,6 +64,14 @@ internal class ClusterBlit(
     private val pictureCoords = floats(ClusterCrop.texCoords(codecWidth, codecHeight, cropLeft, cropTop, cropWidth, cropHeight))
     private val frameCoords = floats(FULL)
     private val surfaceSize = IntArray(2)
+    private var labelProgram = 0
+    private var labelPositionLocation = 0
+    private var labelCoordLocation = 0
+    private var labelTexture = 0
+    private var labelText: String? = null
+    private var labelWidth = 0
+    private var labelHeight = 0
+    private val labelCoords = floats(FLIPPED)
     private var shownOnWindow = false
     /** The picture is being fitted to a surface of another size; null before the first draw on it. */
     private var scaled: Boolean? = null
@@ -127,6 +139,61 @@ internal class ClusterBlit(
         texture = st
         input = Surface(st)
         AppLog.i("ClusterBlit: ${cropWidth}x$cropHeight at $cropLeft,$cropTop of ${codecWidth}x$codecHeight (#77)")
+
+        labelProgram = program(LABEL_VERTEX, LABEL_FRAGMENT)
+        labelPositionLocation = GLES20.glGetAttribLocation(labelProgram, "aPosition")
+        labelCoordLocation = GLES20.glGetAttribLocation(labelProgram, "aTexCoord")
+        val labelIds = IntArray(1)
+        GLES20.glGenTextures(1, labelIds, 0)
+        labelTexture = labelIds[0]
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, labelTexture)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        handler.post(labelTick)
+    }
+
+    /** Reads the label's text every second; a new one is drawn at once, without waiting for a frame. */
+    private val labelTick: Runnable = object : Runnable {
+        override fun run() {
+            if (released) return
+            val text = runCatching { label() }.getOrNull()
+            if (text != labelText) {
+                labelText = text
+                if (text != null) uploadLabel(text)
+                if (window != EGL14.EGL_NO_SURFACE && hasFrame) draw()
+            }
+            handler.postDelayed(this, LABEL_TICK_MS)
+        }
+    }
+
+    private fun uploadLabel(text: String) {
+        val bitmap = com.andrerinas.openheadunit.hud.ArrivalBattery.bitmap(text, labelScale)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, labelTexture)
+        android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        labelWidth = bitmap.width
+        labelHeight = bitmap.height
+        bitmap.recycle()
+    }
+
+    /** The label over the bottom right of the picture's area, blended (the bitmap is premultiplied). */
+    private fun drawLabel(target: ClusterCrop.Viewport) {
+        if (labelText == null || labelWidth == 0) return
+        val at = com.andrerinas.openheadunit.hud.ArrivalBattery.placement(target.left, target.bottom, target.width,
+            labelWidth, labelHeight, labelScale, target.width / cropWidth.toFloat())
+        GLES20.glViewport(at[0], at[1], at[2], at[3])
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glUseProgram(labelProgram)
+        GLES20.glEnableVertexAttribArray(labelPositionLocation)
+        GLES20.glVertexAttribPointer(labelPositionLocation, 2, GLES20.GL_FLOAT, false, 0, quadVertices)
+        GLES20.glEnableVertexAttribArray(labelCoordLocation)
+        GLES20.glVertexAttribPointer(labelCoordLocation, 2, GLES20.GL_FLOAT, false, 0, labelCoords)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, labelTexture)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisable(GLES20.GL_BLEND)
     }
 
     private fun filter(mode: Int) {
@@ -219,6 +286,7 @@ internal class ClusterBlit(
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             GLES20.glViewport(target.left, target.bottom, target.width, target.height)
             drawQuad(pictureCoords)
+            drawLabel(target)
             if (!EGL14.eglSwapBuffers(display, window)) {
                 AppLog.w("ClusterBlit: the tile's surface is gone (EGL error 0x${Integer.toHexString(EGL14.eglGetError())})")
                 detachWindow()
@@ -342,8 +410,24 @@ internal class ClusterBlit(
     private companion object {
         /** Detach is called on the lending app's main thread: it must not wait long. */
         const val DETACH_WAIT_MS = 250L
+        const val LABEL_TICK_MS = 1_000L
         val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
         val FULL = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
+        /** A bitmap's first row is the top of the picture: flipped for GL's bottom-up quad. */
+        val FLIPPED = floatArrayOf(0f, 1f, 1f, 1f, 0f, 0f, 1f, 0f)
+        const val LABEL_VERTEX = """
+            attribute vec4 aPosition;
+            attribute vec2 aTexCoord;
+            varying vec2 vTexCoord;
+            void main() {
+                gl_Position = aPosition;
+                vTexCoord = aTexCoord;
+            }"""
+        const val LABEL_FRAGMENT = """
+            precision mediump float;
+            varying vec2 vTexCoord;
+            uniform sampler2D sTexture;
+            void main() { gl_FragColor = texture2D(sTexture, vTexCoord); }"""
         const val VERTEX = """
             attribute vec4 aPosition;
             attribute vec4 aTexCoord;

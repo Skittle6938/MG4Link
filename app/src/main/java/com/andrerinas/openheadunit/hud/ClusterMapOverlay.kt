@@ -23,12 +23,7 @@ import com.andrerinas.openheadunit.utils.AppLog
  * SurfaceView the cluster stream ([ClusterVideo]) is decoded into. Shown while the stream runs,
  * the cluster shows its navigation page, the car is not in reverse and the screen is on.
  */
-internal class ClusterMapOverlay(
-    context: Context,
-    private val enabled: () -> Boolean,
-    /** The battery-at-arrival label over the map (#86). */
-    private val arrivalLabel: () -> Boolean = { false },
-) {
+internal class ClusterMapOverlay(context: Context, private val enabled: () -> Boolean) {
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val thread = HandlerThread("cluster-map").also { it.start() }
@@ -43,10 +38,6 @@ internal class ClusterMapOverlay(
     private var readPending = false
     private var windows: WindowManager? = null
     private var view: SurfaceView? = null
-    private var label: android.widget.TextView? = null
-    private var labelWindows: WindowManager? = null
-    private var mapBounds: IntArray? = null
-    private var displaySize: Point? = null
     private var running = false
 
     /** A session started: watch for the stream and the cluster's page. */
@@ -87,7 +78,6 @@ internal class ClusterMapOverlay(
         val show = enabled() && ClusterVideo.active && ClusterMapPolicy.visible(tab, now - tabAtMs, gearRaw,
             power?.isInteractive != false)
         if (show && view == null) show() else if (!show && view != null) hide()
-        updateLabel()
         main.postDelayed(self, TICK_MS)
     }
 
@@ -130,96 +120,13 @@ internal class ClusterMapOverlay(
             wm.addView(surfaceView, params)
             windows = wm
             view = surfaceView
-            mapBounds = bounds
-            displaySize = size
             AppLog.i("ClusterMap: map shown on the cluster (display ${display.displayId}, side ${bounds[2]}) (#77)")
         } catch (e: Exception) {
             AppLog.w("ClusterMap: cannot show the map on the cluster: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
-    /**
-     * MG4Link's estimate of the battery at the next stop (#86), in its own small window over the
-     * bottom right of the map: "≈ 42 %". Not Maps' figure, which the phone does not send.
-     */
-    private fun updateLabel() {
-        val bounds = mapBounds
-        val size = displaySize
-        val value = if (view != null && bounds != null && arrivalLabel()) {
-            ArrivalBattery.remaining()?.let { meters ->
-                com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.takeIf { !it.demo }?.let {
-                    ArrivalBattery.estimate(it.batteryPercent, it.rangeKm, meters)
-                }
-            }
-        } else null
-        if (value == null || bounds == null || size == null) {
-            removeLabel()
-            return
-        }
-        val text = context.getString(com.andrerinas.openheadunit.R.string.cluster_arrival_value, value)
-        label?.let {
-            if (it.text.toString() != text) it.text = mapsStyle(text)
-            return
-        }
-        val display = clusterDisplay() ?: return
-        try {
-            val displayContext = context.createDisplayContext(display)
-            val wm = displayContext.getSystemService(WindowManager::class.java)
-            val scale = bounds[2] / 260f
-            val textView = android.widget.TextView(displayContext).apply {
-                this.text = mapsStyle(text)
-                setTextColor(android.graphics.Color.WHITE)
-                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 15f * scale)
-                includeFontPadding = false
-                setPadding(Math.round(10 * scale), Math.round(4 * scale), Math.round(10 * scale), Math.round(5 * scale))
-                // As Maps' own chips in its dark theme: grey surface, thin outline, fully rounded.
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(LABEL_BACKGROUND)
-                    setStroke(maxOf(1, Math.round(scale)), LABEL_OUTLINE)
-                    cornerRadius = 100f * scale
-                }
-            }
-            val offsets = ArrivalBattery.offsets(size.x, size.y, bounds[0], bounds[1], bounds[2])
-            val params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT).apply {
-                gravity = Gravity.BOTTOM or Gravity.END
-                x = offsets[0]; y = offsets[1]
-                title = "MG4Link cluster arrival battery"
-            }
-            wm.addView(textView, params)
-            label = textView
-            labelWindows = wm
-            AppLog.i("ClusterMap: battery at arrival shown on the cluster (#86)")
-        } catch (e: Exception) {
-            AppLog.w("ClusterMap: cannot show the battery at arrival: ${e.javaClass.simpleName}: ${e.message}")
-        }
-    }
-
-    /** The "≈" in Maps' secondary text colour, the figure in white. */
-    private fun mapsStyle(text: String): CharSequence {
-        val i = text.indexOf('≈')
-        if (i < 0) return text
-        return android.text.SpannableString(text).apply {
-            setSpan(android.text.style.ForegroundColorSpan(LABEL_SECONDARY), i, i + 1,
-                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-    }
-
-    private fun removeLabel() {
-        val v = label ?: return
-        runCatching { labelWindows?.removeViewImmediate(v) }
-        label = null
-        labelWindows = null
-    }
-
     private fun hide() {
-        removeLabel()
-        mapBounds = null
-        displaySize = null
         val v = view ?: return
         runCatching { windows?.removeViewImmediate(v) }
         view = null
@@ -230,10 +137,6 @@ internal class ClusterMapOverlay(
 
     private companion object {
         const val TICK_MS = 250L
-        /** Google Maps' dark theme: surface, outline and secondary text. */
-        const val LABEL_BACKGROUND = 0xF2202124.toInt()
-        const val LABEL_OUTLINE = 0xFF3C4043.toInt()
-        const val LABEL_SECONDARY = 0xFF9AA0A6.toInt()
     }
 }
 

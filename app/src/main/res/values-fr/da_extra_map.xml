@@ -13,7 +13,7 @@
     <string name="dset_map_theme_dark">Sombre</string>
     <string name="dset_cluster_map_size">Taille de la carte supplémentaire</string>
     <string name="dset_cluster_map_size_summary">Taille des panneaux de guidage et du texte sur la carte supplémentaire, gardée pour le combiné et pour l\'autre appli. Plus petit montre plus de carte. À la prochaine connexion.</string>
-    <string name="dset_cluster_arrival">Batterie à l\'arrivée sur le combiné</string>
-    <string name="dset_cluster_arrival_summary">Ajoute sur la carte du combiné une estimation de la batterie à la prochaine étape. C\'est une estimation de MG4Link d\'après la batterie et l\'autonomie de la voiture, pas le chiffre de Google Maps.</string>
+    <string name="dset_cluster_arrival">Batterie à l\'arrivée</string>
+    <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire une estimation de la batterie à la prochaine étape. C\'est une estimation de MG4Link d\'après la batterie et l\'autonomie de la voiture, pas le chiffre de Google Maps.</string>
     <string name="cluster_arrival_value">≈ %1$d %%</string>
 </resources>

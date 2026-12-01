@@ -267,12 +267,11 @@ class DaSettingsActivity : BaseActivity() {
                         settings.mapTheme = it
                         appliesOnReconnect()
                     })
-            } else {
-                // MG4Link's own estimate, said so in its summary: Maps does not send its figure (#86).
-                row(R.string.dset_cluster_arrival, R.string.dset_cluster_arrival_summary, yesNo(settings.clusterArrivalBattery) {
-                    settings.clusterArrivalBattery = it
-                })
             }
+            // MG4Link's own estimate, said so in its summary: Maps does not send its figure (#86).
+            row(R.string.dset_cluster_arrival, R.string.dset_cluster_arrival_summary, yesNo(settings.clusterArrivalBattery) {
+                settings.clusterArrivalBattery = it
+            })
         }
         if (!advancedRow()) return
         // The size Maps draws its panels at, on the cluster or in an app's tile, kept for each (#86).
