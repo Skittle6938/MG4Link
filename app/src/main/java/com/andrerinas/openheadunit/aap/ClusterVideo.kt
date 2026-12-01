@@ -23,12 +23,8 @@ import java.nio.ByteBuffer
 object ClusterVideo {
     private const val MAX_FRAME_BYTES = 2 * 1024 * 1024
 
-    /**
-     * The cluster map's corner radius, in the 260 px map's pixels (#86): a little rounder than Maps'
-     * own cards on the cluster (about 4 px at 65 %, measured on a tester's photo), short of its
-     * arrival bar's pill.
-     */
-    const val CLUSTER_CORNER = 8f
+    /** The cluster map's corner radius, in the 260 px map's pixels (#86), as Marc chose it. */
+    const val CLUSTER_CORNER = 12f
     private const val TIMEOUT_US = 10_000L
 
     private val lock = Any()
