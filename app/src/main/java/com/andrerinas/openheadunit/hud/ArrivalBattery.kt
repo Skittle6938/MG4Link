@@ -51,25 +51,40 @@ internal object ArrivalBattery {
         return left.roundToInt().coerceIn(0, 100)
     }
 
-    /** The label's text now ("≈ 42 %"), or null when the option is off or there is nothing to show. */
-    fun text(context: Context): String? {
+    /** What the label shows: its text ("≈ 42 %") and the percent its colour comes from. */
+    data class Label(val text: String, val percent: Int)
+
+    /** The label now, or null when the option is off or there is nothing to show. */
+    fun label(context: Context): Label? {
         val settings = com.andrerinas.openheadunit.App.provide(context).settings
         if (!settings.extraMap || !settings.clusterArrivalBattery) return null
         val meters = remaining() ?: return null
         val car = com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.takeIf { !it.demo } ?: return null
         val value = estimate(car.batteryPercent, car.rangeKm, meters) ?: return null
-        return context.getString(com.andrerinas.openheadunit.R.string.cluster_arrival_value, value)
+        return Label(context.getString(com.andrerinas.openheadunit.R.string.cluster_arrival_value, value), value)
     }
+
+    /** Google's green from 30 %, amber from 15 %, red below: the battery's fill. */
+    fun levelColor(percent: Int): Int = when {
+        percent >= 30 -> GREEN
+        percent >= 15 -> AMBER
+        else -> RED
+    }
+
+    const val GREEN = 0xFF1E8E3E.toInt()
+    const val AMBER = 0xFFE37400.toInt()
+    const val RED = 0xFFD93025.toInt()
 
     /** How much larger than the design the label is drawn, for the density the map is declared at. */
     fun scale(density: Int): Float = density / DESIGN_DENSITY
 
     /**
-     * The label as a small horizontal battery in Google's style, with no background: a rounded
-     * outline and its terminal in Maps' light text colour, the figure inside, both with a soft shadow
-     * so they read on any map. [scale] times the design.
+     * The label as a small horizontal battery in Google's style: a rounded outline and its terminal
+     * in Maps' light text colour, filled with the colour of [percent] (see [levelColor]), the figure
+     * inside in white, with a soft shadow so it reads on any map. Nothing around the battery.
+     * [scale] times the design.
      */
-    fun bitmap(text: String, scale: Float): Bitmap {
+    fun bitmap(text: String, scale: Float, percent: Int): Bitmap {
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 13f * scale
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -99,6 +114,9 @@ internal object ArrivalBattery {
         val body = RectF(room + stroke / 2, room + stroke / 2, room + bodyWidth - stroke / 2, room + bodyHeight - stroke / 2)
         val corner = 3.5f * scale
         canvas.drawRoundRect(body, corner, corner, line)
+        val inside = RectF(body.left + stroke / 2, body.top + stroke / 2, body.right - stroke / 2, body.bottom - stroke / 2)
+        canvas.drawRoundRect(inside, maxOf(0f, corner - stroke / 2), maxOf(0f, corner - stroke / 2),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = levelColor(percent) })
         val tipTop = room + (bodyHeight - tipHeight) / 2
         val tip = RectF(room + bodyWidth + gap, tipTop, room + bodyWidth + gap + tipWidth, tipTop + tipHeight)
         canvas.drawRoundRect(tip, 1.2f * scale, 1.2f * scale, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -108,7 +126,7 @@ internal object ArrivalBattery {
         val left = room + stroke + padX
         val baseline = room + (bodyHeight + bounds.height()) / 2f - bounds.bottom
         val split = text.indexOf('≈').let { if (it < 0) 0 else it + 1 }
-        textPaint.color = SECONDARY
+        textPaint.color = 0xFFFFFFFF.toInt()
         canvas.drawText(text, 0, split, left, baseline, textPaint)
         textPaint.color = 0xFFFFFFFF.toInt()
         canvas.drawText(text, split, text.length, left + textPaint.measureText(text, 0, split), baseline, textPaint)

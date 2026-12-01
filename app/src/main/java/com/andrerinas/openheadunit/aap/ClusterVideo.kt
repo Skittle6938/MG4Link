@@ -217,7 +217,7 @@ object ClusterVideo {
                     listener?.invoke(true)
                 },
                 // The battery at arrival over the map, on the cluster and in a tile alike (#86).
-                label = { app?.let { com.andrerinas.openheadunit.hud.ArrivalBattery.text(it) } },
+                label = { app?.let { com.andrerinas.openheadunit.hud.ArrivalBattery.label(it) } },
                 labelScale = com.andrerinas.openheadunit.hud.ArrivalBattery.scale(ClusterSinkProbe.declaredDensity),
             )
             val input = created.start()

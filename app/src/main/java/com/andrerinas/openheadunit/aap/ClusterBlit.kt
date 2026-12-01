@@ -41,7 +41,7 @@ internal class ClusterBlit(
     /** A picture was drawn on a surface for the first time since it was lent. */
     private val onShown: () -> Unit,
     /** The battery-at-arrival label's text, read every second; null for none (#86). */
-    private val label: () -> String? = { null },
+    private val label: () -> com.andrerinas.openheadunit.hud.ArrivalBattery.Label? = { null },
     /** How much larger than its design the label is drawn (see ArrivalBattery.scale). */
     private val labelScale: Float = 1f,
 ) {
@@ -68,7 +68,7 @@ internal class ClusterBlit(
     private var labelPositionLocation = 0
     private var labelCoordLocation = 0
     private var labelTexture = 0
-    private var labelText: String? = null
+    private var labelText: com.andrerinas.openheadunit.hud.ArrivalBattery.Label? = null
     private var labelWidth = 0
     private var labelHeight = 0
     private val labelCoords = floats(FLIPPED)
@@ -168,8 +168,8 @@ internal class ClusterBlit(
         }
     }
 
-    private fun uploadLabel(text: String) {
-        val bitmap = com.andrerinas.openheadunit.hud.ArrivalBattery.bitmap(text, labelScale)
+    private fun uploadLabel(text: com.andrerinas.openheadunit.hud.ArrivalBattery.Label) {
+        val bitmap = com.andrerinas.openheadunit.hud.ArrivalBattery.bitmap(text.text, labelScale, text.percent)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, labelTexture)
         android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
         labelWidth = bitmap.width

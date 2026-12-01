@@ -64,16 +64,35 @@ class ArrivalBatteryTest {
             ArrivalBattery.placement(100, 0, 520, 60, 24, labelScale = 1f, pictureScale = 2f))
     }
 
-    @Test fun `the label is a small battery with no background, wide enough for its text`() {
-        val small = ArrivalBattery.bitmap("≈ 42 %", 1f)
-        val large = ArrivalBattery.bitmap("≈ 42 %", 2f)
+    @Test fun `the fill is green from 30 %, amber from 15 %, red below`() {
+        assertEquals(ArrivalBattery.GREEN, ArrivalBattery.levelColor(100))
+        assertEquals(ArrivalBattery.GREEN, ArrivalBattery.levelColor(30))
+        assertEquals(ArrivalBattery.AMBER, ArrivalBattery.levelColor(29))
+        assertEquals(ArrivalBattery.AMBER, ArrivalBattery.levelColor(15))
+        assertEquals(ArrivalBattery.RED, ArrivalBattery.levelColor(14))
+        assertEquals(ArrivalBattery.RED, ArrivalBattery.levelColor(0))
+    }
+
+    @Test fun `the label is a small battery filled with its level's colour, nothing around it`() {
+        val small = ArrivalBattery.bitmap("≈ 42 %", 1f, 42)
+        val large = ArrivalBattery.bitmap("≈ 42 %", 2f, 42)
         assertTrue(small.width > small.height * 2)
         assertTrue(large.width > small.width * 1.8)
-        // No background: the corner and the space between outline and figure stay see-through.
+        // Nothing around the battery: its corner stays see-through.
         assertEquals(0, small.getPixel(0, 0) ushr 24)
-        assertTrue((small.getPixel(small.width / 2, small.height / 2 - small.height / 3) ushr 24) < 0xFF)
-        // The outline's left side is drawn, opaque, half-way down.
-        val outline = (0 until small.width / 4).maxOf { small.getPixel(it, small.height / 2) ushr 24 }
-        assertEquals(0xFF, outline)
+        // Inside, just under the top edge, is the level's colour.
+        val y = (3f * 2 + 1.5f * 2 * 1.5f).toInt()
+        assertClose(ArrivalBattery.GREEN, large.getPixel(large.width / 2, y))
+        val red = ArrivalBattery.bitmap("≈ 9 %", 2f, 9)
+        assertClose(ArrivalBattery.RED, red.getPixel(red.width / 2, y))
+    }
+
+    /** Same colour give or take the text's soft shadow and anti-aliasing. */
+    private fun assertClose(expected: Int, actual: Int) {
+        for (shift in listOf(16, 8, 0)) {
+            val e = expected shr shift and 0xFF
+            val a = actual shr shift and 0xFF
+            assertTrue("expected ${Integer.toHexString(expected)}, was ${Integer.toHexString(actual)}", kotlin.math.abs(e - a) <= 12)
+        }
     }
 }
