@@ -418,8 +418,10 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("cluster-map-scale", com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_CLUSTER_SCALE)
             .coerceIn(0, com.andrerinas.openheadunit.aap.ClusterSinkProbe.CLUSTER_DENSITIES.lastIndex)
         set(value) {
+            // A new size is tried afresh even if the phone refused the last one twice.
             prefs.edit().putInt("cluster-map-scale",
-                value.coerceIn(0, com.andrerinas.openheadunit.aap.ClusterSinkProbe.CLUSTER_DENSITIES.lastIndex)).apply()
+                value.coerceIn(0, com.andrerinas.openheadunit.aap.ClusterSinkProbe.CLUSTER_DENSITIES.lastIndex))
+                .putInt("cluster-refusals", 0).apply()
         }
 
     /** MG4Link's battery-at-arrival estimate over the cluster map (#86); off by default. */
