@@ -161,6 +161,10 @@ class AapNavigation(
                     val position = message.parse(NavigationStatus.NavigationCurrentPosition.newBuilder()).build()
                     NavFieldProbe.check("position", position, helper.nowElapsedRealtimeMs())
                     snapshot.currentPosition = AapNavigationHelper.TimedMessage(position, helper.nowElapsedRealtimeMs())
+                    // The distance to the next stop, for the battery-at-arrival estimate on the cluster (#86).
+                    com.andrerinas.openheadunit.hud.ArrivalBattery.onRemaining(
+                        position.destinationDistancesList.firstOrNull()
+                            ?.takeIf { it.hasDistance() && it.distance.hasMeters() }?.distance?.meters)
                     val road = position
                         .takeIf { it.hasCurrentRoad() && it.currentRoad.hasName() }
                         ?.currentRoad
@@ -189,6 +193,7 @@ class AapNavigation(
     }
 
     private fun clearAccumulatedData() {
+        com.andrerinas.openheadunit.hud.ArrivalBattery.onRemaining(null)
         snapshot.clusterStatus = null
         snapshot.nextTurnDetail = null
         snapshot.nextTurnDistance = null

@@ -154,9 +154,11 @@ class AapService : Service(), UsbReceiver.Listener {
     /** The playing track in the instrument cluster, when the experimental setting is on (#76). */
     /** Android Auto's reduced map on the cluster's navigation page, when chosen (#77). */
     private val clusterMap by lazy {
-        com.andrerinas.openheadunit.hud.ClusterMapOverlay(this) {
-            App.provide(this).settings.let { it.extraMap && it.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER }
-        }
+        com.andrerinas.openheadunit.hud.ClusterMapOverlay(this,
+            enabled = {
+                App.provide(this).settings.let { it.extraMap && it.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER }
+            },
+            arrivalLabel = { App.provide(this).settings.clusterArrivalBattery })
     }
     private val clusterMedia by lazy {
         com.andrerinas.openheadunit.hud.ClusterMediaOverlay(this) { App.provide(this).settings.clusterMedia }

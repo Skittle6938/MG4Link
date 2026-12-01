@@ -277,6 +277,10 @@ class DaSettingsActivity : BaseActivity() {
                     settings.clusterMapScale = it
                     appliesOnReconnect()
                 })
+            // MG4Link's own estimate, said so in its summary: Maps does not send its figure (#86).
+            row(R.string.dset_cluster_arrival, R.string.dset_cluster_arrival_summary, yesNo(settings.clusterArrivalBattery) {
+                settings.clusterArrivalBattery = it
+            })
         }
         row(R.string.dset_car_pulldown, R.string.dset_car_pulldown_summary, yesNo(settings.carPullDownOverAndroidAuto) {
             settings.carPullDownOverAndroidAuto = it

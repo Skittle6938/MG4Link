@@ -418,6 +418,11 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("cluster-map-scale", 0).coerceIn(0, 3)
         set(value) { prefs.edit().putInt("cluster-map-scale", value.coerceIn(0, 3)).apply() }
 
+    /** MG4Link's battery-at-arrival estimate over the cluster map (#86); off by default. */
+    var clusterArrivalBattery: Boolean
+        get() = prefs.getBoolean("cluster-arrival-battery", false)
+        set(value) { prefs.edit().putBoolean("cluster-arrival-battery", value).apply() }
+
     /** Test mode: declares a cluster video sink and logs what the phone does with it (#77, aap/ClusterSinkProbe). */
     var clusterSinkProbe: Boolean
         get() = testMode && prefs.getBoolean("cluster-sink-probe", false)
