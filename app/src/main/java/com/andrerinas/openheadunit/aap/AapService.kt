@@ -1047,6 +1047,7 @@ class AapService : Service(), UsbReceiver.Listener {
                     is CommManager.ConnectionState.Disconnected -> {
                         SessionState.publish(this@AapService, false, false)
                         com.andrerinas.openheadunit.utils.PhoneIdentity.sessionEnded()
+                        com.andrerinas.openheadunit.utils.PhoneProfiles.sessionEnded(this@AapService)
                         vehicleSensorsJob?.cancel()
                         clusterMedia.clear()
                         clusterMap.stop()

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Ajustes de pantalla por teléfono</string>
+    <string name="dset_phone_profiles_summary">Pantalla completa o barra superior, tamaño de la interfaz, modo noche y mapa adicional se guardan para cada teléfono y vuelven cuando se conecta. El sonido y la conexión siguen siendo los del coche.</string>
+</resources>

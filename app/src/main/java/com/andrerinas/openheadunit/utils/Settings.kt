@@ -449,6 +449,11 @@ class Settings(private val context: Context) {
     private fun legacyClusterPercent(): Int? =
         if (prefs.contains("cluster-map-scale")) listOf(100, 85, 75, 65).getOrNull(prefs.getInt("cluster-map-scale", -1)) else null
 
+    /** Display settings kept for each phone (#90); off by default, the car's settings for every phone. */
+    var phoneProfiles: Boolean
+        get() = prefs.getBoolean(KEY_PHONE_PROFILES, false)
+        set(value) { prefs.edit().putBoolean(KEY_PHONE_PROFILES, value).apply() }
+
     /** The cluster map's edges fade into the cluster's black (#86); on by default. */
     var clusterEdgeFade: Boolean
         get() = prefs.getBoolean("cluster-edge-fade", true)
@@ -1467,6 +1472,8 @@ class Settings(private val context: Context) {
         // (SurfaceView, Auto DPI→227@1080p, 30 fps) instead of keeping TextureView/60 fps.
         const val KEY_VIEW_MODE = "view-mode-allgo"
         const val KEY_DPI_PIXEL_DENSITY = "dpi-pixel-density-allgo"
+        /** Display settings kept for each phone (#90), see PhoneProfiles. */
+        const val KEY_PHONE_PROFILES = "phone-profiles"
         // Renamed again so upgrades move back to 30 fps: half the frames for the phone to encode and
         // send over Wi-Fi, smooth enough in a car; 60 stays one setting away (Video → FPS Limit).
         const val KEY_FPS_LIMIT = "fps-limit-30"

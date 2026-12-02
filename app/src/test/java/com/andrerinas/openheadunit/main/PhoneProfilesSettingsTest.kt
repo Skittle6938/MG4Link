@@ -1,0 +1,83 @@
+package com.andrerinas.openheadunit.main
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.utils.Settings
+import com.google.android.material.button.MaterialButton
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** #90: "Display settings for each phone", off by default, in the Connection tab's advanced options. */
+@ConscryptMode(ConscryptMode.Mode.OFF)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "fr-w1920dp-h720dp-land-night-mdpi")
+class PhoneProfilesSettingsTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+
+    private fun all(view: View, out: MutableList<View> = mutableListOf()): List<View> {
+        out.add(view)
+        if (view is ViewGroup) for (i in 0 until view.childCount) all(view.getChildAt(i), out)
+        return out
+    }
+
+    @Test fun `the option sits in the Connection tab's advanced options, off, and turns on`() {
+        app.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        val activity = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 0))
+            .setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        val title = activity.getString(R.string.dset_phone_profiles)
+        assertTrue(all(activity.window.decorView).filterIsInstance<TextView>().none { it.text.toString() == title })
+        val show = activity.getString(R.string.dset_advanced_show) + "  ›"
+        all(activity.window.decorView).filterIsInstance<TextView>().first { it.text.toString() == show }.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val root = activity.window.decorView
+        val titleView = all(root).filterIsInstance<TextView>().single { it.id == R.id.row_title && it.text.toString() == title }
+        var row: View = titleView
+        while (row.findViewById<View>(R.id.row_control) == null) row = row.parent as View
+        val buttons = all(row.findViewById(R.id.row_control)).filterIsInstance<MaterialButton>()
+        assertEquals(listOf(activity.getString(R.string.dset_no), activity.getString(R.string.dset_yes)), buttons.map { it.text.toString() })
+
+        // What the screen looks like, for the review (#90): app/build/screenshots/phone_profiles_row.png,
+        // the list scrolled to the new row.
+        val height = 720
+        var scroller: View = row
+        var top = 0
+        while (scroller.parent is View && scroller !is android.widget.ScrollView &&
+            scroller !is androidx.core.widget.NestedScrollView) {
+            top += scroller.top
+            scroller = scroller.parent as View
+        }
+        scroller.scrollTo(0, (top - 360).coerceAtLeast(0))
+        repeat(2) {
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, 1920, height)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        val bmp = Bitmap.createBitmap(1920, height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bmp))
+        File("build/screenshots").mkdirs()
+        File("build/screenshots/phone_profiles_row.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        buttons[1].performClick()
+        assertEquals(true, Settings(app).phoneProfiles)
+    }
+}

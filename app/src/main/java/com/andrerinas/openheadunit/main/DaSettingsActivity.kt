@@ -159,6 +159,9 @@ class DaSettingsActivity : BaseActivity() {
         })
         // Fine-tuning most drivers never need: folded away so the tab stays short.
         if (!advancedRow(R.string.dset_advanced_summary)) return
+        // Two drivers, two phones: each keeps its own display settings (#90).
+        row(R.string.dset_phone_profiles, R.string.dset_phone_profiles_summary,
+            yesNo(settings.phoneProfiles) { settings.phoneProfiles = it })
         val firstCalls = listOf(0, 5, 15, 30)
         row(R.string.dset_first_call_delay, R.string.dset_first_call_delay_summary,
             choices(firstCalls.map { "$it s" }, firstCalls.indexOf(settings.firstPhoneCallDelaySeconds).takeIf { it >= 0 } ?: 2) {

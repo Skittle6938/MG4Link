@@ -373,10 +373,13 @@ internal class AapControlService(
         // #59: through a wireless adapter the phone may never send its Bluetooth address: find it
         // among the car's paired phones by its label, its device name or its instance id, and move
         // the hands-free (and the car's idea of the Android Auto phone) to it.
+        val deviceName = if (request.hasPhoneBrand()) request.phoneBrand else null
+        val instanceId = com.andrerinas.openheadunit.utils.PhoneIdentity.instanceId(request.unknownFields)
+        // #90: this phone's display settings, before the screen is declared to it from them.
+        com.andrerinas.openheadunit.utils.PhoneProfiles.sessionStarted(context,
+            com.andrerinas.openheadunit.utils.PhoneProfiles.profileId(instanceId, request.phoneName, deviceName))
         if (!com.andrerinas.openheadunit.App.provide(context).commManager.isWirelessSession) {
-            val deviceName = if (request.hasPhoneBrand()) request.phoneBrand else null
             if (!com.andrerinas.openheadunit.utils.BluetoothHelper.isGenericPhoneName(deviceName)) AppLog.hide(deviceName)
-            val instanceId = com.andrerinas.openheadunit.utils.PhoneIdentity.instanceId(request.unknownFields)
             AppLog.i("Service Discovery Request: device name %s, instance id %s (#59)",
                 deviceName ?: "none", if (instanceId != null) "present" else "none")
             com.andrerinas.openheadunit.utils.PhoneIdentity.sessionStarted(instanceId)

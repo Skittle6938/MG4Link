@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">إعدادات العرض لكل هاتف</string>
+    <string name="dset_phone_profiles_summary">يُحفظ ملء الشاشة أو الشريط العلوي وحجم الواجهة والوضع الليلي والخريطة الإضافية لكل هاتف وتعود عند اتصاله. تبقى إعدادات الصوت والاتصال خاصة بالسيارة.</string>
+</resources>

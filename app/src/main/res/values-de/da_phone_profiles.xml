@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Anzeigeeinstellungen pro Telefon</string>
+    <string name="dset_phone_profiles_summary">Vollbild oder obere Leiste, Oberflächengröße, Nachtmodus und zusätzliche Karte werden für jedes Telefon gespeichert und beim Verbinden wiederhergestellt. Ton- und Verbindungseinstellungen bleiben die des Autos.</string>
+</resources>

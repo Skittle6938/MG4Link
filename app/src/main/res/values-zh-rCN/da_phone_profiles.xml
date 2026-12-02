@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">按手机保存显示设置</string>
+    <string name="dset_phone_profiles_summary">全屏或顶部栏、界面大小、夜间模式和附加地图按手机分别保存，手机连接时恢复。声音和连接设置仍由车辆共用。</string>
+</resources>
