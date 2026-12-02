@@ -8,6 +8,7 @@ import android.net.NetworkRequest;
 import android.util.Log;
 
 import com.andrerinas.openheadunit.BuildConfig;
+import com.andrerinas.openheadunit.utils.DataTag;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -66,25 +67,32 @@ final class OtaNetwork {
         if (!OtaUrls.isAllowedStart(url)) {
             throw new SecurityException("update URL not allowed: " + url);
         }
-        URL current = url;
-        for (int hops = 0; ; hops++) {
-            if (!OtaUrls.isAllowedHop(current)) {
-                throw new SecurityException("update redirect not allowed: " + current);
+        // MG4Dash's 4G data window counts the update traffic by its socket tag: every socket
+        // opened here carries it, for the reads that follow too (see DataTag).
+        int previousTag = DataTag.set();
+        try {
+            URL current = url;
+            for (int hops = 0; ; hops++) {
+                if (!OtaUrls.isAllowedHop(current)) {
+                    throw new SecurityException("update redirect not allowed: " + current);
+                }
+                HttpURLConnection connection = open(network, current);
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(connectTimeoutMs);
+                connection.setReadTimeout(readTimeoutMs);
+                connection.setRequestProperty("User-Agent", "MG4Link/" + BuildConfig.VERSION_NAME);
+                if (accept != null) connection.setRequestProperty("Accept", accept);
+                int code = connection.getResponseCode();
+                if (code < 300 || code >= 400 || hops >= MAX_REDIRECTS) {
+                    return connection;
+                }
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null) throw new IOException("HTTP " + code + " without Location");
+                current = new URL(current, location);
             }
-            HttpURLConnection connection = open(network, current);
-            connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(connectTimeoutMs);
-            connection.setReadTimeout(readTimeoutMs);
-            connection.setRequestProperty("User-Agent", "MG4Link/" + BuildConfig.VERSION_NAME);
-            if (accept != null) connection.setRequestProperty("Accept", accept);
-            int code = connection.getResponseCode();
-            if (code < 300 || code >= 400 || hops >= MAX_REDIRECTS) {
-                return connection;
-            }
-            String location = connection.getHeaderField("Location");
-            connection.disconnect();
-            if (location == null) throw new IOException("HTTP " + code + " without Location");
-            current = new URL(current, location);
+        } finally {
+            DataTag.restore(previousTag);
         }
     }
 

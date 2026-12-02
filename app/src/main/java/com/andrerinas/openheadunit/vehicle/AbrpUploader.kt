@@ -118,7 +118,11 @@ object AbrpUploader {
         )
     }
 
-    private fun send(apiKey: String, token: String, tlm: String): Pair<Outcome, String> {
+    private fun send(apiKey: String, token: String, tlm: String): Pair<Outcome, String> =
+        // MG4Dash's 4G data window counts this upload by its socket tag (see DataTag).
+        com.andrerinas.openheadunit.utils.DataTag.tagged { post(apiKey, token, tlm) }
+
+    private fun post(apiKey: String, token: String, tlm: String): Pair<Outcome, String> {
         val url = URL(
             AbrpTelemetry.API_URL +
                 "?token=" + URLEncoder.encode(token, "UTF-8") +
