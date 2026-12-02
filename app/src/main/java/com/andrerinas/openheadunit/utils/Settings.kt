@@ -343,10 +343,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = (prefs.getString("abrp-api-key", "") ?: "").ifBlank { ABRP_DEFAULT_API_KEY }
         set(value) { prefs.edit().putString("abrp-api-key", value.trim()).apply() }
 
-    /** DiAuto's own energy model for Maps (vehicle/Mg4MapsEnergyModel); off = the car's average consumption. */
-    var mapsEnergyModel: Boolean
-        get() = prefs.getBoolean("maps-energy-model", true)
-        set(value) { prefs.edit().putBoolean("maps-energy-model", value).apply() }
 
     /** Shows the button that records a chosen trip for tuning the Maps model (vehicle/TripRecorder). */
     var tripRecording: Boolean

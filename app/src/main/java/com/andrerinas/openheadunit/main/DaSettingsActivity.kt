@@ -580,29 +580,11 @@ class DaSettingsActivity : BaseActivity() {
         section(R.string.dset_section_maps)
         row(R.string.dset_maps_range, R.string.dset_maps_range_summary, yesNo(settings.batteryForGoogleMaps) {
             settings.batteryForGoogleMaps = it
-            // The model and the trips only serve the range Maps is sent.
+            // The trips only serve the range Maps is sent.
             showTab(selectedTab)
         })
+        // Maps always gets MG4Link's consumption model with the range (Mg4EnergyReporter): no option.
         if (settings.batteryForGoogleMaps) {
-            row(R.string.dset_maps_model, R.string.dset_maps_model_summary, yesNo(settings.mapsEnergyModel) { on ->
-                if (!on) {
-                    settings.mapsEnergyModel = false
-                    com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
-                    return@yesNo
-                }
-                MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
-                    .setTitle(R.string.dset_maps_model)
-                    .setMessage(R.string.dset_maps_model_explain)
-                    .setPositiveButton(R.string.dset_maps_model_enable) { _, _ ->
-                        settings.mapsEnergyModel = true
-                        com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
-                    }
-                    .setNegativeButton(R.string.cancel, null)
-                    .setOnDismissListener { showTab(selectedTab) }
-                    .show()
-                    .apply { findViewById<android.widget.TextView>(android.R.id.message)?.textSize = 26f }
-            })
-            // On by default; off goes back to the car's average. Switching it on first explains what it does.
             row(R.string.trip_option, R.string.trip_option_summary, yesNo(settings.tripRecording) {
                 settings.tripRecording = it
                 showTab(selectedTab)

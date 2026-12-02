@@ -64,8 +64,7 @@ class SettingsDefaultsTest {
     }
 
     @Test
-    fun `Maps energy model on and trip recording off by default`() {
-        assertTrue(settings.mapsEnergyModel)
+    fun `trip recording off by default`() {
         assertFalse(settings.tripRecording)
     }
 

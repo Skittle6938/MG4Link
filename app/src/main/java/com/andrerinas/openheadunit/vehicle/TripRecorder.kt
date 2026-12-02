@@ -118,7 +118,8 @@ object TripRecorder {
                 }
             })
             put("capacitySentKwh", battery.effectiveKwh.toDouble())
-            put("mapsModel", settings.mapsEnergyModel)
+            // Maps always gets the consumption model since 2.2.8; older trips may say it did not.
+            put("mapsModel", true)
         }
         lastTickMs = 0L
         lastSaveMs = 0L

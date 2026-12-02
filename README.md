@@ -94,11 +94,10 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   by hand, with a button to go back to automatic. The default capacities (49, 61 and 72.5 kWh) are
   estimates of the energy between 100 % and 0 % shown by the car, not the battery's full usable
   capacity, as the battery keeps a buffer (see the [appendix](#appendix-mg4-battery-capacities)).
-- **Consumption model for Maps (on by default):** instead of the car's average consumption, Maps gets
-  a description of the car: rolling and air resistance, outside temperature and climate power,
-  refreshed every 30 s. Google's servers then work out each part of
-  the route with the expected speed, traffic and climb. The figures are estimates. To go back to the
-  car's average consumption, turn it off in *Settings → Car*.
+- **Consumption model for Maps:** instead of the car's average consumption, Maps gets a description
+  of the car: rolling and air resistance, outside temperature and climate power, refreshed every
+  30 s. Google's servers then work out each part of the route with the expected speed, traffic and
+  climb. The figures are estimates.
 - **Help tune the forecasts (off by default):** *Settings → Car → Record trips for Maps* adds a button
   to record a trip you choose, with the battery % Maps forecasts at arrival. It keeps consumption,
   speed, climate and temperature, with no position or personal data, and can move the files to a USB

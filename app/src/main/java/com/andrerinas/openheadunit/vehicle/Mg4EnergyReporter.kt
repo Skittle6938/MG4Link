@@ -130,7 +130,8 @@ object Mg4EnergyReporter {
         val outsideTemp = if (snap.demo) null else runCatching {
             com.evsuite.hardware.saic.SaicClimate.outsideTempCelsius() ?: com.evsuite.hardware.EVHardware.getOutsideTempCelsius()
         }.getOrNull()
-        val model = App.instance?.takeIf { !snap.demo && App.provide(it).settings.mapsEnergyModel }?.let {
+        // MG4Link's own consumption model, always sent since 2.2.8 (it was an option, on by default).
+        val model = if (snap.demo) null else run {
             val live = (outsideTemp ?: runCatching {
                 com.evsuite.hardware.saic.SaicClimate.outsideTempCelsius() ?: com.evsuite.hardware.EVHardware.getOutsideTempCelsius()
             }.getOrNull())?.takeIf { it in -40f..60f }
