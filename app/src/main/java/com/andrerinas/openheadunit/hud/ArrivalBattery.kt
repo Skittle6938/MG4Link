@@ -38,7 +38,7 @@ internal object ArrivalBattery {
     const val HEAD = 18f
 
     /** The figure's size in the head at the design density; three digits ("100") are a fifth smaller. */
-    const val DIGITS = 20f
+    const val DIGITS = 22f
 
     /** Room left round the drop in its bitmap for the outline and the shadow, at the design density. */
     const val ROOM = 5f
