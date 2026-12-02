@@ -43,6 +43,32 @@ object ChargeStopPreheatPolicy {
         return CHARGER_WORDS.any { s.contains(it) }
     }
 
+    /**
+     * A charger picked in Maps is often named after its place, a motorway service area, not its
+     * network (#87: "Aire de …" as the destination). Each word must start a word: "Claire de" is not one.
+     */
+    private val SERVICE_AREAS = listOf(
+        "aire de", "aire d'", "aire d’", "raststätte", "rasthof", "autohof", "services", "service area",
+        "area di servizio", "area de servicio", "área de servicio", "verzorgingsplaats", "autogrill",
+    ).map { Regex("""(^|[^\p{L}])""" + Regex.escape(it)) }
+
+    /** A service area counts as a charging stop when the battery reaches it under this, in percent. */
+    const val SERVICE_AREA_BELOW_PERCENT = 40
+
+    fun isServiceArea(stop: String?): Boolean {
+        if (stop.isNullOrBlank()) return false
+        val s = stop.lowercase()
+        return SERVICE_AREAS.any { it.containsMatchIn(s) }
+    }
+
+    /**
+     * Whether the next stop is a charging stop: a charger by its name, or a service area the battery
+     * reaches under [SERVICE_AREA_BELOW_PERCENT] ([arrivalPercent], MG4Link's estimate, null when unknown):
+     * with more left, it is more likely a stop for a coffee.
+     */
+    fun isChargingStop(stop: String?, arrivalPercent: Int?): Boolean =
+        isCharger(stop) || isServiceArea(stop) && arrivalPercent != null && arrivalPercent < SERVICE_AREA_BELOW_PERCENT
+
     enum class Action { NONE, TURN_ON, TURN_OFF, RELEASE }
 
     /**
@@ -106,9 +132,17 @@ object ChargeStopPreheater {
         if (!settings.batteryPreheatBeforeCharger && !ownedByUs) return
         if (!ChargeStopPreheatPolicy.supportedOnThisCar()) return
         if (navigating && secondsToStop != null) lastSecondsToStop = secondsToStop
-        val charger = ChargeStopPreheatPolicy.isCharger(nextStop) || stopsAhead >= 2
+        // The battery at the next stop as the extra map shows it (#86); it needs the car's range, read
+        // while the range goes to Maps (on by default).
+        val arrival = Mg4EnergyProvider.snapshot()?.takeIf { !it.demo }?.let { car ->
+            com.andrerinas.openheadunit.hud.ArrivalBattery.remaining()?.let {
+                com.andrerinas.openheadunit.hud.ArrivalBattery.estimate(car.batteryPercent, car.rangeKm, it)
+            }
+        }
+        val charger = ChargeStopPreheatPolicy.isChargingStop(nextStop, arrival) || stopsAhead >= 2
         // Only with the option on, once per stop: how chargers are named is still being learned.
-        val summary = "\"${nextStop?.take(40) ?: "-"}\" of $stopsAhead, ${secondsToStop?.div(60) ?: "?"} min, charger=$charger"
+        val summary = "\"${nextStop?.take(40) ?: "-"}\" of $stopsAhead, ${secondsToStop?.div(60) ?: "?"} min, " +
+            "arrival ${arrival ?: "?"} %, charger=$charger"
         if (navigating && summary != lastLoggedStop) {
             lastLoggedStop = summary
             AppLog.i("$TAG: next stop $summary")

@@ -28,6 +28,28 @@ class ChargeStopPreheatPolicyTest {
     }
 
     @Test
+    fun `a service area is a charging stop when the battery reaches it low (#87)`() {
+        assertTrue(ChargeStopPreheatPolicy.isChargingStop("Aire de Rosny Nord, 47", 35))
+        assertFalse(ChargeStopPreheatPolicy.isChargingStop("Aire de Rosny Nord, 47", 60))
+        assertFalse(ChargeStopPreheatPolicy.isChargingStop("Aire de Rosny Nord, 47", 40))
+        // Without an estimate, a coffee stop cannot be told from a charge.
+        assertFalse(ChargeStopPreheatPolicy.isChargingStop("Aire de Rosny Nord, 47", null))
+        assertTrue(ChargeStopPreheatPolicy.isChargingStop("Aire d’Orgeval", 20))
+        assertTrue(ChargeStopPreheatPolicy.isChargingStop("Cobham Services, M25", 20))
+        assertTrue(ChargeStopPreheatPolicy.isChargingStop("Raststätte Lipperland", 20))
+        // A network is a charger whatever the battery.
+        assertTrue(ChargeStopPreheatPolicy.isChargingStop("IONITY Rosny", 90))
+    }
+
+    @Test
+    fun `only whole words make a service area`() {
+        assertFalse(ChargeStopPreheatPolicy.isServiceArea("Claire de Lune, 5 rue Haute"))
+        assertFalse(ChargeStopPreheatPolicy.isServiceArea("12 Rue de la Paix, Paris"))
+        assertTrue(ChargeStopPreheatPolicy.isServiceArea("AIRE DE BEAUNE TAILLY"))
+        assertFalse(ChargeStopPreheatPolicy.isServiceArea(null))
+    }
+
+    @Test
     fun `heating comes on within the lead time before a charger`() {
         assertEquals(Action.TURN_ON, decide())
         assertEquals(Action.NONE, decide(seconds = 45 * 60))
