@@ -673,9 +673,6 @@ class DaSettingsActivity : BaseActivity() {
         row(R.string.dset_betas, R.string.dset_betas_summary, yesNo(ota?.isAllowBeta == true) {
             ota?.setAllowBeta(it)
         })
-        // MG4Dash is not in the SAIC app list: the way back to it after its Maintenance mode (MG4Dash Discussion #111)
-        if (mg4DashInstalled()) row(R.string.dset_open_mg4dash, R.string.dset_open_mg4dash_summary,
-            button(getString(R.string.dset_open)) { openMg4Dash() })
         section(R.string.dset_section_help)
         row(R.string.tuto_settings_title, R.string.tuto_settings_summary,
             button(getString(R.string.tuto_settings_button)) { startActivity(DaTutorialActivity.intent(this)) })
@@ -721,14 +718,6 @@ class DaSettingsActivity : BaseActivity() {
         packageManager.getApplicationInfo(MG4DASH, 0).enabled
     } catch (_: Exception) { false }
 
-    /** MG4Dash's home screen; opened in its Maintenance mode, it offers at once to be the home screen again. */
-    private fun openMg4Dash() {
-        try {
-            startActivity(Intent(Intent.ACTION_MAIN).setClassName(MG4DASH, "$MG4DASH.MainActivity")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            AppLog.i("Settings: MG4Dash opened")
-        } catch (e: Exception) { AppLog.w("Settings: opening MG4Dash: ${e.message}") }
-    }
 
     private fun batteryWaiting(battery: com.andrerinas.openheadunit.vehicle.BatteryCapacityResolver.Resolved): Boolean =
         com.andrerinas.openheadunit.vehicle.BatteryWaitPolicy.waiting(
