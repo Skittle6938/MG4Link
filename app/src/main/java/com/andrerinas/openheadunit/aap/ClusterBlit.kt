@@ -130,7 +130,8 @@ internal class ClusterBlit(
         check(offscreen != EGL14.EGL_NO_SURFACE) { "no off-screen surface" }
         check(EGL14.eglMakeCurrent(display, offscreen, offscreen, context)) { "context not current" }
 
-        program = program(VERTEX, FRAGMENT)
+        program = program("picture", ClusterShaders.VERTEX, ClusterShaders.FRAGMENT)
+        check(program != 0) { "the picture's shaders do not compile" }
         positionLocation = GLES20.glGetAttribLocation(program, "aPosition")
         coordLocation = GLES20.glGetAttribLocation(program, "aTexCoord")
         matrixLocation = GLES20.glGetUniformLocation(program, "uTexMatrix")
@@ -149,14 +150,23 @@ internal class ClusterBlit(
         input = Surface(st)
         AppLog.i("ClusterBlit: ${cropWidth}x$cropHeight at $cropLeft,$cropTop of ${codecWidth}x$codecHeight (#77)")
 
-        cornerProgram = program(CORNER_VERTEX, CORNER_FRAGMENT)
-        cornerPositionLocation = GLES20.glGetAttribLocation(cornerProgram, "aPosition")
-        cornerRectLocation = GLES20.glGetUniformLocation(cornerProgram, "uRect")
-        cornerRadiusLocation = GLES20.glGetUniformLocation(cornerProgram, "uRadius")
-        cornerFadeLocation = GLES20.glGetUniformLocation(cornerProgram, "uFade")
-        labelProgram = program(LABEL_VERTEX, LABEL_FRAGMENT)
-        labelPositionLocation = GLES20.glGetAttribLocation(labelProgram, "aPosition")
-        labelCoordLocation = GLES20.glGetAttribLocation(labelProgram, "aTexCoord")
+        // Without their program the corners or the label are left out; the picture still shows.
+        cornerProgram = program("corner", ClusterShaders.CORNER_VERTEX, ClusterShaders.CORNER_FRAGMENT)
+        if (cornerProgram != 0) {
+            cornerPositionLocation = GLES20.glGetAttribLocation(cornerProgram, "aPosition")
+            cornerRectLocation = GLES20.glGetUniformLocation(cornerProgram, "uRect")
+            cornerRadiusLocation = GLES20.glGetUniformLocation(cornerProgram, "uRadius")
+            cornerFadeLocation = GLES20.glGetUniformLocation(cornerProgram, "uFade")
+        }
+        labelProgram = program("label", ClusterShaders.LABEL_VERTEX, ClusterShaders.LABEL_FRAGMENT)
+        if (labelProgram != 0) {
+            labelPositionLocation = GLES20.glGetAttribLocation(labelProgram, "aPosition")
+            labelCoordLocation = GLES20.glGetAttribLocation(labelProgram, "aTexCoord")
+        }
+        if (cornerRadius > 0f) {
+            AppLog.i("ClusterBlit: corners $cornerRadius px, edge fade $edgeFade px, " +
+                "shader ${if (cornerProgram != 0) "ready" else "refused"} (#86)")
+        }
         val labelIds = IntArray(1)
         GLES20.glGenTextures(1, labelIds, 0)
         labelTexture = labelIds[0]
@@ -197,7 +207,7 @@ internal class ClusterBlit(
      * back, with a one-pixel soft edge. Drawn over the picture's area only.
      */
     private fun drawCorners(target: ClusterCrop.Viewport) {
-        if (cornerRadius <= 0f) return
+        if (cornerRadius <= 0f || cornerProgram == 0) return
         val radius = cornerRadius * target.width / cropWidth.toFloat()
         GLES20.glViewport(target.left, target.bottom, target.width, target.height)
         GLES20.glEnable(GLES20.GL_BLEND)
@@ -214,7 +224,7 @@ internal class ClusterBlit(
     }
 
     private fun drawLabel(target: ClusterCrop.Viewport) {
-        if (labelText == null || labelWidth == 0) return
+        if (labelText == null || labelWidth == 0 || labelProgram == 0) return
         val at = com.andrerinas.openheadunit.hud.ArrivalBattery.placement(target.left, target.bottom, target.width,
             labelWidth, labelHeight, labelScale, target.width / cropWidth.toFloat())
         GLES20.glViewport(at[0], at[1], at[2], at[3])
@@ -431,16 +441,35 @@ internal class ClusterBlit(
         context = EGL14.EGL_NO_CONTEXT
     }
 
-    private fun program(vertex: String, fragment: String): Int {
-        fun shader(type: Int, source: String) = GLES20.glCreateShader(type).also {
-            GLES20.glShaderSource(it, source)
-            GLES20.glCompileShader(it)
+    /**
+     * A program of two shaders, or 0 when the car's driver refuses one: its reason goes to the log,
+     * which is the only place a refused shader shows (it draws nothing and raises nothing).
+     */
+    private fun program(name: String, vertex: String, fragment: String): Int {
+        val status = IntArray(1)
+        fun shader(type: Int, source: String): Int {
+            val id = GLES20.glCreateShader(type)
+            GLES20.glShaderSource(id, source)
+            GLES20.glCompileShader(id)
+            GLES20.glGetShaderiv(id, GLES20.GL_COMPILE_STATUS, status, 0)
+            if (status[0] != 0) return id
+            val kind = if (type == GLES20.GL_VERTEX_SHADER) "vertex" else "fragment"
+            AppLog.e("ClusterBlit: the driver refuses the $name $kind shader: ${GLES20.glGetShaderInfoLog(id).trim()}")
+            GLES20.glDeleteShader(id)
+            return 0
         }
-        return GLES20.glCreateProgram().also {
-            GLES20.glAttachShader(it, shader(GLES20.GL_VERTEX_SHADER, vertex))
-            GLES20.glAttachShader(it, shader(GLES20.GL_FRAGMENT_SHADER, fragment))
-            GLES20.glLinkProgram(it)
-        }
+        val vertexShader = shader(GLES20.GL_VERTEX_SHADER, vertex)
+        val fragmentShader = shader(GLES20.GL_FRAGMENT_SHADER, fragment)
+        if (vertexShader == 0 || fragmentShader == 0) return 0
+        val id = GLES20.glCreateProgram()
+        GLES20.glAttachShader(id, vertexShader)
+        GLES20.glAttachShader(id, fragmentShader)
+        GLES20.glLinkProgram(id)
+        GLES20.glGetProgramiv(id, GLES20.GL_LINK_STATUS, status, 0)
+        if (status[0] != 0) return id
+        AppLog.e("ClusterBlit: the driver refuses the $name program: ${GLES20.glGetProgramInfoLog(id).trim()}")
+        GLES20.glDeleteProgram(id)
+        return 0
     }
 
     private companion object {
@@ -451,58 +480,73 @@ internal class ClusterBlit(
         val FULL = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         /** A bitmap's first row is the top of the picture: flipped for GL's bottom-up quad. */
         val FLIPPED = floatArrayOf(0f, 1f, 1f, 1f, 0f, 0f, 1f, 0f)
-        const val LABEL_VERTEX = """
-            attribute vec4 aPosition;
-            attribute vec2 aTexCoord;
-            varying vec2 vTexCoord;
-            void main() {
-                gl_Position = aPosition;
-                vTexCoord = aTexCoord;
-            }"""
-        const val CORNER_VERTEX = """
-            attribute vec4 aPosition;
-            void main() { gl_Position = aPosition; }"""
-        /**
-         * Black outside the rounded rectangle [uRect] (left, bottom, width, height in pixels), from
-         * its signed distance: a one-pixel soft edge, or a fade over [uFade] pixels inside it.
-         */
-        const val CORNER_FRAGMENT = """
-            precision mediump float;
-            uniform vec4 uRect;
-            uniform float uRadius;
-            uniform float uFade;
-            void main() {
-                vec2 half = uRect.zw * 0.5;
-                vec2 q = abs(gl_FragCoord.xy - uRect.xy - half) - (half - vec2(uRadius));
-                float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
-                float alpha = uFade > 0.0 ? clamp((dist + uFade) / uFade, 0.0, 1.0) : clamp(dist + 0.5, 0.0, 1.0);
-                if (alpha <= 0.0) discard;
-                gl_FragColor = vec4(0.0, 0.0, 0.0, alpha);
-            }"""
-        const val LABEL_FRAGMENT = """
-            precision mediump float;
-            varying vec2 vTexCoord;
-            uniform sampler2D sTexture;
-            void main() { gl_FragColor = texture2D(sTexture, vTexCoord); }"""
-        const val VERTEX = """
-            attribute vec4 aPosition;
-            attribute vec4 aTexCoord;
-            uniform mat4 uTexMatrix;
-            varying vec2 vTexCoord;
-            void main() {
-                gl_Position = aPosition;
-                vTexCoord = (uTexMatrix * aTexCoord).xy;
-            }"""
-        const val FRAGMENT = """
-            #extension GL_OES_EGL_image_external : require
-            precision mediump float;
-            varying vec2 vTexCoord;
-            uniform samplerExternalOES sTexture;
-            void main() { gl_FragColor = texture2D(sTexture, vTexCoord); }"""
-
         fun floats(values: FloatArray): FloatBuffer = ByteBuffer.allocateDirect(values.size * 4)
             .order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(values); position(0) }
     }
+}
+
+/**
+ * The copy's shaders, in GLSL ES 1.00, apart from the class so a test can read them: nothing on the
+ * build machine compiles them, only the car's driver does, and a shader it refuses draws nothing.
+ */
+internal object ClusterShaders {
+    const val LABEL_VERTEX = """
+        attribute vec4 aPosition;
+        attribute vec2 aTexCoord;
+        varying vec2 vTexCoord;
+        void main() {
+            gl_Position = aPosition;
+            vTexCoord = aTexCoord;
+        }"""
+    const val CORNER_VERTEX = """
+        attribute vec4 aPosition;
+        void main() { gl_Position = aPosition; }"""
+    /**
+     * Black outside the rounded rectangle [uRect] (left, bottom, width, height in pixels), from
+     * its signed distance: a one-pixel soft edge, or a fade over [uFade] pixels inside it.
+     * (2.2.8-beta19 to beta22 named the half size "half", a word GLSL ES reserves: the cars'
+     * driver refused the shader, and neither the corners nor the fade were drawn.)
+     */
+    const val CORNER_FRAGMENT = """
+        precision mediump float;
+        uniform vec4 uRect;
+        uniform float uRadius;
+        uniform float uFade;
+        void main() {
+            vec2 halfSize = uRect.zw * 0.5;
+            vec2 q = abs(gl_FragCoord.xy - uRect.xy - halfSize) - (halfSize - vec2(uRadius));
+            float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+            float alpha = uFade > 0.0 ? clamp((dist + uFade) / uFade, 0.0, 1.0) : clamp(dist + 0.5, 0.0, 1.0);
+            if (alpha <= 0.0) discard;
+            gl_FragColor = vec4(0.0, 0.0, 0.0, alpha);
+        }"""
+    const val LABEL_FRAGMENT = """
+        precision mediump float;
+        varying vec2 vTexCoord;
+        uniform sampler2D sTexture;
+        void main() { gl_FragColor = texture2D(sTexture, vTexCoord); }"""
+    const val VERTEX = """
+        attribute vec4 aPosition;
+        attribute vec4 aTexCoord;
+        uniform mat4 uTexMatrix;
+        varying vec2 vTexCoord;
+        void main() {
+            gl_Position = aPosition;
+            vTexCoord = (uTexMatrix * aTexCoord).xy;
+        }"""
+    const val FRAGMENT = """
+        #extension GL_OES_EGL_image_external : require
+        precision mediump float;
+        varying vec2 vTexCoord;
+        uniform samplerExternalOES sTexture;
+        void main() { gl_FragColor = texture2D(sTexture, vTexCoord); }"""
+
+    /** Every source, by name, for the checks. */
+    val ALL = mapOf(
+        "LABEL_VERTEX" to LABEL_VERTEX, "LABEL_FRAGMENT" to LABEL_FRAGMENT,
+        "CORNER_VERTEX" to CORNER_VERTEX, "CORNER_FRAGMENT" to CORNER_FRAGMENT,
+        "VERTEX" to VERTEX, "FRAGMENT" to FRAGMENT,
+    )
 }
 
 /** Where the phone's picture is in the codec frame, and where it goes on the tile's surface. */
