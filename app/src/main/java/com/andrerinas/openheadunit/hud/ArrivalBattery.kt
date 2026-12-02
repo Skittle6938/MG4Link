@@ -37,14 +37,17 @@ internal object ArrivalBattery {
     /** The drop's head radius at the design density: 36 px wide, the corner right of Maps' arrival bar. */
     const val HEAD = 18f
 
-    /** The figure's size in the head at the design density: a single digit; two shrink to fit their sign. */
+    /** The figure's size in the head at the design density; three digits ("100") are a fifth smaller. */
     const val DIGITS = 22f
 
-    /** The "%" after the figure, as a share of the figure's size. */
-    const val SIGN_SIZE = 0.5f
+    /** How far above the head's centre the figure sits, to leave the bolt room, at the design density. */
+    const val FIGURE_RAISE = 3f
 
-    /** The widest the figure and its sign may be, to stay inside the head's outline. */
-    const val TEXT_WIDTH = 29f
+    /** How much larger than its outline the bolt is drawn (approved 2026-12-02, mock-up E2). */
+    const val BOLT_SIZE = 1.7f
+
+    /** How far below the head's centre the bolt's centre sits, at the design density. */
+    const val BOLT_DROP = 16f
 
     /** Room left round the drop in its bitmap for the outline and the shadow, at the design density. */
     const val ROOM = 5f
@@ -78,7 +81,7 @@ internal object ArrivalBattery {
         return left.roundToInt().coerceIn(0, 100)
     }
 
-    /** What the label shows: the figure ("42", drawn with a small "%") and the percent its level and colour come from. */
+    /** What the label shows: the figure ("42", drawn with a bolt under it) and the percent its level and colour come from. */
     data class Label(val text: String, val percent: Int)
 
     /** The label now, or null when the option is off or there is nothing to show. */
@@ -109,7 +112,7 @@ internal object ArrivalBattery {
      * The label as a map drop that fills up like a liquid (approved 2026-12-02): Material's
      * location_on shape, a dark body with a light outline, filled from its tip up to [percent] in
      * the level's colour (see [levelColor]) with a small wave on the surface, and the figure in large
-     * white digits in its head, a small "%" on their baseline like the cluster's own battery figure.
+     * white digits in its head, a white bolt under it down in the drop's point.
      * One size whatever the figure, narrow enough for the corner right of Maps' centred arrival bar
      * on the cluster. [scale] times the design.
      */
@@ -159,36 +162,34 @@ internal object ArrivalBattery {
             strokeWidth = 1.4f * scale
             color = INK
         })
-        // The figure and its "%", centred together in the head; both shrink when they would reach
-        // the outline (two digits and the sign need more room than the head gives at full size).
+        // The figure a little above the head's centre, three digits a fifth smaller.
         val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = DIGITS * scale
+            textSize = (if (text.length >= 3) DIGITS * 0.8f else DIGITS) * scale
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             color = 0xFFFFFFFF.toInt()
             setShadowLayer(1.5f * scale, 0f, 0f, SHADOW)
         }
-        val sign = Paint(digits).apply { textSize = digits.textSize * SIGN_SIZE }
-        val gap = 0.8f * scale
-        val digitBounds = Rect()
-        val signBounds = Rect()
-        fun measure(): Float {
-            digits.getTextBounds(text, 0, text.length, digitBounds)
-            sign.getTextBounds("%", 0, 1, signBounds)
-            return digits.measureText(text) + gap + signBounds.right - digitBounds.left
+        val bounds = Rect().also { digits.getTextBounds(text, 0, text.length, it) }
+        canvas.drawText(text, cx - bounds.exactCenterX(), cy - FIGURE_RAISE * scale - bounds.exactCenterY(), digits)
+        // A bolt under it, down in the drop's point: it is the battery's charge.
+        val boltY = cy + BOLT_DROP * scale
+        val bolt = Path().apply {
+            BOLT.forEachIndexed { i, (x, y) ->
+                val px = cx + x * BOLT_SIZE * scale
+                val py = boltY + y * BOLT_SIZE * scale
+                if (i == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            close()
         }
-        val fit = TEXT_WIDTH * scale / measure()
-        if (fit < 1f) {
-            digits.textSize *= fit
-            sign.textSize *= fit
-            measure()
-        }
-        val signX = digits.measureText(text) + gap
-        val left = cx - (digitBounds.left + signX + signBounds.right) / 2f
-        val baseline = cy - digitBounds.exactCenterY()
-        canvas.drawText(text, left, baseline, digits)
-        canvas.drawText("%", left + signX, baseline, sign)
+        canvas.drawPath(bolt, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            setShadowLayer(1.5f * scale, 0f, 0f, SHADOW)
+        })
         return bitmap
     }
+
+    /** A bolt, 6.4 x 10 around its centre at the design density before [BOLT_SIZE]. */
+    private val BOLT = listOf(1.8f to -5f, -3.2f to 0.9f, -0.2f to 0.9f, -1.8f to 5f, 3.2f to -0.9f, 0.2f to -0.9f)
 
     /**
      * Where the label goes on the surface, in GL pixels from its bottom-left corner: the bottom right

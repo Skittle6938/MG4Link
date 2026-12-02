@@ -100,21 +100,33 @@ class ArrivalBatteryTest {
         assertClose(ArrivalBattery.RED, ArrivalBattery.bitmap("9", scale, 9).getPixel(cx, (tip - 2.5f * scale).toInt()))
     }
 
-    /** The widest figures and their "%" shrink rather than reach the outline (white is only the text). */
-    @Test fun `the figure and its sign stay inside the head`() {
+    /** The widest figures and the bolt stay inside the drop (white is only the figure and the bolt). */
+    @Test fun `the figure and the bolt stay inside the drop`() {
         val scale = 2f
         for (text in listOf("88", "100", "9")) {
             val drop = ArrivalBattery.bitmap(text, scale, 50)
             val cx = drop.width - (ArrivalBattery.ROOM + ArrivalBattery.HEAD) * scale
             val cy = drop.height - ArrivalBattery.ROOM * scale - ArrivalBattery.HEAD * scale * 13f / 7f
-            val inside = (ArrivalBattery.HEAD - 0.7f) * scale // the outline's inner edge
+            val radius = ArrivalBattery.HEAD * scale
+            val below = radius * 13f / 7f
+            val outline = 0.7f * scale // half the outline's width
+            // The drop's half-width at each height under the head's centre, from its side curve.
+            val side = (0..2000).map { i ->
+                val t = i / 2000f
+                val u = 1 - t
+                (3 * u * u * t * 0.75f * radius + 3 * u * t * t * below + t * t * t * below) to
+                    (radius * u * u * u + 3 * radius * u * u * t)
+            }
             var white = 0
             for (y in 0 until drop.height) for (x in 0 until drop.width) {
                 val pixel = drop.getPixel(x, y)
                 if ((pixel shr 16 and 0xFF) < 0xF8 || (pixel shr 8 and 0xFF) < 0xF8 || (pixel and 0xFF) < 0xF8) continue
                 white++
-                val distance = kotlin.math.hypot(x + 0.5f - cx, y + 0.5f - cy)
-                assertTrue("$text at $x,$y is ${"%.1f".format(distance)} px from the centre", distance < inside)
+                val dx = kotlin.math.abs(x + 0.5f - cx)
+                val dy = y + 0.5f - cy
+                val half = if (dy <= 0) kotlin.math.sqrt(maxOf(0f, radius * radius - dy * dy))
+                    else side.minByOrNull { kotlin.math.abs(it.first - dy) }!!.second
+                assertTrue("$text at $x,$y: ${"%.1f".format(dx)} of ${"%.1f".format(half)} px", dx < half - outline)
             }
             assertTrue("$text drawn", white > 50)
         }
