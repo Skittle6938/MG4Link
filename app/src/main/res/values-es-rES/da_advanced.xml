@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Datos en tiempo real para ABRP</string>
+    <string name="dset_abrp_summary">Envía el nivel de carga, la potencia, la velocidad y la posición a A Better Routeplanner a través de la conexión del coche (T-box), para que ABRP planifique con el nivel real de batería. Envía datos aproximadamente cada 10 segundos en marcha y con menos frecuencia al aparcar. Usa los datos móviles del coche.</string>
+    <string name="dset_abrp_token">Token de ABRP</string>
+    <string name="dset_abrp_token_summary">En la app de ABRP, abre los ajustes de tu coche, entra en Datos en tiempo real y selecciona Genérico. Copia el token que aparece.</string>
+    <string name="dset_abrp_token_hint">Pega aquí el token de ABRP</string>
+    <string name="dset_abrp_token_empty">Introduce primero el token.</string>
+    <string name="dset_abrp_key">Clave de API de ABRP</string>
+    <string name="dset_abrp_key_summary">Identifica a MG4Link ante ABRP. Déjala como está si no usas tu propia clave de telemetría. Si ABRP rechaza los datos con frecuencia, crea una clave gratuita en abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Sin configurar</string>
+    <string name="dset_abrp_save">Guardar</string>
+    <string name="dset_abrp_test">Probar</string>
+    <string name="dset_abrp_testing">Enviando una lectura a ABRP…</string>
+    <string name="dset_abrp_test_ok">ABRP ha aceptado la lectura. Tu coche ya debería mostrar datos en tiempo real en ABRP.</string>
+    <string name="dset_abrp_test_refused">ABRP ha rechazado la lectura (%1$s). Comprueba el token.</string>
+    <string name="dset_abrp_test_rate">ABRP está recibiendo demasiadas lecturas con la clave de MG4Link. Inténtalo en un minuto o usa tu propia clave de telemetría.</string>
+    <string name="dset_abrp_test_offline">El coche no tiene conexión a Internet en este momento (la T-box no tiene señal o se han agotado los datos). El token se conserva y los datos se envían cuando vuelve la conexión.</string>
+    <string name="dset_abrp_test_no_soc">El coche todavía no ha proporcionado el nivel de carga. Vuelve a intentarlo en unos segundos.</string>
+    <string name="dset_battery_waiting">Esperando al coche…</string>
+    <string name="dset_first_call_delay">Tiempo antes de contactar con el teléfono</string>
+    <string name="dset_first_call_delay_summary">Si el teléfono aún no se ha conectado por Bluetooth al arrancar el coche, MG4Link lo contacta tras este tiempo. Con 15 segundos, el coche tiene tiempo para reconectarlo por sí solo. Si nunca lo hace, un tiempo más corto acelera la conexión.</string>
+    <string name="dset_wait_bt_links">Esperar al Bluetooth del coche</string>
+    <string name="dset_wait_bt_links_summary">Antes de iniciar Android Auto, espera hasta 5 s a que el coche termine de conectar el teléfono por Bluetooth, para que la música que empieza sola suene en el coche y no en el altavoz del teléfono.</string>
+    <string name="dset_dongle_bt_guard">Dar prioridad al dongle Android Auto (experimental)</string>
+    <string name="dset_dongle_bt_guard_summary">Solo con un adaptador inalámbrico de Android Auto (dongle). Al arrancar, el coche espera (tiempo ajustado abajo) antes de conectar el teléfono por Bluetooth, para que el adaptador lo tome primero. Déjalo desactivado sin adaptador.</string>
+    <string name="dset_dongle_wait">Prioridad al dongle: duración</string>
+    <string name="dset_dongle_wait_summary">Tiempo que el coche espera Android Auto por el dongle antes de conectar el teléfono por Bluetooth como siempre. Solo con la opción de arriba.</string>
+    <string name="dset_keep_car_wifi">Mantener el Wi-Fi del coche (experimental)</string>
+    <string name="dset_keep_car_wifi_summary">Mantiene el Wi-Fi del coche conectado a internet durante Android Auto inalámbrico, cuando su red lo permite.</string>
+    <string name="dset_keep_car_wifi_explain">Si el coche está conectado a una red Wi-Fi de 5 GHz en un canal del 36 al 48 (un router doméstico, por ejemplo), la mantiene para internet y el punto de acceso de Android Auto inalámbrico se abre en el mismo canal. La única radio Wi-Fi del coche no tiene que cambiar de canal, que es lo que causa los pequeños cortes.\n\nSi activas el Wi-Fi del coche durante el trayecto, tiene 30 s para conectarse a una red conocida. Android Auto puede interrumpirse unos segundos mientras busca, y unos 15 s si el punto de acceso debe pasar al canal de la red. MG4Link recuerda el canal de esa red (el punto de acceso de un teléfono, por ejemplo), así que el siguiente punto de acceso se abre directamente en él.\n\nEn otro canal, en 2,4 GHz o en cuanto el coche pierde la red en marcha, su Wi-Fi se apaga como siempre. Android Auto puede tener algo menos de ancho de banda mientras ambos comparten el canal.\n\nSi notas otras inestabilidades distintas de las descritas arriba (durante la conexión), infórmalas en GitHub con un registro.</string>
+    <string name="dset_keep_car_wifi_enable">Activar</string>
+    <string name="dset_reset_settings">Ajustes predeterminados</string>
+    <string name="dset_reset_settings_summary">Devuelve todos los ajustes de MG4Link a su valor predeterminado.</string>
+    <string name="dset_reset_settings_button">Restablecer</string>
+    <string name="dset_reset_settings_message">Todos los ajustes de MG4Link vuelven a su valor predeterminado, incluidas las opciones experimentales. Se conservan tus teléfonos, los pasos del primer inicio, lo que MG4Link aprendió de tu coche y tu token de ABRP.</string>
+    <string name="dset_reset_settings_done">Ajustes restablecidos</string>
+</resources>

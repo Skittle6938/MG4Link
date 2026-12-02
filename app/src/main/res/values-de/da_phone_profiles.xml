@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_phone_profiles">Anzeigeeinstellungen pro Telefon</string>
-    <string name="dset_phone_profiles_summary">Vollbild oder obere Leiste, Oberflächengröße, Nachtmodus und zusätzliche Karte werden für jedes Telefon gespeichert und beim Verbinden wiederhergestellt. Ton- und Verbindungseinstellungen bleiben die des Autos.</string>
+    <string name="dset_phone_profiles">Einstellungen pro Telefon</string>
+    <string name="dset_phone_profiles_summary">Jedes Telefon behält seine eigenen Anzeigeeinstellungen, sein Android Auto kabellos und Mit dem Auto starten: Wählen Sie das Telefon oben in Verbindung und Anzeige. Ton und WLAN des Autos bleiben gemeinsam.</string>
+    <string name="dhome_phones_usb_only">Diese Telefone sind auf nur USB eingestellt: Einstellungen, Verbindung.</string>
+    <string name="dset_other_phones">Andere Telefone</string>
+    <string name="dset_other_phones_summary">Andere Telefone sind die, die noch keine eigenen Einstellungen haben: Ein Telefon, das sich zum ersten Mal verbindet, startet mit diesen.</string>
+    <string name="dset_phone_connected">%1$s (verbunden)</string>
+    <string name="dset_phone_unnamed">Unbenanntes Telefon</string>
+    <string name="dset_settings_of">Einstellungen von</string>
+    <string name="dset_settings_of_connection_summary">Der Abschnitt Verbindung gehört zum hier gewählten Telefon. Der Rest dieser Seite gilt für alle Telefone.</string>
+    <string name="dset_settings_of_display_summary">Diese ganze Seite gehört zum hier gewählten Telefon und kommt zurück, wenn es sich verbindet.</string>
+    <string name="dset_take_screen">Android Auto beim Verbinden anzeigen</string>
+    <string name="dset_take_screen_summary">Nein: Android Auto verbindet sich im Hintergrund, ohne den Bildschirm zu übernehmen, und erscheint in anderen Launchern als Android-Auto-Quelle. Ja: Es übernimmt den Bildschirm.</string>
 </resources>

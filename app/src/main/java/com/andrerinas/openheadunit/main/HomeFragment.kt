@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -27,6 +28,7 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.ota.OtaController
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.BluetoothHelper
+import com.andrerinas.openheadunit.utils.PhoneProfiles
 import com.andrerinas.openheadunit.utils.Settings
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -93,7 +95,7 @@ class HomeFragment : Fragment() {
                 }
             }
         }
-        if (app.settings.autoStartOnBoot || app.settings.autoStartOnScreenOn) {
+        if (Settings.startsWithCar(requireContext()) || app.settings.autoStartOnScreenOn) {
             ContextCompat.startForegroundService(requireContext(), Intent(requireContext(), AapService::class.java))
         }
     }
@@ -133,19 +135,23 @@ class HomeFragment : Fragment() {
                 // No phone linked over Bluetooth: wake the remembered one, the driver's first
                 // choice, as the watchdog does. The poke opens the Bluetooth link itself. Only
                 // a car with no remembered phone still needs to be paired by hand.
-                val remembered = app.settings.autoStartBluetoothDeviceMacs
+                val remembered = app.settings.autoStartBluetoothDeviceMacs.filter { wirelessAllowed(it) }
                     .firstNotNullOfOrNull { mac -> bonded.firstOrNull { it.address == mac } }
                 if (remembered != null) {
                     AppLog.i("Connect: no phone linked over Bluetooth - waking ${remembered.address}")
                     startNativeAa(remembered)
+                } else if (app.settings.autoStartBluetoothDeviceMacs.any { mac -> bonded.any { it.address == mac } }) {
+                    // Remembered and paired, but set to USB only (#90).
+                    Toast.makeText(requireContext(), R.string.dhome_phones_usb_only, Toast.LENGTH_LONG).show()
                 } else {
                     showBluetoothHelp(R.string.da_no_connected_bluetooth)
                 }
                 return
             }
 
-            val connected = BluetoothHelper.connectedBondedDevices(requireContext())
-            val preferredMacs = app.settings.autoStartBluetoothDeviceMacs
+            // Not the phones whose own settings say USB only (#90).
+            val connected = BluetoothHelper.connectedBondedDevices(requireContext()).filter { wirelessAllowed(it.address) }
+            val preferredMacs = app.settings.autoStartBluetoothDeviceMacs.filter { wirelessAllowed(it) }
             // In the driver's order of priority.
             val preferredConnected = preferredMacs.mapNotNull { mac -> connected.firstOrNull { it.address == mac } }
 
@@ -165,7 +171,12 @@ class HomeFragment : Fragment() {
             }
 
             // Ambiguous: only offer currently connected phones when we can see them.
-            val choices = if (connected.isNotEmpty()) connected else bonded.sortedBy { it.name ?: it.address }
+            val choices = if (connected.isNotEmpty()) connected
+                else bonded.filter { wirelessAllowed(it.address) }.sortedBy { it.name ?: it.address }
+            if (choices.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.dhome_phones_usb_only, Toast.LENGTH_LONG).show()
+                return
+            }
             activeDialog?.dismiss()
             activeDialog = MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
                 .setTitle(R.string.da_connect)
@@ -179,6 +190,10 @@ class HomeFragment : Fragment() {
             showBluetoothHelp(R.string.bt_permission_denied)
         }
     }
+    /** Whether the phone at [address] may go wireless when the driver asks: not one set to USB only (#90). */
+    private fun wirelessAllowed(address: String): Boolean =
+        PhoneProfiles.allowsWireless(requireContext(), address, userAsked = true)
+
     private fun startNativeAa(device: BluetoothDevice) {
         val address = device.address
         // Remember this phone so the next Bluetooth ACL_CONNECTED auto-starts without a tap.

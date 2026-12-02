@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_phone_profiles">إعدادات العرض لكل هاتف</string>
-    <string name="dset_phone_profiles_summary">يُحفظ ملء الشاشة أو الشريط العلوي وحجم الواجهة والوضع الليلي والخريطة الإضافية لكل هاتف وتعود عند اتصاله. تبقى إعدادات الصوت والاتصال خاصة بالسيارة.</string>
+    <string name="dset_phone_profiles">إعدادات لكل هاتف</string>
+    <string name="dset_phone_profiles_summary">يحتفظ كل هاتف بإعدادات الشاشة الخاصة به وAndroid Auto اللاسلكي والتشغيل مع السيارة: اختر الهاتف في أعلى صفحتي الاتصال والشاشة. يبقى الصوت وWi-Fi السيارة مشتركين.</string>
+    <string name="dhome_phones_usb_only">هذه الهواتف مضبوطة على USB فقط: الإعدادات، الاتصال.</string>
+    <string name="dset_other_phones">هواتف أخرى</string>
+    <string name="dset_other_phones_summary">الهواتف الأخرى هي التي ليست لها إعدادات خاصة بعد: الهاتف الذي يتصل لأول مرة يبدأ من هذه الإعدادات.</string>
+    <string name="dset_phone_connected">%1$s (متصل)</string>
+    <string name="dset_phone_unnamed">هاتف بلا اسم</string>
+    <string name="dset_settings_of">إعدادات الهاتف</string>
+    <string name="dset_settings_of_connection_summary">قسم الاتصال خاص بالهاتف المختار هنا. باقي هذه الصفحة واحد لكل الهواتف.</string>
+    <string name="dset_settings_of_display_summary">هذه الصفحة كلها خاصة بالهاتف المختار هنا، وتعود عند اتصاله.</string>
+    <string name="dset_take_screen">إظهار Android Auto عند الاتصال</string>
+    <string name="dset_take_screen_summary">لا: يتصل Android Auto في الخلفية دون أن يأخذ الشاشة، ويظهر كمصدر Android Auto في المشغّلات الأخرى. نعم: يأخذ الشاشة.</string>
 </resources>

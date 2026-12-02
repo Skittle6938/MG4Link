@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Дополнительная карта</string>
+    <string name="dset_section_cluster">Приборная панель</string>
+    <string name="dset_section_maps">Google Карты</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Батарея</string>
+    <string name="dset_car_pulldown_swi68">На SWI68 баннер вызова автомобиля тогда снова появляется поверх Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (стандарт)</string>
+    <string name="dset_section_connection">Подключение</string>
+    <string name="dset_section_phones">Телефоны</string>
+    <string name="dset_section_car_wifi">Wi-Fi автомобиля</string>
+    <string name="dset_section_dongle">Беспроводной адаптер (донгл)</string>
+    <string name="dset_section_audio">Аудио</string>
+    <string name="dset_section_voice">Голос</string>
+    <string name="dset_section_music">Музыка</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Помощь</string>
+    <string name="dset_section_reset">Сброс</string>
+</resources>

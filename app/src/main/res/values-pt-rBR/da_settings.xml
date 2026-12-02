@@ -54,7 +54,7 @@
     <string name="dset_betas">Receber betas</string>
     <string name="dset_betas_summary">Versões de teste, antes do lançamento.</string>
     <string name="dset_logs">Logs</string>
-    <string name="dset_logs_summary">Sempre gravados. Anexe-os se algo der errado.</string>
+    <string name="dset_logs_summary">Anexe-os se algo der errado.</string>
     <string name="dset_export">Exportar</string>
     <string name="dset_logs_none">Nenhum log ainda.</string>
     <string name="dset_logs_saved">Log salvo: %1$s</string>

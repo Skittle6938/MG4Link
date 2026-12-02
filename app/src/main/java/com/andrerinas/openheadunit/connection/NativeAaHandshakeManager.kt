@@ -377,6 +377,7 @@ class NativeAaHandshakeManager(
                             AppLog.i("NativeAA: Connection accepted from ${socket.remoteDevice.name} (${socket.remoteDevice.address}) on local radio [$localRadioName]")
                             context.onNativeAaServerAccepted()
                             if (refuseWhileBackedOff(socket)) continue
+                            if (refuseByPhoneSettings(socket)) continue
                             AllgoRelayNotifier.phoneAddressSeen(socket.remoteDevice.address)
                             // [FIX] Launch handshake in a separate coroutine so the server can accept the next connection!
                             scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Handshake-${socket.remoteDevice.address}")) {
@@ -486,6 +487,7 @@ class NativeAaHandshakeManager(
                     if (socket != null) {
                         AppLog.i("NativeAA: Connection accepted (secondary radio '$serviceName' [$radioName]) from ${socket.remoteDevice.name} (${socket.remoteDevice.address})")
                         if (refuseWhileBackedOff(socket)) continue
+                        if (refuseByPhoneSettings(socket)) continue
                         AllgoRelayNotifier.phoneAddressSeen(socket.remoteDevice.address)
                         scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Handshake-${socket.remoteDevice.address}")) {
                             handleHandshake(socket, radioName)
@@ -981,6 +983,18 @@ class NativeAaHandshakeManager(
         return true
     }
 
+    /**
+     * A phone whose own settings keep it off wireless Android Auto now (#90: USB only, or only once
+     * MG4Link is opened) is not served: its connection is closed. Every other phone is.
+     */
+    private fun refuseByPhoneSettings(socket: BluetoothSocket): Boolean {
+        val address = try { socket.remoteDevice?.address } catch (_: Exception) { null } ?: return false
+        if (context.mayCallPhone(address)) return false
+        AppLog.i("NativeAA: this phone's own settings keep it off wireless Android Auto for now - its connection is closed (#90)")
+        try { socket.close() } catch (_: Exception) {}
+        return true
+    }
+
     /** Clears the handshake backoff. Called wherever the user or the system asks for a fresh try. */
     private fun resetHandshakeBackoff() {
         consecutiveHandshakeFailures = 0
@@ -1149,6 +1163,9 @@ class NativeAaHandshakeManager(
                         sendWifiSecurityResponse(output, credSsid, credPsk, credBssid)
                         AppLog.i("NativeAA: Handshake completed successfully on Bluetooth side.")
                         ifOwner(socket) {
+                            // The phone that comes over Wi-Fi now: its session is known by it (#90).
+                            com.andrerinas.openheadunit.utils.PhoneProfiles.wirelessPhone =
+                                try { socket.remoteDevice?.address } catch (_: Exception) { null }
                             // The exchange is done; the phone's work is not — it still has to
                             // associate, run WPS and get a DHCP lease. See isHandoffSettling().
                             handshakeStartedAt = 0L

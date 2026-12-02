@@ -54,7 +54,7 @@
     <string name="dset_betas">ბეტა ვერსიების მიღება</string>
     <string name="dset_betas_summary">სატესტო ვერსიები, გამოშვებამდე.</string>
     <string name="dset_logs">ჟურნალები</string>
-    <string name="dset_logs_summary">ყოველთვის იწერება. დაურთეთ, თუ რამე არ მუშაობს.</string>
+    <string name="dset_logs_summary">დაურთეთ, თუ რამე არ მუშაობს.</string>
     <string name="dset_export">ექსპორტი</string>
     <string name="dset_logs_none">ჟურნალი ჯერ არ არის.</string>
     <string name="dset_logs_saved">ჟურნალი შენახულია: %1$s</string>

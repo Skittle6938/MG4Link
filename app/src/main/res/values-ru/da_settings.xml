@@ -12,7 +12,7 @@
     <string name="dset_wireless">Беспроводной Android Auto</string>
     <string name="dset_wireless_summary">Через точку доступа автомобиля. USB-кабель тоже всегда работает.</string>
     <string name="dset_start_with_car">Запуск вместе с автомобилем</string>
-    <string name="dset_start_with_car_summary">В фоне телефон подключается, не занимая экран, и появляется как источник Android Auto в других лаунчерах. При «Да» Android Auto также занимает экран. При «Нет» ничего не подключается, пока вы не откроете MG4Link.</string>
+    <string name="dset_start_with_car_summary">Нет: никакого беспроводного подключения, пока вы не откроете MG4Link. В фоне: телефон подключается, не занимая экран, и появляется как источник Android Auto в других лаунчерах. Да: Android Auto подключается и занимает экран. Телефон, подключённый по USB, подключается всегда и занимает экран, кроме режима «В фоне».</string>
     <string name="dset_open_background">В фоне</string>
     <string name="dset_phone">Телефон</string>
     <string name="dset_phone_summary">Тот, который запускает Android Auto при запуске автомобиля.</string>
@@ -38,8 +38,8 @@
     <string name="dset_voice_volume_summary" formatted="false">Относительно музыки. Выше 0 % голос усиливается и теряет в качестве.</string>
     <string name="dset_bt_music">Музыка через Bluetooth</string>
     <string name="dset_bt_music_summary">Музыка идёт через Bluetooth автомобиля, остальное остаётся в Android Auto.</string>
-    <string name="dset_buffer">Аудиобуфер Wi‑Fi</string>
-    <string name="dset_buffer_summary">Больше: меньше прерываний, но пауза чуть медленнее.</string>
+    <string name="dset_buffer">Аудиобуфер музыки</string>
+    <string name="dset_buffer_summary">Больше: меньше прерываний, особенно по Wi-Fi, но пауза срабатывает чуть медленнее.</string>
     <string name="dset_battery">Батарея</string>
     <string name="dset_battery_summary">Ёмкость и состояние батареи для расчёта запаса хода в Maps.</string>
     <string name="dset_battery_manual">%1$.1f kWh</string>
@@ -54,7 +54,7 @@
     <string name="dset_betas">Получать бета-версии</string>
     <string name="dset_betas_summary">Тестовые версии до официального выхода.</string>
     <string name="dset_logs">Логи</string>
-    <string name="dset_logs_summary">Записываются всегда. Приложите их, если что-то пошло не так.</string>
+    <string name="dset_logs_summary">Приложите их, если что-то пошло не так.</string>
     <string name="dset_export">Экспорт</string>
     <string name="dset_logs_none">Логов пока нет.</string>
     <string name="dset_logs_saved">Лог сохранён: %1$s</string>
@@ -84,7 +84,7 @@
     <string name="reconnect_now">Переподключить</string>
     <string name="reconnect_later">Позже</string>
     <string name="dset_variant">Версия MG4</string>
-    <string name="dset_variant_summary">Ёмкость, мощность зарядки и модель расхода для Google Карт</string>
+    <string name="dset_variant_summary">Ёмкость, мощность зарядки и модель расхода для Google Карт.</string>
     <string name="dset_variant_auto">Авто (%s)</string>
     <string name="dset_preheat">Прогрев батареи перед зарядкой</string>
     <string name="dset_preheat_summary">Если следующая точка маршрута в Картах — зарядная станция, подогрев батареи включится заранее и выключится при смене маршрута.</string>
@@ -96,7 +96,7 @@
     <string name="dset_battery_reset_summary">Ёмкость, состояние батареи и версия MG4 по данным автомобиля.</string>
     <string name="dset_battery_reset_button">Сбросить</string>
     <string name="dset_car_pulldown">Шторка автомобиля поверх Android Auto</string>
-    <string name="dset_car_pulldown_summary">Открывает быстрые настройки автомобиля (обогрев…) свайпом сверху вниз поверх Android Auto. На SWI68 баннер вызова автомобиля снова появляется поверх Android Auto. Выкл.: используйте меню ярлыков MG4 Dash.</string>
+    <string name="dset_car_pulldown_summary">Открывает быстрые настройки автомобиля (обогрев…) свайпом сверху вниз поверх Android Auto. Выкл.: используйте меню ярлыков MG4 Dash.</string>
     <string name="dset_video_res">Разрешение видео</string>
     <string name="dset_video_res_summary">Выберите 720p, если Android Auto подключается, но изображения нет. Настройка применяется при следующем подключении.</string>
 </resources>

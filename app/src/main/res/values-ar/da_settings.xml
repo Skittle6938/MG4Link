@@ -12,7 +12,7 @@
     <string name="dset_wireless">Android Auto لاسلكي</string>
     <string name="dset_wireless_summary">عبر نقطة اتصال السيارة. كابل USB يعمل دائمًا أيضًا.</string>
     <string name="dset_start_with_car">التشغيل مع السيارة</string>
-    <string name="dset_start_with_car_summary">في الخلفية يتصل الهاتف دون أن يأخذ الشاشة ويظهر كمصدر Android Auto في المشغّلات الأخرى. عند اختيار نعم، يأخذ Android Auto الشاشة أيضًا. عند اختيار لا، لا يتصل شيء حتى تفتح MG4Link.</string>
+    <string name="dset_start_with_car_summary">لا: لا اتصال لاسلكي حتى تفتح MG4Link. في الخلفية: يتصل الهاتف دون أن يأخذ الشاشة ويظهر كمصدر Android Auto في المشغّلات الأخرى. نعم: يتصل Android Auto ويأخذ الشاشة. الهاتف الموصول عبر USB يتصل دائمًا ويأخذ الشاشة، إلا عند اختيار في الخلفية.</string>
     <string name="dset_open_background">في الخلفية</string>
     <string name="dset_phone">الهاتف</string>
     <string name="dset_phone_summary">الهاتف الذي يشغّل Android Auto عند تشغيل السيارة.</string>
@@ -38,8 +38,8 @@
     <string name="dset_voice_volume_summary" formatted="false">مقارنةً بالموسيقى. فوق 0 % يُضخَّم الصوت وتنخفض جودته.</string>
     <string name="dset_bt_music">الموسيقى عبر Bluetooth</string>
     <string name="dset_bt_music_summary">تُشغَّل الموسيقى عبر Bluetooth السيارة، ويتولى Android Auto الباقي.</string>
-    <string name="dset_buffer">المخزن المؤقت للصوت عبر Wi‑Fi</string>
-    <string name="dset_buffer_summary">أكبر: انقطاعات أقل، وإيقاف مؤقت أبطأ قليلًا.</string>
+    <string name="dset_buffer">المخزن المؤقت لصوت الموسيقى</string>
+    <string name="dset_buffer_summary">أكبر: انقطاعات أقل، خاصة عبر Wi-Fi، لكن الإيقاف المؤقت يستجيب أبطأ قليلًا.</string>
     <string name="dset_battery">البطارية</string>
     <string name="dset_battery_summary">السعة والحالة الصحية المستخدمتان لحساب المدى في Maps.</string>
     <string name="dset_battery_manual">%1$.1f kWh</string>
@@ -54,7 +54,7 @@
     <string name="dset_betas">تلقي الإصدارات التجريبية</string>
     <string name="dset_betas_summary">إصدارات اختبارية قبل طرحها.</string>
     <string name="dset_logs">السجلات</string>
-    <string name="dset_logs_summary">تُسجَّل دائمًا. أرفقها إذا حدثت مشكلة.</string>
+    <string name="dset_logs_summary">أرفقها إذا حدثت مشكلة.</string>
     <string name="dset_export">تصدير</string>
     <string name="dset_logs_none">لا توجد سجلات بعد.</string>
     <string name="dset_logs_saved">تم حفظ السجل: %1$s</string>
@@ -84,7 +84,7 @@
     <string name="reconnect_now">إعادة الاتصال</string>
     <string name="reconnect_later">لاحقًا</string>
     <string name="dset_variant">إصدار MG4</string>
-    <string name="dset_variant_summary">السعة وقدرة الشحن ونموذج الاستهلاك لخرائط Google</string>
+    <string name="dset_variant_summary">السعة وقدرة الشحن ونموذج الاستهلاك لخرائط Google.</string>
     <string name="dset_variant_auto">تلقائي (%s)</string>
     <string name="dset_preheat">تسخين البطارية قبل الشاحن</string>
     <string name="dset_preheat_summary">عندما تكون المحطة التالية في مسار الخرائط شاحنًا، يعمل تسخين البطارية في الوقت المناسب ويتوقف إذا تغير المسار.</string>
@@ -96,7 +96,7 @@
     <string name="dset_battery_reset_summary">السعة وحالة البطارية وإصدار MG4 كما تبلغ عنها السيارة.</string>
     <string name="dset_battery_reset_button">إعادة الضبط</string>
     <string name="dset_car_pulldown">لوحة السيارة فوق Android Auto</string>
-    <string name="dset_car_pulldown_summary">تفتح الإعدادات السريعة للسيارة (التدفئة…) بالسحب من الأعلى فوق Android Auto. في SWI68 يعود شريط المكالمات الخاص بالسيارة للظهور فوق Android Auto. عند الإيقاف: استخدم قائمة اختصارات MG4 Dash.</string>
+    <string name="dset_car_pulldown_summary">تفتح الإعدادات السريعة للسيارة (التدفئة…) بالسحب من الأعلى فوق Android Auto. عند الإيقاف: استخدم قائمة اختصارات MG4 Dash.</string>
     <string name="dset_video_res">دقة الفيديو</string>
     <string name="dset_video_res_summary">اختر 720p إذا اتصل Android Auto ولم تظهر الصورة. يسري الإعداد عند الاتصال التالي.</string>
 </resources>

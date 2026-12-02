@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_extra_map">Дополнительная карта</string>
-    <string name="dset_extra_map_summary">Android Auto также отправляет уменьшенную карту для автомобилей с картой на приборной панели: карта и навигация без остального экрана. Со следующего подключения.</string>
-    <string name="dset_map_target">Показывать дополнительную карту</string>
-    <string name="dset_map_target_summary">Приборная панель: на её странице навигации. Другое: в плитке другого приложения, например MG4 Dash.</string>
+    <string name="dset_extra_map_summary">Вторая, уменьшенная карта Android Auto, только карта и навигация, для приборной панели или другого приложения. Со следующего подключения.</string>
+    <string name="dset_map_target">Где показывать</string>
+    <string name="dset_map_target_summary">Приборная панель: на её странице навигации. Приложение: в плитке другого приложения, например MG4 Dash.</string>
     <string name="dset_map_target_cluster">Приборная панель</string>
-    <string name="dset_map_target_dash">Другое</string>
+    <string name="dset_map_target_dash">Приложение</string>
     <string name="dset_map_theme">Тема дополнительной карты</string>
     <string name="dset_map_theme_summary">Авто следует ночному режиму Android Auto без переподключения. Waze всегда рисует эту карту тёмной.</string>
     <string name="dset_map_theme_auto">Авто</string>
     <string name="dset_map_theme_light">Светлая</string>
     <string name="dset_map_theme_dark">Тёмная</string>
     <string name="dset_cluster_map_size">Размер дополнительной карты</string>
-    <string name="dset_cluster_map_size_summary">Плотность, с которой телефон рисует дополнительную карту, отдельно для приборной панели и для другого приложения. Чем ниже, тем меньше подсказки и текст и тем больше видно карты. 120 и 160 dpi — стандартные плотности, самые чёткие. Со следующего подключения.</string>
+    <string name="dset_cluster_map_size_summary">Ниже: меньше панели и текст, больше видно карты. 120 и 160 dpi самые чёткие. Задаётся отдельно для приборной панели и для другого приложения. Со следующего подключения.</string>
     <string name="dset_cluster_arrival">Заряд по прибытии</string>
     <string name="dset_cluster_arrival_summary">Добавляет на дополнительную карту оценку заряда батареи по прибытии в следующую точку. Это оценка MG4Link по заряду и запасу хода автомобиля, а не значение Google Maps.</string>
     <string name="dset_cluster_fade">Плавные края карты на приборной панели</string>

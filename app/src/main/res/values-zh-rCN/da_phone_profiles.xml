@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_phone_profiles">按手机保存显示设置</string>
-    <string name="dset_phone_profiles_summary">全屏或顶部栏、界面大小、夜间模式和附加地图按手机分别保存，手机连接时恢复。声音和连接设置仍由车辆共用。</string>
+    <string name="dset_phone_profiles">按手机分别设置</string>
+    <string name="dset_phone_profiles_summary">每部手机保留自己的显示设置、无线 Android Auto 和随车启动：在“连接”和“显示”页顶部选择手机。声音和车辆 Wi-Fi 仍为共用。</string>
+    <string name="dhome_phones_usb_only">这些手机设置为仅 USB：设置，连接。</string>
+    <string name="dset_other_phones">其他手机</string>
+    <string name="dset_other_phones_summary">其他手机是指还没有自己设置的手机：首次连接的手机从这些设置开始。</string>
+    <string name="dset_phone_connected">%1$s（已连接）</string>
+    <string name="dset_phone_unnamed">未命名手机</string>
+    <string name="dset_settings_of">要设置的手机</string>
+    <string name="dset_settings_of_connection_summary">“连接”部分属于此处选择的手机。本页其余设置对所有手机相同。</string>
+    <string name="dset_settings_of_display_summary">本页全部设置属于此处选择的手机，并在其连接时恢复。</string>
+    <string name="dset_take_screen">连接时显示 Android Auto</string>
+    <string name="dset_take_screen_summary">否：Android Auto 在后台连接，不占用屏幕，并在其他启动器中显示为 Android Auto 音源。是：占用屏幕。</string>
 </resources>

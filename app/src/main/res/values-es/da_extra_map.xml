@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_extra_map">Mapa adicional</string>
-    <string name="dset_extra_map_summary">Android Auto envía también el mapa reducido de los coches con mapa en el cuadro de instrumentos: mapa y guiado, sin el resto de la pantalla. En la próxima conexión.</string>
-    <string name="dset_map_target">Mostrar el mapa adicional</string>
-    <string name="dset_map_target_summary">Cuadro: en el cuadro de instrumentos, en su página de navegación. Otra: en el mosaico de otra aplicación, por ejemplo MG4 Dash.</string>
+    <string name="dset_extra_map_summary">Un segundo mapa de Android Auto, más pequeño, solo con mapa y guiado, para el cuadro de instrumentos u otra app. En la próxima conexión.</string>
+    <string name="dset_map_target">Dónde mostrarlo</string>
+    <string name="dset_map_target_summary">Cuadro: en la página de navegación del cuadro de instrumentos. Otra app: en el mosaico de otra aplicación, por ejemplo MG4 Dash.</string>
     <string name="dset_map_target_cluster">Cuadro</string>
-    <string name="dset_map_target_dash">Otra</string>
+    <string name="dset_map_target_dash">Otra app</string>
     <string name="dset_map_theme">Tema del mapa adicional</string>
     <string name="dset_map_theme_summary">Auto sigue el modo noche de Android Auto, sin reconexión. Waze dibuja este mapa siempre oscuro.</string>
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Claro</string>
     <string name="dset_map_theme_dark">Oscuro</string>
     <string name="dset_cluster_map_size">Tamaño del mapa adicional</string>
-    <string name="dset_cluster_map_size_summary">Densidad con la que el teléfono dibuja el mapa adicional, guardada para el cuadro y para la otra app. Más baja dibuja paneles y texto más pequeños y muestra más mapa. 120 y 160 dpi son densidades estándar, las más nítidas. Desde la próxima conexión.</string>
+    <string name="dset_cluster_map_size_summary">Más baja: paneles y texto más pequeños, más mapa a la vista. 120 y 160 dpi son las más nítidas. Se ajusta por separado para el cuadro y para la otra app. Desde la próxima conexión.</string>
     <string name="dset_cluster_arrival">Batería a la llegada</string>
     <string name="dset_cluster_arrival_summary">Añade al mapa adicional una estimación de la batería al llegar a la próxima parada. Es una estimación de MG4Link a partir de la batería y la autonomía del coche, no el dato de Google Maps.</string>
     <string name="dset_cluster_fade">Difuminar los bordes en el cuadro</string>

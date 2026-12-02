@@ -12,7 +12,7 @@
     <string name="dset_wireless">无线 Android Auto</string>
     <string name="dset_wireless_summary">通过车辆热点连接。USB 数据线也始终可用。</string>
     <string name="dset_start_with_car">随车启动</string>
-    <string name="dset_start_with_car_summary">后台模式下，手机连接时不切换屏幕，并在其他启动器中显示为 Android Auto 音源。选择“是”时，Android Auto 还会占用屏幕。选择“否”时，在打开 MG4Link 之前不会连接任何设备。</string>
+    <string name="dset_start_with_car_summary">否：在打开 MG4Link 之前不进行无线连接。后台：手机连接时不占用屏幕，并在其他启动器中显示为 Android Auto 音源。是：Android Auto 连接并占用屏幕。通过 USB 连接的手机始终会连接，并占用屏幕，选择“后台”时除外。</string>
     <string name="dset_open_background">后台</string>
     <string name="dset_phone">手机</string>
     <string name="dset_phone_summary">车辆启动时用来启动 Android Auto 的手机。</string>
@@ -38,8 +38,8 @@
     <string name="dset_voice_volume_summary" formatted="false">相对于音乐的音量。高于 0 % 时语音会被放大，音质会下降。</string>
     <string name="dset_bt_music">通过 Bluetooth 播放音乐</string>
     <string name="dset_bt_music_summary">音乐通过车辆的 Bluetooth 播放，其余由 Android Auto 处理。</string>
-    <string name="dset_buffer">Wi‑Fi 音频缓冲</string>
-    <string name="dset_buffer_summary">越大：断音越少，但暂停响应稍慢。</string>
+    <string name="dset_buffer">音乐音频缓冲</string>
+    <string name="dset_buffer_summary">越大：断音越少（尤其是 Wi-Fi 连接时），但暂停响应稍慢。</string>
     <string name="dset_battery">电池</string>
     <string name="dset_battery_summary">用于 Maps 续航计算的容量和健康状态。</string>
     <string name="dset_battery_manual">%1$.1f kWh</string>
@@ -54,7 +54,7 @@
     <string name="dset_betas">接收测试版</string>
     <string name="dset_betas_summary">正式发布前的测试版本。</string>
     <string name="dset_logs">日志</string>
-    <string name="dset_logs_summary">始终记录。出现问题时请附上日志。</string>
+    <string name="dset_logs_summary">出现问题时请附上日志。</string>
     <string name="dset_export">导出</string>
     <string name="dset_logs_none">暂无日志。</string>
     <string name="dset_logs_saved">日志已保存：%1$s</string>
@@ -84,7 +84,7 @@
     <string name="reconnect_now">重新连接</string>
     <string name="reconnect_later">稍后</string>
     <string name="dset_variant">MG4 版本</string>
-    <string name="dset_variant_summary">用于 Google 地图的容量、充电功率和能耗模型</string>
+    <string name="dset_variant_summary">用于 Google 地图的容量、充电功率和能耗模型。</string>
     <string name="dset_variant_auto">自动（%s）</string>
     <string name="dset_preheat">到达充电站前预热电池</string>
     <string name="dset_preheat_summary">当地图路线的下一站是充电站时，电池加热会及时开启，路线改变时关闭。</string>
@@ -96,7 +96,7 @@
     <string name="dset_battery_reset_summary">容量、健康度和 MG4 版本恢复为车辆数据。</string>
     <string name="dset_battery_reset_button">重置</string>
     <string name="dset_car_pulldown">Android Auto 上的车辆下拉面板</string>
-    <string name="dset_car_pulldown_summary">在 Android Auto 上从顶部下滑即可打开车辆的快捷设置（暖风等）。在 SWI68 上，车辆的来电横幅会再次显示在 Android Auto 上。关闭：请改用 MG4 Dash 的快捷菜单。</string>
+    <string name="dset_car_pulldown_summary">在 Android Auto 上从顶部下滑即可打开车辆的快捷设置（暖风等）。关闭：请改用 MG4 Dash 的快捷菜单。</string>
     <string name="dset_video_res">视频分辨率</string>
     <string name="dset_video_res_summary">如果 Android Auto 已连接但没有画面，请选择 720p。下次连接时生效。</string>
 </resources>

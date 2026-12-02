@@ -12,7 +12,7 @@
     <string name="dset_wireless">Wireless Android Auto</string>
     <string name="dset_wireless_summary">Through the car’s hotspot. A USB cable always works too.</string>
     <string name="dset_start_with_car">Start with the car</string>
-    <string name="dset_start_with_car_summary">No: nothing connects until you open MG4Link. In the background: the phone connects without taking the screen and shows up as the Android Auto source in other launchers. Yes: Android Auto connects and takes the screen.</string>
+    <string name="dset_start_with_car_summary">No: no wireless connection until you open MG4Link. In the background: the phone connects without taking the screen and shows up as the Android Auto source in other launchers. Yes: Android Auto connects and takes the screen. A phone plugged in over USB connects in every case, and takes the screen unless In the background is chosen.</string>
     <string name="dset_open_background">In the background</string>
     <string name="dset_phone">Phone</string>
     <string name="dset_phone_summary">The one that starts Android Auto when the car starts.</string>
@@ -54,7 +54,7 @@
     <string name="dset_betas">Receive betas</string>
     <string name="dset_betas_summary">Test versions, before their release.</string>
     <string name="dset_logs">Logs</string>
-    <string name="dset_logs_summary">Always recorded. Attach them if something goes wrong.</string>
+    <string name="dset_logs_summary">Attach them if something goes wrong.</string>
     <string name="dset_export">Export</string>
     <string name="dset_logs_none">No log yet.</string>
     <string name="dset_logs_saved">Log saved: %1$s</string>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_night_sun">Sonne</string>
-    <string name="dset_night_summary_modes">Dunkle Farben in Android Auto. Wie das Auto: dunkel, wenn das Licht an ist, und von Sonnenuntergang bis -aufgang. Sonne: dunkel von Sonnenuntergang bis -aufgang am Standort des Autos.</string>
+    <string name="dset_night_summary_modes">Dunkle Farben in Android Auto. Wie das Auto: dunkel bei eingeschaltetem Licht und nachts. Sonne: dunkel von Sonnenuntergang bis Sonnenaufgang. Tag und Nacht: immer hell oder immer dunkel.</string>
 </resources>

@@ -9,4 +9,14 @@
     <string name="dset_car_pulldown_swi68">On SWI68, the car\'s incoming call banner then shows over Android Auto again.</string>
     <string name="dset_dpi">%1$d dpi</string>
     <string name="dset_dpi_standard">%1$d dpi (standard)</string>
+    <string name="dset_section_connection">Connection</string>
+    <string name="dset_section_phones">Phones</string>
+    <string name="dset_section_car_wifi">Car Wi-Fi</string>
+    <string name="dset_section_dongle">Wireless adapter (dongle)</string>
+    <string name="dset_section_audio">Audio</string>
+    <string name="dset_section_voice">Voice</string>
+    <string name="dset_section_music">Music</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Help</string>
+    <string name="dset_section_reset">Reset</string>
 </resources>

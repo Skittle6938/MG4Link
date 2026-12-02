@@ -54,7 +54,7 @@
     <string name="dset_betas">ベータ版を受け取る</string>
     <string name="dset_betas_summary">正式リリース前のテスト版です。</string>
     <string name="dset_logs">ログ</string>
-    <string name="dset_logs_summary">常に記録されます。問題があれば添付してください。</string>
+    <string name="dset_logs_summary">問題があれば添付してください。</string>
     <string name="dset_export">エクスポート</string>
     <string name="dset_logs_none">ログはまだありません。</string>
     <string name="dset_logs_saved">ログを保存しました: %1$s</string>

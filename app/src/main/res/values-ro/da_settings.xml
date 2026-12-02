@@ -54,7 +54,7 @@
     <string name="dset_betas">Primește versiuni beta</string>
     <string name="dset_betas_summary">Versiuni de test, înainte de lansare.</string>
     <string name="dset_logs">Jurnale</string>
-    <string name="dset_logs_summary">Înregistrate mereu. Atașează-le dacă ceva nu merge.</string>
+    <string name="dset_logs_summary">Atașează-le dacă ceva nu merge.</string>
     <string name="dset_export">Exportă</string>
     <string name="dset_logs_none">Niciun jurnal încă.</string>
     <string name="dset_logs_saved">Jurnal salvat: %1$s</string>

@@ -487,10 +487,8 @@ object BluetoothHelper {
      */
     @SuppressLint("MissingPermission")
     fun moveCarHandsFreeToProjectionPhone(context: Context, label: String?, deviceName: String?, instanceId: String?) {
-        val adapter = try { getBluetoothAdapter(context) } catch (e: Exception) { null } ?: return
-        val paired = try {
-            adapter.bondedDevices.orEmpty().map { it.address to it.name }
-        } catch (e: Exception) { emptyList() }
+        if (getBluetoothAdapterOrNull(context) == null) return
+        val paired = pairedPhones(context)
         val found = PhoneIdentity.resolve(paired, label, deviceName, PhoneIdentity.learned(context, instanceId))
         AppLog.i("BluetoothHelper: phone on the projection - ${paired.size} paired, " +
             (found?.let { "found by ${it.second}" } ?: "not found") + " (#59)")
@@ -498,6 +496,24 @@ object BluetoothHelper {
         com.andrerinas.openheadunit.aap.AllgoRelayNotifier.phoneAddressSeen(address)
         moveCarHandsFreeTo(context, address)
     }
+
+    private fun getBluetoothAdapterOrNull(context: Context) = try { getBluetoothAdapter(context) } catch (e: Exception) { null }
+
+    /** The car's paired devices as (address, name), or none when Bluetooth cannot be read. */
+    @SuppressLint("MissingPermission")
+    fun pairedPhones(context: Context): List<Pair<String, String?>> {
+        val adapter = getBluetoothAdapterOrNull(context) ?: return emptyList()
+        return try {
+            adapter.bondedDevices.orEmpty().map { it.address to it.name }
+        } catch (e: Exception) { emptyList() }
+    }
+
+    /**
+     * The Bluetooth address of the phone on a USB projection: the paired phone its label or device
+     * name matches, or the one learned with its instance id (#59); null when none is found.
+     */
+    fun projectionPhoneAddress(context: Context, label: String?, deviceName: String?, instanceId: String?): String? =
+        PhoneIdentity.resolve(pairedPhones(context), label, deviceName, PhoneIdentity.learned(context, instanceId))?.first
 
     private fun callProfile(proxy: BluetoothProfile, name: String, device: android.bluetooth.BluetoothDevice): Boolean? {
         val method = proxy.javaClass.methods.firstOrNull {

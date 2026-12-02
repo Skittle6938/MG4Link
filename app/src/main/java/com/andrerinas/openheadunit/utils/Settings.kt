@@ -15,12 +15,17 @@ import com.andrerinas.openheadunit.aap.protocol.proto.Control
 import com.andrerinas.openheadunit.app.UsbAttachedActivity
 import com.andrerinas.openheadunit.connection.UsbDeviceCompat
 
-class Settings(private val context: Context) {
+/**
+ * The app's settings. [store] replaces where they are kept: the settings screen reads and changes a
+ * phone's own settings through it (#90, PhoneProfiles.settingsOf).
+ */
+class Settings(private val context: Context, private val store: SharedPreferences? = null) {
 
     // Do not cache a failed open: Direct Boot can create Settings before unlock, and a
     // one-shot null would keep failing after the user unlocks for the rest of the process.
     private val prefs: SharedPreferences
         get() {
+            store?.let { return it }
             try {
                 return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             } catch (e: Exception) {
@@ -444,10 +449,20 @@ class Settings(private val context: Context) {
     private fun legacyClusterPercent(): Int? =
         if (prefs.contains("cluster-map-scale")) listOf(100, 85, 75, 65).getOrNull(prefs.getInt("cluster-map-scale", -1)) else null
 
-    /** Display settings kept for each phone (#90); off by default, the car's settings for every phone. */
+    /** Settings shows its advanced options on every page (the switch under the tabs); off by default. */
+    var showAdvancedSettings: Boolean
+        get() = prefs.getBoolean("settings-show-advanced", false)
+        set(value) { prefs.edit().putBoolean("settings-show-advanced", value).apply() }
+
+    /** Display and connection settings kept for each phone (#90); off by default, the car's settings for every phone. */
     var phoneProfiles: Boolean
         get() = prefs.getBoolean(KEY_PHONE_PROFILES, false)
-        set(value) { prefs.edit().putBoolean(KEY_PHONE_PROFILES, value).apply() }
+        set(value) {
+            prefs.edit().putBoolean(KEY_PHONE_PROFILES, value).apply()
+            PhoneProfiles.optionChanged(context, value)
+            // A phone's own Start with the car counts only with the option on.
+            syncAutoStartOnBootToDeviceStorage(context, startsWithCar(context))
+        }
 
     /** The cluster map's edges fade into the cluster's black (#86); on by default. */
     var clusterEdgeFade: Boolean
@@ -1091,7 +1106,8 @@ class Settings(private val context: Context) {
             prefs.edit().putBoolean("car-pulldown-over-aa", value).apply()
             // MG4 Dash makes its top strip transparent to touches while the car keeps the top (2026-11-17).
             // A screen already open keeps the name it opened under: it tells MG4 Dash itself when it opens.
-            com.andrerinas.openheadunit.aap.Mg4DashContract.publishCarPullDownOnChange(
+            // Not for another phone's own settings (#90): they change nothing on the screen now.
+            if (store == null) com.andrerinas.openheadunit.aap.Mg4DashContract.publishCarPullDownOnChange(
                 context, value, com.andrerinas.openheadunit.aap.AapProjectionActivity.openScreens)
         }
 
@@ -1104,8 +1120,8 @@ class Settings(private val context: Context) {
         set(value) {
             prefs.edit().putBoolean("auto-start-on-boot", value).apply()
             // The Bluetooth and boot receivers read the device-protected copy: keep it in step,
-            // or "No" only took effect at the next app start (#27).
-            syncAutoStartOnBootToDeviceStorage(context, value)
+            // or "No" only took effect at the next app start (#27). A phone's own value counts too (#90).
+            syncAutoStartOnBootToDeviceStorage(context, startsWithCar(context))
         }
 
     /** Native AA RFCOMM servers in a row that died without accepting a connection. */
@@ -1501,6 +1517,14 @@ class Settings(private val context: Context) {
             }
             return prefs.getBoolean(KEY_AUTO_START_ON_BOOT, false)
         }
+
+        /**
+         * Whether MG4Link starts with the car: the car's own Start with the car, or, with settings
+         * for each phone (#90), a phone of its own that connects wirelessly by itself.
+         */
+        fun startsWithCar(context: Context): Boolean =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_AUTO_START_ON_BOOT, true) ||
+                PhoneProfiles.anyStartsWireless(context)
 
         /**
          * Syncs the auto-start-on-boot value to device-protected storage.

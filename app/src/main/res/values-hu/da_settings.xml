@@ -54,7 +54,7 @@
     <string name="dset_betas">Béta verziók fogadása</string>
     <string name="dset_betas_summary">Tesztverziók, még a megjelenésük előtt.</string>
     <string name="dset_logs">Naplók</string>
-    <string name="dset_logs_summary">Mindig rögzítve. Csatold őket, ha valami nem működik.</string>
+    <string name="dset_logs_summary">Csatold őket, ha valami nem működik.</string>
     <string name="dset_export">Exportálás</string>
     <string name="dset_logs_none">Még nincs napló.</string>
     <string name="dset_logs_saved">Napló mentve: %1$s</string>

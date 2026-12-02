@@ -23,7 +23,7 @@ import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** #90: "Display settings for each phone", off by default, in the Connection tab's advanced options. */
+/** #90: "Settings for each phone", off by default, in the Connection tab; on, the phone to set shows at the top. */
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -37,8 +37,10 @@ class PhoneProfilesSettingsTest {
         return out
     }
 
-    @Test fun `the option sits in the Connection tab's advanced options, off, and turns on`() {
+    @Test fun `the option sits in the Connection tab, off, and turns on`() {
+        com.andrerinas.openheadunit.utils.PhoneProfiles.sessionEnded(app)
         app.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        app.getSharedPreferences("phone_profiles", Context.MODE_PRIVATE).edit().clear().commit()
         val controller = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 0)).setup()
         try {
             check(controller.get())
@@ -51,10 +53,8 @@ class PhoneProfilesSettingsTest {
     private fun check(activity: DaSettingsActivity) {
         shadowOf(Looper.getMainLooper()).idle()
         val title = activity.getString(R.string.dset_phone_profiles)
-        assertTrue(all(activity.window.decorView).filterIsInstance<TextView>().none { it.text.toString() == title })
-        val show = activity.getString(R.string.dset_advanced_show) + "  ›"
-        all(activity.window.decorView).filterIsInstance<TextView>().first { it.text.toString() == show }.performClick()
-        shadowOf(Looper.getMainLooper()).idle()
+        val picker = activity.getString(R.string.dset_settings_of)
+        assertTrue(all(activity.window.decorView).filterIsInstance<TextView>().none { it.text.toString() == picker })
 
         val root = activity.window.decorView
         val titleView = all(root).filterIsInstance<TextView>().single { it.id == R.id.row_title && it.text.toString() == title }
@@ -86,6 +86,13 @@ class PhoneProfilesSettingsTest {
         File("build/screenshots/phone_profiles_row.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
         buttons[1].performClick()
+        shadowOf(Looper.getMainLooper()).idle()
         assertEquals(true, Settings(app).phoneProfiles)
+        // The page now says whose settings it shows: no phone has connected, so the other phones'.
+        val pickerTitle = all(root).filterIsInstance<TextView>().single { it.id == R.id.row_title && it.text.toString() == picker }
+        var pickerRow: View = pickerTitle
+        while (pickerRow.findViewById<View>(R.id.row_control) == null) pickerRow = pickerRow.parent as View
+        assertEquals(activity.getString(R.string.dset_other_phones) + "  ›",
+            all(pickerRow.findViewById(R.id.row_control)).filterIsInstance<TextView>().first().text.toString())
     }
 }

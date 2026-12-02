@@ -67,7 +67,7 @@ class App : Application() {
             // Sync auto-start settings to device-protected storage so that
             // BootCompleteReceiver, UsbAttachedActivity, and AutoStartReceiver
             // can read them during locked boot (before user unlock)
-            Settings.syncAutoStartOnBootToDeviceStorage(this, settings.autoStartOnBoot)
+            Settings.syncAutoStartOnBootToDeviceStorage(this, Settings.startsWithCar(this))
             Settings.syncAutoStartOnUsbToDeviceStorage(this, settings.autoStartOnUsb)
             Settings.syncAutoStartBtMacsToDeviceStorage(this, settings.autoStartBluetoothDeviceMacs)
 

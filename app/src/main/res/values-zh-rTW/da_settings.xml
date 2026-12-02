@@ -54,7 +54,7 @@
     <string name="dset_betas">接收測試版</string>
     <string name="dset_betas_summary">正式發布前的測試版本。</string>
     <string name="dset_logs">記錄檔</string>
-    <string name="dset_logs_summary">一律會記錄。發生問題時請附上記錄檔。</string>
+    <string name="dset_logs_summary">發生問題時請附上記錄檔。</string>
     <string name="dset_export">匯出</string>
     <string name="dset_logs_none">尚無記錄檔。</string>
     <string name="dset_logs_saved">記錄檔已儲存：%1$s</string>

@@ -12,7 +12,7 @@
     <string name="dset_wireless">Android Auto sans fil</string>
     <string name="dset_wireless_summary">Par le point d’accès de la voiture. Le câble USB marche toujours.</string>
     <string name="dset_start_with_car">Démarrer avec la voiture</string>
-    <string name="dset_start_with_car_summary">Non : rien ne se connecte tant que vous n\'ouvrez pas MG4Link. En arrière-plan : le téléphone se connecte sans prendre l\'écran et apparaît comme source Android Auto dans les autres launchers. Oui : Android Auto se connecte et prend l\'écran.</string>
+    <string name="dset_start_with_car_summary">Non : pas de connexion sans fil tant que vous n\'ouvrez pas MG4Link. En arrière-plan : le téléphone se connecte sans prendre l\'écran et apparaît comme source Android Auto dans les autres launchers. Oui : Android Auto se connecte et prend l\'écran. Un téléphone branché en USB se connecte dans tous les cas, et prend l\'écran sauf en arrière-plan.</string>
     <string name="dset_open_background">En arrière-plan</string>
     <string name="dset_phone">Téléphone</string>
     <string name="dset_phone_summary">Celui qui lance Android Auto au démarrage.</string>
@@ -54,7 +54,7 @@
     <string name="dset_betas">Recevoir les bêtas</string>
     <string name="dset_betas_summary">Versions de test, avant leur sortie.</string>
     <string name="dset_logs">Journaux</string>
-    <string name="dset_logs_summary">Toujours enregistrés. À joindre si quelque chose ne va pas.</string>
+    <string name="dset_logs_summary"></string>
     <string name="dset_export">Exporter</string>
     <string name="dset_logs_none">Pas encore de log.</string>
     <string name="dset_logs_saved">Log enregistré : %1$s</string>

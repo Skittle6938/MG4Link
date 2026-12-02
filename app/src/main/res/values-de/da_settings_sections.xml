@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Zusätzliche Karte</string>
+    <string name="dset_section_cluster">Kombiinstrument</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Batterie</string>
+    <string name="dset_car_pulldown_swi68">Auf SWI68 erscheint dann das Anrufbanner des Autos wieder über Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (Standard)</string>
+    <string name="dset_section_connection">Verbindung</string>
+    <string name="dset_section_phones">Telefone</string>
+    <string name="dset_section_car_wifi">WLAN des Autos</string>
+    <string name="dset_section_dongle">Kabelloser Adapter (Dongle)</string>
+    <string name="dset_section_audio">Audio</string>
+    <string name="dset_section_voice">Stimme</string>
+    <string name="dset_section_music">Musik</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Hilfe</string>
+    <string name="dset_section_reset">Zurücksetzen</string>
+    <string name="dset_advanced">Erweiterte Optionen</string>
+</resources>

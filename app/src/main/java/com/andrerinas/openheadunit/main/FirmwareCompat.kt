@@ -11,6 +11,25 @@ import com.andrerinas.openheadunit.R
 object FirmwareCompat {
     private val version = Regex("""^(SWI\d+)-\d+-\d+R(\d+)""")
 
+    /** The firmwares on which the phone never opens the Android Auto Bluetooth connection. */
+    private val NO_WIRELESS = setOf("SWI68 46", "SWI131 5", "SWI165 11")
+
+    /** Whether wireless Android Auto can work on [firmware] (ro.build.mt2712.version). */
+    fun wirelessWorks(firmware: String): Boolean {
+        val m = version.find(firmware.trim()) ?: return true
+        return "${m.groupValues[1]} ${m.groupValues[2].toInt()}" !in NO_WIRELESS
+    }
+
+    /**
+     * Whether wireless Android Auto can work on this car: not on the firmwares above, nor with an
+     * external Bluetooth module (unless a Bluetooth service was set by hand, see NativeAaHandshakeManager).
+     */
+    fun wirelessPossible(context: Context): Boolean {
+        if (!wirelessWorks(com.evsuite.hardware.FirmwareInfo.getDetectedString())) return false
+        return com.andrerinas.openheadunit.utils.BluetoothHelper.externalBtEvidence == null ||
+            com.andrerinas.openheadunit.connection.NativeAaHandshakeManager.externalBtOverridden(context)
+    }
+
     /** The warning for [firmware] (ro.build.mt2712.version), or null when it is not a known bad one. */
     fun warning(context: Context, firmware: String): String? {
         val m = version.find(firmware.trim()) ?: return null

@@ -54,7 +54,7 @@
     <string name="dset_betas">Bèta’s ontvangen</string>
     <string name="dset_betas_summary">Testversies, vóór de release.</string>
     <string name="dset_logs">Logs</string>
-    <string name="dset_logs_summary">Altijd vastgelegd. Voeg ze toe als er iets misgaat.</string>
+    <string name="dset_logs_summary">Voeg ze toe als er iets misgaat.</string>
     <string name="dset_export">Exporteren</string>
     <string name="dset_logs_none">Nog geen log.</string>
     <string name="dset_logs_saved">Log opgeslagen: %1$s</string>

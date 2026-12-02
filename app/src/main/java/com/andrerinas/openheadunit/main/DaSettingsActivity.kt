@@ -24,6 +24,7 @@ import com.andrerinas.openheadunit.utils.AllgoPackage
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.BluetoothHelper
 import com.andrerinas.openheadunit.utils.CompatibilityReport
+import com.andrerinas.openheadunit.utils.PhoneProfiles
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.SteeringKeyLog
 import com.andrerinas.openheadunit.utils.SystemUI
@@ -44,8 +45,6 @@ class DaSettingsActivity : BaseActivity() {
     private lateinit var tabBox: LinearLayout
     private lateinit var list: LinearLayout
     private var selectedTab = 0
-    /** Every tab: advanced options folded away until asked for, each time Settings opens. */
-    private var showAdvanced = false
     private var ota: OtaController? = null
     private var otaStatus: OtaController.Status? = null
 
@@ -63,6 +62,14 @@ class DaSettingsActivity : BaseActivity() {
         tabBox = findViewById(R.id.settings_tabs)
         list = findViewById(R.id.settings_list)
         findViewById<View>(R.id.settings_back).setOnClickListener { finish() }
+        // One switch for every page: the advanced options show under their own function when on.
+        val advancedSwitch = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.settings_advanced_switch)
+        advancedSwitch.isChecked = settings.showAdvancedSettings
+        advancedSwitch.setOnCheckedChangeListener { _, on ->
+            settings.showAdvancedSettings = on
+            showTab(selectedTab)
+        }
+        findViewById<View>(R.id.settings_advanced).setOnClickListener { advancedSwitch.toggle() }
         selectedTab = savedInstanceState?.getInt(KEY_TAB) ?: intent.getIntExtra(EXTRA_TAB, lastTab)
         ota = OtaController(this).also { controller ->
             controller.setStateListener { status ->
@@ -108,6 +115,23 @@ class DaSettingsActivity : BaseActivity() {
             Tab.CAR -> carTab()
             Tab.ABOUT -> aboutTab()
         }
+        dropEmptySections()
+    }
+
+    /** Takes back the section headers that ended up with no row under them. */
+    private fun dropEmptySections() {
+        var i = list.childCount - 1
+        var below = false
+        while (i >= 0) {
+            val child = list.getChildAt(i)
+            if (child.tag == SECTION_TAG) {
+                if (!below) list.removeViewAt(i)
+                below = false
+            } else {
+                below = true
+            }
+            i--
+        }
     }
 
     private fun buildTabs() {
@@ -134,36 +158,56 @@ class DaSettingsActivity : BaseActivity() {
     // --- Tabs ---------------------------------------------------------------------------------
 
     private fun connectionTab() {
-        val wireless = settings.connectionModes.contains(Settings.ConnectionMode.WIFI)
-        row(R.string.dset_wireless, R.string.dset_wireless_summary, yesNo(wireless) { on ->
-            val modes = settings.connectionModes.toMutableSet()
-            if (on) modes.add(Settings.ConnectionMode.WIFI) else modes.remove(Settings.ConnectionMode.WIFI)
-            modes.add(Settings.ConnectionMode.USB)
-            settings.connectionModes = modes
-            // The wireless-only rows come and go with it.
-            showTab(selectedTab)
-        })
-        // One choice for both: No starts nothing until DiAuto is opened, In the background connects
-        // without taking the screen, Yes connects and takes it.
-        val startLabels = listOf(R.string.dset_no, R.string.dset_open_background, R.string.dset_yes).map { getString(it) }
-        val start = when {
-            !settings.autoStartOnBoot -> 0
-            settings.openProjectionOnConnect -> 2
-            else -> 1
+        val advanced = settings.showAdvancedSettings
+        // With settings for each phone (#90), the Connection section is the chosen phone's own.
+        val phone = editedSettings()
+        // Off for good on the firmwares known not to run it, and with an external Bluetooth module (#26).
+        val wirelessPossible = FirmwareCompat.wirelessPossible(this)
+        val wireless = wirelessPossible && phone.connectionModes.contains(Settings.ConnectionMode.WIFI)
+        // The car's own wireless settings serve whichever phone goes wireless.
+        val anyWireless = wirelessPossible &&
+            (settings.connectionModes.contains(Settings.ConnectionMode.WIFI) || PhoneProfiles.anyWireless(this))
+        if (settings.phoneProfiles) phonePicker(R.string.dset_settings_of_connection_summary)
+        section(R.string.dset_section_connection)
+        if (wirelessPossible) {
+            row(R.string.dset_wireless, R.string.dset_wireless_summary, yesNo(wireless) { on ->
+                val modes = phone.connectionModes.toMutableSet()
+                if (on) modes.add(Settings.ConnectionMode.WIFI) else modes.remove(Settings.ConnectionMode.WIFI)
+                modes.add(Settings.ConnectionMode.USB)
+                phone.connectionModes = modes
+                // Whether MG4Link starts with the car follows it (Settings.startsWithCar).
+                Settings.syncAutoStartOnBootToDeviceStorage(this, Settings.startsWithCar(this))
+                // The wireless-only rows come and go with it.
+                showTab(selectedTab)
+            })
         }
-        row(R.string.dset_start_with_car, R.string.dset_start_with_car_summary, choices(startLabels, start) {
-            settings.autoStartOnBoot = it > 0
-            if (it > 0) settings.openProjectionOnConnect = it == 2
-        })
-        // Which paired phone goes wireless: nothing to choose with USB only.
-        if (wireless) row(R.string.dset_phones, R.string.dset_phones_summary, value(phonesLabel()) { pickPhone() })
-        row(R.string.dset_usb_wifi, R.string.dset_usb_wifi_summary, yesNo(settings.usbWifiClient) {
-            settings.usbWifiClient = it
-        })
-        // Fine-tuning most drivers never need: folded away so the tab stays short.
-        if (!advancedRow(R.string.dset_advanced_summary)) return
-        // Calling the phone over Bluetooth and waiting for the car's links only start wireless sessions.
         if (wireless) {
+            // One choice for both: No starts nothing until MG4Link is opened, In the background connects
+            // without taking the screen, Yes connects and takes it. A USB session takes it too, unless
+            // In the background: No is meant for wireless, a cable plugged in asks for Android Auto.
+            val startLabels = listOf(R.string.dset_no, R.string.dset_open_background, R.string.dset_yes).map { getString(it) }
+            val start = when {
+                !phone.autoStartOnBoot -> 0
+                phone.openProjectionOnConnect -> 2
+                else -> 1
+            }
+            row(R.string.dset_start_with_car, R.string.dset_start_with_car_summary, choices(startLabels, start) {
+                phone.autoStartOnBoot = it > 0
+                phone.openProjectionOnConnect = it != 1
+            })
+        } else {
+            // USB only: the phone connects once plugged in, whether it takes the screen is all there is to choose.
+            row(R.string.dset_take_screen, R.string.dset_take_screen_summary, yesNo(phone.openProjectionOnConnect) {
+                phone.openProjectionOnConnect = it
+            })
+        }
+        section(R.string.dset_section_phones)
+        // Which paired phone goes wireless when several are there: nothing to choose with USB only.
+        if (anyWireless) row(R.string.dset_phones, R.string.dset_phones_summary, value(phonesLabel()) { pickPhone() })
+        // MG4Link calls the phone over Bluetooth to start a wireless session (AapService's
+        // reconnect watchdog skips it without wireless), and waits for the car's Bluetooth links in
+        // the wireless handshake only (NativeAaHandshakeManager).
+        if (anyWireless && advanced) {
             val firstCalls = listOf(0, 5, 15, 30)
             row(R.string.dset_first_call_delay, R.string.dset_first_call_delay_summary,
                 choices(firstCalls.map { "$it s" }, firstCalls.indexOf(settings.firstPhoneCallDelaySeconds).takeIf { it >= 0 } ?: 2) {
@@ -172,49 +216,54 @@ class DaSettingsActivity : BaseActivity() {
             row(R.string.dset_wait_bt_links, R.string.dset_wait_bt_links_summary,
                 yesNo(settings.waitForBluetoothLinks) { settings.waitForBluetoothLinks = it })
         }
-        // A wireless adapter (dongle) plugs into USB: its option stays with USB only.
-        row(R.string.dset_dongle_bt_guard, R.string.dset_dongle_bt_guard_summary,
-            yesNo(settings.dongleBluetoothGuard) {
-                settings.dongleBluetoothGuard = it
-                com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, it)
-                showTab(selectedTab)
-            })
-        // An option's own settings show only while it is on.
-        if (settings.dongleBluetoothGuard) {
-            val dongleWaits = listOf(60, 120, 180, 300)
-            row(R.string.dset_dongle_wait, R.string.dset_dongle_wait_summary,
-                choices(listOf("1 min", "2 min", "3 min", "5 min"),
-                    dongleWaits.indexOf(settings.dongleWaitSeconds).takeIf { it >= 0 } ?: 2) {
-                    settings.dongleWaitSeconds = dongleWaits[it]
-                })
-        }
-        // The car's Wi-Fi client and access point only change for wireless sessions.
-        if (!wireless) return
-        // Experimental: turning it on first explains what it does in each case and what it costs.
-        row(R.string.dset_keep_car_wifi, R.string.dset_keep_car_wifi_summary, yesNo(settings.keepCarWifi) { on ->
-            if (!on) {
-                settings.keepCarWifi = false
-                return@yesNo
-            }
-            keepCarWifiDialog().setOnDismissListener { showTab(selectedTab) }
+        // Two drivers, two phones: each keeps its own settings (#90).
+        row(R.string.dset_phone_profiles, R.string.dset_phone_profiles_summary, yesNo(settings.phoneProfiles) {
+            settings.phoneProfiles = it
+            editedPhone = null
+            showTab(selectedTab)
         })
-        val delays = listOf(10, 30, 60, 120, 300)
-        val delay = delays.indexOf(settings.stationRestoreDelaySeconds).takeIf { it >= 0 } ?: 2
-        row(R.string.dset_station_delay, R.string.dset_station_delay_summary,
-            choices(listOf("10 s", "30 s", "1 min", "2 min", "5 min"), delay) {
-                settings.stationRestoreDelaySeconds = delays[it]
+        section(R.string.dset_section_car_wifi)
+        // Internet for the car over its Wi-Fi client while a USB session runs (UsbWifiClient).
+        row(R.string.dset_usb_wifi, R.string.dset_usb_wifi_summary, yesNo(settings.usbWifiClient) {
+            settings.usbWifiClient = it
+        })
+        // The car's Wi-Fi client and access point only change for wireless sessions.
+        if (anyWireless && advanced) {
+            // Experimental: turning it on first explains what it does in each case and what it costs.
+            row(R.string.dset_keep_car_wifi, R.string.dset_keep_car_wifi_summary, yesNo(settings.keepCarWifi) { on ->
+                if (!on) {
+                    settings.keepCarWifi = false
+                    return@yesNo
+                }
+                keepCarWifiDialog().setOnDismissListener { showTab(selectedTab) }
             })
-        wifiChannelRow()
-    }
-
-    /** The "Advanced options" row that folds the rest of the tab away; true when it is open. */
-    private fun advancedRow(summary: Int = R.string.dset_advanced_summary_general): Boolean {
-        row(R.string.dset_advanced, summary,
-            value(getString(if (showAdvanced) R.string.dset_advanced_hide else R.string.dset_advanced_show)) {
-                showAdvanced = !showAdvanced
-                showTab(selectedTab)
-            })
-        return showAdvanced
+            val delays = listOf(10, 30, 60, 120, 300)
+            val delay = delays.indexOf(settings.stationRestoreDelaySeconds).takeIf { it >= 0 } ?: 2
+            row(R.string.dset_station_delay, R.string.dset_station_delay_summary,
+                choices(listOf("10 s", "30 s", "1 min", "2 min", "5 min"), delay) {
+                    settings.stationRestoreDelaySeconds = delays[it]
+                })
+            wifiChannelRow()
+        }
+        // A wireless adapter (dongle) plugs into USB: its option stays with USB only. Experimental.
+        if (advanced) {
+            section(R.string.dset_section_dongle)
+            row(R.string.dset_dongle_bt_guard, R.string.dset_dongle_bt_guard_summary,
+                yesNo(settings.dongleBluetoothGuard) {
+                    settings.dongleBluetoothGuard = it
+                    com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, it)
+                    showTab(selectedTab)
+                })
+            // An option's own settings show only while it is on.
+            if (settings.dongleBluetoothGuard) {
+                val dongleWaits = listOf(60, 120, 180, 300)
+                row(R.string.dset_dongle_wait, R.string.dset_dongle_wait_summary,
+                    choices(listOf("1 min", "2 min", "3 min", "5 min"),
+                        dongleWaits.indexOf(settings.dongleWaitSeconds).takeIf { it >= 0 } ?: 2) {
+                        settings.dongleWaitSeconds = dongleWaits[it]
+                    })
+            }
+        }
     }
 
     /** In Auto, the channel in use is shown greyed after the row's title. */
@@ -241,97 +290,175 @@ class DaSettingsActivity : BaseActivity() {
     }
 
     private fun displayTab() {
+        val advanced = settings.showAdvancedSettings
+        // With settings for each phone (#90), this whole page is the chosen phone's own: the live
+        // settings for the phone connected now, its profile for another.
+        val phone = if (editingLivePhone()) settings else editedSettings()
+        if (settings.phoneProfiles) phonePicker(R.string.dset_settings_of_display_summary)
         val clusterPicture = clusterCanShowPicture()
         section(R.string.dset_section_android_auto)
         val sizes = listOf(DPI_SMALL, DPI_AUTO, DPI_LARGE)
-        val size = sizes.indexOf(settings.dpiPixelDensity).takeIf { it >= 0 } ?: 1
+        val size = sizes.indexOf(phone.dpiPixelDensity).takeIf { it >= 0 } ?: 1
         row(R.string.dset_ui_size, R.string.dset_ui_size_summary,
             choices(listOf(getString(R.string.dset_small), getString(R.string.dset_normal), getString(R.string.dset_large)), size) {
-                settings.dpiPixelDensity = sizes[it]
-                appliesOnReconnect()
+                phone.dpiPixelDensity = sizes[it]
+                phoneAppliesOnReconnect()
             })
         val modes = listOf(Settings.NightMode.AUTO, Settings.NightMode.SUN, Settings.NightMode.DAY, Settings.NightMode.NIGHT)
-        val mode = modes.indexOf(settings.nightMode).takeIf { it >= 0 } ?: 0
+        val mode = modes.indexOf(phone.nightMode).takeIf { it >= 0 } ?: 0
         row(R.string.dset_night, R.string.dset_night_summary_modes,
             choices(listOf(R.string.dset_night_car, R.string.dset_night_sun, R.string.dset_day, R.string.dset_night_only).map { getString(it) }, mode) {
-                settings.nightMode = modes[it]
+                phone.nightMode = modes[it]
                 sendBroadcast(Intent(com.andrerinas.openheadunit.aap.AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).setPackage(packageName))
             })
-        // Two drivers, two phones: each keeps its own display settings (#90).
-        row(R.string.dset_phone_profiles, R.string.dset_phone_profiles_summary,
-            yesNo(settings.phoneProfiles) { settings.phoneProfiles = it })
-        // The extra map (#77) and, when on, where it shows.
-        section(R.string.dset_section_extra_map)
-        row(R.string.dset_extra_map, R.string.dset_extra_map_summary, yesNo(settings.extraMap) {
-            settings.extraMap = it
-            appliesOnReconnect()
-            showTab(selectedTab)
-        })
-        if (settings.extraMap) {
-            // The Standard's cluster (SWI69) cannot show it: no choice there, unless it was chosen before.
-            if (clusterPicture || settings.mapTarget == Settings.MAP_TARGET_CLUSTER) {
+        if (advanced) {
+            // The SWI68 call banner note only where it applies.
+            val swi68 = runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() ==
+                com.evsuite.hardware.FirmwareInfo.Gen.SWI68
+            rowText(getString(R.string.dset_car_pulldown), getString(R.string.dset_car_pulldown_summary) +
+                if (swi68) " " + getString(R.string.dset_car_pulldown_swi68) else "",
+                yesNo(phone.carPullDownOverAndroidAuto) { phone.carPullDownOverAndroidAuto = it })
+            val compatibilityResolution = Settings.Resolution._1280x720.id
+            row(R.string.dset_video_res, R.string.dset_video_res_summary,
+                choices(listOf(getString(R.string.dset_auto), "720p"),
+                    if (phone.resolutionId == compatibilityResolution) 1 else 0) {
+                    phone.resolutionId = if (it == 1) compatibilityResolution else Settings.Resolution._1920x1080.id
+                    phoneAppliesOnReconnect()
+                })
+            row(R.string.dset_fps, R.string.dset_fps_summary,
+                choices(listOf("30", "60"), if (phone.fpsLimit == 60) 1 else 0) {
+                    phone.fpsLimit = if (it == 1) 60 else 30
+                    phoneAppliesOnReconnect()
+                })
+        }
+        // The extra map (#77) and, when on, where it shows and how. It shows on the cluster (not the
+        // Standard's, SWI69) or in MG4 Dash's tile (ProjectionTileService); with neither, nothing to set.
+        val tile = mg4DashInstalled()
+        val cluster = phone.mapTarget == Settings.MAP_TARGET_CLUSTER
+        val targetPossible = if (cluster) clusterPicture else tile
+        if (clusterPicture || tile) {
+            section(R.string.dset_section_extra_map)
+            row(R.string.dset_extra_map, R.string.dset_extra_map_summary, yesNo(phone.extraMap) {
+                phone.extraMap = it
+                phoneAppliesOnReconnect()
+                showTab(selectedTab)
+            })
+        }
+        if (phone.extraMap && (clusterPicture || tile)) {
+            // A choice only when both places can show it, or to leave one that cannot.
+            if (clusterPicture && tile || !targetPossible) {
                 row(R.string.dset_map_target, R.string.dset_map_target_summary,
                     choices(listOf(getString(R.string.dset_map_target_cluster), getString(R.string.dset_map_target_dash)),
-                        settings.mapTarget) {
-                        settings.mapTarget = it
-                        appliesOnReconnect()
+                        phone.mapTarget) {
+                        phone.mapTarget = it
+                        phoneAppliesOnReconnect()
                         showTab(selectedTab)
                     })
             }
-            if (settings.mapTarget == Settings.MAP_TARGET_DASH) {
+            // On the cluster the map is always dark (ClusterSinkProbe.mapTheme): the theme is the tile's.
+            if (!cluster) {
                 row(R.string.dset_map_theme, R.string.dset_map_theme_summary,
                     choices(listOf(R.string.dset_map_theme_auto, R.string.dset_map_theme_light, R.string.dset_map_theme_dark)
-                        .map { getString(it) }, settings.mapTheme) {
-                        settings.mapTheme = it
-                        appliesOnReconnect()
+                        .map { getString(it) }, phone.mapTheme) {
+                        phone.mapTheme = it
+                        phoneAppliesOnReconnect()
                     })
             }
-            // MG4Link's own estimate, said so in its summary: Maps does not send its figure (#86).
-            row(R.string.dset_cluster_arrival, R.string.dset_cluster_arrival_summary, yesNo(settings.clusterArrivalBattery) {
-                settings.clusterArrivalBattery = it
-            })
-        }
-        if (!advancedRow()) return
-        // The size Maps draws its panels at, on the cluster or in an app's tile, kept for each (#86).
-        if (settings.extraMap) {
-            section(R.string.dset_section_extra_map)
-            val cluster = settings.mapTarget == Settings.MAP_TARGET_CLUSTER
-            rowText(getString(R.string.dset_cluster_map_size), getString(R.string.dset_cluster_map_size_summary),
-                value(getString(R.string.dset_dpi, settings.extraMapDpi)) { pickMapDensity(cluster) })
-            // The cluster map's edges fade into the cluster (#86); an app's tile has its own frame.
-            if (cluster) {
-                row(R.string.dset_cluster_fade, R.string.dset_cluster_fade_summary, yesNo(settings.clusterEdgeFade) {
-                    settings.clusterEdgeFade = it
-                    appliesOnReconnect()
+            // MG4Link's own estimate, said so in its summary: Maps does not send its figure (#86). It reads
+            // the car's battery from Mg4EnergyProvider, which only runs with the range sent to Maps.
+            if (settings.batteryForGoogleMaps) {
+                row(R.string.dset_cluster_arrival, R.string.dset_cluster_arrival_summary, yesNo(phone.clusterArrivalBattery) {
+                    phone.clusterArrivalBattery = it
                 })
             }
+            if (advanced) {
+                // The size Maps draws its panels at, on the cluster or in an app's tile, kept for each (#86).
+                rowText(getString(R.string.dset_cluster_map_size), getString(R.string.dset_cluster_map_size_summary),
+                    value(getString(R.string.dset_dpi, phone.extraMapDpi)) { pickMapDensity(phone, cluster) })
+                // The cluster map's edges fade into the cluster (#86); an app's tile has its own frame.
+                if (cluster) {
+                    row(R.string.dset_cluster_fade, R.string.dset_cluster_fade_summary, yesNo(phone.clusterEdgeFade) {
+                        phone.clusterEdgeFade = it
+                        phoneAppliesOnReconnect()
+                    })
+                }
+            }
         }
-        section(R.string.dset_section_android_auto)
-        // The SWI68 call banner note only where it applies.
-        val swi68 = runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() ==
-            com.evsuite.hardware.FirmwareInfo.Gen.SWI68
-        rowText(getString(R.string.dset_car_pulldown), getString(R.string.dset_car_pulldown_summary) +
-            if (swi68) " " + getString(R.string.dset_car_pulldown_swi68) else "",
-            yesNo(settings.carPullDownOverAndroidAuto) { settings.carPullDownOverAndroidAuto = it })
-        val compatibilityResolution = Settings.Resolution._1280x720.id
-        row(R.string.dset_video_res, R.string.dset_video_res_summary,
-            choices(listOf(getString(R.string.dset_auto), "720p"),
-                if (settings.resolutionId == compatibilityResolution) 1 else 0) {
-                settings.resolutionId = if (it == 1) compatibilityResolution else Settings.Resolution._1920x1080.id
-                appliesOnReconnect()
-            })
-        row(R.string.dset_fps, R.string.dset_fps_summary,
-            choices(listOf("30", "60"), if (settings.fpsLimit == 60) 1 else 0) {
-                settings.fpsLimit = if (it == 1) 60 else 30
-                appliesOnReconnect()
-            })
-        // The Standard's cluster (SWI69) has no media page to draw on.
-        if (clusterPicture || settings.clusterMedia) {
+        // The Standard's cluster (SWI69) has no picture link, so no media page to draw on.
+        if (clusterPicture || phone.clusterMedia) {
             section(R.string.dset_section_cluster)
-            row(R.string.dset_cluster_media, R.string.dset_cluster_media_summary, yesNo(settings.clusterMedia) {
-                settings.clusterMedia = it
+            row(R.string.dset_cluster_media, R.string.dset_cluster_media_summary, yesNo(phone.clusterMedia) {
+                phone.clusterMedia = it
             })
         }
+    }
+
+    /** The phone whose own settings Connection and Display show (#90), as its profile id. */
+    private var editedPhone: String? = null
+
+    private fun editedId(): String {
+        val id = editedPhone?.takeIf { it == PhoneProfiles.OTHERS || it in PhoneProfiles.phones(this) }
+            ?: PhoneProfiles.shownFirst(this)
+        editedPhone = id
+        return id
+    }
+
+    /** The settings Connection and Display change: with settings for each phone, the chosen phone's own (#90). */
+    private fun editedSettings(): Settings =
+        if (settings.phoneProfiles) PhoneProfiles.settingsOf(this, editedId()) else settings
+
+    /** Whether the settings changed are those Android Auto runs with now. */
+    private fun editingLivePhone(): Boolean = !settings.phoneProfiles || editedId() == PhoneProfiles.activeId
+
+    /** At the top of Connection and Display (#90): whose settings the page shows, and the choice of another. */
+    private fun phonePicker(summary: Int) {
+        val id = editedId()
+        val text = getString(summary) +
+            if (id == PhoneProfiles.OTHERS) " " + getString(R.string.dset_other_phones_summary) else ""
+        rowText(getString(R.string.dset_settings_of), text, value(phoneLabel(id)) { pickEditedPhone() })
+    }
+
+    private fun phoneLabel(id: String): String {
+        val name = if (id == PhoneProfiles.OTHERS) getString(R.string.dset_other_phones)
+            else PhoneProfiles.name(this, id) ?: getString(R.string.dset_phone_unnamed)
+        return if (id == PhoneProfiles.activeId) getString(R.string.dset_phone_connected, name) else name
+    }
+
+    /** The phones with settings of their own, then the other phones. */
+    private fun pickEditedPhone() {
+        val ids = PhoneProfiles.phones(this) + PhoneProfiles.OTHERS
+        pickOne(R.string.dset_settings_of, ids.map { phoneLabel(it) }, ids.indexOf(editedId())) {
+            editedPhone = ids[it]
+            showTab(selectedTab)
+        }
+    }
+
+    /** A list to pick one item from, its rows as large as the settings' own for the car's screen. */
+    private fun pickOne(title: Int, labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+        }
+        var dialog: androidx.appcompat.app.AlertDialog? = null
+        labels.forEachIndexed { i, label ->
+            box.addView(android.widget.RadioButton(this).apply {
+                text = label
+                textSize = 22f
+                minimumHeight = dp(72)
+                isChecked = i == selected
+                setTextColor(ContextCompat.getColor(context, R.color.da_text))
+                buttonTintList = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.da_accent))
+                setOnClickListener {
+                    dialog?.dismiss()
+                    onPick(i)
+                }
+            })
+        }
+        dialog = MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+            .setTitle(title)
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     /**
@@ -345,6 +472,7 @@ class DaSettingsActivity : BaseActivity() {
     /** A small heading over the rows that follow it. */
     private fun section(title: Int) {
         list.addView(TextView(this).apply {
+            tag = SECTION_TAG
             text = getString(title)
             textSize = 17f
             isAllCaps = true
@@ -355,31 +483,38 @@ class DaSettingsActivity : BaseActivity() {
     }
 
     /** The extra map's density, in a list: 120 and 160 dpi are marked as Android's standard ones. */
-    private fun pickMapDensity(cluster: Boolean) {
+    private fun pickMapDensity(phone: Settings, cluster: Boolean) {
         val densities = com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_DENSITIES
         val labels = densities.map {
             if (it == 120 || it == 160) getString(R.string.dset_dpi_standard, it) else getString(R.string.dset_dpi, it)
         }
-        MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
-            .setTitle(R.string.dset_cluster_map_size)
-            .setSingleChoiceItems(labels.toTypedArray(), densities.indexOf(settings.extraMapDpi)) { dialog, which ->
-                if (cluster) settings.clusterMapDpi = densities[which] else settings.tileMapDpi = densities[which]
-                appliesOnReconnect()
-                dialog.dismiss()
-                showTab(selectedTab)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        pickOne(R.string.dset_cluster_map_size, labels, densities.indexOf(phone.extraMapDpi)) { which ->
+            if (cluster) phone.clusterMapDpi = densities[which] else phone.tileMapDpi = densities[which]
+            phoneAppliesOnReconnect()
+            showTab(selectedTab)
+        }
     }
 
     private fun soundTab() {
-        row(R.string.dset_separate, R.string.dset_separate_summary, yesNo(settings.separateAudioStreams) {
-            settings.separateAudioStreams = it
+        val advanced = settings.showAdvancedSettings
+        // With the music over Bluetooth the voice always has its own channel (AapAudio, AapControl).
+        val separate = settings.separateAudioStreams || settings.musicViaBluetooth
+        section(R.string.dset_section_audio)
+        row(R.string.dset_bt_music, R.string.dset_bt_music_summary, yesNo(settings.musicViaBluetooth) {
+            settings.musicViaBluetooth = it
             appliesOnReconnect()
             showTab(selectedTab)
         })
+        if (!settings.musicViaBluetooth) {
+            row(R.string.dset_separate, R.string.dset_separate_summary, yesNo(settings.separateAudioStreams) {
+                settings.separateAudioStreams = it
+                appliesOnReconnect()
+                showTab(selectedTab)
+            })
+        }
+        section(R.string.dset_section_voice)
         // Only mixed with the music can the voice be boosted (see AapAudio).
-        if (!settings.separateAudioStreams && !settings.musicViaBluetooth) {
+        if (!separate) {
             row(R.string.dset_voice_volume, R.string.dset_voice_volume_summary, level(settings.assistantVolumeOffset) {
                 settings.assistantVolumeOffset = it
                 settings.navigationVolumeOffset = it
@@ -387,24 +522,20 @@ class DaSettingsActivity : BaseActivity() {
                 appliesOnReconnect()
             })
         }
-        row(R.string.dset_bt_music, R.string.dset_bt_music_summary, yesNo(settings.musicViaBluetooth) {
-            settings.musicViaBluetooth = it
-            appliesOnReconnect()
-            showTab(selectedTab)
-        })
-        if (!advancedRow()) return
         // The voice at the rate the car's own Android Auto asks the phone for (#85).
         val voiceRate = com.andrerinas.openheadunit.aap.GuidanceRate
         val refused = settings.guidanceHighQuality && settings.guidanceRefusals >= voiceRate.LIMIT
-        row(R.string.dset_voice_hq, if (refused) R.string.dset_voice_hq_refused else R.string.dset_voice_hq_summary,
-            yesNo(settings.guidanceHighQuality) {
-                settings.guidanceHighQuality = it
-                appliesOnReconnect()
-                showTab(selectedTab)
-            })
+        if (advanced) {
+            row(R.string.dset_voice_hq, if (refused) R.string.dset_voice_hq_refused else R.string.dset_voice_hq_summary,
+                yesNo(settings.guidanceHighQuality) {
+                    settings.guidanceHighQuality = it
+                    appliesOnReconnect()
+                    showTab(selectedTab)
+                })
+        }
         // Asked at 16 kHz, the voice can be cleaned up on its own channel (from the next prompt on).
         val standardVoice = voiceRate.declared(settings.guidanceHighQuality, settings.guidanceRefusals) == voiceRate.STANDARD
-        if (standardVoice && (settings.separateAudioStreams || settings.musicViaBluetooth)) {
+        if (advanced && standardVoice && separate) {
             note(R.string.dset_voice_experimental)
             row(R.string.dset_voice_enhance, R.string.dset_voice_enhance_summary,
                 choices(listOf(R.string.dset_voice_enhance_standard, R.string.dset_voice_enhance_light,
@@ -420,19 +551,22 @@ class DaSettingsActivity : BaseActivity() {
                     settings.voiceHeadroomDb = pads[it]
                 })
         }
-        if (!settings.musicViaBluetooth) {
+        // With the music over Bluetooth, Android Auto sends no music: its format and buffer do nothing.
+        if (advanced && !settings.musicViaBluetooth) {
+            section(R.string.dset_section_music)
             row(R.string.dset_music_pcm, R.string.dset_music_pcm_summary, yesNo(!settings.useAacAudio) {
                 settings.useAacAudio = !it
                 appliesOnReconnect()
             })
+            val buffers = listOf(500, 1000, 1500)
+            val buffer = buffers.indexOf(settings.mediaAudioBufferMillis).takeIf { it >= 0 } ?: 1
+            row(R.string.dset_buffer, R.string.dset_buffer_summary,
+                choices(listOf("0,5 s", "1 s", "1,5 s"), buffer) { settings.mediaAudioBufferMillis = buffers[it] })
         }
-        val buffers = listOf(500, 1000, 1500)
-        val buffer = buffers.indexOf(settings.mediaAudioBufferMillis).takeIf { it >= 0 } ?: 1
-        row(R.string.dset_buffer, R.string.dset_buffer_summary,
-            choices(listOf("0,5 s", "1 s", "1,5 s"), buffer) { settings.mediaAudioBufferMillis = buffers[it] })
     }
 
     private fun carTab() {
+        val advanced = settings.showAdvancedSettings
         // Each choice is saved at once; the reset button puts everything back on automatic.
         val battery = com.andrerinas.openheadunit.vehicle.BatteryCapacityResolver.current(this)
         // One choice for all: the version gives Maps its capacity, charging curve and consumption model.
@@ -500,8 +634,12 @@ class DaSettingsActivity : BaseActivity() {
                     editText(R.string.dset_abrp_key, settings.abrpApiKey) { settings.abrpApiKey = it }
                 })
         }
-        if (com.andrerinas.openheadunit.vehicle.ChargeStopPreheatPolicy.supportedOnThisCar()) {
-            section(R.string.dset_section_battery)
+        // Battery heating where the firmware has it; the battery's figures feed Maps' range and ABRP
+        // (Mg4EnergyProvider, AbrpUploader), so they show while one of them is on.
+        val heating = com.andrerinas.openheadunit.vehicle.ChargeStopPreheatPolicy.supportedOnThisCar()
+        val figuresUsed = settings.batteryForGoogleMaps || settings.abrpEnabled
+        if (heating || (advanced && figuresUsed)) section(R.string.dset_section_battery)
+        if (heating) {
             row(R.string.dset_preheat, R.string.dset_preheat_summary, yesNo(settings.batteryPreheatBeforeCharger) {
                 settings.batteryPreheatBeforeCharger = it
                 showTab(selectedTab)
@@ -511,23 +649,25 @@ class DaSettingsActivity : BaseActivity() {
                     value(getString(R.string.dset_minutes, settings.batteryPreheatMinutes)) { pickPreheatLead() })
             }
         }
-        if (!advancedRow()) return
-        // Until the car gives its battery, the default 64 kWh pack would show wrong figures.
-        val waiting = batteryWaiting(battery)
-        list.removeCallbacks(batteryRecheck)
-        if (waiting) list.postDelayed(batteryRecheck, BATTERY_RECHECK_MS)
-        val waitText = getString(R.string.dset_battery_waiting)
-        rowText(getString(R.string.dset_variant), getString(R.string.dset_variant_summary),
-            value(if (waiting) waitText else variantLabel(battery)) { pickVariant() })
-        rowText(getString(R.string.battery_net_capacity_kwh), getString(R.string.battery_net_capacity_enter),
-            value(if (waiting) waitText else batteryCapacityText(this, battery)) { editCapacity(battery.netKwh) })
-        rowText(getString(R.string.battery_soh_percent), getString(R.string.dset_soh_summary),
-            value(if (waiting) waitText else batterySohText(this, battery)) { editSoh(battery.sohPercent) })
-        row(R.string.dset_battery_reset, R.string.dset_battery_reset_summary,
-            button(getString(R.string.dset_battery_reset_button)) { resetBattery() })
+        if (advanced && figuresUsed) {
+            // Until the car gives its battery, the default 64 kWh pack would show wrong figures.
+            val waiting = batteryWaiting(battery)
+            list.removeCallbacks(batteryRecheck)
+            if (waiting) list.postDelayed(batteryRecheck, BATTERY_RECHECK_MS)
+            val waitText = getString(R.string.dset_battery_waiting)
+            rowText(getString(R.string.dset_variant), getString(R.string.dset_variant_summary),
+                value(if (waiting) waitText else variantLabel(battery)) { pickVariant() })
+            rowText(getString(R.string.battery_net_capacity_kwh), getString(R.string.battery_net_capacity_enter),
+                value(if (waiting) waitText else batteryCapacityText(this, battery)) { editCapacity(battery.netKwh) })
+            rowText(getString(R.string.battery_soh_percent), getString(R.string.dset_soh_summary),
+                value(if (waiting) waitText else batterySohText(this, battery)) { editSoh(battery.sohPercent) })
+            row(R.string.dset_battery_reset, R.string.dset_battery_reset_summary,
+                button(getString(R.string.dset_battery_reset_button)) { resetBattery() })
+        }
     }
 
     private fun aboutTab() {
+        val advanced = settings.showAdvancedSettings
         val version = BuildConfig.VERSION_NAME.removeSuffix("-debug").removeSuffix("-phone")
         val status = otaStatus
         val available = status?.state == OtaController.State.AVAILABLE
@@ -538,17 +678,44 @@ class DaSettingsActivity : BaseActivity() {
             OtaController.State.FAILED -> getString(R.string.dset_update_failed)
             else -> ""
         }
+        section(R.string.dset_section_app)
         rowText(getString(R.string.dset_version, getString(R.string.da_brand), version), summary,
             button(getString(if (available) R.string.dset_install else R.string.da_update)) { ota?.checkOrDownload() })
         row(R.string.dset_betas, R.string.dset_betas_summary, yesNo(ota?.isAllowBeta == true) {
             ota?.setAllowBeta(it)
         })
-        row(R.string.tuto_settings_title, R.string.tuto_settings_summary,
-            button(getString(R.string.tuto_settings_button)) { startActivity(DaTutorialActivity.intent(this)) })
         // MG4Dash is not in the SAIC app list: the way back to it after its Maintenance mode (MG4Dash Discussion #111)
         if (mg4DashInstalled()) row(R.string.dset_open_mg4dash, R.string.dset_open_mg4dash_summary,
             button(getString(R.string.dset_open)) { openMg4Dash() })
+        section(R.string.dset_section_help)
+        row(R.string.tuto_settings_title, R.string.tuto_settings_summary,
+            button(getString(R.string.tuto_settings_button)) { startActivity(DaTutorialActivity.intent(this)) })
         row(R.string.dset_logs, R.string.dset_logs_summary, button(getString(R.string.dset_export)) { exportLogs() })
+        if (advanced) {
+            row(R.string.dset_log_record, R.string.dset_log_record_summary, yesNo(settings.exporterCaptureEnabled) {
+                settings.exporterCaptureEnabled = it
+                AppLog.init(settings, applicationContext)
+                showTab(selectedTab)
+            })
+            row(R.string.compat_report, R.string.compat_report_description,
+                button(getString(R.string.dset_open)) { CompatibilityReport.show(this) })
+            // Diagnostic: which steering wheel keys reach MG4Link.
+            val keys = SteeringKeyLog.recent().takeLast(5).joinToString(" · ").ifEmpty { "—" }
+            row(R.string.dset_wheel_keys, R.string.dset_wheel_keys_summary, value(keys, null))
+        }
+        section(R.string.dset_section_reset)
+        if (advanced) {
+            row(R.string.dset_reset_settings, R.string.dset_reset_settings_summary,
+                button(getString(R.string.dset_reset_settings_button), danger = true) {
+                    MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+                        .setTitle(R.string.dset_reset_settings)
+                        .setMessage(R.string.dset_reset_settings_message)
+                        .setPositiveButton(R.string.dset_reset_settings_button) { _, _ -> resetSettings() }
+                        .setNegativeButton(R.string.cancel, null)
+                        .showImmersive()
+                        .apply { findViewById<android.widget.TextView>(android.R.id.message)?.textSize = 24f }
+                })
+        }
         row(R.string.restore_allgo, R.string.dset_restore_summary, button(getString(R.string.dset_restore), danger = true) {
             MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
                 .setTitle(R.string.restore_allgo)
@@ -557,27 +724,6 @@ class DaSettingsActivity : BaseActivity() {
                 .setNegativeButton(R.string.cancel, null)
                 .show()
         })
-        if (!advancedRow()) return
-        row(R.string.dset_log_record, R.string.dset_log_record_summary, yesNo(settings.exporterCaptureEnabled) {
-            settings.exporterCaptureEnabled = it
-            AppLog.init(settings, applicationContext)
-            showTab(selectedTab)
-        })
-        row(R.string.compat_report, R.string.compat_report_description,
-            button(getString(R.string.dset_open)) { CompatibilityReport.show(this) })
-        // Diagnostic: which steering wheel keys reach MG4Link.
-        val keys = SteeringKeyLog.recent().takeLast(5).joinToString(" · ").ifEmpty { "—" }
-        row(R.string.dset_wheel_keys, R.string.dset_wheel_keys_summary, value(keys, null))
-        row(R.string.dset_reset_settings, R.string.dset_reset_settings_summary,
-            button(getString(R.string.dset_reset_settings_button), danger = true) {
-                MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
-                    .setTitle(R.string.dset_reset_settings)
-                    .setMessage(R.string.dset_reset_settings_message)
-                    .setPositiveButton(R.string.dset_reset_settings_button) { _, _ -> resetSettings() }
-                    .setNegativeButton(R.string.cancel, null)
-                    .showImmersive()
-                    .apply { findViewById<android.widget.TextView>(android.R.id.message)?.textSize = 24f }
-            })
     }
 
     // --- Actions ------------------------------------------------------------------------------
@@ -606,7 +752,7 @@ class DaSettingsActivity : BaseActivity() {
     /** While the Car tab waits for the car, redrawn once the battery is known (or the wait is over). */
     private val batteryRecheck: Runnable = object : Runnable {
         override fun run() {
-            if (isFinishing || Tab.values()[selectedTab] != Tab.CAR || !showAdvanced) return
+            if (isFinishing || Tab.values()[selectedTab] != Tab.CAR || !settings.showAdvancedSettings) return
             val battery = com.andrerinas.openheadunit.vehicle.BatteryCapacityResolver.current(this@DaSettingsActivity)
             if (batteryWaiting(battery)) list.postDelayed(this, BATTERY_RECHECK_MS) else showTab(selectedTab)
         }
@@ -977,6 +1123,11 @@ class DaSettingsActivity : BaseActivity() {
         if (App.provide(this).commManager.isConnected) reconnectNeeded = true
     }
 
+    /** The same for a phone's own setting: another phone's wait for that phone to connect (#90). */
+    private fun phoneAppliesOnReconnect() {
+        if (editingLivePhone()) appliesOnReconnect()
+    }
+
     /** A line of explanation between rows. */
     private fun note(text: Int) {
         list.addView(TextView(this).apply {
@@ -1016,7 +1167,7 @@ class DaSettingsActivity : BaseActivity() {
             com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, false)
         }
         val cleared = settings.resetToDefaults()
-        Settings.syncAutoStartOnBootToDeviceStorage(this, settings.autoStartOnBoot)
+        Settings.syncAutoStartOnBootToDeviceStorage(this, Settings.startsWithCar(this))
         AppLog.i("DaSettings: $cleared settings reset to their defaults")
         Toast.makeText(this, R.string.dset_reset_settings_done, Toast.LENGTH_LONG).show()
         recreate()
@@ -1186,6 +1337,7 @@ class DaSettingsActivity : BaseActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val SECTION_TAG = "section"
         private const val EXPORT_PREFIX = "MG4Link-"
         private const val KEEP_EXPORTS = 3
         private const val BATTERY_RECHECK_MS = 3_000L

@@ -38,17 +38,24 @@ can plan your charging stops.
   - **In the background**: the phone connects without taking the screen, and Android Auto shows up
     at once as the Android Auto source in other launchers such as MG4 Dash. Open it with the car's
     Android Auto button.
-  - **No**: nothing connects until you open MG4Link.
+  - **No**: nothing connects wirelessly until you open MG4Link.
+
+  A phone plugged in over USB always connects, and takes the screen unless *In the background* is
+  chosen.
 - The car has a single Wi-Fi radio. When your phone connects over Bluetooth, MG4Link switches the
   car's own Wi-Fi client off and restarts the hotspot, so Android Auto gets the whole radio (smooth
   picture and sound). The client comes back once no phone is linked (after 10 s by default, 10 s to
-  5 min in *Settings → Connection*). At a car start with no phone linked, MG4Link switches it on, so
-  the car joins its own Wi-Fi networks, such as your home network.
-- The hotspot's 5 GHz channel is chosen automatically, or by you in *Settings → Connection*. The
-  hotspot only comes up once your phone is linked over Bluetooth, and never at the same time as the
-  car's own Wi-Fi client.
+  5 min in *Settings → Connection* with *Advanced options* ticked at the bottom left). At a car start
+  with no phone linked, MG4Link switches it on, so the car joins its own Wi-Fi networks, such as your
+  home network.
+- The hotspot's 5 GHz channel is chosen automatically, or by you in *Settings → Connection* (advanced
+  options). The hotspot only comes up once your phone is linked over Bluetooth, and never at the
+  same time as the car's own Wi-Fi client.
 - Several phones can be listed in order of priority in *Settings → Connection*: when more than one
   is linked over Bluetooth, the first of the list goes wireless. A phone on USB always comes first.
+- Two drivers, two phones: turn on *Settings → Connection → Settings for each phone*. Each phone then
+  keeps its own wireless Android Auto, *Start with the car* and display settings, the extra map and
+  where it shows included. Choose whose settings you change at the top of *Connection* and *Display*.
 - Calls go through the car's hands-free. On SWI69, the car's call window no longer covers Android
   Auto (SWI68 is still being looked at).
 - MG4Link installs as an **update of the car's original Android Auto app** (AllGo). The car's
@@ -73,7 +80,7 @@ your phone's Wi-Fi hotspot:
    itself. When the cable is unplugged, the car's Wi-Fi client goes off again, ready for wireless
    Android Auto next time.
 
-The option is *Settings → Connection → Car Wi-Fi with USB*, on by default. Sharing the phone's
+The option is *Settings → Connection → Internet over the car's Wi-Fi (USB)*, on by default. Sharing the phone's
 internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no network profile.
 
 ### Google Maps as an EV trip planner
@@ -81,7 +88,7 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   MG4 version** (Standard 51 kWh, Comfort / Luxury / XPower 64 kWh, Extended Range 77 kWh). Maps
   then shows the battery at arrival and adds charging stops to long routes.
 - The battery version comes from the car when it reports it, otherwise from your choice in
-  *Settings → Car* (64 kWh by default, and Comfort can only be chosen by hand). The state of health
+  *Settings → Car*, advanced options (64 kWh by default, and Comfort can only be chosen by hand). The state of health
   is measured while you drive, after about 15 % of charge used: until then the setting shows it as
   being measured, and Maps is told 95 %. The usable capacity and the state of health can also be set
   by hand, with a button to go back to automatic. The default capacities (49, 61 and 72.5 kWh) are
@@ -233,7 +240,8 @@ Open an [issue](https://github.com/Skittle6938/MG4Link/issues) and add:
 - *Settings → About → Compatibility report*: a short summary of your setup (car firmware, Android,
   MG4Link settings), with no personal data.
 - The log from *Settings → About → Logs → Export*, taken right after the problem. Logs are on by
-  default (about 0.6 MB per hour of driving, 20 MB at most) and can be switched off.
+  default (about 0.6 MB per hour of driving, 20 MB at most) and can be switched off in the advanced
+  options.
 
 <p align="center"><img src="docs/screenshots/settings_about.png" width="800" alt="Settings, About tab"></p>
 

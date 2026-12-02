@@ -68,6 +68,7 @@ import com.andrerinas.openheadunit.connection.SoftApCredentialsProvider
 import com.andrerinas.openheadunit.main.BackgroundNotification
 import android.annotation.SuppressLint
 import com.andrerinas.openheadunit.utils.Settings
+import com.andrerinas.openheadunit.utils.PhoneProfiles
 import com.andrerinas.openheadunit.utils.HeadUnitScreenConfig
 import com.andrerinas.openheadunit.utils.protoUint32ToLong
 import com.evsuite.hardware.saic.SaicCarAudioSource
@@ -187,7 +188,16 @@ class AapService : Service(), UsbReceiver.Listener {
             }
 
             // "Wireless Android Auto" switched in the settings: bring the wireless route up or down.
-            if (key == Settings.KEY_CONNECTION_MODES && wirelessSettingChanged() && !commManager.isConnected) {
+            if ((key == Settings.KEY_CONNECTION_MODES || key == Settings.KEY_PHONE_PROFILES) &&
+                wirelessSettingChanged() && !commManager.isConnected) {
+                serviceScope.launch(Dispatchers.Main) { initWifiMode(force = true) }
+            }
+        }
+
+    /** The same for a phone's own "Wireless Android Auto" (#90). */
+    private val phoneSettingsListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key?.endsWith("/" + Settings.KEY_CONNECTION_MODES) == true && wirelessSettingChanged() && !commManager.isConnected) {
                 serviceScope.launch(Dispatchers.Main) { initWifiMode(force = true) }
             }
         }
@@ -235,8 +245,13 @@ class AapService : Service(), UsbReceiver.Listener {
     private var wirelessInitialized = false
     private var activeWirelessEnabled: Boolean? = null
 
+    /**
+     * Wireless as set for the car, or with settings for each phone for one of them (#90); never on a
+     * car known not to run it (#26): no listener for a phone to wait on.
+     */
     private fun wirelessEnabled(): Boolean =
-        App.provide(this).settings.connectionModes.contains(Settings.ConnectionMode.WIFI)
+        (App.provide(this).settings.connectionModes.contains(Settings.ConnectionMode.WIFI) || PhoneProfiles.anyWireless(this)) &&
+            com.andrerinas.openheadunit.main.FirmwareCompat.wirelessPossible(this)
 
     private fun wirelessSettingChanged(): Boolean = activeWirelessEnabled != wirelessEnabled()
 
@@ -537,7 +552,8 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun restoreCarHandsFreeSoon() {
         handsFreeRestoreJob?.cancel()
         if (!commManager.isWirelessSession) return
-        val mac = preferredLinkedPhone() ?: settings.autoStartBluetoothDeviceMacs.firstOrNull() ?: return
+        val mac = PhoneProfiles.wirelessPhone ?: preferredLinkedPhone(wirelessOnly = false)
+            ?: settings.autoStartBluetoothDeviceMacs.firstOrNull() ?: return
         val sessionStartMs = SystemClock.elapsedRealtime()
         handsFreeRestoreJob = serviceScope.launch(Dispatchers.IO) {
             while (aaMusicStartedAtMs < sessionStartMs &&
@@ -678,7 +694,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     private fun onBluetoothOn() {
         if (!wirelessWanted()) return
-        val phones = App.provide(this).settings.autoStartBluetoothDeviceMacs.toList()
+        val phones = App.provide(this).settings.autoStartBluetoothDeviceMacs.filter { mayCallPhone(it) }
         val linked = try {
             val here = BluetoothHelper.connectedBondedDevices(this).map { it.address }
             com.andrerinas.openheadunit.connection.PhonePriority.pick(phones, here) != null
@@ -789,7 +805,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
         val settings = App.provide(this).settings
 
-        if (settings.autoStartOnBoot) {
+        if (Settings.startsWithCar(this)) {
             AppLog.i("WakeDetect: launching UI (trigger=$trigger)")
             launchUiOnCarStart("wake $trigger")
         }
@@ -879,6 +895,7 @@ class AapService : Service(), UsbReceiver.Listener {
     override fun onCreate() {
         super.onCreate()
         AppLog.i("AapService creating...")
+        PhoneProfiles.onPhoneKnown = { serviceScope.launch { onSessionPhoneKnown() } }
         Mg4DashContract.publishCarPullDown(this, App.provide(this).settings.carPullDownOverAndroidAuto)
         // The car service connects asynchronously: ready before the first press of the voice key (#35).
         com.andrerinas.openheadunit.decoder.CarVoicePath.prepare(this)
@@ -918,6 +935,7 @@ class AapService : Service(), UsbReceiver.Listener {
         settingsPrefs = getSharedPreferences("settings", MODE_PRIVATE).also { prefs ->
             prefs.registerOnSharedPreferenceChangeListener(settingsPreferenceListener)
         }
+        PhoneProfiles.listen(this, phoneSettingsListener)
 
         AppLog.init(settings, this)
         syncLogBackendState()
@@ -987,6 +1005,16 @@ class AapService : Service(), UsbReceiver.Listener {
                     is CommManager.ConnectionState.HandshakeComplete -> {
                         automaticReconnectAttempts = 0
                         watchUsbPicture()
+                        val inFront = AapProjectionActivity.isForeground || com.andrerinas.openheadunit.main.MainActivity.inFront
+                        if (!inFront && PhoneProfiles.enabled(this@AapService)) {
+                            // #90: whether Android Auto takes the screen is the phone's own setting, and
+                            // the phone is only known from its service discovery request, once the
+                            // session reads: start it in the background and decide then.
+                            openWhenPhoneKnown = true
+                            AppLog.i("AapService: connected, the screen waits for the phone's own setting")
+                            serviceScope.launch { commManager.startReading() }
+                            return@collect
+                        }
                         val open = ProjectionOpenPolicy.shouldOpen(
                             settings.openProjectionOnConnect,
                             AapProjectionActivity.isForeground,
@@ -1047,7 +1075,8 @@ class AapService : Service(), UsbReceiver.Listener {
                     is CommManager.ConnectionState.Disconnected -> {
                         SessionState.publish(this@AapService, false, false)
                         com.andrerinas.openheadunit.utils.PhoneIdentity.sessionEnded()
-                        com.andrerinas.openheadunit.utils.PhoneProfiles.sessionEnded(this@AapService)
+                        PhoneProfiles.sessionEnded(this@AapService)
+                        openWhenPhoneKnown = false
                         vehicleSensorsJob?.cancel()
                         clusterMedia.clear()
                         clusterMap.stop()
@@ -1060,6 +1089,26 @@ class AapService : Service(), UsbReceiver.Listener {
                     else -> {}
                 }
             }
+        }
+    }
+
+    /** The session waits for its phone to be known to decide whether it takes the screen (#90). */
+    private var openWhenPhoneKnown = false
+
+    /** The session's phone is known and its own settings applied: it takes the screen now, or not (#90). */
+    private fun onSessionPhoneKnown() {
+        if (!openWhenPhoneKnown) return
+        openWhenPhoneKnown = false
+        if (!commManager.isConnected) return
+        val open = ProjectionOpenPolicy.shouldOpen(
+            PhoneProfiles.opensScreen(this, settings.openProjectionOnConnect),
+            AapProjectionActivity.isForeground,
+            com.andrerinas.openheadunit.main.MainActivity.inFront,
+        )
+        if (open && !AapProjectionActivity.isForeground) {
+            launchAapProjectionActivity()
+        } else if (!open) {
+            AppLog.i("AapService: connected in the background, the screen stays with the car")
         }
     }
 
@@ -1876,6 +1925,10 @@ class AapService : Service(), UsbReceiver.Listener {
             AppLog.i("AapService: phone linked, but Start with the car is No - not waking it")
             return
         }
+        if (mac != null && !mayCallPhone(mac)) {
+            AppLog.i("AapService: phone linked, but its own settings keep it off wireless for now - not waking it (#90)")
+            return
+        }
         startAccessPoint("phone linked over Bluetooth")
         if (!mac.isNullOrEmpty() &&
             BluetoothWakePolicy.recentPhoneConnect(SystemClock.elapsedRealtime(), lastWatchdogPokeMs, WATCHDOG_POKE_SETTLE_MS)) {
@@ -1892,15 +1945,25 @@ class AapService : Service(), UsbReceiver.Listener {
         }
     }
 
-    /** The highest-priority remembered phone linked over Bluetooth right now, or null. */
-    private fun preferredLinkedPhone(): String? = try {
+    /**
+     * The highest-priority remembered phone linked over Bluetooth right now, or null; with
+     * [wirelessOnly], among those MG4Link may call now (#90).
+     */
+    private fun preferredLinkedPhone(wirelessOnly: Boolean = true): String? = try {
         com.andrerinas.openheadunit.connection.PhonePriority.pick(
-            settings.autoStartBluetoothDeviceMacs.toList(),
+            settings.autoStartBluetoothDeviceMacs.filter { !wirelessOnly || mayCallPhone(it) },
             BluetoothHelper.connectedBondedDevices(this).map { it.address },
         )
     } catch (_: SecurityException) {
         null
     }
+
+    /**
+     * Whether MG4Link may call the phone at [address] or take its wireless handshake now: with
+     * settings for each phone, its own say so (#90); otherwise the car's settings decide elsewhere.
+     */
+    internal fun mayCallPhone(address: String): Boolean =
+        PhoneProfiles.allowsWireless(this, address, userAskedThisRun)
 
     /** A phone DiAuto starts Android Auto with is connected over Bluetooth right now. */
     private fun rememberedPhoneLinked(): Boolean {
@@ -2045,6 +2108,7 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     override fun onDestroy() {
+        PhoneProfiles.onPhoneKnown = null
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.stop()
         com.andrerinas.openheadunit.vehicle.AbrpUploader.stop()
         AppLog.i("AapService destroying... (wakeLock held=${bootWakeLock?.isHeld == true})")
@@ -2058,6 +2122,7 @@ class AapService : Service(), UsbReceiver.Listener {
         commManager.onAaPlaybackStatus = null
         commManager.onUsbHandshakeFailed = null
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)
+        PhoneProfiles.stopListening(this, phoneSettingsListener)
         settingsPrefs = null
         nativeAaHandshakeManager?.stop()
         releaseBootWakeLock()
@@ -2183,6 +2248,8 @@ class AapService : Service(), UsbReceiver.Listener {
                     // The phone is on the cable: USB first, without the wait meant for wireless.
                     userAskedThisRun = true
                     wifiHandedBackOnExit = false
+                } else if (mac != null && !PhoneProfiles.allowsWireless(this, mac, userAsked = true)) {
+                    AppLog.i("AapService: Connect phone asked, but this phone's own settings say USB only (#90)")
                 } else if (mac != null) {
                     val waited = !wirelessWanted()
                     userAskedThisRun = true
@@ -3594,7 +3661,8 @@ class AapService : Service(), UsbReceiver.Listener {
      * In the background; on No, only once the driver has tapped Connect phone (#27).
      */
     private fun wirelessWanted(): Boolean =
-        App.provide(this).settings.autoStartOnBoot || userAskedThisRun
+        userAskedThisRun || if (PhoneProfiles.enabled(this)) PhoneProfiles.anyStartsWireless(this)
+            else App.provide(this).settings.autoStartOnBoot
 
     private fun startPhoneReconnectWatchdog() {
         phoneReconnectJob?.cancel()
@@ -3612,7 +3680,8 @@ class AapService : Service(), UsbReceiver.Listener {
                 // "Start with the car: No": no calls to the phone unless MG4Link was opened (#27).
                 if (!wirelessWanted()) continue
                 if (commManager.isBusy || nativeAaPokeJob?.isActive == true) continue
-                val phones = settings.autoStartBluetoothDeviceMacs.toList()
+                // Not the phones whose own settings keep them off wireless now (#90).
+                val phones = settings.autoStartBluetoothDeviceMacs.filter { mayCallPhone(it) }
                 if (phones.isEmpty()) continue
                 val linked = try {
                     val here = BluetoothHelper.connectedBondedDevices(this@AapService).map { it.address }

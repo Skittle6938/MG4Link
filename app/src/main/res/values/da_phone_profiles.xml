@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_phone_profiles">Display settings for each phone</string>
-    <string name="dset_phone_profiles_summary">Full screen or top bar, interface size, night mode and extra map are kept for each phone and come back when it connects. Sound and connection settings stay the car\'s.</string>
+    <string name="dset_phone_profiles">Settings for each phone</string>
+    <string name="dset_phone_profiles_summary">Each phone keeps its own display settings, wireless Android Auto and Start with the car: choose the phone at the top of Connection and Display. Sound and the car\'s Wi-Fi stay shared.</string>
+    <string name="dset_settings_of">Settings of</string>
+    <string name="dset_settings_of_connection_summary">The Connection section belongs to the phone chosen here. The rest of this page is the same for every phone.</string>
+    <string name="dset_settings_of_display_summary">This whole page belongs to the phone chosen here, and comes back when it connects.</string>
+    <string name="dset_other_phones">Other phones</string>
+    <string name="dset_other_phones_summary">Other phones are those without settings of their own yet: a phone connecting for the first time starts from these.</string>
+    <string name="dset_phone_connected">%1$s (connected)</string>
+    <string name="dset_phone_unnamed">Unnamed phone</string>
+    <string name="dset_take_screen">Show Android Auto when it connects</string>
+    <string name="dhome_phones_usb_only">These phones are set to USB only: Settings, Connection.</string>
+    <string name="dset_take_screen_summary">No: Android Auto connects in the background, without taking the screen, and shows up as the Android Auto source in other launchers. Yes: it takes the screen.</string>
 </resources>

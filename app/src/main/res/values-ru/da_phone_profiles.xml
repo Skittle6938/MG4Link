@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_phone_profiles">Настройки экрана для каждого телефона</string>
-    <string name="dset_phone_profiles_summary">Полный экран или верхняя панель, размер интерфейса, ночной режим и дополнительная карта сохраняются для каждого телефона и восстанавливаются при его подключении. Звук и подключение остаются общими для автомобиля.</string>
+    <string name="dset_phone_profiles">Настройки для каждого телефона</string>
+    <string name="dset_phone_profiles_summary">Каждый телефон хранит свои настройки экрана, беспроводной Android Auto и запуск вместе с автомобилем: выберите телефон вверху вкладок «Подключение» и «Экран». Звук и Wi-Fi автомобиля остаются общими.</string>
+    <string name="dhome_phones_usb_only">Эти телефоны настроены только на USB: Настройки, Подключение.</string>
+    <string name="dset_other_phones">Другие телефоны</string>
+    <string name="dset_other_phones_summary">Другие телефоны — те, у которых ещё нет своих настроек: телефон, подключающийся впервые, начинает с этих.</string>
+    <string name="dset_phone_connected">%1$s (подключён)</string>
+    <string name="dset_phone_unnamed">Телефон без имени</string>
+    <string name="dset_settings_of">Настройки телефона</string>
+    <string name="dset_settings_of_connection_summary">Раздел «Подключение» относится к выбранному здесь телефону. Остальное на этой странице общее для всех телефонов.</string>
+    <string name="dset_settings_of_display_summary">Вся эта страница относится к выбранному здесь телефону и восстанавливается при его подключении.</string>
+    <string name="dset_take_screen">Показывать Android Auto при подключении</string>
+    <string name="dset_take_screen_summary">Нет: Android Auto подключается в фоне, не занимая экран, и появляется как источник Android Auto в других лаунчерах. Да: он занимает экран.</string>
 </resources>

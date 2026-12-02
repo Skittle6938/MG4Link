@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Live-Daten an ABRP</string>
+    <string name="dset_abrp_summary">Sendet Ladestand, Leistung, Geschwindigkeit und Position über die eigene Internetverbindung des Autos (T-Box) an A Better Routeplanner, damit ABRP mit dem echten Batteriestand plant. Etwa alle 10 s während der Fahrt, seltener im Stand. Nutzt die mobilen Daten des Autos.</string>
+    <string name="dset_abrp_token">ABRP-Token</string>
+    <string name="dset_abrp_token_summary">In der ABRP-App: Einstellungen Ihres Autos, Live-Daten, dann Generisch. Kopieren Sie das dort angezeigte Token.</string>
+    <string name="dset_abrp_token_hint">ABRP-Token hier einfügen</string>
+    <string name="dset_abrp_token_empty">Geben Sie zuerst das Token ein.</string>
+    <string name="dset_abrp_key">ABRP-API-Schlüssel</string>
+    <string name="dset_abrp_key_summary">Identifiziert MG4Link gegenüber ABRP. Lassen Sie ihn unverändert, außer Sie nutzen einen eigenen Telemetrie-Schlüssel. Wenn ABRP die Daten oft ablehnt, erstellen Sie einen eigenen kostenlosen Telemetrie-Schlüssel auf abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Nicht festgelegt</string>
+    <string name="dset_abrp_save">Speichern</string>
+    <string name="dset_abrp_test">Testen</string>
+    <string name="dset_abrp_testing">Ein Wert wird an ABRP gesendet…</string>
+    <string name="dset_abrp_test_ok">ABRP hat den Wert angenommen: Ihr Auto sollte jetzt Live-Daten in ABRP zeigen.</string>
+    <string name="dset_abrp_test_refused">ABRP hat den Wert abgelehnt (%1$s). Prüfen Sie das Token.</string>
+    <string name="dset_abrp_test_rate">ABRP erhält gerade zu viele Werte mit dem Schlüssel von MG4Link. Versuchen Sie es in einer Minute erneut oder nutzen Sie einen eigenen Telemetrie-Schlüssel.</string>
+    <string name="dset_abrp_test_offline">Im Auto gerade kein Internet (T-Box ohne Empfang oder Datenvolumen aufgebraucht). Das Token bleibt gespeichert, und die Werte werden gesendet, sobald eine Verbindung besteht.</string>
+    <string name="dset_abrp_test_no_soc">Das Auto hat seinen Ladestand noch nicht gemeldet. Versuchen Sie es in ein paar Sekunden erneut.</string>
+    <string name="dset_battery_waiting">Warten auf das Auto…</string>
+    <string name="dset_first_call_delay">Erster Anruf beim Telefon nach</string>
+    <string name="dset_first_call_delay_summary">Wenn das Auto startet und das Telefon noch nicht per Bluetooth verbunden ist, ruft MG4Link es nach dieser Zeit. 15 s lassen dem Auto Zeit, es selbst wieder zu verbinden; tut Ihr Auto das nie, verbindet eine kürzere Zeit schneller.</string>
+    <string name="dset_wait_bt_links">Auf das Bluetooth des Autos warten</string>
+    <string name="dset_wait_bt_links_summary">Wartet vor dem Start von Android Auto bis zu 5 s, bis das Auto das Telefon per Bluetooth fertig verbunden hat, damit Musik, die von selbst startet, im Auto statt aus dem Lautsprecher des Telefons spielt.</string>
+    <string name="dset_dongle_bt_guard">Android-Auto-Dongle bevorzugen (experimentell)</string>
+    <string name="dset_dongle_bt_guard_summary">Nur für einen kabellosen Android-Auto-Adapter (Dongle). Beim Start wartet das Auto (Zeit unten einstellbar), bevor es das Telefon per Bluetooth verbindet, damit der Adapter es zuerst erreicht. Ohne Adapter ausgeschaltet lassen.</string>
+    <string name="dset_dongle_wait">Dongle-Vorrang: Dauer</string>
+    <string name="dset_dongle_wait_summary">Wie lange das Auto auf Android Auto über den Dongle wartet, bevor es das Telefon wie gewohnt per Bluetooth verbindet. Nur mit der Option darüber.</string>
+    <string name="dset_keep_car_wifi">WLAN des Autos behalten (experimentell)</string>
+    <string name="dset_keep_car_wifi_summary">Hält das WLAN des Autos während Android Auto kabellos für Internet verbunden, wenn sein Netz es erlaubt.</string>
+    <string name="dset_keep_car_wifi_explain">Ist das Auto mit einem 5-GHz-WLAN auf Kanal 36 bis 48 verbunden (zum Beispiel dem Router zu Hause), bleibt es für Internet verbunden, und der Hotspot für Android Auto kabellos öffnet auf demselben Kanal. Das einzige WLAN-Funkmodul des Autos muss dann nie den Kanal wechseln, was die kurzen Ruckler verursacht.\n\nSchalten Sie das WLAN des Autos während der Fahrt ein, hat es 30 s, um sich mit einem bekannten Netz zu verbinden. Android Auto kann während der Suche einige Sekunden unterbrochen werden, und etwa 15 s, wenn der Hotspot auf den Kanal des Netzes wechseln muss. MG4Link merkt sich den Kanal dieses Netzes (zum Beispiel den Hotspot eines Handys), damit der nächste Hotspot direkt darauf öffnet.\n\nAuf einem anderen Kanal, auf 2,4 GHz oder sobald das Auto das Netz während der Fahrt verliert, schaltet sich das WLAN des Autos wie gewohnt aus. Android Auto hat etwas weniger Bandbreite, solange sich beide den Kanal teilen.\n\nWenn Sie andere Instabilitäten als die oben beschriebenen bemerken (während der Verbindung), melden Sie sie bitte mit einem Log auf GitHub.</string>
+    <string name="dset_keep_car_wifi_enable">Aktivieren</string>
+    <string name="dset_reset_settings">Standardeinstellungen</string>
+    <string name="dset_reset_settings_summary">Setzt alle Einstellungen von MG4Link auf den Standard zurück.</string>
+    <string name="dset_reset_settings_button">Zurücksetzen</string>
+    <string name="dset_reset_settings_message">Alle Einstellungen von MG4Link kehren zum Standard zurück, auch die experimentellen Optionen. Ihre Telefone, die beim ersten Start erledigten Schritte, was MG4Link über Ihr Auto gelernt hat, und Ihr ABRP-Token bleiben erhalten.</string>
+    <string name="dset_reset_settings_done">Einstellungen auf Standard zurückgesetzt</string>
+</resources>

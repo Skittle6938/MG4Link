@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Mapa adicional</string>
+    <string name="dset_section_cluster">Cuadro de instrumentos</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Batería</string>
+    <string name="dset_car_pulldown_swi68">En SWI68, el aviso de llamada del coche vuelve entonces a aparecer sobre Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (estándar)</string>
+    <string name="dset_section_connection">Conexión</string>
+    <string name="dset_section_phones">Teléfonos</string>
+    <string name="dset_section_car_wifi">Wi-Fi del coche</string>
+    <string name="dset_section_dongle">Adaptador inalámbrico (dongle)</string>
+    <string name="dset_section_audio">Audio</string>
+    <string name="dset_section_voice">Voz</string>
+    <string name="dset_section_music">Música</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Ayuda</string>
+    <string name="dset_section_reset">Restablecer</string>
+</resources>

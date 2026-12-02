@@ -12,7 +12,7 @@
     <string name="dset_wireless">Android Auto inalámbrico</string>
     <string name="dset_wireless_summary">A través del punto de acceso del coche. Un cable USB también funciona siempre.</string>
     <string name="dset_start_with_car">Arrancar con el coche</string>
-    <string name="dset_start_with_car_summary">En segundo plano, el teléfono se conecta sin ocupar la pantalla y aparece como fuente Android Auto en otros launchers. Con Sí, Android Auto también ocupa la pantalla. Con No, nada se conecta hasta que abras MG4Link.</string>
+    <string name="dset_start_with_car_summary">No: ninguna conexión inalámbrica hasta que abras MG4Link. En segundo plano: el teléfono se conecta sin ocupar la pantalla y aparece como fuente Android Auto en otros launchers. Sí: Android Auto se conecta y ocupa la pantalla. Un teléfono conectado por USB se conecta siempre y ocupa la pantalla, salvo con En segundo plano.</string>
     <string name="dset_open_background">En segundo plano</string>
     <string name="dset_phone">Móvil</string>
     <string name="dset_phone_summary">El que inicia Android Auto al arrancar el coche.</string>
@@ -38,8 +38,8 @@
     <string name="dset_voice_volume_summary" formatted="false">Respecto a la música. Por encima del 0 %, la voz se amplifica y pierde calidad.</string>
     <string name="dset_bt_music">Música por Bluetooth</string>
     <string name="dset_bt_music_summary">La música suena por el Bluetooth del coche y Android Auto se encarga del resto.</string>
-    <string name="dset_buffer">Búfer de audio Wi‑Fi</string>
-    <string name="dset_buffer_summary">Más grande: menos cortes, pausa algo más lenta.</string>
+    <string name="dset_buffer">Búfer de audio de la música</string>
+    <string name="dset_buffer_summary">Más grande: menos cortes, sobre todo por Wi-Fi, pero la pausa responde algo más lenta.</string>
     <string name="dset_battery">Batería</string>
     <string name="dset_battery_summary">Capacidad y estado de salud usados para la autonomía en Maps.</string>
     <string name="dset_battery_manual">%1$.1f kWh</string>
@@ -54,7 +54,7 @@
     <string name="dset_betas">Recibir betas</string>
     <string name="dset_betas_summary">Versiones de prueba, antes de su lanzamiento.</string>
     <string name="dset_logs">Registros</string>
-    <string name="dset_logs_summary">Siempre se guardan. Adjúntalos si algo falla.</string>
+    <string name="dset_logs_summary">Adjúntalos si algo falla.</string>
     <string name="dset_export">Exportar</string>
     <string name="dset_logs_none">Todavía no hay registros.</string>
     <string name="dset_logs_saved">Registro guardado: %1$s</string>
@@ -84,7 +84,7 @@
     <string name="reconnect_now">Reconectar</string>
     <string name="reconnect_later">Más tarde</string>
     <string name="dset_variant">Versión del MG4</string>
-    <string name="dset_variant_summary">Capacidad, potencia de carga y modelo de consumo para Google Maps</string>
+    <string name="dset_variant_summary">Capacidad, potencia de carga y modelo de consumo para Google Maps.</string>
     <string name="dset_variant_auto">Auto (%s)</string>
     <string name="dset_preheat">Precalentar la batería antes de un cargador</string>
     <string name="dset_preheat_summary">Si la próxima parada de la ruta de Maps es un cargador, la calefacción de la batería se enciende a tiempo y se apaga si cambia la ruta.</string>
@@ -96,7 +96,7 @@
     <string name="dset_battery_reset_summary">Capacidad, estado de salud y versión del MG4 según el coche.</string>
     <string name="dset_battery_reset_button">Restablecer</string>
     <string name="dset_car_pulldown">Panel del coche sobre Android Auto</string>
-    <string name="dset_car_pulldown_summary">Abre los ajustes rápidos del coche (calefacción…) deslizando desde arriba sobre Android Auto. En SWI68, el aviso de llamada del coche vuelve a aparecer sobre Android Auto. Desactivado: usa el menú de accesos directos de MG4 Dash.</string>
+    <string name="dset_car_pulldown_summary">Abre los ajustes rápidos del coche (calefacción…) deslizando desde arriba sobre Android Auto. Desactivado: usa el menú de accesos directos de MG4 Dash.</string>
     <string name="dset_video_res">Resolución de vídeo</string>
     <string name="dset_video_res_summary">Elige 720p si Android Auto se conecta pero no aparece ninguna imagen. Se aplica en la próxima conexión.</string>
 </resources>

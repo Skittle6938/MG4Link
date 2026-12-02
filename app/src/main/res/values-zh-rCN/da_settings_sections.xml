@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">附加地图</string>
+    <string name="dset_section_cluster">仪表盘</string>
+    <string name="dset_section_maps">Google 地图</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">电池</string>
+    <string name="dset_car_pulldown_swi68">在 SWI68 上，车辆的来电横幅会因此再次显示在 Android Auto 上。</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi（标准）</string>
+    <string name="dset_section_connection">连接</string>
+    <string name="dset_section_phones">手机</string>
+    <string name="dset_section_car_wifi">车辆 Wi-Fi</string>
+    <string name="dset_section_dongle">无线适配器（dongle）</string>
+    <string name="dset_section_audio">音频</string>
+    <string name="dset_section_voice">语音</string>
+    <string name="dset_section_music">音乐</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">帮助</string>
+    <string name="dset_section_reset">重置</string>
+</resources>

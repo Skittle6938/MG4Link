@@ -54,7 +54,7 @@
     <string name="dset_betas">Nhận bản beta</string>
     <string name="dset_betas_summary">Phiên bản thử nghiệm, trước khi phát hành.</string>
     <string name="dset_logs">Nhật ký</string>
-    <string name="dset_logs_summary">Luôn được ghi lại. Hãy đính kèm nếu có sự cố.</string>
+    <string name="dset_logs_summary">Hãy đính kèm nếu có sự cố.</string>
     <string name="dset_export">Xuất</string>
     <string name="dset_logs_none">Chưa có nhật ký.</string>
     <string name="dset_logs_saved">Đã lưu nhật ký: %1$s</string>

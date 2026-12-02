@@ -54,7 +54,7 @@
     <string name="dset_betas">Beta sürümlerini al</string>
     <string name="dset_betas_summary">Yayınlanmadan önceki test sürümleri.</string>
     <string name="dset_logs">Günlükler</string>
-    <string name="dset_logs_summary">Her zaman kaydedilir. Bir sorun olursa ekle.</string>
+    <string name="dset_logs_summary">Bir sorun olursa ekle.</string>
     <string name="dset_export">Dışa aktar</string>
     <string name="dset_logs_none">Henüz günlük yok.</string>
     <string name="dset_logs_saved">Günlük kaydedildi: %1$s</string>

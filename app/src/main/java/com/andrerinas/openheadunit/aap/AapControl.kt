@@ -125,7 +125,9 @@ internal class AapControlMedia(
             AppLog.i("Video focus granted after video sink setup")
             // This asks for the projection on screen, which a background session does not want.
             if (ProjectionOpenPolicy.shouldOpen(
-                    aapTransport.settings.openProjectionOnConnect,
+                    com.andrerinas.openheadunit.App.instance?.let {
+                        com.andrerinas.openheadunit.utils.PhoneProfiles.opensScreen(it, aapTransport.settings.openProjectionOnConnect)
+                    } ?: aapTransport.settings.openProjectionOnConnect,
                     AapProjectionActivity.isForeground,
                     com.andrerinas.openheadunit.main.MainActivity.inFront,
                 )) {
@@ -375,10 +377,18 @@ internal class AapControlService(
         // the hands-free (and the car's idea of the Android Auto phone) to it.
         val deviceName = if (request.hasPhoneBrand()) request.phoneBrand else null
         val instanceId = com.andrerinas.openheadunit.utils.PhoneIdentity.instanceId(request.unknownFields)
-        // #90: this phone's display settings, before the screen is declared to it from them.
-        com.andrerinas.openheadunit.utils.PhoneProfiles.sessionStarted(context,
-            com.andrerinas.openheadunit.utils.PhoneProfiles.profileId(instanceId, request.phoneName, deviceName))
-        if (!com.andrerinas.openheadunit.App.provide(context).commManager.isWirelessSession) {
+        // #90: this phone's own settings, before the screen is declared to it from them. It is known by
+        // its Bluetooth address: the phone that took the wireless handshake, or over USB the paired
+        // phone it matches; else by its instance id or name.
+        val wireless = com.andrerinas.openheadunit.App.provide(context).commManager.isWirelessSession
+        val address = when {
+            wireless -> com.andrerinas.openheadunit.utils.PhoneProfiles.wirelessPhone
+            com.andrerinas.openheadunit.utils.PhoneProfiles.enabled(context) ->
+                com.andrerinas.openheadunit.utils.BluetoothHelper.projectionPhoneAddress(context, request.phoneName, deviceName, instanceId)
+            else -> null
+        }
+        com.andrerinas.openheadunit.utils.PhoneProfiles.sessionStarted(context, address, instanceId, request.phoneName, deviceName)
+        if (!wireless) {
             if (!com.andrerinas.openheadunit.utils.BluetoothHelper.isGenericPhoneName(deviceName)) AppLog.hide(deviceName)
             AppLog.i("Service Discovery Request: device name %s, instance id %s (#59)",
                 deviceName ?: "none", if (instanceId != null) "present" else "none")

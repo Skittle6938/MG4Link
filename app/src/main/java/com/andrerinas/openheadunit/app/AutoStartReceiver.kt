@@ -18,6 +18,7 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.main.MainActivity
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.PhoneProfiles
 import com.andrerinas.openheadunit.utils.Settings
 
 class AutoStartReceiver : BroadcastReceiver() {
@@ -89,10 +90,11 @@ class AutoStartReceiver : BroadcastReceiver() {
             AppLog.hide(name)
             AppLog.i("BT Device connected: ${name ?: "unnamed"} ($address)")
 
-            if (targetMacs.contains(address) && !Settings.isAutoStartOnBootEnabled(context)) {
-                // "Start with the car: No": the phone is left alone until MG4Link is opened, so
-                // a driver who does not want Android Auto on this trip is not prompted (#27).
-                AppLog.i("BT phone $address linked, but Start with the car is off - not waking it")
+            if (targetMacs.contains(address) && !startsWithCar(context, address)) {
+                // "Start with the car: No", the car's or this phone's own (#90): the phone is left
+                // alone until MG4Link is opened, so a driver who does not want Android Auto on this
+                // trip is not prompted (#27).
+                AppLog.i("BT phone $address linked, but Start with the car is off for it - not waking it")
                 return
             }
             if (targetMacs.contains(address)) {
@@ -128,6 +130,15 @@ class AutoStartReceiver : BroadcastReceiver() {
             }
         }
     }
+
+    /**
+     * Start with the car for the phone at [address]: the device-protected flag (on when the car's
+     * setting or one phone's own is, see Settings.startsWithCar), then that phone's own settings (#90).
+     * Those are only readable once the car is unlocked: before that, the flag alone.
+     */
+    private fun startsWithCar(context: Context, address: String): Boolean =
+        Settings.isAutoStartOnBootEnabled(context) &&
+            runCatching { PhoneProfiles.allowsWireless(context, address, userAsked = false) }.getOrDefault(true)
 
     private fun showLaunchNotification(context: Context, launchIntent: Intent, deviceLabel: String) {
         try {

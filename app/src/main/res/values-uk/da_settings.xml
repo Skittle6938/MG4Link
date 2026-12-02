@@ -54,7 +54,7 @@
     <string name="dset_betas">Отримувати бета-версії</string>
     <string name="dset_betas_summary">Тестові версії до офіційного випуску.</string>
     <string name="dset_logs">Журнали</string>
-    <string name="dset_logs_summary">Записуються завжди. Додайте їх, якщо щось пішло не так.</string>
+    <string name="dset_logs_summary">Додайте їх, якщо щось пішло не так.</string>
     <string name="dset_export">Експортувати</string>
     <string name="dset_logs_none">Журналів ще немає.</string>
     <string name="dset_logs_saved">Журнал збережено: %1$s</string>

@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_phone_profiles">Ajustes de pantalla por teléfono</string>
-    <string name="dset_phone_profiles_summary">Pantalla completa o barra superior, tamaño de la interfaz, modo noche y mapa adicional se guardan para cada teléfono y vuelven cuando se conecta. El sonido y la conexión siguen siendo los del coche.</string>
+    <string name="dset_phone_profiles">Ajustes por teléfono</string>
+    <string name="dset_phone_profiles_summary">Cada teléfono guarda sus propios ajustes de pantalla, su Android Auto inalámbrico e Iniciar con el coche: elija el teléfono arriba en Conexión y Pantalla. El sonido y el Wi-Fi del coche siguen siendo comunes.</string>
+    <string name="dhome_phones_usb_only">Estos teléfonos están configurados solo por USB: Ajustes, Conexión.</string>
+    <string name="dset_other_phones">Otros teléfonos</string>
+    <string name="dset_other_phones_summary">Otros teléfonos son los que aún no tienen ajustes propios: un teléfono que se conecta por primera vez parte de estos.</string>
+    <string name="dset_phone_connected">%1$s (conectado)</string>
+    <string name="dset_phone_unnamed">Teléfono sin nombre</string>
+    <string name="dset_settings_of">Ajustes de</string>
+    <string name="dset_settings_of_connection_summary">La sección Conexión pertenece al teléfono elegido aquí. El resto de esta página es igual para todos los teléfonos.</string>
+    <string name="dset_settings_of_display_summary">Toda esta página pertenece al teléfono elegido aquí, y vuelve cuando se conecta.</string>
+    <string name="dset_take_screen">Mostrar Android Auto al conectar</string>
+    <string name="dset_take_screen_summary">No: Android Auto se conecta en segundo plano, sin ocupar la pantalla, y aparece como fuente Android Auto en otros launchers. Sí: ocupa la pantalla.</string>
 </resources>

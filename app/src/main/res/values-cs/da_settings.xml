@@ -54,7 +54,7 @@
     <string name="dset_betas">Dostávat betaverze</string>
     <string name="dset_betas_summary">Testovací verze, ještě před vydáním.</string>
     <string name="dset_logs">Logy</string>
-    <string name="dset_logs_summary">Zaznamenávají se vždy. Přiložte je, když se něco pokazí.</string>
+    <string name="dset_logs_summary">Přiložte je, když se něco pokazí.</string>
     <string name="dset_export">Exportovat</string>
     <string name="dset_logs_none">Zatím žádný log.</string>
     <string name="dset_logs_saved">Log uložen: %1$s</string>

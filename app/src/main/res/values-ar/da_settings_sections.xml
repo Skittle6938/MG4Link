@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">الخريطة الإضافية</string>
+    <string name="dset_section_cluster">لوحة العدادات</string>
+    <string name="dset_section_maps">خرائط Google</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">البطارية</string>
+    <string name="dset_car_pulldown_swi68">في SWI68 يعود عندها شريط المكالمات الخاص بالسيارة للظهور فوق Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (قياسي)</string>
+    <string name="dset_section_connection">الاتصال</string>
+    <string name="dset_section_phones">الهواتف</string>
+    <string name="dset_section_car_wifi">Wi-Fi السيارة</string>
+    <string name="dset_section_dongle">محول لاسلكي (dongle)</string>
+    <string name="dset_section_audio">الصوت</string>
+    <string name="dset_section_voice">الكلام</string>
+    <string name="dset_section_music">الموسيقى</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">المساعدة</string>
+    <string name="dset_section_reset">إعادة الضبط</string>
+</resources>

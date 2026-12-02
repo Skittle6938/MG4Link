@@ -22,6 +22,8 @@ object ProjectionReconnect {
         val provider = App.provide(app)
         if (!provider.commManager.isConnected) return
         AppLog.i("ProjectionReconnect: reconnecting to apply $what")
+        // The phone of this wireless session is the one to call back, not the first in the list.
+        val sessionPhone = com.andrerinas.openheadunit.utils.PhoneProfiles.wirelessPhone
         // Not a user exit: the service re-arms wireless at once and the phone comes back.
         provider.commManager.disconnect(sendByeBye = true, isUserExit = false)
         // The phone does not come back by itself after a bye-bye: call it.
@@ -30,8 +32,10 @@ object ProjectionReconnect {
         } catch (_: SecurityException) {
             emptyList()
         }
-        val macs = provider.settings.autoStartBluetoothDeviceMacs.toList()
-        val mac = PhonePriority.pick(macs, linked) ?: macs.firstOrNull() ?: return
+        // Not a phone whose own settings say USB only (#90).
+        val macs = provider.settings.autoStartBluetoothDeviceMacs
+            .filter { com.andrerinas.openheadunit.utils.PhoneProfiles.allowsWireless(app, it, userAsked = true) }
+        val mac = sessionPhone ?: PhonePriority.pick(macs, linked) ?: macs.firstOrNull() ?: return
         Handler(Looper.getMainLooper()).postDelayed({
             androidx.core.content.ContextCompat.startForegroundService(app,
                 Intent(app, AapService::class.java).apply {

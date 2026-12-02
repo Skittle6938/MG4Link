@@ -9,4 +9,14 @@
     <string name="dset_car_pulldown_swi68">Sur SWI68, la bannière d\'appel de la voiture s\'affiche alors de nouveau sur Android Auto.</string>
     <string name="dset_dpi">%1$d dpi</string>
     <string name="dset_dpi_standard">%1$d dpi (standard)</string>
+    <string name="dset_section_connection">Connexion</string>
+    <string name="dset_section_phones">Téléphones</string>
+    <string name="dset_section_car_wifi">Wi-Fi de la voiture</string>
+    <string name="dset_section_dongle">Adaptateur sans fil (dongle)</string>
+    <string name="dset_section_audio">Audio</string>
+    <string name="dset_section_voice">Voix</string>
+    <string name="dset_section_music">Musique</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Aide</string>
+    <string name="dset_section_reset">Réinitialisation</string>
 </resources>

@@ -54,7 +54,7 @@
     <string name="dset_betas">베타 버전 받기</string>
     <string name="dset_betas_summary">정식 출시 전 테스트 버전입니다.</string>
     <string name="dset_logs">로그</string>
-    <string name="dset_logs_summary">항상 기록됩니다. 문제가 생기면 첨부해 주세요.</string>
+    <string name="dset_logs_summary">문제가 생기면 첨부해 주세요.</string>
     <string name="dset_export">내보내기</string>
     <string name="dset_logs_none">아직 로그가 없습니다.</string>
     <string name="dset_logs_saved">로그 저장됨: %1$s</string>

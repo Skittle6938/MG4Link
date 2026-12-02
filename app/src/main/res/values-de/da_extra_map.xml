@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_extra_map">Zusätzliche Karte</string>
-    <string name="dset_extra_map_summary">Android Auto sendet zusätzlich die verkleinerte Karte für Fahrzeuge mit Karte im Kombiinstrument: Karte und Zielführung, ohne den Rest des Bildschirms. Ab der nächsten Verbindung.</string>
-    <string name="dset_map_target">Zusätzliche Karte anzeigen</string>
-    <string name="dset_map_target_summary">Kombiinstrument: auf dessen Navigationsseite. Andere: in der Kachel einer anderen App, zum Beispiel MG4 Dash.</string>
+    <string name="dset_extra_map_summary">Eine zweite, kleinere Android-Auto-Karte, nur mit Karte und Zielführung, für das Kombiinstrument oder eine andere App. Ab der nächsten Verbindung.</string>
+    <string name="dset_map_target">Wo anzeigen</string>
+    <string name="dset_map_target_summary">Kombiinstrument: auf dessen Navigationsseite. Andere App: in der Kachel einer anderen App, zum Beispiel MG4 Dash.</string>
     <string name="dset_map_target_cluster">Kombiinstrument</string>
-    <string name="dset_map_target_dash">Andere</string>
+    <string name="dset_map_target_dash">Andere App</string>
     <string name="dset_map_theme">Design der zusätzlichen Karte</string>
     <string name="dset_map_theme_summary">Auto folgt dem Nachtmodus von Android Auto, ohne neue Verbindung. Waze zeichnet diese Karte immer dunkel.</string>
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Hell</string>
     <string name="dset_map_theme_dark">Dunkel</string>
     <string name="dset_cluster_map_size">Größe der zusätzlichen Karte</string>
-    <string name="dset_cluster_map_size_summary">Dichte, mit der das Telefon die zusätzliche Karte zeichnet, getrennt gespeichert für das Kombiinstrument und die andere App. Niedriger zeichnet kleinere Navigationsfelder und Texte und zeigt mehr Karte. 120 und 160 dpi sind Standarddichten und am schärfsten. Ab der nächsten Verbindung.</string>
+    <string name="dset_cluster_map_size_summary">Niedriger: kleinere Felder und Texte, mehr Karte sichtbar. 120 und 160 dpi sind am schärfsten. Getrennt für das Kombiinstrument und die andere App. Ab der nächsten Verbindung.</string>
     <string name="dset_cluster_arrival">Akku bei Ankunft</string>
     <string name="dset_cluster_arrival_summary">Zeigt auf der zusätzlichen Karte eine Schätzung des Akkustands am nächsten Ziel. Es ist eine Schätzung von MG4Link aus Akkustand und Reichweite des Autos, nicht der Wert von Google Maps.</string>
     <string name="dset_cluster_fade">Kartenränder im Kombiinstrument ausblenden</string>

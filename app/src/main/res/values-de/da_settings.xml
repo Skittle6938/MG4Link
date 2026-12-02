@@ -12,7 +12,7 @@
     <string name="dset_wireless">Android Auto kabellos</string>
     <string name="dset_wireless_summary">Über den Hotspot des Autos. Ein USB-Kabel funktioniert immer auch.</string>
     <string name="dset_start_with_car">Mit dem Auto starten</string>
-    <string name="dset_start_with_car_summary">Im Hintergrund verbindet sich das Telefon, ohne den Bildschirm zu übernehmen, und erscheint in anderen Launchern als Android-Auto-Quelle. Bei Ja übernimmt Android Auto auch den Bildschirm. Bei Nein verbindet sich nichts, bis Sie MG4Link öffnen.</string>
+    <string name="dset_start_with_car_summary">Nein: keine kabellose Verbindung, bis Sie MG4Link öffnen. Im Hintergrund: Das Telefon verbindet sich, ohne den Bildschirm zu übernehmen, und erscheint in anderen Launchern als Android-Auto-Quelle. Ja: Android Auto verbindet sich und übernimmt den Bildschirm. Ein per USB angeschlossenes Telefon verbindet sich immer und übernimmt den Bildschirm, außer bei Im Hintergrund.</string>
     <string name="dset_open_background">Im Hintergrund</string>
     <string name="dset_phone">Telefon</string>
     <string name="dset_phone_summary">Das Telefon, das Android Auto beim Start des Autos startet.</string>
@@ -38,8 +38,8 @@
     <string name="dset_voice_volume_summary" formatted="false">Im Verhältnis zur Musik. Über 0 % wird die Stimme verstärkt und verliert an Qualität.</string>
     <string name="dset_bt_music">Musik über Bluetooth</string>
     <string name="dset_bt_music_summary">Musik läuft über das Bluetooth des Autos, Android Auto übernimmt den Rest.</string>
-    <string name="dset_buffer">Wi‑Fi-Audiopuffer</string>
-    <string name="dset_buffer_summary">Größer: weniger Aussetzer, Pause reagiert etwas langsamer.</string>
+    <string name="dset_buffer">Audiopuffer der Musik</string>
+    <string name="dset_buffer_summary">Größer: weniger Aussetzer, vor allem über WLAN, aber Pause reagiert etwas langsamer.</string>
     <string name="dset_battery">Batterie</string>
     <string name="dset_battery_summary">Kapazität und Gesundheitszustand für die Reichweite in Maps.</string>
     <string name="dset_battery_manual">%1$.1f kWh</string>
@@ -54,7 +54,7 @@
     <string name="dset_betas">Betas erhalten</string>
     <string name="dset_betas_summary">Testversionen, vor ihrer Veröffentlichung.</string>
     <string name="dset_logs">Logs</string>
-    <string name="dset_logs_summary">Werden immer aufgezeichnet. Hängen Sie sie an, wenn etwas schiefgeht.</string>
+    <string name="dset_logs_summary">Hängen Sie sie an, wenn etwas schiefgeht.</string>
     <string name="dset_export">Exportieren</string>
     <string name="dset_logs_none">Noch kein Log.</string>
     <string name="dset_logs_saved">Log gespeichert: %1$s</string>
@@ -84,7 +84,7 @@
     <string name="reconnect_now">Neu verbinden</string>
     <string name="reconnect_later">Später</string>
     <string name="dset_variant">MG4-Version</string>
-    <string name="dset_variant_summary">Kapazität, Ladeleistung und Verbrauchsmodell für Google Maps</string>
+    <string name="dset_variant_summary">Kapazität, Ladeleistung und Verbrauchsmodell für Google Maps.</string>
     <string name="dset_variant_auto">Auto (%s)</string>
     <string name="dset_preheat">Akku vor dem Laden vorheizen</string>
     <string name="dset_preheat_summary">Ist der nächste Halt der Maps-Route eine Ladesäule, schaltet sich die Akkuheizung rechtzeitig ein und bei geänderter Route wieder aus.</string>
@@ -96,7 +96,7 @@
     <string name="dset_battery_reset_summary">Kapazität, Akkuzustand und MG4-Version wie vom Auto gemeldet.</string>
     <string name="dset_battery_reset_button">Zurücksetzen</string>
     <string name="dset_car_pulldown">Fahrzeug-Schnellmenü über Android Auto</string>
-    <string name="dset_car_pulldown_summary">Öffnet die Schnelleinstellungen des Autos (Heizung…) durch Wischen von oben über Android Auto. Auf SWI68 erscheint dann das Anrufbanner des Autos wieder über Android Auto. Aus: Nutzen Sie stattdessen das Kurzbefehlmenü von MG4 Dash.</string>
+    <string name="dset_car_pulldown_summary">Öffnet die Schnelleinstellungen des Autos (Heizung…) durch Wischen von oben über Android Auto. Aus: Nutzen Sie stattdessen das Kurzbefehlmenü von MG4 Dash.</string>
     <string name="dset_video_res">Videoauflösung</string>
     <string name="dset_video_res_summary">Wählen Sie 720p, wenn Android Auto verbunden ist, aber kein Bild erscheint. Gilt ab der nächsten Verbindung.</string>
 </resources>
