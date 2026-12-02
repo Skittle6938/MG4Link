@@ -35,6 +35,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # Robolectric's Android images, kept by Android CI (Maven Central answers runners with 429).
+      - name: Restore Robolectric's Android images
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17
       - name: Render home, settings and tutorial
         run: |
           ./gradlew :app:testCarDebugUnitTest \

@@ -65,8 +65,23 @@ jobs:
               git diff --quiet -- app/build.gradle.kts ||
               { echo 'Version tag already points to another build'; exit 1; }
           fi
+      # Robolectric fetches its Android images from Maven Central outside Gradle, which answers
+      # GitHub's runners with HTTP 429 at busy times: the ones Android CI kept are used here.
+      - name: Restore Robolectric's Android images
+        id: robolectric-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17
       - name: Build, test and lint the car release
+        id: build
         run: ./gradlew :app:testCarDebugUnitTest :app:assembleCarRelease :app:lintCarRelease --stacktrace
+      - name: Keep Robolectric's Android images
+        if: always() && steps.build.outcome == 'success' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17
       - name: Validation summary
         if: always()
         run: python3 scripts/ci_summary.py --require-tests --lint carRelease

@@ -100,8 +100,25 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric fetches its Android images from Maven Central outside Gradle, which answers
+      # GitHub's runners with HTTP 429 at busy times: keep them between runs.
+      - name: Restore Robolectric's Android images
+        id: robolectric-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17
+
       - name: Run unit tests
+        id: unit-tests
         run: ./gradlew :app:testCarDebugUnitTest --stacktrace
+
+      - name: Keep Robolectric's Android images
+        if: always() && steps.unit-tests.outcome == 'success' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17
 
       - name: Report Android lint findings
         run: ./gradlew :app:lintCarDebug --stacktrace
