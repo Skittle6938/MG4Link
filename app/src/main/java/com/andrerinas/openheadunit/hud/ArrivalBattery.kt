@@ -81,6 +81,10 @@ internal object ArrivalBattery {
     /** The battery's empty part and terminal: a see-through grey, as on a phone's battery gauge. */
     const val EMPTY = 0xB35F6680.toInt()
 
+    /** Google Maps' destination pin and its hole. */
+    const val PIN = 0xFFEA4335.toInt()
+    const val PIN_HOLE = 0xFFB31412.toInt()
+
     /** The short caption over the battery: Battery At Arrival. */
     const val CAPTION = "BAA"
 
@@ -94,7 +98,10 @@ internal object ArrivalBattery {
      * across it, and a short caption above ([CAPTION]). Narrow enough for the corner right of Maps'
      * centred arrival bar on the cluster. [scale] times the design.
      */
-    fun bitmap(text: String, scale: Float, percent: Int): Bitmap {
+    /** What says "at arrival" over the battery: the BAA caption or a destination pin. */
+    enum class Marker { CAPTION, PIN }
+
+    fun bitmap(text: String, scale: Float, percent: Int, marker: Marker = Marker.CAPTION): Bitmap {
         val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 16f * scale
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -110,6 +117,8 @@ internal object ArrivalBattery {
         }
         val digits = android.graphics.Rect().also { digitPaint.getTextBounds("0123456789", 0, 10, it) }
         val caption = android.graphics.Rect().also { captionPaint.getTextBounds(CAPTION, 0, CAPTION.length, it) }
+        // A pin is taller than the caption: the room over the battery follows the marker.
+        val markerHeight = if (marker == Marker.PIN) 11f * scale else caption.height().toFloat()
         val room = 3f * scale // for the shadows
         val bodyWidth = 34f * scale
         val bodyHeight = 20f * scale
@@ -118,10 +127,10 @@ internal object ArrivalBattery {
         val gap = maxOf(1f, 1f * scale)
         val captionGap = 2f * scale
         val width = ceil(room + bodyWidth + gap + tipWidth + room).toInt()
-        val height = ceil(room + caption.height() + captionGap + bodyHeight + room).toInt()
+        val height = ceil(room + markerHeight + captionGap + bodyHeight + room).toInt()
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val bodyTop = room + caption.height() + captionGap
+        val bodyTop = room + markerHeight + captionGap
         val body = RectF(room, bodyTop, room + bodyWidth, bodyTop + bodyHeight)
         val corner = 4.5f * scale
         // The empty body and terminal, then the charge clipped to the body's rounded shape.
@@ -141,9 +150,32 @@ internal object ArrivalBattery {
         val textWidth = digitPaint.measureText(text)
         canvas.drawText(text, body.centerX() - textWidth / 2,
             body.centerY() + digits.height() / 2f - digits.bottom, digitPaint)
-        val captionWidth = captionPaint.measureText(CAPTION)
-        canvas.drawText(CAPTION, body.centerX() - captionWidth / 2, room - caption.top, captionPaint)
+        if (marker == Marker.PIN) {
+            drawPin(canvas, body.centerX(), room, markerHeight, scale)
+        } else {
+            val captionWidth = captionPaint.measureText(CAPTION)
+            canvas.drawText(CAPTION, body.centerX() - captionWidth / 2, room - caption.top, captionPaint)
+        }
         return bitmap
+    }
+
+    /** Google Maps' destination pin, [height] tall from [top]: a red drop with a dark hole. */
+    private fun drawPin(canvas: Canvas, centreX: Float, top: Float, height: Float, scale: Float) {
+        val radius = height * 0.36f
+        val cy = top + radius
+        val tipY = top + height
+        val path = android.graphics.Path().apply {
+            // The circle's upper part, then two tangents meeting at the tip.
+            val angle = Math.toDegrees(Math.asin((radius / (tipY - cy)).toDouble())).toFloat()
+            arcTo(RectF(centreX - radius, cy - radius, centreX + radius, cy + radius), 90f + angle, 360f - 2 * angle)
+            lineTo(centreX, tipY)
+            close()
+        }
+        canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = PIN
+            setShadowLayer(1.5f * scale, 0f, 0f, SHADOW)
+        })
+        canvas.drawCircle(centreX, cy, radius * 0.42f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PIN_HOLE })
     }
 
     /**
