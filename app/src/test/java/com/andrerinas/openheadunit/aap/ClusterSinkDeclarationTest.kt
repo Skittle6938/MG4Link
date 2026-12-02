@@ -175,9 +175,15 @@ class ClusterSinkDeclarationTest {
         assertEquals(120L, config.getField(9).varintList.single())
     }
 
-    @Test fun `each size is a density, 160 at 100 %`() {
-        assertEquals(listOf(56, 80, 104, 120, 136, 160, 200, 240), ClusterSinkProbe.MAP_SIZES.map { ClusterSinkProbe.density(it) })
-        assertEquals(160, ClusterSinkProbe.density(90))
+    @Test fun `a listed density is declared as is, any other as 160`() {
+        assertEquals(listOf(80, 100, 110, 120, 140, 160, 200, 240), ClusterSinkProbe.MAP_DENSITIES.map { ClusterSinkProbe.density(it) })
+        assertEquals(160, ClusterSinkProbe.density(104))
         assertEquals(160, ClusterSinkProbe.density(0))
+    }
+
+    /** Sizes kept in percent by 2.2.8-beta16 to beta20 become the nearest listed density. */
+    @Test fun `an old size in percent becomes the nearest density`() {
+        assertEquals(listOf(80, 80, 100, 120, 140, 160, 200, 240),
+            listOf(35, 50, 65, 75, 85, 100, 125, 150).map { ClusterSinkProbe.densityOfPercent(it) })
     }
 }

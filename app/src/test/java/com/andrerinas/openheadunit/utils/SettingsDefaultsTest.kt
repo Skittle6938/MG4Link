@@ -75,30 +75,37 @@ class SettingsDefaultsTest {
         assertEquals(1, Settings(context).micInputSource)
     }
 
-    /** #86: 65 % on the cluster, the first size that leaves Maps room for its arrival bar; 100 % in a tile. */
+    /** #86: 100 dpi on the cluster, small enough to leave Maps room for its arrival bar; 160 in a tile. */
     @Test
-    fun `the extra map starts at 65 % on the cluster and 100 % in an app's tile`() {
-        assertEquals(65, settings.clusterMapPercent)
-        assertEquals(100, settings.tileMapPercent)
+    fun `the extra map starts at 100 dpi on the cluster and 160 dpi in an app's tile`() {
+        assertEquals(100, settings.clusterMapDpi)
+        assertEquals(160, settings.tileMapDpi)
         settings.mapTarget = Settings.MAP_TARGET_CLUSTER
-        assertEquals(65, settings.extraMapPercent)
+        assertEquals(100, settings.extraMapDpi)
         settings.mapTarget = Settings.MAP_TARGET_DASH
-        assertEquals(100, settings.extraMapPercent)
+        assertEquals(160, settings.extraMapDpi)
     }
 
     @Test
-    fun `each target keeps its own size, and only listed sizes are kept`() {
-        settings.tileMapPercent = 150
-        settings.clusterMapPercent = 35
-        settings.tileMapPercent = 90
-        assertEquals(150, Settings(context).tileMapPercent)
-        assertEquals(35, Settings(context).clusterMapPercent)
+    fun `each target keeps its own density, and only listed densities are kept`() {
+        settings.tileMapDpi = 240
+        settings.clusterMapDpi = 80
+        settings.tileMapDpi = 90
+        assertEquals(240, Settings(context).tileMapDpi)
+        assertEquals(80, Settings(context).clusterMapDpi)
+    }
+
+    @Test
+    fun `a size chosen in percent before is kept as the nearest density`() {
+        prefs().edit().putInt("cluster-map-percent", 75).putInt("tile-map-percent", 125).commit()
+        assertEquals(120, Settings(context).clusterMapDpi)
+        assertEquals(200, Settings(context).tileMapDpi)
     }
 
     @Test
     fun `a size chosen in 2_2_8-beta15 is kept`() {
         prefs().edit().putInt("cluster-map-scale", 2).commit()
-        assertEquals(75, Settings(context).clusterMapPercent)
+        assertEquals(120, Settings(context).clusterMapDpi)
     }
 
     /** #86: the cluster map's edges fade into the cluster by default; the battery label is off. */

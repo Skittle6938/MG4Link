@@ -276,11 +276,11 @@ class DaSettingsActivity : BaseActivity() {
         if (!advancedRow()) return
         // The size Maps draws its panels at, on the cluster or in an app's tile, kept for each (#86).
         if (settings.extraMap) {
-            val sizes = com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_SIZES
+            val densities = com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_DENSITIES
             val cluster = settings.mapTarget == Settings.MAP_TARGET_CLUSTER
             row(R.string.dset_cluster_map_size, R.string.dset_cluster_map_size_summary,
-                choices(sizes.map { "$it %" }, sizes.indexOf(settings.extraMapPercent)) {
-                    if (cluster) settings.clusterMapPercent = sizes[it] else settings.tileMapPercent = sizes[it]
+                choices(densities.map { "$it dpi" }, densities.indexOf(settings.extraMapDpi)) {
+                    if (cluster) settings.clusterMapDpi = densities[it] else settings.tileMapDpi = densities[it]
                     appliesOnReconnect()
                 })
             // The cluster map's edges fade into the cluster (#86); an app's tile has its own frame.

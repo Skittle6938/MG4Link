@@ -45,21 +45,26 @@ object ClusterSinkProbe {
     const val DENSITY = 160
 
     /**
-     * The extra map's sizes (#86), in percent of the normal size, smallest first. Maps sizes its
-     * panels in dp, and one dp takes density / 160 pixels: a lower density draws smaller panels and
-     * more map on the same picture, a higher one larger panels. The picture's size does not change.
+     * The extra map's densities (#86), in dpi, lowest first, as the settings offer them. Maps sizes
+     * its panels in dp, and one dp takes density / 160 pixels: a lower density draws smaller panels
+     * and more map on the same picture, a higher one larger panels. The picture's size does not
+     * change. 120 (ldpi) and 160 (mdpi) are Android's standard densities, for which apps ship their
+     * own icons; at the others the phone rescales the nearest ones.
      */
-    val MAP_SIZES = listOf(35, 50, 65, 75, 85, 100, 125, 150)
+    val MAP_DENSITIES = listOf(80, 100, 110, 120, 140, 160, 200, 240)
 
-    /** The cluster starts at 65 %, the first size that leaves Maps room for its arrival bar. */
-    const val DEFAULT_CLUSTER_SIZE = 65
+    /** The cluster starts at 100 dpi, small enough to leave Maps room for its arrival bar. */
+    const val DEFAULT_CLUSTER_DENSITY = 100
 
-    /** An app's tile starts at the normal size. */
-    const val DEFAULT_TILE_SIZE = 100
+    /** An app's tile starts at the normal density. */
+    const val DEFAULT_TILE_DENSITY = DENSITY
 
-    /** The density that draws the map at [percent] of its normal size; normal when not a listed size. */
-    fun density(percent: Int): Int =
-        if (percent in MAP_SIZES) Math.round(DENSITY * percent / 100f) else DENSITY
+    /** The density declared for [dpi]: itself when listed, the normal one otherwise. */
+    fun density(dpi: Int): Int = if (dpi in MAP_DENSITIES) dpi else DENSITY
+
+    /** The listed density nearest to a size kept in percent by 2.2.8-beta16 to beta20 (lower on a tie). */
+    fun densityOfPercent(percent: Int): Int =
+        MAP_DENSITIES.minByOrNull { kotlin.math.abs(it - DENSITY * percent / 100f) } ?: DENSITY
 
     /** UiTheme values. */
     const val THEME_AUTOMATIC = 0L

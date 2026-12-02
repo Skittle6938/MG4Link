@@ -411,31 +411,39 @@ class Settings(private val context: Context) {
             MAP_TARGET_DASH else MAP_TARGET_CLUSTER
 
     /**
-     * The extra map's size on the instrument cluster (#86), in percent of the normal size: 65 by
-     * default (see ClusterSinkProbe.MAP_SIZES). From the next connection.
+     * The density the extra map is declared at on the instrument cluster (#86), in dpi: 100 by
+     * default (see ClusterSinkProbe.MAP_DENSITIES). From the next connection.
      */
-    var clusterMapPercent: Int
-        get() = mapPercent("cluster-map-percent",
-            legacyClusterPercent() ?: com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_CLUSTER_SIZE)
-        set(value) = setMapPercent("cluster-map-percent", value)
+    var clusterMapDpi: Int
+        get() = mapDpi("cluster-map-dpi", legacyPercent("cluster-map-percent") ?: legacyClusterPercent(),
+            com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_CLUSTER_DENSITY)
+        set(value) = setMapDpi("cluster-map-dpi", value)
 
-    /** The extra map's size in another app's tile (#86), in percent of the normal size: 100 by default. */
-    var tileMapPercent: Int
-        get() = mapPercent("tile-map-percent", com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_TILE_SIZE)
-        set(value) = setMapPercent("tile-map-percent", value)
+    /** The density the extra map is declared at in another app's tile (#86), in dpi: 160 by default. */
+    var tileMapDpi: Int
+        get() = mapDpi("tile-map-dpi", legacyPercent("tile-map-percent"),
+            com.andrerinas.openheadunit.aap.ClusterSinkProbe.DEFAULT_TILE_DENSITY)
+        set(value) = setMapDpi("tile-map-dpi", value)
 
-    /** The extra map's size where it goes now, the cluster or an app's tile. */
-    val extraMapPercent: Int
-        get() = if (mapTarget == MAP_TARGET_CLUSTER) clusterMapPercent else tileMapPercent
+    /** The extra map's density where it goes now, the cluster or an app's tile. */
+    val extraMapDpi: Int
+        get() = if (mapTarget == MAP_TARGET_CLUSTER) clusterMapDpi else tileMapDpi
 
-    private fun mapPercent(key: String, default: Int): Int =
-        prefs.getInt(key, default).takeIf { it in com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_SIZES } ?: default
+    /** The density kept under [key], else the one nearest to a size kept in percent before, else [default]. */
+    private fun mapDpi(key: String, legacyPercent: Int?, default: Int): Int {
+        prefs.getInt(key, 0).takeIf { it in com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_DENSITIES }?.let { return it }
+        return legacyPercent?.let { com.andrerinas.openheadunit.aap.ClusterSinkProbe.densityOfPercent(it) } ?: default
+    }
 
-    private fun setMapPercent(key: String, value: Int) {
-        if (value !in com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_SIZES) return
-        // A new size is tried afresh even if the phone refused the last one twice.
+    private fun setMapDpi(key: String, value: Int) {
+        if (value !in com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_DENSITIES) return
+        // A new density is tried afresh even if the phone refused the last one twice.
         prefs.edit().putInt(key, value).putInt("cluster-refusals", 0).apply()
     }
+
+    /** 2.2.8-beta16 to beta20 kept the sizes in percent: 35, 50, 65, 75, 85, 100, 125 or 150. */
+    private fun legacyPercent(key: String): Int? =
+        prefs.getInt(key, 0).takeIf { it in listOf(35, 50, 65, 75, 85, 100, 125, 150) }
 
     /** 2.2.8-beta15 kept the cluster's size as a position in 100, 85, 75 and 65 %. */
     private fun legacyClusterPercent(): Int? =

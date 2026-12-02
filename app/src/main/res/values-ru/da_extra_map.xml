@@ -12,7 +12,7 @@
     <string name="dset_map_theme_light">Светлая</string>
     <string name="dset_map_theme_dark">Тёмная</string>
     <string name="dset_cluster_map_size">Размер дополнительной карты</string>
-    <string name="dset_cluster_map_size_summary">Размер подсказок навигации и текста на дополнительной карте, отдельно для приборной панели и для другого приложения. Чем меньше, тем больше видно карты. Со следующего подключения.</string>
+    <string name="dset_cluster_map_size_summary">Плотность, с которой телефон рисует дополнительную карту, отдельно для приборной панели и для другого приложения. Чем ниже, тем меньше подсказки и текст и тем больше видно карты. 120 и 160 dpi — стандартные плотности, самые чёткие. Со следующего подключения.</string>
     <string name="dset_cluster_arrival">Заряд по прибытии</string>
     <string name="dset_cluster_arrival_summary">Добавляет на дополнительную карту оценку заряда батареи по прибытии в следующую точку. Это оценка MG4Link по заряду и запасу хода автомобиля, а не значение Google Maps.</string>
     <string name="dset_cluster_fade">Плавные края карты на приборной панели</string>

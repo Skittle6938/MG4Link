@@ -359,7 +359,7 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
             com.andrerinas.openheadunit.aap.ClusterSinkProbe.declare(
                 services, settings.clusterSinkProbe || settings.extraMapDeclared, android.os.SystemClock.elapsedRealtime(),
                 settings.extraMapLayout,
-                density = com.andrerinas.openheadunit.aap.ClusterSinkProbe.density(settings.extraMapPercent))
+                density = com.andrerinas.openheadunit.aap.ClusterSinkProbe.density(settings.extraMapDpi))
 
             return Control.ServiceDiscoveryResponse.newBuilder().apply {
                 make = settings.vehicleMake

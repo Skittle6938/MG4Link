@@ -12,7 +12,7 @@
     <string name="dset_map_theme_light">浅色</string>
     <string name="dset_map_theme_dark">深色</string>
     <string name="dset_cluster_map_size">附加地图大小</string>
-    <string name="dset_cluster_map_size_summary">附加地图上导航面板和文字的大小，仪表盘和其他应用分别保存。越小显示的地图越多。下次连接时生效。</string>
+    <string name="dset_cluster_map_size_summary">手机绘制附加地图所用的密度，仪表盘和其他应用分别保存。越低，导航面板和文字越小，显示的地图越多。120 和 160 dpi 是标准密度，最清晰。下次连接时生效。</string>
     <string name="dset_cluster_arrival">到达时电量</string>
     <string name="dset_cluster_arrival_summary">在附加地图上显示到达下一站时的电量估算。这是 MG4Link 根据车辆电量和续航里程估算的，并非 Google Maps 的数值。</string>
     <string name="dset_cluster_fade">仪表盘地图边缘渐隐</string>

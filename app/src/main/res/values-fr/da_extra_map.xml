@@ -12,7 +12,7 @@
     <string name="dset_map_theme_light">Clair</string>
     <string name="dset_map_theme_dark">Sombre</string>
     <string name="dset_cluster_map_size">Taille de la carte supplémentaire</string>
-    <string name="dset_cluster_map_size_summary">Taille des panneaux de guidage et du texte sur la carte supplémentaire, gardée pour le combiné et pour l\'autre appli. Plus petit montre plus de carte. À la prochaine connexion.</string>
+    <string name="dset_cluster_map_size_summary">Densité à laquelle le téléphone dessine la carte supplémentaire, gardée pour le combiné et pour l\'autre appli. Plus bas dessine des panneaux et un texte plus petits et montre plus de carte. 120 et 160 dpi sont des densités standard, les plus nettes. À la prochaine connexion.</string>
     <string name="dset_cluster_arrival">Batterie à l\'arrivée</string>
     <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire une estimation de la batterie à la prochaine étape. C\'est une estimation de MG4Link d\'après la batterie et l\'autonomie de la voiture, pas le chiffre de Google Maps.</string>
     <string name="dset_cluster_fade">Fondu des bords sur le combiné</string>
