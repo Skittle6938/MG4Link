@@ -163,10 +163,8 @@ class AudioTrackWrapper(
 
     /** The voice as the phone sent it, kept to compare with what the speakers play. */
     private val voiceCapture: VoiceCapture? =
-        // Kept only in test mode (or asked for over ADB), at either rate the voice can come at.
-        if (!isAac && (channelId == Channel.ID_AU1 || channelId == Channel.ID_AU2) &&
-            (VoiceCapture.forced || com.andrerinas.openheadunit.App.instance?.let { app ->
-                com.andrerinas.openheadunit.App.provide(app).settings.testMode } == true))
+        // Kept only when asked for over ADB, at either rate the voice can come at.
+        if (!isAac && (channelId == Channel.ID_AU1 || channelId == Channel.ID_AU2) && VoiceCapture.forced)
             VoiceCapture.open(Channel.name(channelId), sampleRateInHz, channelCount)
         else null
 

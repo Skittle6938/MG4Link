@@ -155,8 +155,6 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
 - Night mode follows the car's lights and sunset to sunrise, or the sun only.
 - Updates from this repository, from the app (*Settings → About*, betas optional). The update window
   shows how much data will be downloaded, and advises using a Wi-Fi network or USB if you can.
-- **Test mode** (*Settings → About*, off by default) shows the features still being tested, such as
-  live figures for the consumption model.
 
 <p align="center"><img src="docs/screenshots/settings_display.png" width="800" alt="Settings, Display tab"></p>
 

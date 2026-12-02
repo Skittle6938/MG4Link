@@ -312,12 +312,6 @@ class DaSettingsActivity : BaseActivity() {
         row(R.string.dset_cluster_media, R.string.dset_cluster_media_summary, yesNo(settings.clusterMedia) {
             settings.clusterMedia = it
         })
-        if (settings.testMode) {
-            row(R.string.dset_cluster_probe, R.string.dset_cluster_probe_summary, yesNo(settings.clusterSinkProbe) {
-                settings.clusterSinkProbe = it
-                appliesOnReconnect()
-            })
-        }
     }
 
     private fun soundTab() {
@@ -394,10 +388,6 @@ class DaSettingsActivity : BaseActivity() {
         row(R.string.dset_maps_range, R.string.dset_maps_range_summary, yesNo(settings.batteryForGoogleMaps) {
             settings.batteryForGoogleMaps = it
         })
-        row(R.string.dset_car_sensors, R.string.dset_car_sensors_summary, yesNo(settings.sendCarSensors) {
-            settings.sendCarSensors = it
-            appliesOnReconnect()
-        })
         // On by default; off goes back to the car's average. Switching it on first explains what it does.
         row(R.string.trip_option, R.string.trip_option_summary, yesNo(settings.tripRecording) {
             settings.tripRecording = it
@@ -428,11 +418,6 @@ class DaSettingsActivity : BaseActivity() {
                 .show()
                 .apply { findViewById<android.widget.TextView>(android.R.id.message)?.textSize = 26f }
         })
-        if (settings.testMode && settings.mapsEnergyModel) {
-            row(R.string.dset_maps_overlay, R.string.dset_maps_overlay_summary, yesNo(settings.mapsModelOverlay) {
-                settings.mapsModelOverlay = it
-            })
-        }
         // ABRP live data over the car's T-box: off by default, the token is the user's.
         // Turning it on asks for the token first, with a test; cancelling leaves it off.
         row(R.string.dset_abrp, R.string.dset_abrp_summary, yesNo(settings.abrpEnabled) { on ->
@@ -526,11 +511,6 @@ class DaSettingsActivity : BaseActivity() {
             settings.exporterCaptureEnabled = it
             AppLog.init(settings, applicationContext)
             showTab(selectedTab)
-        })
-        row(R.string.dset_test_mode, R.string.dset_test_mode_summary, yesNo(settings.testMode) {
-            settings.testMode = it
-            // The energy model sent to Maps may change with it.
-            appliesOnReconnect()
         })
     }
 

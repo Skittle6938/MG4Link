@@ -31,14 +31,14 @@ class AapBroadcastReceiver : BroadcastReceiver() {
     private var fixes = 0
 
     /** One line every 5 fixes: what the phone gets, without the coordinates (#75). */
-    private fun logSentFix(location: android.location.Location, carSensors: Boolean) {
+    private fun logSentFix(location: android.location.Location) {
         if (fixes++ % 5 != 0) return
         val age = System.currentTimeMillis() - location.time
         com.andrerinas.openheadunit.utils.AppLog.i(
             "[GPS] sent: provider=${location.provider} accuracy=${if (location.hasAccuracy()) "%.0f m".format(location.accuracy) else "none"} " +
                 "age=${age} ms speed=${if (location.hasSpeed()) "%.1f m/s".format(location.speed) else "none"} " +
                 "bearing=${if (location.hasBearing()) "%.0f".format(location.bearing) else "none"} " +
-                (if (carSensors) com.andrerinas.openheadunit.aap.VehicleSensors.lastSent else "car data off"))
+                com.andrerinas.openheadunit.aap.VehicleSensors.lastSent)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -56,7 +56,7 @@ class AapBroadcastReceiver : BroadcastReceiver() {
 
             if (component.settings.useGpsForNavigation) {
                 component.commManager.send(LocationUpdateEvent(location))
-                logSentFix(location, component.settings.sendCarSensors)
+                logSentFix(location)
             }
 
             if (location.latitude != 0.0 && location.longitude != 0.0) {

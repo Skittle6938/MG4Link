@@ -126,12 +126,6 @@ class Settings(private val context: Context) {
             prefs.edit().putInt("mic-sample-rate", sampleRate).apply()
         }
 
-    /** Send the car's speed, gear and parking brake to Android Auto (#75): off, the phone gets the
-     *  car's GPS position alone, as in 2.2.7. */
-    var sendCarSensors: Boolean
-        get() = prefs.getBoolean("send-car-sensors", false)
-        set(value) { prefs.edit().putBoolean("send-car-sensors", value).apply() }
-
     var useGpsForNavigation: Boolean
         get() = prefs.getBoolean("gps-navigation", true)
         set(value) {
@@ -354,10 +348,11 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("trip-recording", false)
         set(value) { prefs.edit().putBoolean("trip-recording", value).apply() }
 
-    /** Test mode: live figures of the Maps energy model over the projection (vehicle/MapsModelTrip). */
-    var mapsModelOverlay: Boolean
-        get() = testMode && prefs.getBoolean("maps-model-overlay", false)
-        set(value) { prefs.edit().putBoolean("maps-model-overlay", value).apply() }
+    /**
+     * Live figures of the Maps energy model over the projection (vehicle/MapsModelTrip): a test aid
+     * that only the test mode showed, off since the test mode left Settings (2 Dec 2026).
+     */
+    val mapsModelOverlay: Boolean get() = false
 
     /**
      * Extra map (#77): Android Auto also sends the reduced map it draws for instrument clusters,
@@ -464,10 +459,11 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("cluster-arrival-battery", false)
         set(value) { prefs.edit().putBoolean("cluster-arrival-battery", value).apply() }
 
-    /** Test mode: declares a cluster video sink and logs what the phone does with it (#77, aap/ClusterSinkProbe). */
-    var clusterSinkProbe: Boolean
-        get() = testMode && prefs.getBoolean("cluster-sink-probe", false)
-        set(value) { prefs.edit().putBoolean("cluster-sink-probe", value).apply() }
+    /**
+     * Declares a cluster video sink and logs what the phone does with it (#77, aap/ClusterSinkProbe):
+     * a probe that only the test mode showed, off since the test mode left Settings (2 Dec 2026).
+     */
+    val clusterSinkProbe: Boolean get() = false
 
     /** The car access point's 5 GHz channel: 0 automatic, or 36, 40, 44, 48 (see WifiChannelPicker). */
     var wifiChannel: Int
@@ -712,14 +708,6 @@ class Settings(private val context: Context) {
     var mg4Variant: String
         get() = prefs.getString("mg4-variant", com.andrerinas.openheadunit.vehicle.Mg4Variant.AUTO)!!
         set(value) { prefs.edit().putString("mg4-variant", value).apply() }
-
-    /**
-     * Test mode (off by default): shows the features still being tested in Settings. Off, they
-     * use their defaults whatever was chosen while it was on (the choices are kept for next time).
-     */
-    var testMode: Boolean
-        get() = prefs.getBoolean("test-mode", false)
-        set(value) { prefs.edit().putBoolean("test-mode", value).apply() }
 
     /** Switch battery heating on before a charging stop on the route (off by default). */
     var batteryPreheatBeforeCharger: Boolean
