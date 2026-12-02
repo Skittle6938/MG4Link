@@ -65,7 +65,7 @@ class PhoneProfilesTest {
             it.dpiPixelDensity = 140
             it.clusterArrivalBattery = true
             it.mapTarget = Settings.MAP_TARGET_DASH
-            it.fpsLimit = 60
+            it.resolutionId = Settings.Resolution._1280x720.id
         }
         // A new phone starts from the other phones' settings, the ones from when the option was turned on.
         session(husband) {
@@ -78,11 +78,13 @@ class PhoneProfilesTest {
         assertEquals(140, settings.dpiPixelDensity)
         assertEquals(true, settings.clusterArrivalBattery)
         assertEquals(Settings.MAP_TARGET_DASH, settings.mapTarget)
-        assertEquals(60, settings.fpsLimit)
+        assertEquals(Settings.Resolution._1280x720.id, settings.resolutionId)
         PhoneProfiles.sessionEnded(context)
         start(husband)
         assertEquals(200, settings.dpiPixelDensity)
         assertEquals(Settings.MAP_TARGET_CLUSTER, settings.mapTarget)
+        assertEquals(Settings.Resolution._1920x1080.id, settings.resolutionId)
+        // 30 frames per second for every phone: there is no choice any more.
         assertEquals(30, settings.fpsLimit)
     }
 
@@ -130,7 +132,6 @@ class PhoneProfilesTest {
         settings.nightMode = Settings.NightMode.NIGHT
         settings.carPullDownOverAndroidAuto = true
         settings.resolutionId = Settings.Resolution._1280x720.id
-        settings.fpsLimit = 60
         settings.extraMap = false
         settings.mapTarget = Settings.MAP_TARGET_DASH
         settings.mapTheme = Settings.MAP_THEME_DARK

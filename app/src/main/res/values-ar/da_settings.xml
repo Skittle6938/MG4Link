@@ -20,8 +20,6 @@
     <string name="dset_phones">الهواتف (ترتيب الأولوية)</string>
     <string name="dset_phones_summary">عند اتصال عدة هواتف عبر البلوتوث، يتصل لاسلكيًا أول هاتف في القائمة. الهاتف المتصل عبر USB له الأولوية دائمًا.</string>
     <string name="dset_phones_hint">حدد الهواتف المراد توصيلها ثم رتّبها بالأسهم.</string>
-    <string name="dset_fps">الإطارات في الثانية</string>
-    <string name="dset_fps_summary">تكفي 30 إطارًا في السيارة وتخفف الحمل عن الهاتف. بدءًا من الاتصال التالي.</string>
     <string name="dset_ui_size">حجم الواجهة</string>
     <string name="dset_ui_size_summary">حجم نصوص وأزرار Android Auto. بدءًا من الاتصال التالي.</string>
     <string name="dset_small">صغير</string>

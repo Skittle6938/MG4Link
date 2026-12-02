@@ -20,8 +20,6 @@
     <string name="dset_phones">ტელეფონები (პრიორიტეტის რიგი)</string>
     <string name="dset_phones_summary">თუ რამდენიმე უკავშირდება Bluetooth-ით, უსადენოდ უკავშირდება სიის პირველი. USB-ით დაკავშირებულ ტელეფონს ყოველთვის აქვს უპირატესობა.</string>
     <string name="dset_phones_hint">მონიშნეთ დასაკავშირებელი ტელეფონები და დაალაგეთ ისრებით.</string>
-    <string name="dset_fps">კადრი წამში</string>
-    <string name="dset_fps_summary">მანქანაში 30 საკმარისია და ტელეფონს ზოგავს. შემდეგი დაკავშირებიდან.</string>
     <string name="dset_ui_size">ინტერფეისის ზომა</string>
     <string name="dset_ui_size_summary">Android Auto-ს ტექსტისა და ღილაკების ზომა. შემდეგი დაკავშირებიდან.</string>
     <string name="dset_small">პატარა</string>

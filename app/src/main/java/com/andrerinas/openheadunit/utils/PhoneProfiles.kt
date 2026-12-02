@@ -37,7 +37,6 @@ object PhoneProfiles {
         "night-mode",
         "car-pulldown-over-aa",
         "resolutionId",
-        Settings.KEY_FPS_LIMIT,
         "extra-map",
         "map-target",                 // the instrument cluster or MG4 Dash's tile
         "map-theme",

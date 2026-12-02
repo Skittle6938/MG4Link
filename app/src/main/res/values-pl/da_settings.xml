@@ -20,8 +20,6 @@
     <string name="dset_phones">Telefony (kolejność priorytetu)</string>
     <string name="dset_phones_summary">Gdy kilka jest połączonych przez Bluetooth, bezprzewodowo łączy się pierwszy z listy. Telefon przez USB ma zawsze pierwszeństwo.</string>
     <string name="dset_phones_hint">Zaznacz telefony do połączenia i ustaw ich kolejność strzałkami.</string>
-    <string name="dset_fps">Klatki na sekundę</string>
-    <string name="dset_fps_summary">30 wystarcza w samochodzie i oszczędza telefon. Od następnego połączenia.</string>
     <string name="dset_ui_size">Rozmiar interfejsu</string>
     <string name="dset_ui_size_summary">Rozmiar tekstu i przycisków Android Auto. Od następnego połączenia.</string>
     <string name="dset_small">Mały</string>

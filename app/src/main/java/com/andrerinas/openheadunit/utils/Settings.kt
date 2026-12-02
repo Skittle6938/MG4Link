@@ -837,9 +837,11 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getString("video-codec", "Auto")!!
         set(value) { prefs.edit().putString("video-codec", value).apply() }
 
-    var fpsLimit: Int
-        get() = prefs.getInt(KEY_FPS_LIMIT, 30)
-        set(value) { prefs.edit().putInt(KEY_FPS_LIMIT, value).apply() }
+    /**
+     * 30 frames per second for everyone (no choice since 2.2.8): half the frames for the phone to
+     * encode and send over Wi-Fi, smooth enough in a car. The former choice of 60 is ignored.
+     */
+    val fpsLimit: Int get() = 30
 
     var hasAcceptedDisclaimer: Boolean
         get() = prefs.getBoolean("has-accepted-disclaimer", false)
@@ -1474,9 +1476,7 @@ class Settings(private val context: Context, private val store: SharedPreference
         const val KEY_DPI_PIXEL_DENSITY = "dpi-pixel-density-allgo"
         /** Display settings kept for each phone (#90), see PhoneProfiles. */
         const val KEY_PHONE_PROFILES = "phone-profiles"
-        // Renamed again so upgrades move back to 30 fps: half the frames for the phone to encode and
-        // send over Wi-Fi, smooth enough in a car; 60 stays one setting away (Video → FPS Limit).
-        const val KEY_FPS_LIMIT = "fps-limit-30"
+
         /** Persist whether log capture should be active across restarts. */
         const val KEY_LOG_CAPTURE_ENABLED = "log-capture-enabled-v2"
         /** Logs off by default from 2.2.1-beta25 on (the earlier key defaulted to on). */

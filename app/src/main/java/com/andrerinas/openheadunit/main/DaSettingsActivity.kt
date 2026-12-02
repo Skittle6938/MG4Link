@@ -332,11 +332,6 @@ class DaSettingsActivity : BaseActivity() {
                     phone.resolutionId = if (it == 1) compatibilityResolution else Settings.Resolution._1920x1080.id
                     phoneAppliesOnReconnect()
                 })
-            row(R.string.dset_fps, R.string.dset_fps_summary,
-                choices(listOf("30", "60"), if (phone.fpsLimit == 60) 1 else 0) {
-                    phone.fpsLimit = if (it == 1) 60 else 30
-                    phoneAppliesOnReconnect()
-                })
         }
         // The extra map (#77) and, when on, where it shows and how. It shows on the cluster (not the
         // Standard's, SWI69) or in MG4 Dash's tile (ProjectionTileService); with neither, nothing to set.
