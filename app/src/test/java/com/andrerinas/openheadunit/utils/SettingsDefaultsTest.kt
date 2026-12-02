@@ -101,6 +101,13 @@ class SettingsDefaultsTest {
         assertEquals(75, Settings(context).clusterMapPercent)
     }
 
+    /** #86: the cluster map's edges fade into the cluster by default; the battery label is off. */
+    @Test
+    fun `the cluster map fades at its edges by default, battery at arrival off`() {
+        assertTrue(settings.clusterEdgeFade)
+        assertFalse(settings.clusterArrivalBattery)
+    }
+
     /** #85: the car's own Android Auto asks the phone for the guidance voice at 48 kHz. */
     @Test
     fun `the guidance voice is asked in high quality by default, with nothing refused`() {

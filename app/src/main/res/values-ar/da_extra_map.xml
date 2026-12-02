@@ -15,5 +15,6 @@
     <string name="dset_cluster_map_size_summary">حجم لوحات الإرشاد والنصوص على الخريطة الإضافية، يُحفظ لكل من لوحة العدادات والتطبيق الآخر. الأصغر يعرض مساحة أكبر من الخريطة. بدءًا من الاتصال التالي.</string>
     <string name="dset_cluster_arrival">البطارية عند الوصول</string>
     <string name="dset_cluster_arrival_summary">يضيف إلى الخريطة الإضافية تقديرًا للبطارية المتبقية عند المحطة التالية. هذا تقدير من MG4Link بناءً على بطارية السيارة ومداها، وليس رقم Google Maps.</string>
-    <string name="cluster_arrival_value">≈ %1$d%%</string>
+    <string name="dset_cluster_fade">تلاشي حواف الخريطة على لوحة العدادات</string>
+    <string name="dset_cluster_fade_summary">تتلاشى حواف الخريطة في سواد لوحة العدادات لتندمج معها. تبقى البطارية عند الوصول واضحة فوقها. بدءًا من الاتصال التالي.</string>
 </resources>

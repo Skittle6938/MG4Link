@@ -15,5 +15,6 @@
     <string name="dset_cluster_map_size_summary">Größe der Navigationsfelder und Texte auf der zusätzlichen Karte, getrennt gespeichert für das Kombiinstrument und die andere App. Kleiner zeigt mehr Karte. Ab der nächsten Verbindung.</string>
     <string name="dset_cluster_arrival">Akku bei Ankunft</string>
     <string name="dset_cluster_arrival_summary">Zeigt auf der zusätzlichen Karte eine Schätzung des Akkustands am nächsten Ziel. Es ist eine Schätzung von MG4Link aus Akkustand und Reichweite des Autos, nicht der Wert von Google Maps.</string>
-    <string name="cluster_arrival_value">≈ %1$d %%</string>
+    <string name="dset_cluster_fade">Kartenränder im Kombiinstrument ausblenden</string>
+    <string name="dset_cluster_fade_summary">Die Ränder der Karte gehen in das Schwarz des Kombiinstruments über. Der Akku bei Ankunft bleibt darüber scharf. Ab der nächsten Verbindung.</string>
 </resources>

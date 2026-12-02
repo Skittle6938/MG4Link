@@ -283,6 +283,13 @@ class DaSettingsActivity : BaseActivity() {
                     if (cluster) settings.clusterMapPercent = sizes[it] else settings.tileMapPercent = sizes[it]
                     appliesOnReconnect()
                 })
+            // The cluster map's edges fade into the cluster (#86); an app's tile has its own frame.
+            if (cluster) {
+                row(R.string.dset_cluster_fade, R.string.dset_cluster_fade_summary, yesNo(settings.clusterEdgeFade) {
+                    settings.clusterEdgeFade = it
+                    appliesOnReconnect()
+                })
+            }
         }
         row(R.string.dset_car_pulldown, R.string.dset_car_pulldown_summary, yesNo(settings.carPullDownOverAndroidAuto) {
             settings.carPullDownOverAndroidAuto = it

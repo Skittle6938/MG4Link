@@ -15,5 +15,6 @@
     <string name="dset_cluster_map_size_summary">Tamaño de los paneles de navegación y del texto en el mapa adicional, guardado para el cuadro y para la otra app. Más pequeño muestra más mapa. Desde la próxima conexión.</string>
     <string name="dset_cluster_arrival">Batería a la llegada</string>
     <string name="dset_cluster_arrival_summary">Añade al mapa adicional una estimación de la batería al llegar a la próxima parada. Es una estimación de MG4Link a partir de la batería y la autonomía del coche, no el dato de Google Maps.</string>
-    <string name="cluster_arrival_value">≈ %1$d %%</string>
+    <string name="dset_cluster_fade">Difuminar los bordes en el cuadro</string>
+    <string name="dset_cluster_fade_summary">Los bordes del mapa se funden con el negro del cuadro para integrarse mejor. La batería a la llegada sigue nítida encima. Desde la próxima conexión.</string>
 </resources>

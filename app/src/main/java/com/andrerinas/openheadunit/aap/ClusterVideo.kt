@@ -25,6 +25,9 @@ object ClusterVideo {
 
     /** The cluster map's corner radius, in the 260 px map's pixels (#86), as Marc chose it. */
     const val CLUSTER_CORNER = 12f
+
+    /** How far in the cluster map's edges fade to black, in the 260 px map's pixels (#86). */
+    const val CLUSTER_FADE = 14f
     private const val TIMEOUT_US = 10_000L
 
     private val lock = Any()
@@ -213,6 +216,8 @@ object ClusterVideo {
         val l = layout
         if (l != null) {
             val app = com.andrerinas.openheadunit.App.instance
+            val settings = app?.let { com.andrerinas.openheadunit.App.provide(it).settings }
+            val onCluster = settings?.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
             val created = ClusterBlit(l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight,
                 onShown = {
                     ClusterLog.i("picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +
@@ -223,8 +228,9 @@ object ClusterVideo {
                 label = { app?.let { com.andrerinas.openheadunit.hud.ArrivalBattery.label(it) } },
                 labelScale = com.andrerinas.openheadunit.hud.ArrivalBattery.scale(ClusterSinkProbe.declaredDensity),
                 // Rounded on the cluster, as its other displays are; an app's tile has its own corners.
-                cornerRadius = if (app?.let { com.andrerinas.openheadunit.App.provide(it).settings.mapTarget } ==
-                    com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER) CLUSTER_CORNER * l.contentWidth / 260f else 0f,
+                cornerRadius = if (onCluster) CLUSTER_CORNER * l.contentWidth / 260f else 0f,
+                // The map's edges fade into the cluster's black, under the battery label (#86).
+                edgeFade = if (onCluster && settings?.clusterEdgeFade == true) CLUSTER_FADE * l.contentWidth / 260f else 0f,
             )
             val input = created.start()
             if (input != null) {

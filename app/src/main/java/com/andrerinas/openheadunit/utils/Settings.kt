@@ -441,6 +441,11 @@ class Settings(private val context: Context) {
     private fun legacyClusterPercent(): Int? =
         if (prefs.contains("cluster-map-scale")) listOf(100, 85, 75, 65).getOrNull(prefs.getInt("cluster-map-scale", -1)) else null
 
+    /** The cluster map's edges fade into the cluster's black (#86); on by default. */
+    var clusterEdgeFade: Boolean
+        get() = prefs.getBoolean("cluster-edge-fade", true)
+        set(value) { prefs.edit().putBoolean("cluster-edge-fade", value).apply() }
+
     /** MG4Link's battery-at-arrival estimate over the cluster map (#86); off by default. */
     var clusterArrivalBattery: Boolean
         get() = prefs.getBoolean("cluster-arrival-battery", false)

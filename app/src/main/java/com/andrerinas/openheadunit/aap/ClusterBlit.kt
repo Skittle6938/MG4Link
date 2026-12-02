@@ -46,6 +46,8 @@ internal class ClusterBlit(
     private val labelScale: Float = 1f,
     /** Rounded corners for the picture, in picture pixels; 0 for square ones (#86). */
     private val cornerRadius: Float = 0f,
+    /** How far in, in picture pixels, the picture's edges fade to black; 0 for none (#86). */
+    private val edgeFade: Float = 0f,
 ) {
     private val thread = HandlerThread("cluster-blit").also { it.start() }
     private val handler = Handler(thread.looper)
@@ -78,6 +80,7 @@ internal class ClusterBlit(
     private var cornerPositionLocation = 0
     private var cornerRectLocation = 0
     private var cornerRadiusLocation = 0
+    private var cornerFadeLocation = 0
     private var shownOnWindow = false
     /** The picture is being fitted to a surface of another size; null before the first draw on it. */
     private var scaled: Boolean? = null
@@ -150,6 +153,7 @@ internal class ClusterBlit(
         cornerPositionLocation = GLES20.glGetAttribLocation(cornerProgram, "aPosition")
         cornerRectLocation = GLES20.glGetUniformLocation(cornerProgram, "uRect")
         cornerRadiusLocation = GLES20.glGetUniformLocation(cornerProgram, "uRadius")
+        cornerFadeLocation = GLES20.glGetUniformLocation(cornerProgram, "uFade")
         labelProgram = program(LABEL_VERTEX, LABEL_FRAGMENT)
         labelPositionLocation = GLES20.glGetAttribLocation(labelProgram, "aPosition")
         labelCoordLocation = GLES20.glGetAttribLocation(labelProgram, "aTexCoord")
@@ -202,6 +206,7 @@ internal class ClusterBlit(
         GLES20.glUniform4f(cornerRectLocation, target.left.toFloat(), target.bottom.toFloat(),
             target.width.toFloat(), target.height.toFloat())
         GLES20.glUniform1f(cornerRadiusLocation, radius)
+        GLES20.glUniform1f(cornerFadeLocation, edgeFade * target.width / cropWidth.toFloat())
         GLES20.glEnableVertexAttribArray(cornerPositionLocation)
         GLES20.glVertexAttribPointer(cornerPositionLocation, 2, GLES20.GL_FLOAT, false, 0, quadVertices)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -457,16 +462,20 @@ internal class ClusterBlit(
         const val CORNER_VERTEX = """
             attribute vec4 aPosition;
             void main() { gl_Position = aPosition; }"""
-        /** Black outside the rounded rectangle [uRect] (left, bottom, width, height in pixels). */
+        /**
+         * Black outside the rounded rectangle [uRect] (left, bottom, width, height in pixels), from
+         * its signed distance: a one-pixel soft edge, or a fade over [uFade] pixels inside it.
+         */
         const val CORNER_FRAGMENT = """
             precision mediump float;
             uniform vec4 uRect;
             uniform float uRadius;
+            uniform float uFade;
             void main() {
-                vec2 p = gl_FragCoord.xy - uRect.xy;
-                vec2 inner = clamp(p, vec2(uRadius), uRect.zw - vec2(uRadius));
-                float outside = length(p - inner) - uRadius;
-                float alpha = clamp(outside + 0.5, 0.0, 1.0);
+                vec2 half = uRect.zw * 0.5;
+                vec2 q = abs(gl_FragCoord.xy - uRect.xy - half) - (half - vec2(uRadius));
+                float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+                float alpha = uFade > 0.0 ? clamp((dist + uFade) / uFade, 0.0, 1.0) : clamp(dist + 0.5, 0.0, 1.0);
                 if (alpha <= 0.0) discard;
                 gl_FragColor = vec4(0.0, 0.0, 0.0, alpha);
             }"""

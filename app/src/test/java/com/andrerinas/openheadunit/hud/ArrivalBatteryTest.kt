@@ -54,13 +54,13 @@ class ArrivalBatteryTest {
         assertEquals(160 / 104f, ArrivalBattery.scale(160), 0.001f)
     }
 
-    /** Bottom right of the picture's area, 6 design pixels in, in GL coordinates (bottom-up). */
+    /** Bottom right of the picture's area (3 design pixels from the right, 6 from the bottom), GL coordinates. */
     @Test fun `the label sits in the bottom right corner of the picture`() {
         // A 260 px picture drawn 1:1 at (0, 0), label 60 x 24 at the design size.
-        assertArrayEquals(intArrayOf(260 - 6 - 60, 6, 60, 24),
+        assertArrayEquals(intArrayOf(260 - 3 - 60, 6, 60, 24),
             ArrivalBattery.placement(0, 0, 260, 60, 24, labelScale = 1f, pictureScale = 1f))
         // The same picture fitted twice as large into a wider surface at (100, 0).
-        assertArrayEquals(intArrayOf(100 + 520 - 12 - 120, 12, 120, 48),
+        assertArrayEquals(intArrayOf(100 + 520 - 6 - 120, 12, 120, 48),
             ArrivalBattery.placement(100, 0, 520, 60, 24, labelScale = 1f, pictureScale = 2f))
     }
 
@@ -74,16 +74,18 @@ class ArrivalBatteryTest {
     }
 
     @Test fun `the label is a small battery filled with its level's colour, nothing around it`() {
-        val small = ArrivalBattery.bitmap("≈ 42 %", 1f, 42)
-        val large = ArrivalBattery.bitmap("≈ 42 %", 2f, 42)
-        assertTrue(small.width > small.height * 2)
+        val small = ArrivalBattery.bitmap("42", 1f, 42)
+        val large = ArrivalBattery.bitmap("42", 2f, 42)
+        assertTrue(small.width > small.height)
+        // Narrow enough for the corner right of Maps' arrival bar on the 260 px cluster map.
+        assertTrue("${small.width} px", small.width <= 46)
         assertTrue(large.width > small.width * 1.8)
         // Nothing around the battery: its corner stays see-through.
         assertEquals(0, small.getPixel(0, 0) ushr 24)
         // Inside, just under the top edge, is the level's colour.
         val y = (3f * 2 + 1.5f * 2 * 1.5f).toInt()
         assertClose(ArrivalBattery.GREEN, large.getPixel(large.width / 2, y))
-        val red = ArrivalBattery.bitmap("≈ 9 %", 2f, 9)
+        val red = ArrivalBattery.bitmap("9", 2f, 9)
         assertClose(ArrivalBattery.RED, red.getPixel(red.width / 2, y))
     }
 

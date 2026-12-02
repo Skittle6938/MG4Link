@@ -31,6 +31,9 @@ internal object ArrivalBattery {
     /** Margin from the picture's right and bottom edges, at the design density. */
     const val MARGIN = 6f
 
+    /** From the picture's right edge: the bitmap's own shadow room makes up the rest. */
+    const val MARGIN_RIGHT = 3f
+
     @Volatile private var remainingMeters: Int? = null
     @Volatile private var atMs = 0L
 
@@ -61,7 +64,7 @@ internal object ArrivalBattery {
         val meters = remaining() ?: return null
         val car = com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.takeIf { !it.demo } ?: return null
         val value = estimate(car.batteryPercent, car.rangeKm, meters) ?: return null
-        return Label(context.getString(com.andrerinas.openheadunit.R.string.cluster_arrival_value, value), value)
+        return Label(value.toString(), value)
     }
 
     /** Google's green from 30 %, amber from 15 %, red below: the battery's fill. */
@@ -81,20 +84,21 @@ internal object ArrivalBattery {
     /**
      * The label as a small horizontal battery in Google's style: a rounded outline and its terminal
      * in Maps' light text colour, filled with the colour of [percent] (see [levelColor]), the figure
-     * inside in white, with a soft shadow so it reads on any map. Nothing around the battery.
-     * [scale] times the design.
+     * alone inside in large white digits: the battery says it is a percentage, and without "≈" or
+     * "%" it stays narrow enough for the corner right of Maps' arrival bar (approved 2026-12-02).
+     * Nothing around the battery. [scale] times the design.
      */
     fun bitmap(text: String, scale: Float, percent: Int): Bitmap {
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 13f * scale
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setShadowLayer(2f * scale, 0f, 0f, SHADOW)
+            // Three digits (a full battery on a short trip) a little smaller, to stay as narrow.
+            textSize = (if (text.length >= 3) 15f else 19f) * scale
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
         val bounds = android.graphics.Rect()
-        textPaint.getTextBounds("0123456789%", 0, 11, bounds)
+        textPaint.getTextBounds("0123456789", 0, 10, bounds)
         val stroke = maxOf(1f, 1.5f * scale)
-        val padX = 5f * scale
-        val padY = 3f * scale
+        val padX = 3.5f * scale
+        val padY = 2.5f * scale
         val room = 3f * scale // for the shadow
         val bodyWidth = textPaint.measureText(text) + 2 * padX + 2 * stroke
         val bodyHeight = bounds.height() + 2 * padY + 2 * stroke
@@ -125,11 +129,8 @@ internal object ArrivalBattery {
         })
         val left = room + stroke + padX
         val baseline = room + (bodyHeight + bounds.height()) / 2f - bounds.bottom
-        val split = text.indexOf('≈').let { if (it < 0) 0 else it + 1 }
         textPaint.color = 0xFFFFFFFF.toInt()
-        canvas.drawText(text, 0, split, left, baseline, textPaint)
-        textPaint.color = 0xFFFFFFFF.toInt()
-        canvas.drawText(text, split, text.length, left + textPaint.measureText(text, 0, split), baseline, textPaint)
+        canvas.drawText(text, left, baseline, textPaint)
         return bitmap
     }
 
@@ -145,6 +146,7 @@ internal object ArrivalBattery {
         val w = (labelWidth * pictureScale).roundToInt()
         val h = (labelHeight * pictureScale).roundToInt()
         val margin = (MARGIN * labelScale * pictureScale).roundToInt()
-        return intArrayOf(areaLeft + areaWidth - margin - w, areaBottom + margin, w, h)
+        val right = (MARGIN_RIGHT * labelScale * pictureScale).roundToInt()
+        return intArrayOf(areaLeft + areaWidth - right - w, areaBottom + margin, w, h)
     }
 }

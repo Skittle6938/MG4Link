@@ -15,5 +15,6 @@
     <string name="dset_cluster_map_size_summary">Размер подсказок навигации и текста на дополнительной карте, отдельно для приборной панели и для другого приложения. Чем меньше, тем больше видно карты. Со следующего подключения.</string>
     <string name="dset_cluster_arrival">Заряд по прибытии</string>
     <string name="dset_cluster_arrival_summary">Добавляет на дополнительную карту оценку заряда батареи по прибытии в следующую точку. Это оценка MG4Link по заряду и запасу хода автомобиля, а не значение Google Maps.</string>
-    <string name="cluster_arrival_value">≈ %1$d %%</string>
+    <string name="dset_cluster_fade">Плавные края карты на приборной панели</string>
+    <string name="dset_cluster_fade_summary">Края карты плавно переходят в чёрный фон приборной панели. Заряд по прибытии остаётся чётким поверх карты. Со следующего подключения.</string>
 </resources>
