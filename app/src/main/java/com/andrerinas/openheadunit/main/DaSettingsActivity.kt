@@ -64,6 +64,13 @@ class DaSettingsActivity : BaseActivity() {
         findViewById<View>(R.id.settings_back).setOnClickListener { finish() }
         // One switch for every page: the advanced options show under their own function when on.
         val advancedSwitch = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.settings_advanced_switch)
+        // In the settings' own colours, as the selected choices: the theme's defaults drew it green.
+        fun onOff(on: Int, off: Int) = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(ContextCompat.getColor(this, on), ContextCompat.getColor(this, off)))
+        advancedSwitch.thumbTintList = onOff(R.color.da_background, R.color.da_muted)
+        advancedSwitch.trackTintList = onOff(R.color.da_accent, R.color.da_surface)
+        advancedSwitch.trackDecorationTintList = onOff(R.color.da_accent, R.color.da_border)
         advancedSwitch.isChecked = settings.showAdvancedSettings
         advancedSwitch.setOnCheckedChangeListener { _, on ->
             settings.showAdvancedSettings = on
