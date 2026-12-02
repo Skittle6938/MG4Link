@@ -73,20 +73,28 @@ class ArrivalBatteryTest {
         assertEquals(ArrivalBattery.RED, ArrivalBattery.levelColor(0))
     }
 
-    @Test fun `the label is a small battery filled with its level's colour, nothing around it`() {
-        val small = ArrivalBattery.bitmap("42", 1f, 42)
-        val large = ArrivalBattery.bitmap("42", 2f, 42)
-        assertTrue(small.width > small.height)
-        // Narrow enough for the corner right of Maps' arrival bar on the 260 px cluster map.
-        assertTrue("${small.width} px", small.width <= 46)
-        assertTrue(large.width > small.width * 1.8)
+    @Test fun `the battery keeps one width whatever the figure, narrow enough for the cluster's corner`() {
+        val widths = listOf("9", "42", "100").map { ArrivalBattery.bitmap(it, 1f, 50).width }
+        assertEquals(1, widths.toSet().size)
+        // Right of Maps' centred arrival bar on the 260 px cluster map.
+        assertTrue("${widths[0]} px", widths[0] <= 46)
+        assertTrue(ArrivalBattery.bitmap("42", 2f, 42).width > widths[0] * 1.8)
+    }
+
+    /** No outline: charged from the left in the level's colour, the rest the empty grey. */
+    @Test fun `the battery empties from the right, in its level's colour`() {
+        val scale = 2f
+        val room = 3 * scale
+        val battery = ArrivalBattery.bitmap("42", scale, 42)
         // Nothing around the battery: its corner stays see-through.
-        assertEquals(0, small.getPixel(0, 0) ushr 24)
-        // Inside, just under the top edge, is the level's colour.
-        val y = (3f * 2 + 1.5f * 2 * 1.5f).toInt()
-        assertClose(ArrivalBattery.GREEN, large.getPixel(large.width / 2, y))
-        val red = ArrivalBattery.bitmap("9", 2f, 9)
-        assertClose(ArrivalBattery.RED, red.getPixel(red.width / 2, y))
+        assertEquals(0, battery.getPixel(0, 0) ushr 24)
+        // Half-way down the body, which sits under the caption at the bottom of the bitmap.
+        val y = (battery.height - room - 10 * scale).toInt()
+        assertClose(ArrivalBattery.GREEN, battery.getPixel((room + 2 * scale).toInt(), y))
+        val emptyPixel = battery.getPixel((room + 31 * scale).toInt(), y)
+        assertTrue((emptyPixel ushr 24) in 0x80..0xD0)
+        val red = ArrivalBattery.bitmap("9", scale, 9)
+        assertClose(ArrivalBattery.RED, red.getPixel((room + 1.5f * scale).toInt(), y))
     }
 
     /** Same colour give or take the text's soft shadow and anti-aliasing. */
