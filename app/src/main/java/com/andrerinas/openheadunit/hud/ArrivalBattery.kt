@@ -4,11 +4,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
+import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * The battery left at the next stop, as MG4Link estimates it for the extra map (#86), on the cluster
@@ -23,16 +27,30 @@ internal object ArrivalBattery {
     /** The density the label's sizes are designed at: the cluster's 65 %, approved on 2026-12-01. */
     const val DESIGN_DENSITY = 104f
 
-    /** Google's light text on dark maps, for the battery's outline and the figure, and its soft shadow. */
+    /** Google's light text on dark maps, for the drop's outline, and the soft shadow under it and the figure. */
     const val INK = 0xFFE8EAED.toInt()
-    const val SECONDARY = 0xFFBDC1C6.toInt()
     const val SHADOW = 0xB3000000.toInt()
 
-    /** Margin from the picture's right and bottom edges, at the design density. */
-    const val MARGIN = 6f
+    /** The drop's dark body, over which it fills up. */
+    const val BODY = 0xF0141416.toInt()
 
-    /** From the picture's right edge: the bitmap's own shadow room makes up the rest. */
+    /** The drop's head radius at the design density: 36 px wide, the corner right of Maps' arrival bar. */
+    const val HEAD = 18f
+
+    /** The figure's size in the head at the design density; three digits ("100") are a fifth smaller. */
+    const val DIGITS = 20f
+
+    /** Room left round the drop in its bitmap for the outline and the shadow, at the design density. */
+    const val ROOM = 5f
+
+    /** From the picture's bottom edge to the bitmap's: with [ROOM], the tip ends 7 px above it. */
+    const val MARGIN = 2f
+
+    /** From the picture's right edge to the bitmap's: with [ROOM], the drop ends 8 px inside it. */
     const val MARGIN_RIGHT = 3f
+
+    /** Points along the level's wavy surface. */
+    private const val WAVE_STEPS = 40
 
     @Volatile private var remainingMeters: Int? = null
     @Volatile private var atMs = 0L
@@ -54,7 +72,7 @@ internal object ArrivalBattery {
         return left.roundToInt().coerceIn(0, 100)
     }
 
-    /** What the label shows: its text ("≈ 42 %") and the percent its colour comes from. */
+    /** What the label shows: the figure alone ("42") and the percent its level and colour come from. */
     data class Label(val text: String, val percent: Int)
 
     /** The label now, or null when the option is off or there is nothing to show. */
@@ -67,7 +85,7 @@ internal object ArrivalBattery {
         return Label(value.toString(), value)
     }
 
-    /** Google's green from 30 %, amber from 15 %, red below: the battery's fill. */
+    /** Google's green from 30 %, amber from 15 %, red below: the drop's level. */
     fun levelColor(percent: Int): Int = when {
         percent >= 30 -> GREEN
         percent >= 15 -> AMBER
@@ -78,104 +96,71 @@ internal object ArrivalBattery {
     const val AMBER = 0xFFF29900.toInt()
     const val RED = 0xFFEA4335.toInt()
 
-    /** The battery's empty part and terminal: a see-through grey, as on a phone's battery gauge. */
-    const val EMPTY = 0xB35F6680.toInt()
-
-    /** Google Maps' destination pin and its hole. */
-    const val PIN = 0xFFEA4335.toInt()
-    const val PIN_HOLE = 0xFFB31412.toInt()
-
-    /** The short caption over the battery: Battery At Arrival. */
-    const val CAPTION = "BAA"
-
     /** How much larger than the design the label is drawn, for the density the map is declared at. */
     fun scale(density: Int): Float = density / DESIGN_DENSITY
 
     /**
-     * The label as a battery in the style of a phone's battery gauge (approved 2026-12-02): no
-     * outline, a fixed width whatever the figure, a grey body that empties from the right, the part
-     * still charged in the colour of [percent] (see [levelColor]), the figure alone in white digits
-     * across it, and a short caption above ([CAPTION]). Narrow enough for the corner right of Maps'
-     * centred arrival bar on the cluster. [scale] times the design.
+     * The label as a map drop that fills up like a liquid (approved 2026-12-02): Material's
+     * location_on shape, a dark body with a light outline, filled from its tip up to [percent] in
+     * the level's colour (see [levelColor]) with a small wave on the surface, and the figure alone in
+     * large white digits in its head. One size whatever the figure, narrow enough for the corner
+     * right of Maps' centred arrival bar on the cluster. [scale] times the design.
      */
-    /** What says "at arrival" over the battery: the BAA caption or a destination pin. */
-    enum class Marker { CAPTION, PIN }
-
-    fun bitmap(text: String, scale: Float, percent: Int, marker: Marker = Marker.CAPTION): Bitmap {
-        val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 16f * scale
+    fun bitmap(text: String, scale: Float, percent: Int): Bitmap {
+        val radius = HEAD * scale
+        val below = radius * 13f / 7f // from the head's centre down to the tip
+        val room = ROOM * scale
+        val width = ceil(room + 2 * radius + room).toInt()
+        val height = ceil(room + radius + below + room).toInt()
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        // Anchored to the bitmap's bottom right, as the bitmap is to the picture's (see placement).
+        val cx = width - room - radius
+        val tip = height - room
+        val cy = tip - below
+        val drop = Path().apply {
+            // The head's upper half, then sides curving in to the tip.
+            moveTo(cx - radius, cy)
+            arcTo(RectF(cx - radius, cy - radius, cx + radius, cy + radius), 180f, 180f, false)
+            cubicTo(cx + radius, cy + radius * 0.75f, cx, tip, cx, tip)
+            cubicTo(cx, tip, cx - radius, cy + radius * 0.75f, cx - radius, cy)
+            close()
+        }
+        canvas.drawPath(drop, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = BODY
+            setShadowLayer(2.5f * scale, 0f, 0f, SHADOW)
+        })
+        // The level from the tip up, a little of it always showing, its surface one and a half waves.
+        val top = cy - radius
+        val surface = tip - (tip - top) * maxOf(0.08f, percent.coerceIn(0, 100) / 100f)
+        val amplitude = 1.5f * scale
+        val liquid = Path().apply {
+            moveTo(cx - radius - room, tip + room)
+            for (i in 0..WAVE_STEPS) {
+                val x = cx - radius + 2 * radius * i / WAVE_STEPS
+                lineTo(x, surface + amplitude * sin(i * 3 * PI / WAVE_STEPS).toFloat())
+            }
+            lineTo(cx + radius + room, tip + room)
+            close()
+        }
+        canvas.save()
+        canvas.clipPath(drop)
+        canvas.drawPath(liquid, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = levelColor(percent) })
+        canvas.restore()
+        canvas.drawPath(drop, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.4f * scale
+            color = INK
+        })
+        val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = (if (text.length >= 3) DIGITS * 0.8f else DIGITS) * scale
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             color = 0xFFFFFFFF.toInt()
             setShadowLayer(1.5f * scale, 0f, 0f, SHADOW)
         }
-        val captionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 8.5f * scale
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            letterSpacing = 0.12f
-            color = INK
-            setShadowLayer(1.5f * scale, 0f, 0f, SHADOW)
-        }
-        val digits = android.graphics.Rect().also { digitPaint.getTextBounds("0123456789", 0, 10, it) }
-        val caption = android.graphics.Rect().also { captionPaint.getTextBounds(CAPTION, 0, CAPTION.length, it) }
-        // A pin is taller than the caption: the room over the battery follows the marker.
-        val markerHeight = if (marker == Marker.PIN) 11f * scale else caption.height().toFloat()
-        val room = 3f * scale // for the shadows
-        val bodyWidth = 34f * scale
-        val bodyHeight = 20f * scale
-        val tipWidth = 2.5f * scale
-        val tipHeight = bodyHeight * 0.45f
-        val gap = maxOf(1f, 1f * scale)
-        val captionGap = 2f * scale
-        val width = ceil(room + bodyWidth + gap + tipWidth + room).toInt()
-        val height = ceil(room + markerHeight + captionGap + bodyHeight + room).toInt()
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val bodyTop = room + markerHeight + captionGap
-        val body = RectF(room, bodyTop, room + bodyWidth, bodyTop + bodyHeight)
-        val corner = 4.5f * scale
-        // The empty body and terminal, then the charge clipped to the body's rounded shape.
-        val empty = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = EMPTY }
-        canvas.drawRoundRect(body, corner, corner, empty)
-        val tipTop = bodyTop + (bodyHeight - tipHeight) / 2
-        canvas.drawRoundRect(RectF(body.right + gap, tipTop, body.right + gap + tipWidth, tipTop + tipHeight),
-            1.2f * scale, 1.2f * scale, empty)
-        val charged = percent.coerceIn(0, 100) / 100f
-        if (charged > 0f) {
-            canvas.save()
-            canvas.clipPath(android.graphics.Path().apply { addRoundRect(body, corner, corner, android.graphics.Path.Direction.CW) })
-            canvas.drawRect(body.left, body.top, body.left + bodyWidth * charged, body.bottom,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = levelColor(percent) })
-            canvas.restore()
-        }
-        val textWidth = digitPaint.measureText(text)
-        canvas.drawText(text, body.centerX() - textWidth / 2,
-            body.centerY() + digits.height() / 2f - digits.bottom, digitPaint)
-        if (marker == Marker.PIN) {
-            drawPin(canvas, body.centerX(), room, markerHeight, scale)
-        } else {
-            val captionWidth = captionPaint.measureText(CAPTION)
-            canvas.drawText(CAPTION, body.centerX() - captionWidth / 2, room - caption.top, captionPaint)
-        }
+        val bounds = Rect().also { digits.getTextBounds(text, 0, text.length, it) }
+        canvas.drawText(text, cx - bounds.exactCenterX(), cy - bounds.exactCenterY(), digits)
         return bitmap
-    }
-
-    /** Google Maps' destination pin, [height] tall from [top]: a red drop with a dark hole. */
-    private fun drawPin(canvas: Canvas, centreX: Float, top: Float, height: Float, scale: Float) {
-        val radius = height * 0.36f
-        val cy = top + radius
-        val tipY = top + height
-        val path = android.graphics.Path().apply {
-            // The circle's upper part, then two tangents meeting at the tip.
-            val angle = Math.toDegrees(Math.asin((radius / (tipY - cy)).toDouble())).toFloat()
-            arcTo(RectF(centreX - radius, cy - radius, centreX + radius, cy + radius), 90f + angle, 360f - 2 * angle)
-            lineTo(centreX, tipY)
-            close()
-        }
-        canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = PIN
-            setShadowLayer(1.5f * scale, 0f, 0f, SHADOW)
-        })
-        canvas.drawCircle(centreX, cy, radius * 0.42f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PIN_HOLE })
     }
 
     /**

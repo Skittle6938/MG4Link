@@ -54,14 +54,14 @@ class ArrivalBatteryTest {
         assertEquals(160 / 104f, ArrivalBattery.scale(160), 0.001f)
     }
 
-    /** Bottom right of the picture's area (3 design pixels from the right, 6 from the bottom), GL coordinates. */
+    /** Bottom right of the picture's area (3 design pixels from the right, 2 from the bottom), GL coordinates. */
     @Test fun `the label sits in the bottom right corner of the picture`() {
-        // A 260 px picture drawn 1:1 at (0, 0), label 60 x 24 at the design size.
-        assertArrayEquals(intArrayOf(260 - 3 - 60, 6, 60, 24),
-            ArrivalBattery.placement(0, 0, 260, 60, 24, labelScale = 1f, pictureScale = 1f))
+        // A 260 px picture drawn 1:1 at (0, 0), label 46 x 62 at the design size.
+        assertArrayEquals(intArrayOf(260 - 3 - 46, 2, 46, 62),
+            ArrivalBattery.placement(0, 0, 260, 46, 62, labelScale = 1f, pictureScale = 1f))
         // The same picture fitted twice as large into a wider surface at (100, 0).
-        assertArrayEquals(intArrayOf(100 + 520 - 6 - 120, 12, 120, 48),
-            ArrivalBattery.placement(100, 0, 520, 60, 24, labelScale = 1f, pictureScale = 2f))
+        assertArrayEquals(intArrayOf(100 + 520 - 6 - 92, 4, 92, 124),
+            ArrivalBattery.placement(100, 0, 520, 46, 62, labelScale = 1f, pictureScale = 2f))
     }
 
     @Test fun `the fill is green from 30 %, amber from 15 %, red below`() {
@@ -73,28 +73,31 @@ class ArrivalBatteryTest {
         assertEquals(ArrivalBattery.RED, ArrivalBattery.levelColor(0))
     }
 
-    @Test fun `the battery keeps one width whatever the figure, narrow enough for the cluster's corner`() {
-        val widths = listOf("9", "42", "100").map { ArrivalBattery.bitmap(it, 1f, 50).width }
-        assertEquals(1, widths.toSet().size)
+    @Test fun `the drop keeps one size whatever the figure, narrow enough for the cluster's corner`() {
+        val drops = listOf("9", "42", "100").map { ArrivalBattery.bitmap(it, 1f, 50) }
+        assertEquals(1, drops.map { it.width to it.height }.toSet().size)
         // Right of Maps' centred arrival bar on the 260 px cluster map.
-        assertTrue("${widths[0]} px", widths[0] <= 46)
-        assertTrue(ArrivalBattery.bitmap("42", 2f, 42).width > widths[0] * 1.8)
+        assertTrue("${drops[0].width} px", drops[0].width <= 46)
+        assertTrue("taller than wide", drops[0].height > drops[0].width)
+        assertTrue(ArrivalBattery.bitmap("42", 2f, 42).width > drops[0].width * 1.8)
     }
 
-    /** No outline: charged from the left in the level's colour, the rest the empty grey. */
-    @Test fun `the battery empties from the right, in its level's colour`() {
+    /** From the tip up in the level's colour, the dark body above; nothing round the drop. */
+    @Test fun `the drop fills up from its tip, in its level's colour`() {
         val scale = 2f
-        val room = 3 * scale
-        val battery = ArrivalBattery.bitmap("42", scale, 42)
-        // Nothing around the battery: its corner stays see-through.
-        assertEquals(0, battery.getPixel(0, 0) ushr 24)
-        // Half-way down the body, which sits under the caption at the bottom of the bitmap.
-        val y = (battery.height - room - 10 * scale).toInt()
-        assertClose(ArrivalBattery.GREEN, battery.getPixel((room + 2 * scale).toInt(), y))
-        val emptyPixel = battery.getPixel((room + 31 * scale).toInt(), y)
-        assertTrue((emptyPixel ushr 24) in 0x80..0xD0)
-        val red = ArrivalBattery.bitmap("9", scale, 9)
-        assertClose(ArrivalBattery.RED, red.getPixel((room + 1.5f * scale).toInt(), y))
+        val drop = ArrivalBattery.bitmap("49", scale, 49)
+        val cx = drop.width / 2
+        val tip = drop.height - ArrivalBattery.ROOM * scale
+        val head = tip - ArrivalBattery.HEAD * scale * 13f / 7f // the head's centre
+        // The bitmap's corner is outside the round head: see-through.
+        assertEquals(0, drop.getPixel(0, 0) ushr 24)
+        // Half full: the level near the tip, the dark body at the top of the head.
+        assertClose(ArrivalBattery.GREEN, drop.getPixel(cx, (tip - 4 * scale).toInt()))
+        val body = drop.getPixel(cx, (head - 12 * scale).toInt())
+        assertTrue(Integer.toHexString(body), (body ushr 24) >= 0xD0 && (body shr 16 and 0xFF) < 0x40)
+        // Full: the level up to the top of the head. Nearly empty: still a red drop at the tip.
+        assertClose(ArrivalBattery.GREEN, ArrivalBattery.bitmap("100", scale, 100).getPixel(cx, (head - 12 * scale).toInt()))
+        assertClose(ArrivalBattery.RED, ArrivalBattery.bitmap("9", scale, 9).getPixel(cx, (tip - 2.5f * scale).toInt()))
     }
 
     /** Same colour give or take the text's soft shadow and anti-aliasing. */
