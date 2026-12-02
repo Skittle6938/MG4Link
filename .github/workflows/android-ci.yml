@@ -93,6 +93,10 @@ jobs:
       - name: Check core translations
         run: python3 scripts/check_localization.py
 
+      # Only the car's driver compiles the cluster map's shaders: compile and draw them here (#86).
+      - name: Check the cluster map's shaders
+        run: python3 scripts/check_shaders.py
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 

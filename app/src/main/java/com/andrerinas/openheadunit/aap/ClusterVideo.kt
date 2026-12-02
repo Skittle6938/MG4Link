@@ -210,6 +210,17 @@ object ClusterVideo {
         }
     }
 
+    /**
+     * The map's mask for a picture [contentWidth] pixels wide, as its corner radius and the width of
+     * its edge fade: rounded on the cluster, as its other displays are, and faded into the
+     * cluster's black when [edgeFade] is on; an app's tile has its own frame and gets neither (#86).
+     */
+    internal fun mask(contentWidth: Int, onCluster: Boolean, edgeFade: Boolean): Pair<Float, Float> {
+        if (!onCluster) return 0f to 0f
+        val scale = contentWidth / 260f
+        return CLUSTER_CORNER * scale to if (edgeFade) CLUSTER_FADE * scale else 0f
+    }
+
     /** Under the lock: the surface a new decoder renders into, the copy's texture. */
     private fun output(): Surface {
         releaseOutput()
@@ -218,6 +229,7 @@ object ClusterVideo {
             val app = com.andrerinas.openheadunit.App.instance
             val settings = app?.let { com.andrerinas.openheadunit.App.provide(it).settings }
             val onCluster = settings?.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
+            val mask = mask(l.contentWidth, onCluster, settings?.clusterEdgeFade == true)
             val created = ClusterBlit(l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight,
                 onShown = {
                     ClusterLog.i("picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +
@@ -227,10 +239,8 @@ object ClusterVideo {
                 // The battery at arrival over the map, on the cluster and in a tile alike (#86).
                 label = { app?.let { com.andrerinas.openheadunit.hud.ArrivalBattery.label(it) } },
                 labelScale = com.andrerinas.openheadunit.hud.ArrivalBattery.scale(ClusterSinkProbe.declaredDensity),
-                // Rounded on the cluster, as its other displays are; an app's tile has its own corners.
-                cornerRadius = if (onCluster) CLUSTER_CORNER * l.contentWidth / 260f else 0f,
-                // The map's edges fade into the cluster's black, under the battery label (#86).
-                edgeFade = if (onCluster && settings?.clusterEdgeFade == true) CLUSTER_FADE * l.contentWidth / 260f else 0f,
+                cornerRadius = mask.first,
+                edgeFade = mask.second,
             )
             val input = created.start()
             if (input != null) {

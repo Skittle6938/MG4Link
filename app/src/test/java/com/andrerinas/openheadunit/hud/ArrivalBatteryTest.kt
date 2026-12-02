@@ -132,6 +132,21 @@ class ArrivalBatteryTest {
         }
     }
 
+    /** The white under the figure, which ends a few pixels below the head's centre, is the bolt. */
+    @Test fun `a bolt is drawn under the figure`() {
+        val scale = 2f
+        for (text in listOf("49", "100", "9")) {
+            val drop = ArrivalBattery.bitmap(text, scale, 49)
+            val cy = drop.height - ArrivalBattery.ROOM * scale - ArrivalBattery.HEAD * scale * 13f / 7f
+            var white = 0
+            for (y in (cy + 6 * scale).toInt() until drop.height) for (x in 0 until drop.width) {
+                val pixel = drop.getPixel(x, y)
+                if ((pixel shr 16 and 0xFF) >= 0xF8 && (pixel shr 8 and 0xFF) >= 0xF8 && (pixel and 0xFF) >= 0xF8) white++
+            }
+            assertTrue("$text: $white white pixels under the figure", white > 40)
+        }
+    }
+
     /** Same colour give or take the text's soft shadow and anti-aliasing. */
     private fun assertClose(expected: Int, actual: Int) {
         for (shift in listOf(16, 8, 0)) {

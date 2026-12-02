@@ -57,6 +57,7 @@ jobs:
         run: |
           python3 scripts/ci_version.py --prepare-beta "$VERSION"
           python3 scripts/check_localization.py
+          python3 scripts/check_shaders.py
           test -n "${NOTES//[[:space:]]/}" || { echo 'Release notes are required'; exit 1; }
           printf '%s\n' "$NOTES" > "$RUNNER_TEMP/release-notes.md"
           if git show-ref --verify --quiet "refs/tags/v$VERSION"; then

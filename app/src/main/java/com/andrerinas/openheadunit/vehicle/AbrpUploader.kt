@@ -118,7 +118,10 @@ object AbrpUploader {
         )
     }
 
-    private fun send(apiKey: String, token: String, tlm: String): Pair<Outcome, String> =
+    /** Opens the upload's connection; a test swaps it for one that needs no network. */
+    internal var openConnection: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+
+    internal fun send(apiKey: String, token: String, tlm: String): Pair<Outcome, String> =
         // MG4Dash's 4G data window counts this upload by its socket tag (see DataTag).
         com.andrerinas.openheadunit.utils.DataTag.tagged { post(apiKey, token, tlm) }
 
@@ -128,7 +131,7 @@ object AbrpUploader {
                 "?token=" + URLEncoder.encode(token, "UTF-8") +
                 "&tlm=" + URLEncoder.encode(tlm, "UTF-8")
         )
-        val connection = url.openConnection() as HttpURLConnection
+        val connection = openConnection(url)
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = TIMEOUT_MS
