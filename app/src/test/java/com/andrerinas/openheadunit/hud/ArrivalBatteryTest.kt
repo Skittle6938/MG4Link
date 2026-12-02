@@ -100,6 +100,26 @@ class ArrivalBatteryTest {
         assertClose(ArrivalBattery.RED, ArrivalBattery.bitmap("9", scale, 9).getPixel(cx, (tip - 2.5f * scale).toInt()))
     }
 
+    /** The widest figures and their "%" shrink rather than reach the outline (white is only the text). */
+    @Test fun `the figure and its sign stay inside the head`() {
+        val scale = 2f
+        for (text in listOf("88", "100", "9")) {
+            val drop = ArrivalBattery.bitmap(text, scale, 50)
+            val cx = drop.width - (ArrivalBattery.ROOM + ArrivalBattery.HEAD) * scale
+            val cy = drop.height - ArrivalBattery.ROOM * scale - ArrivalBattery.HEAD * scale * 13f / 7f
+            val inside = (ArrivalBattery.HEAD - 0.7f) * scale // the outline's inner edge
+            var white = 0
+            for (y in 0 until drop.height) for (x in 0 until drop.width) {
+                val pixel = drop.getPixel(x, y)
+                if ((pixel shr 16 and 0xFF) < 0xF8 || (pixel shr 8 and 0xFF) < 0xF8 || (pixel and 0xFF) < 0xF8) continue
+                white++
+                val distance = kotlin.math.hypot(x + 0.5f - cx, y + 0.5f - cy)
+                assertTrue("$text at $x,$y is ${"%.1f".format(distance)} px from the centre", distance < inside)
+            }
+            assertTrue("$text drawn", white > 50)
+        }
+    }
+
     /** Same colour give or take the text's soft shadow and anti-aliasing. */
     private fun assertClose(expected: Int, actual: Int) {
         for (shift in listOf(16, 8, 0)) {
