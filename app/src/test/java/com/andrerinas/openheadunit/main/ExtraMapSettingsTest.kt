@@ -33,12 +33,20 @@ class ExtraMapSettingsTest {
         return out
     }
 
+    private var controller: org.robolectric.android.controller.ActivityController<DaSettingsActivity>? = null
+
+    /** A screen left open would be recreated by the next test's theme signal, and fail it. */
+    @org.junit.After fun close() {
+        controller?.pause()?.stop()?.destroy()
+        controller = null
+    }
+
     /** The Display tab with its advanced options open, after [prepare] set the settings. */
     private fun displayTab(prepare: (Settings) -> Unit): DaSettingsActivity {
         app.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
         prepare(Settings(app))
         val activity = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 1))
-            .setup().get()
+            .setup().also { controller = it }.get()
         shadowOf(Looper.getMainLooper()).idle()
         val show = activity.getString(R.string.dset_advanced_show) + "  ›"
         all(activity.window.decorView).filterIsInstance<TextView>().first { it.text.toString() == show }.performClick()

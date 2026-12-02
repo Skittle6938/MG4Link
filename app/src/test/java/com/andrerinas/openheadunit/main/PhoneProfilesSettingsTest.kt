@@ -27,7 +27,7 @@ import java.io.File
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], qualifiers = "fr-w1920dp-h720dp-land-night-mdpi")
+@Config(sdk = [33], qualifiers = "en-w1920dp-h720dp-land-night-mdpi")
 class PhoneProfilesSettingsTest {
     private val app get() = RuntimeEnvironment.getApplication()
 
@@ -39,8 +39,16 @@ class PhoneProfilesSettingsTest {
 
     @Test fun `the option sits in the Connection tab's advanced options, off, and turns on`() {
         app.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
-        val activity = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 0))
-            .setup().get()
+        val controller = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 0)).setup()
+        try {
+            check(controller.get())
+        } finally {
+            // A screen left open would be recreated by the next test's theme signal, and fail it.
+            controller.pause().stop().destroy()
+        }
+    }
+
+    private fun check(activity: DaSettingsActivity) {
         shadowOf(Looper.getMainLooper()).idle()
         val title = activity.getString(R.string.dset_phone_profiles)
         assertTrue(all(activity.window.decorView).filterIsInstance<TextView>().none { it.text.toString() == title })

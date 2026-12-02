@@ -25,7 +25,8 @@ class ReadmeShotTest {
         listOf("connection", "display", "sound", "car", "about").forEachIndexed { tab, name ->
             val intent = DaSettingsActivity.intent(org.robolectric.RuntimeEnvironment.getApplication())
                 .putExtra(DaSettingsActivity.EXTRA_TAB, tab)
-            val activity = Robolectric.buildActivity(DaSettingsActivity::class.java, intent).setup().get()
+            val controller = Robolectric.buildActivity(DaSettingsActivity::class.java, intent).setup()
+            val activity = controller.get()
             shadowOf(Looper.getMainLooper()).idle()
             val root = activity.window.decorView
             repeat(2) {
@@ -37,6 +38,8 @@ class ReadmeShotTest {
             root.draw(Canvas(bmp))
             File("build/screenshots").mkdirs()
             File("build/screenshots/readme_settings_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // A screen left open would be recreated by a later test's theme signal, and fail that test.
+            controller.pause().stop().destroy()
         }
     }
 }
