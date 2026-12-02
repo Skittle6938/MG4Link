@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Carte supplémentaire</string>
+    <string name="dset_section_cluster">Combiné d\'instruments</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Batterie</string>
+    <string name="dset_car_pulldown_swi68">Sur SWI68, la bannière d\'appel de la voiture s\'affiche alors de nouveau sur Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (standard)</string>
+</resources>

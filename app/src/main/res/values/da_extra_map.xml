@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_extra_map">Extra map</string>
-    <string name="dset_extra_map_summary">Android Auto also sends the reduced map it draws for cars with a map in the instrument cluster: map and guidance, without the rest of the screen. From the next connection.</string>
-    <string name="dset_map_target">Show the extra map</string>
-    <string name="dset_map_target_summary">Cluster: on the instrument cluster, on its navigation page. Other: in the tile of another app, MG4 Dash for example.</string>
+    <string name="dset_extra_map_summary">A second, smaller Android Auto map with the map and guidance only, for the instrument cluster or another app. From the next connection.</string>
+    <string name="dset_map_target">Where to show it</string>
+    <string name="dset_map_target_summary">Cluster: on the instrument cluster\'s navigation page. Other app: in the tile of another app, such as MG4 Dash.</string>
     <string name="dset_map_target_cluster">Cluster</string>
-    <string name="dset_map_target_dash">Other</string>
+    <string name="dset_map_target_dash">Other app</string>
     <string name="dset_map_theme">Extra map theme</string>
     <string name="dset_map_theme_summary">Auto follows Android Auto\'s night mode, with no reconnection. Waze always draws this map dark.</string>
     <string name="dset_map_theme_auto">Auto</string>
     <string name="dset_map_theme_light">Light</string>
     <string name="dset_map_theme_dark">Dark</string>
     <string name="dset_cluster_map_size">Extra map size</string>
-    <string name="dset_cluster_map_size_summary">Density the phone draws the extra map at, kept for the cluster and for the other app. Lower draws smaller guidance panels and text and shows more map. 120 and 160 dpi are standard densities, the sharpest. From the next connection.</string>
+    <string name="dset_cluster_map_size_summary">Lower: smaller panels and text, more map in view. 120 and 160 dpi are the sharpest. Set apart for the cluster and for the other app. From the next connection.</string>
     <string name="dset_cluster_arrival">Battery at arrival</string>
     <string name="dset_cluster_arrival_summary">Adds to the extra map an estimate of the battery left at the next stop. This is MG4Link\'s own estimate from the car\'s battery and range, not Google Maps\' figure.</string>
     <string name="dset_cluster_fade">Fade the cluster map\'s edges</string>

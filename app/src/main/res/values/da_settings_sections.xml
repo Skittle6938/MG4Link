@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Extra map</string>
+    <string name="dset_section_cluster">Instrument cluster</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Battery</string>
+    <string name="dset_car_pulldown_swi68">On SWI68, the car\'s incoming call banner then shows over Android Auto again.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (standard)</string>
+</resources>

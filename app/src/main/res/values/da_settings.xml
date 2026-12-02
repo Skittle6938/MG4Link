@@ -12,7 +12,7 @@
     <string name="dset_wireless">Wireless Android Auto</string>
     <string name="dset_wireless_summary">Through the car’s hotspot. A USB cable always works too.</string>
     <string name="dset_start_with_car">Start with the car</string>
-    <string name="dset_start_with_car_summary">In the background, the phone connects without taking the screen and shows up as the Android Auto source in other launchers. On Yes, Android Auto also takes the screen. On No, nothing connects until you open MG4Link.</string>
+    <string name="dset_start_with_car_summary">No: nothing connects until you open MG4Link. In the background: the phone connects without taking the screen and shows up as the Android Auto source in other launchers. Yes: Android Auto connects and takes the screen.</string>
     <string name="dset_open_background">In the background</string>
     <string name="dset_phone">Phone</string>
     <string name="dset_phone_summary">The one that starts Android Auto when the car starts.</string>
@@ -38,8 +38,8 @@
     <string name="dset_voice_volume_summary" formatted="false">Compared with the music. Above 0 %, the voice is boosted and loses some quality.</string>
     <string name="dset_bt_music">Music over Bluetooth</string>
     <string name="dset_bt_music_summary">Music plays over the car’s Bluetooth, Android Auto keeps the rest.</string>
-    <string name="dset_buffer">Wi‑Fi audio buffer</string>
-    <string name="dset_buffer_summary">Larger: fewer dropouts, pause a little slower.</string>
+    <string name="dset_buffer">Music audio buffer</string>
+    <string name="dset_buffer_summary">Larger: fewer dropouts, mostly over Wi-Fi, but pause answers a little slower.</string>
     <string name="dset_battery">Battery</string>
     <string name="dset_battery_summary">Capacity and state of health used for the range in Maps.</string>
     <string name="dset_battery_manual">%1$.1f kWh</string>
@@ -84,7 +84,7 @@
     <string name="reconnect_now">Reconnect</string>
     <string name="reconnect_later">Later</string>
     <string name="dset_variant">MG4 version</string>
-    <string name="dset_variant_summary">Capacity, charging power and consumption model for Google Maps</string>
+    <string name="dset_variant_summary">Capacity, charging power and consumption model for Google Maps.</string>
     <string name="dset_variant_auto">Auto (%s)</string>
     <string name="dset_preheat">Preheat the battery before a charger</string>
     <string name="dset_preheat_summary">When the next stop on the Maps route is a charger, battery heating comes on in time and goes off if the route changes.</string>
@@ -96,7 +96,7 @@
     <string name="dset_battery_reset_summary">Capacity, state of health and MG4 version as the car reports them.</string>
     <string name="dset_battery_reset_button">Reset</string>
     <string name="dset_car_pulldown">Car pull-down over Android Auto</string>
-    <string name="dset_car_pulldown_summary">Opens the car\'s quick settings (heating…) by swiping down from the top over Android Auto. On SWI68, the car\'s incoming call banner then shows over Android Auto again. Off: use MG4 Dash\'s shortcuts menu instead.</string>
+    <string name="dset_car_pulldown_summary">Opens the car\'s quick settings (heating…) by swiping down from the top over Android Auto. Off: use MG4 Dash\'s shortcuts menu instead.</string>
     <string name="dset_video_res">Video resolution</string>
     <string name="dset_video_res_summary">Choose 720p if Android Auto connects but no picture appears. Applies at the next connection.</string>
 </resources>

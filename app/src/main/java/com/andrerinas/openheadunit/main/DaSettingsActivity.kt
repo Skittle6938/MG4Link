@@ -140,6 +140,8 @@ class DaSettingsActivity : BaseActivity() {
             if (on) modes.add(Settings.ConnectionMode.WIFI) else modes.remove(Settings.ConnectionMode.WIFI)
             modes.add(Settings.ConnectionMode.USB)
             settings.connectionModes = modes
+            // The wireless-only rows come and go with it.
+            showTab(selectedTab)
         })
         // One choice for both: No starts nothing until DiAuto is opened, In the background connects
         // without taking the screen, Yes connects and takes it.
@@ -153,22 +155,24 @@ class DaSettingsActivity : BaseActivity() {
             settings.autoStartOnBoot = it > 0
             if (it > 0) settings.openProjectionOnConnect = it == 2
         })
-        row(R.string.dset_phones, R.string.dset_phones_summary, value(phonesLabel()) { pickPhone() })
+        // Which paired phone goes wireless: nothing to choose with USB only.
+        if (wireless) row(R.string.dset_phones, R.string.dset_phones_summary, value(phonesLabel()) { pickPhone() })
         row(R.string.dset_usb_wifi, R.string.dset_usb_wifi_summary, yesNo(settings.usbWifiClient) {
             settings.usbWifiClient = it
         })
         // Fine-tuning most drivers never need: folded away so the tab stays short.
         if (!advancedRow(R.string.dset_advanced_summary)) return
-        // Two drivers, two phones: each keeps its own display settings (#90).
-        row(R.string.dset_phone_profiles, R.string.dset_phone_profiles_summary,
-            yesNo(settings.phoneProfiles) { settings.phoneProfiles = it })
-        val firstCalls = listOf(0, 5, 15, 30)
-        row(R.string.dset_first_call_delay, R.string.dset_first_call_delay_summary,
-            choices(firstCalls.map { "$it s" }, firstCalls.indexOf(settings.firstPhoneCallDelaySeconds).takeIf { it >= 0 } ?: 2) {
-                settings.firstPhoneCallDelaySeconds = firstCalls[it]
-            })
-        row(R.string.dset_wait_bt_links, R.string.dset_wait_bt_links_summary,
-            yesNo(settings.waitForBluetoothLinks) { settings.waitForBluetoothLinks = it })
+        // Calling the phone over Bluetooth and waiting for the car's links only start wireless sessions.
+        if (wireless) {
+            val firstCalls = listOf(0, 5, 15, 30)
+            row(R.string.dset_first_call_delay, R.string.dset_first_call_delay_summary,
+                choices(firstCalls.map { "$it s" }, firstCalls.indexOf(settings.firstPhoneCallDelaySeconds).takeIf { it >= 0 } ?: 2) {
+                    settings.firstPhoneCallDelaySeconds = firstCalls[it]
+                })
+            row(R.string.dset_wait_bt_links, R.string.dset_wait_bt_links_summary,
+                yesNo(settings.waitForBluetoothLinks) { settings.waitForBluetoothLinks = it })
+        }
+        // A wireless adapter (dongle) plugs into USB: its option stays with USB only.
         row(R.string.dset_dongle_bt_guard, R.string.dset_dongle_bt_guard_summary,
             yesNo(settings.dongleBluetoothGuard) {
                 settings.dongleBluetoothGuard = it
@@ -184,6 +188,8 @@ class DaSettingsActivity : BaseActivity() {
                     settings.dongleWaitSeconds = dongleWaits[it]
                 })
         }
+        // The car's Wi-Fi client and access point only change for wireless sessions.
+        if (!wireless) return
         // Experimental: turning it on first explains what it does in each case and what it costs.
         row(R.string.dset_keep_car_wifi, R.string.dset_keep_car_wifi_summary, yesNo(settings.keepCarWifi) { on ->
             if (!on) {
@@ -235,6 +241,8 @@ class DaSettingsActivity : BaseActivity() {
     }
 
     private fun displayTab() {
+        val clusterPicture = clusterCanShowPicture()
+        section(R.string.dset_section_android_auto)
         val sizes = listOf(DPI_SMALL, DPI_AUTO, DPI_LARGE)
         val size = sizes.indexOf(settings.dpiPixelDensity).takeIf { it >= 0 } ?: 1
         row(R.string.dset_ui_size, R.string.dset_ui_size_summary,
@@ -249,20 +257,27 @@ class DaSettingsActivity : BaseActivity() {
                 settings.nightMode = modes[it]
                 sendBroadcast(Intent(com.andrerinas.openheadunit.aap.AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).setPackage(packageName))
             })
+        // Two drivers, two phones: each keeps its own display settings (#90).
+        row(R.string.dset_phone_profiles, R.string.dset_phone_profiles_summary,
+            yesNo(settings.phoneProfiles) { settings.phoneProfiles = it })
         // The extra map (#77) and, when on, where it shows.
+        section(R.string.dset_section_extra_map)
         row(R.string.dset_extra_map, R.string.dset_extra_map_summary, yesNo(settings.extraMap) {
             settings.extraMap = it
             appliesOnReconnect()
             showTab(selectedTab)
         })
         if (settings.extraMap) {
-            row(R.string.dset_map_target, R.string.dset_map_target_summary,
-                choices(listOf(getString(R.string.dset_map_target_cluster), getString(R.string.dset_map_target_dash)),
-                    settings.mapTarget) {
-                    settings.mapTarget = it
-                    appliesOnReconnect()
-                    showTab(selectedTab)
-                })
+            // The Standard's cluster (SWI69) cannot show it: no choice there, unless it was chosen before.
+            if (clusterPicture || settings.mapTarget == Settings.MAP_TARGET_CLUSTER) {
+                row(R.string.dset_map_target, R.string.dset_map_target_summary,
+                    choices(listOf(getString(R.string.dset_map_target_cluster), getString(R.string.dset_map_target_dash)),
+                        settings.mapTarget) {
+                        settings.mapTarget = it
+                        appliesOnReconnect()
+                        showTab(selectedTab)
+                    })
+            }
             if (settings.mapTarget == Settings.MAP_TARGET_DASH) {
                 row(R.string.dset_map_theme, R.string.dset_map_theme_summary,
                     choices(listOf(R.string.dset_map_theme_auto, R.string.dset_map_theme_light, R.string.dset_map_theme_dark)
@@ -279,13 +294,10 @@ class DaSettingsActivity : BaseActivity() {
         if (!advancedRow()) return
         // The size Maps draws its panels at, on the cluster or in an app's tile, kept for each (#86).
         if (settings.extraMap) {
-            val densities = com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_DENSITIES
+            section(R.string.dset_section_extra_map)
             val cluster = settings.mapTarget == Settings.MAP_TARGET_CLUSTER
-            row(R.string.dset_cluster_map_size, R.string.dset_cluster_map_size_summary,
-                choices(densities.map { "$it dpi" }, densities.indexOf(settings.extraMapDpi)) {
-                    if (cluster) settings.clusterMapDpi = densities[it] else settings.tileMapDpi = densities[it]
-                    appliesOnReconnect()
-                })
+            rowText(getString(R.string.dset_cluster_map_size), getString(R.string.dset_cluster_map_size_summary),
+                value(getString(R.string.dset_dpi, settings.extraMapDpi)) { pickMapDensity(cluster) })
             // The cluster map's edges fade into the cluster (#86); an app's tile has its own frame.
             if (cluster) {
                 row(R.string.dset_cluster_fade, R.string.dset_cluster_fade_summary, yesNo(settings.clusterEdgeFade) {
@@ -294,9 +306,13 @@ class DaSettingsActivity : BaseActivity() {
                 })
             }
         }
-        row(R.string.dset_car_pulldown, R.string.dset_car_pulldown_summary, yesNo(settings.carPullDownOverAndroidAuto) {
-            settings.carPullDownOverAndroidAuto = it
-        })
+        section(R.string.dset_section_android_auto)
+        // The SWI68 call banner note only where it applies.
+        val swi68 = runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() ==
+            com.evsuite.hardware.FirmwareInfo.Gen.SWI68
+        rowText(getString(R.string.dset_car_pulldown), getString(R.string.dset_car_pulldown_summary) +
+            if (swi68) " " + getString(R.string.dset_car_pulldown_swi68) else "",
+            yesNo(settings.carPullDownOverAndroidAuto) { settings.carPullDownOverAndroidAuto = it })
         val compatibilityResolution = Settings.Resolution._1280x720.id
         row(R.string.dset_video_res, R.string.dset_video_res_summary,
             choices(listOf(getString(R.string.dset_auto), "720p"),
@@ -309,9 +325,51 @@ class DaSettingsActivity : BaseActivity() {
                 settings.fpsLimit = if (it == 1) 60 else 30
                 appliesOnReconnect()
             })
-        row(R.string.dset_cluster_media, R.string.dset_cluster_media_summary, yesNo(settings.clusterMedia) {
-            settings.clusterMedia = it
+        // The Standard's cluster (SWI69) has no media page to draw on.
+        if (clusterPicture || settings.clusterMedia) {
+            section(R.string.dset_section_cluster)
+            row(R.string.dset_cluster_media, R.string.dset_cluster_media_summary, yesNo(settings.clusterMedia) {
+                settings.clusterMedia = it
+            })
+        }
+    }
+
+    /**
+     * Whether the instrument cluster can show a picture from the head unit. Not on the MG4 Standard
+     * (SWI69): its bootloader leaves the cluster's video link off and the kernel has no driver for it.
+     */
+    private fun clusterCanShowPicture(): Boolean =
+        runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() !=
+            com.evsuite.hardware.FirmwareInfo.Gen.SWI69
+
+    /** A small heading over the rows that follow it. */
+    private fun section(title: Int) {
+        list.addView(TextView(this).apply {
+            text = getString(title)
+            textSize = 17f
+            isAllCaps = true
+            letterSpacing = 0.08f
+            setTextColor(ContextCompat.getColor(context, R.color.da_accent))
+            setPadding(dp(12), dp(26), dp(12), dp(8))
         })
+    }
+
+    /** The extra map's density, in a list: 120 and 160 dpi are marked as Android's standard ones. */
+    private fun pickMapDensity(cluster: Boolean) {
+        val densities = com.andrerinas.openheadunit.aap.ClusterSinkProbe.MAP_DENSITIES
+        val labels = densities.map {
+            if (it == 120 || it == 160) getString(R.string.dset_dpi_standard, it) else getString(R.string.dset_dpi, it)
+        }
+        MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+            .setTitle(R.string.dset_cluster_map_size)
+            .setSingleChoiceItems(labels.toTypedArray(), densities.indexOf(settings.extraMapDpi)) { dialog, which ->
+                if (cluster) settings.clusterMapDpi = densities[which] else settings.tileMapDpi = densities[which]
+                appliesOnReconnect()
+                dialog.dismiss()
+                showTab(selectedTab)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun soundTab() {
@@ -385,39 +443,45 @@ class DaSettingsActivity : BaseActivity() {
                 null,
             ))
         }
+        section(R.string.dset_section_maps)
         row(R.string.dset_maps_range, R.string.dset_maps_range_summary, yesNo(settings.batteryForGoogleMaps) {
             settings.batteryForGoogleMaps = it
-        })
-        // On by default; off goes back to the car's average. Switching it on first explains what it does.
-        row(R.string.trip_option, R.string.trip_option_summary, yesNo(settings.tripRecording) {
-            settings.tripRecording = it
+            // The model and the trips only serve the range Maps is sent.
             showTab(selectedTab)
         })
-        if (settings.tripRecording) {
-            rowText(getString(R.string.trip_start), getString(R.string.trip_button_summary),
-                button(getString(TripDialogs.buttonLabel(this))) { TripDialogs.toggle(this) { showTab(selectedTab) } })
-            val saved = com.andrerinas.openheadunit.vehicle.TripRecorder.savedCount(this)
-            rowText(getString(R.string.trip_files), getString(R.string.trip_files_summary, saved),
-                button(getString(R.string.trip_copy)) { copyTripsToUsb() })
-        }
-        row(R.string.dset_maps_model, R.string.dset_maps_model_summary, yesNo(settings.mapsEnergyModel) { on ->
-            if (!on) {
-                settings.mapsEnergyModel = false
-                com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
-                return@yesNo
-            }
-            MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
-                .setTitle(R.string.dset_maps_model)
-                .setMessage(R.string.dset_maps_model_explain)
-                .setPositiveButton(R.string.dset_maps_model_enable) { _, _ ->
-                    settings.mapsEnergyModel = true
+        if (settings.batteryForGoogleMaps) {
+            row(R.string.dset_maps_model, R.string.dset_maps_model_summary, yesNo(settings.mapsEnergyModel) { on ->
+                if (!on) {
+                    settings.mapsEnergyModel = false
                     com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
+                    return@yesNo
                 }
-                .setNegativeButton(R.string.cancel, null)
-                .setOnDismissListener { showTab(selectedTab) }
-                .show()
-                .apply { findViewById<android.widget.TextView>(android.R.id.message)?.textSize = 26f }
-        })
+                MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+                    .setTitle(R.string.dset_maps_model)
+                    .setMessage(R.string.dset_maps_model_explain)
+                    .setPositiveButton(R.string.dset_maps_model_enable) { _, _ ->
+                        settings.mapsEnergyModel = true
+                        com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .setOnDismissListener { showTab(selectedTab) }
+                    .show()
+                    .apply { findViewById<android.widget.TextView>(android.R.id.message)?.textSize = 26f }
+            })
+            // On by default; off goes back to the car's average. Switching it on first explains what it does.
+            row(R.string.trip_option, R.string.trip_option_summary, yesNo(settings.tripRecording) {
+                settings.tripRecording = it
+                showTab(selectedTab)
+            })
+            if (settings.tripRecording) {
+                rowText(getString(R.string.trip_start), getString(R.string.trip_button_summary),
+                    button(getString(TripDialogs.buttonLabel(this))) { TripDialogs.toggle(this) { showTab(selectedTab) } })
+                val saved = com.andrerinas.openheadunit.vehicle.TripRecorder.savedCount(this)
+                rowText(getString(R.string.trip_files), getString(R.string.trip_files_summary, saved),
+                    button(getString(R.string.trip_copy)) { copyTripsToUsb() })
+            }
+        }
+        section(R.string.dset_section_abrp)
         // ABRP live data over the car's T-box: off by default, the token is the user's.
         // Turning it on asks for the token first, with a test; cancelling leaves it off.
         row(R.string.dset_abrp, R.string.dset_abrp_summary, yesNo(settings.abrpEnabled) { on ->
@@ -437,6 +501,7 @@ class DaSettingsActivity : BaseActivity() {
                 })
         }
         if (com.andrerinas.openheadunit.vehicle.ChargeStopPreheatPolicy.supportedOnThisCar()) {
+            section(R.string.dset_section_battery)
             row(R.string.dset_preheat, R.string.dset_preheat_summary, yesNo(settings.batteryPreheatBeforeCharger) {
                 settings.batteryPreheatBeforeCharger = it
                 showTab(selectedTab)
@@ -458,8 +523,6 @@ class DaSettingsActivity : BaseActivity() {
             value(if (waiting) waitText else batteryCapacityText(this, battery)) { editCapacity(battery.netKwh) })
         rowText(getString(R.string.battery_soh_percent), getString(R.string.dset_soh_summary),
             value(if (waiting) waitText else batterySohText(this, battery)) { editSoh(battery.sohPercent) })
-        val keys = SteeringKeyLog.recent().takeLast(5).joinToString(" · ").ifEmpty { "—" }
-        row(R.string.dset_wheel_keys, R.string.dset_wheel_keys_summary, value(keys, null))
         row(R.string.dset_battery_reset, R.string.dset_battery_reset_summary,
             button(getString(R.string.dset_battery_reset_button)) { resetBattery() })
     }
@@ -486,6 +549,25 @@ class DaSettingsActivity : BaseActivity() {
         if (mg4DashInstalled()) row(R.string.dset_open_mg4dash, R.string.dset_open_mg4dash_summary,
             button(getString(R.string.dset_open)) { openMg4Dash() })
         row(R.string.dset_logs, R.string.dset_logs_summary, button(getString(R.string.dset_export)) { exportLogs() })
+        row(R.string.restore_allgo, R.string.dset_restore_summary, button(getString(R.string.dset_restore), danger = true) {
+            MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+                .setTitle(R.string.restore_allgo)
+                .setMessage(R.string.restore_allgo_message)
+                .setPositiveButton(R.string.restore_allgo_confirm) { _, _ -> AllgoPackage.restoreAllgo(this) }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        })
+        if (!advancedRow()) return
+        row(R.string.dset_log_record, R.string.dset_log_record_summary, yesNo(settings.exporterCaptureEnabled) {
+            settings.exporterCaptureEnabled = it
+            AppLog.init(settings, applicationContext)
+            showTab(selectedTab)
+        })
+        row(R.string.compat_report, R.string.compat_report_description,
+            button(getString(R.string.dset_open)) { CompatibilityReport.show(this) })
+        // Diagnostic: which steering wheel keys reach MG4Link.
+        val keys = SteeringKeyLog.recent().takeLast(5).joinToString(" · ").ifEmpty { "—" }
+        row(R.string.dset_wheel_keys, R.string.dset_wheel_keys_summary, value(keys, null))
         row(R.string.dset_reset_settings, R.string.dset_reset_settings_summary,
             button(getString(R.string.dset_reset_settings_button), danger = true) {
                 MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
@@ -496,22 +578,6 @@ class DaSettingsActivity : BaseActivity() {
                     .showImmersive()
                     .apply { findViewById<android.widget.TextView>(android.R.id.message)?.textSize = 24f }
             })
-        row(R.string.restore_allgo, R.string.dset_restore_summary, button(getString(R.string.dset_restore), danger = true) {
-            MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
-                .setTitle(R.string.restore_allgo)
-                .setMessage(R.string.restore_allgo_message)
-                .setPositiveButton(R.string.restore_allgo_confirm) { _, _ -> AllgoPackage.restoreAllgo(this) }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
-        })
-        if (!advancedRow()) return
-        row(R.string.compat_report, R.string.compat_report_description,
-            button(getString(R.string.dset_open)) { CompatibilityReport.show(this) })
-        row(R.string.dset_log_record, R.string.dset_log_record_summary, yesNo(settings.exporterCaptureEnabled) {
-            settings.exporterCaptureEnabled = it
-            AppLog.init(settings, applicationContext)
-            showTab(selectedTab)
-        })
     }
 
     // --- Actions ------------------------------------------------------------------------------

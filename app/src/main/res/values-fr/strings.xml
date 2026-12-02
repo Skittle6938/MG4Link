@@ -243,8 +243,8 @@
     <string name="gps_for_navigation_description">Use Gps for navigation</string>
     <string name="battery_net_capacity_kwh">Capacité nette (kWh)</string>
     <string name="battery_net_capacity_description">Sélectionnez la capacité utilisable de votre MG4 : 49, 61 ou 72,5 kWh. Maps utilise capacité × SOH.</string>
-    <string name="battery_net_capacity_enter">Saisissez la capacité nette (utilisable) à neuf, en kWh</string>
-    <string name="battery_soh_percent">SOH batterie (%)</string>
+    <string name="battery_net_capacity_enter">Capacité utilisable de la batterie neuve, en kWh.</string>
+    <string name="battery_soh_percent">État de santé de la batterie (%)</string>
     <string name="battery_value_kwh">%1$.1f kWh</string>
     <string name="battery_value_percent">%1$s %%</string>
     <string name="battery_auto">Automatique</string>
