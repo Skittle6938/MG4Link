@@ -16,5 +16,5 @@
     <string name="dset_cluster_arrival">Batterie à l\'arrivée</string>
     <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire une estimation de la batterie à la prochaine étape. C\'est une estimation de MG4Link d\'après la batterie et l\'autonomie de la voiture, pas le chiffre de Google Maps.</string>
     <string name="dset_cluster_fade">Fondu des bords sur le combiné</string>
-    <string name="dset_cluster_fade_summary">Les bords de la carte se fondent dans le noir du combiné pour mieux s\'intégrer. La batterie à l\'arrivée reste nette par-dessus. À la prochaine connexion.</string>
+    <string name="dset_cluster_fade_summary">Sur quelle largeur les bords de la carte se fondent dans le fond du combiné, pour mieux s\'intégrer. La batterie à l\'arrivée reste nette par-dessus. À la prochaine connexion.</string>
 </resources>

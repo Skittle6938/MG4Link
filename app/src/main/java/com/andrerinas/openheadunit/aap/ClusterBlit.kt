@@ -203,15 +203,19 @@ internal class ClusterBlit(
 
     /** The label over the bottom right of the picture's area, blended (the bitmap is premultiplied). */
     /**
-     * Rounds the picture's corners (#86): outside each corner's arc the surface's black is painted
-     * back, with a one-pixel soft edge. Drawn over the picture's area only.
+     * Rounds the picture's corners (#86): outside each corner's arc the picture is wiped back to the
+     * surface's transparent background, with a one-pixel soft edge, and the fade does the same over
+     * its width. Transparent rather than black: where the car composes the surface with its alpha,
+     * the map then melts into the cluster's own backlit grey (black drew a darker frame round it);
+     * where it does not, it shows as black, as before. Drawn over the picture's area only.
      */
     private fun drawCorners(target: ClusterCrop.Viewport) {
         if (cornerRadius <= 0f || cornerProgram == 0) return
         val radius = cornerRadius * target.width / cropWidth.toFloat()
         GLES20.glViewport(target.left, target.bottom, target.width, target.height)
         GLES20.glEnable(GLES20.GL_BLEND)
-        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        // Colour and alpha both scaled by 1 - mask: premultiplied, the picture fades to nothing.
+        GLES20.glBlendFunc(GLES20.GL_ZERO, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         GLES20.glUseProgram(cornerProgram)
         GLES20.glUniform4f(cornerRectLocation, target.left.toFloat(), target.bottom.toFloat(),
             target.width.toFloat(), target.height.toFloat())
@@ -327,7 +331,8 @@ internal class ClusterBlit(
                     if (target.scaled) ": fitted whole, one scale" else ": 1:1")
             }
             GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
-            GLES20.glClearColor(0f, 0f, 0f, 1f)
+            // Transparent round the picture on the cluster (see drawCorners); black in an app's tile.
+            GLES20.glClearColor(0f, 0f, 0f, if (cornerRadius > 0f) 0f else 1f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             GLES20.glViewport(target.left, target.bottom, target.width, target.height)
             drawQuad(pictureCoords)

@@ -462,8 +462,17 @@ class Settings(private val context: Context, private val store: SharedPreference
 
     /** The cluster map's edges fade into the cluster's black (#86); on by default. */
     var clusterEdgeFade: Boolean
-        get() = prefs.getBoolean("cluster-edge-fade", true)
-        set(value) { prefs.edit().putBoolean("cluster-edge-fade", value).apply() }
+        get() = clusterFadePx > 0
+        set(value) { clusterFadePx = if (value) com.andrerinas.openheadunit.aap.ClusterVideo.CLUSTER_FADE.toInt() else 0 }
+
+    /**
+     * How far the cluster map's edges fade out, in the 260 px map's pixels; 0 for none (#86). One of
+     * [com.andrerinas.openheadunit.aap.ClusterVideo.FADE_SIZES]. Before, an on/off option: off is 0.
+     */
+    var clusterFadePx: Int
+        get() = if (prefs.contains("cluster-edge-fade-px")) prefs.getInt("cluster-edge-fade-px", 14)
+            else if (prefs.getBoolean("cluster-edge-fade", true)) com.andrerinas.openheadunit.aap.ClusterVideo.CLUSTER_FADE.toInt() else 0
+        set(value) { prefs.edit().putInt("cluster-edge-fade-px", value).apply() }
 
     /** MG4Link's battery-at-arrival estimate over the cluster map (#86); off by default. */
     var clusterArrivalBattery: Boolean

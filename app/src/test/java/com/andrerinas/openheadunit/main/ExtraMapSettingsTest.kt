@@ -103,7 +103,7 @@ class ExtraMapSettingsTest {
         size.performClick()
         assertEquals(listOf("80 dpi", "100 dpi", "110 dpi", "120 dpi (standard)", "140 dpi", "160 dpi (standard)", "200 dpi", "240 dpi"),
             pickFromList())
-        assertEquals(activity.getString(R.string.dset_yes), selected(activity, choices(activity, R.string.dset_cluster_fade)!!))
+        assertEquals("14 px", selected(activity, choices(activity, R.string.dset_cluster_fade)!!))
     }
 
     @Test fun `a density picked for the cluster is kept for the cluster only`() {
@@ -119,7 +119,7 @@ class ExtraMapSettingsTest {
         val activity = displayTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_CLUSTER }
         val no = activity.getString(R.string.dset_no)
         choices(activity, R.string.dset_cluster_fade)!!.single { it.text.toString() == no }.performClick()
-        assertEquals(false, Settings(app).clusterEdgeFade)
+        assertEquals(0, Settings(app).clusterFadePx)
     }
 
     @Test fun `in an app's tile the size starts at 160 dpi and there is no fade`() {

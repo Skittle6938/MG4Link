@@ -380,8 +380,12 @@ class DaSettingsActivity : BaseActivity() {
                     value(getString(R.string.dset_dpi, phone.extraMapDpi)) { pickMapDensity(phone, cluster) })
                 // The cluster map's edges fade into the cluster (#86); an app's tile has its own frame.
                 if (cluster) {
-                    row(R.string.dset_cluster_fade, R.string.dset_cluster_fade_summary, yesNo(phone.clusterEdgeFade) {
-                        phone.clusterEdgeFade = it
+                    // Its size too, for testers to find what suits their cluster best (#86).
+                    val sizes = com.andrerinas.openheadunit.aap.ClusterVideo.FADE_SIZES
+                    row(R.string.dset_cluster_fade, R.string.dset_cluster_fade_summary, choices(
+                        sizes.map { if (it == 0) getString(R.string.dset_no) else "$it px" },
+                        sizes.indexOf(phone.clusterFadePx).takeIf { it >= 0 } ?: sizes.indexOf(14)) {
+                        phone.clusterFadePx = sizes[it]
                         phoneAppliesOnReconnect()
                     })
                 }
