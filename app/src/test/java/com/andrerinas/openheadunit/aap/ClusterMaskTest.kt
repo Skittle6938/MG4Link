@@ -31,6 +31,15 @@ class ClusterMaskTest {
         assertEquals(18f to 21f, ClusterVideo.mask(390, onCluster = true, fadePx = 14))
     }
 
+    @Test fun `the corners' radius is a choice too, 12 px by default`() {
+        assertEquals(listOf(0, 6, 12, 18, 26), ClusterVideo.CORNER_SIZES)
+        assertEquals(18f to 14f, ClusterVideo.mask(260, onCluster = true, fadePx = 14, cornerPx = 18))
+        assertEquals(0f to 14f, ClusterVideo.mask(260, onCluster = true, fadePx = 14, cornerPx = 0))
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        app.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        assertEquals(12, com.andrerinas.openheadunit.utils.Settings(app).clusterCornerPx)
+    }
+
     @Test fun `the fade sizes offered, 14 px by default, the old off kept as none`() {
         assertEquals(listOf(0, 8, 14, 22, 32), ClusterVideo.FADE_SIZES)
         val app = org.robolectric.RuntimeEnvironment.getApplication()

@@ -44,6 +44,7 @@ object PhoneProfiles {
         "tile-map-dpi",
         "cluster-arrival-battery",
         "cluster-edge-fade-px",
+        "cluster-corner-px",
         "cluster-media",
     )
 

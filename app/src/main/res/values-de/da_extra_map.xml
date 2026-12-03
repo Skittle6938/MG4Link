@@ -17,4 +17,7 @@
     <string name="dset_cluster_arrival_summary">Zeigt auf der zusätzlichen Karte eine Schätzung des Akkustands am nächsten Ziel. Es ist eine Schätzung von MG4Link aus Akkustand und Reichweite des Autos, nicht der Wert von Google Maps.</string>
     <string name="dset_cluster_fade">Kartenränder im Kombiinstrument ausblenden</string>
     <string name="dset_cluster_fade_summary">Wie breit die Ränder der Karte in den Hintergrund des Kombiinstruments übergehen. Der Akku bei Ankunft bleibt darüber scharf. Ab der nächsten Verbindung.</string>
+    <string name="dset_cluster_corner">Ecken der Karte im Kombiinstrument abrunden</string>
+    <string name="dset_cluster_corner_summary">Wie stark die Ecken der Karte im Kombiinstrument gerundet sind. Ab der nächsten Verbindung.</string>
+    <string name="dset_cluster_temporary">Vorübergehend: Diese Auswahl verschwindet, sobald der beste Wert gefunden ist.</string>
 </resources>

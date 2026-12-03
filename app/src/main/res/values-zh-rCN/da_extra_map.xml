@@ -17,4 +17,7 @@
     <string name="dset_cluster_arrival_summary">在附加地图上显示到达下一站时的电量估算。这是 MG4Link 根据车辆电量和续航里程估算的，并非 Google Maps 的数值。</string>
     <string name="dset_cluster_fade">仪表盘地图边缘渐隐</string>
     <string name="dset_cluster_fade_summary">地图边缘渐隐到仪表盘背景中的宽度，融合更自然。到达时电量仍清晰显示在上方。下次连接时生效。</string>
+    <string name="dset_cluster_corner">仪表盘地图圆角</string>
+    <string name="dset_cluster_corner_summary">仪表盘上地图四角的圆角大小。下次连接时生效。</string>
+    <string name="dset_cluster_temporary">临时选项：找到最佳值后将移除。</string>
 </resources>

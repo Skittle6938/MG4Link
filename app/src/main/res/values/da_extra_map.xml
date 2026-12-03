@@ -17,4 +17,7 @@
     <string name="dset_cluster_arrival_summary">Adds to the extra map an estimate of the battery left at the next stop. This is MG4Link\'s own estimate from the car\'s battery and range, not Google Maps\' figure.</string>
     <string name="dset_cluster_fade">Fade the cluster map\'s edges</string>
     <string name="dset_cluster_fade_summary">How far the map\'s edges fade into the cluster\'s background, so it blends in. The battery at arrival stays sharp over it. From the next connection.</string>
+    <string name="dset_cluster_corner">Round the cluster map\'s corners</string>
+    <string name="dset_cluster_corner_summary">How rounded the map\'s corners are on the cluster. From the next connection.</string>
+    <string name="dset_cluster_temporary">Temporary: this choice goes once the best value is found.</string>
 </resources>

@@ -139,6 +139,7 @@ class PhoneProfilesTest {
         settings.tileMapDpi = 200
         settings.clusterArrivalBattery = true
         settings.clusterFadePx = 22
+        settings.clusterCornerPx = 18
         settings.clusterMedia = true
         settings.connectionModes = setOf(Settings.ConnectionMode.USB)
         settings.autoStartOnBoot = false

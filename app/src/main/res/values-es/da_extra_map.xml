@@ -17,4 +17,7 @@
     <string name="dset_cluster_arrival_summary">Añade al mapa adicional una estimación de la batería al llegar a la próxima parada. Es una estimación de MG4Link a partir de la batería y la autonomía del coche, no el dato de Google Maps.</string>
     <string name="dset_cluster_fade">Difuminar los bordes en el cuadro</string>
     <string name="dset_cluster_fade_summary">Cuánto se funden los bordes del mapa con el fondo del cuadro para integrarse mejor. La batería a la llegada sigue nítida encima. Desde la próxima conexión.</string>
+    <string name="dset_cluster_corner">Redondear las esquinas en el cuadro</string>
+    <string name="dset_cluster_corner_summary">Cuánto se redondean las esquinas del mapa en el cuadro. Desde la próxima conexión.</string>
+    <string name="dset_cluster_temporary">Temporal: esta opción desaparecerá cuando se encuentre el mejor valor.</string>
 </resources>
