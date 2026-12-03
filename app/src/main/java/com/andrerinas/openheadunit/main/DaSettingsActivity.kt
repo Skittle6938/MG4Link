@@ -358,7 +358,8 @@ class DaSettingsActivity : BaseActivity() {
                     })
             }
             // On the cluster the map is always dark (ClusterSinkProbe.mapTheme): the theme is the tile's.
-            if (!cluster) {
+            // Auto by default, which follows MG4Link's own day/night; forcing it is an advanced option.
+            if (!cluster && advanced) {
                 row(R.string.dset_map_theme, R.string.dset_map_theme_summary,
                     choices(listOf(R.string.dset_map_theme_auto, R.string.dset_map_theme_light, R.string.dset_map_theme_dark)
                         .map { getString(it) }, phone.mapTheme) {

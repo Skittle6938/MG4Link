@@ -324,11 +324,16 @@ class NightModeManager(
         }
 
         // Apply
-        if (debounce) {
-            if (pendingValue != isNight) {
+        val wait = NightHold.waitMs(settings.nightMode, lastEmittedValue, debounce)
+        if (wait > 0) {
+            if (isNight == lastEmittedValue) {
+                // Back as it was before the wait ended (a bridge, a short tunnel): nothing changes.
+                pendingValue = null
+                handler.removeCallbacks(debounceRunnable)
+            } else if (pendingValue != isNight) {
                 pendingValue = isNight
                 handler.removeCallbacks(debounceRunnable)
-                handler.postDelayed(debounceRunnable, 2000)
+                handler.postDelayed(debounceRunnable, wait)
             }
         } else {
             // Immediate update
@@ -337,6 +342,22 @@ class NightModeManager(
                 lastEmittedValue = isNight
                 onUpdate(isNight)
             }
+        }
+    }
+
+    /** How long a new day/night value must hold before it applies. */
+    object NightHold {
+        /** Like the car: the lights must stay on or off this long, as MG4Dash does (no flicker under a bridge). */
+        const val CAR_MS = 5_000L
+        /** The light sensor and screen brightness, as before. */
+        const val SENSOR_MS = 2_000L
+
+        /** 0 applies at once: the first value, and the signals the car already debounces. */
+        fun waitMs(mode: Settings.NightMode, lastEmitted: Boolean?, debounce: Boolean): Long = when {
+            lastEmitted == null -> 0L
+            mode == Settings.NightMode.AUTO -> CAR_MS
+            debounce -> SENSOR_MS
+            else -> 0L
         }
     }
 
