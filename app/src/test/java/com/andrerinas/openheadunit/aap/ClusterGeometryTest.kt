@@ -160,4 +160,13 @@ class ClusterGeometryTest {
         assertEquals(1, ClusterRefusals.next(1, never, 60_000))
         assertEquals(0, ClusterRefusals.next(1, "streamed", 1_000))
     }
+
+    @Test fun `refusals stop the cluster display on the cluster only, never for another app's tile`() {
+        val cluster = com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
+        val dash = com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_DASH
+        assertEquals(false, ClusterRefusals.stopsDeclaring(1, cluster))
+        assertEquals(true, ClusterRefusals.stopsDeclaring(2, cluster))
+        assertEquals(false, ClusterRefusals.stopsDeclaring(2, dash))
+        assertEquals(false, ClusterRefusals.stopsDeclaring(5, dash))
+    }
 }

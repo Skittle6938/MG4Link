@@ -109,6 +109,9 @@ object ClusterSinkProbe {
     /** Told (outside any lock) when a session declares the cluster display. */
     @Volatile var onDeclared: (() -> Unit)? = null
 
+    /** Called when the session that declared it ends (the tile's reason goes with it, MG4Dash #164). */
+    @Volatile var onEnded: (() -> Unit)? = null
+
     // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
     // 9 real_density, 11 ui_config.
     private fun videoExtras(layout: ClusterGeometry.Layout, theme: Long, density: Int): UnknownFieldSet {
@@ -296,6 +299,7 @@ object ClusterSinkProbe {
     fun logSummary(nowMs: Long) {
         ClusterVideo.stop()
         declaredAtMs = null
+        onEnded?.invoke()
         val s = stats ?: return
         stats = null
         AppLog.i("[ClusterProbe] ${s.summary(nowMs)}")
@@ -305,7 +309,9 @@ object ClusterSinkProbe {
         val settings = com.andrerinas.openheadunit.App.provide(app).settings
         val refused = ClusterRefusals.next(settings.clusterRefusals, s.furthest, nowMs - s.declaredAt)
         if (refused != settings.clusterRefusals) settings.clusterRefusals = refused
-        if (refused >= ClusterRefusals.LIMIT) AppLog.w("[ClusterProbe] the phone refused the cluster display twice: no longer declared")
+        if (ClusterRefusals.stopsDeclaring(refused, settings.mapTarget)) {
+            AppLog.w("[ClusterProbe] the phone refused the cluster display twice: no longer declared")
+        }
     }
 
     private const val FLAG_FIRST = 0x01
@@ -368,6 +374,14 @@ object ClusterRefusals {
     const val LIMIT = 2
     /** A session shorter than this that never opened the cluster channel counts as a refusal. */
     const val QUICK_MS = 5_000L
+
+    /**
+     * Whether the cluster display stops being declared after [refusals]: on the cluster only. For
+     * another app's tile it always is (MG4Dash #164): without it the tile got Android Auto's main
+     * picture, cropped, which looks broken rather than missing.
+     */
+    fun stopsDeclaring(refusals: Int, mapTarget: Int): Boolean =
+        mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER && refusals >= LIMIT
 
     fun next(previous: Int, furthest: String, sessionMs: Long): Int = when {
         furthest == "declared, never opened" && sessionMs < QUICK_MS -> previous + 1

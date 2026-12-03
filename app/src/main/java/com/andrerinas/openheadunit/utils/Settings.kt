@@ -393,7 +393,7 @@ class Settings(private val context: Context, private val store: SharedPreference
 
     /** Declare the cluster display: the extra map is on, has somewhere to show, and was not refused. */
     val extraMapDeclared: Boolean
-        get() = extraMap && clusterRefusals < com.andrerinas.openheadunit.aap.ClusterRefusals.LIMIT &&
+        get() = extraMap && !com.andrerinas.openheadunit.aap.ClusterRefusals.stopsDeclaring(clusterRefusals, mapTarget) &&
             (mapTarget == MAP_TARGET_CLUSTER || (tileWidth > 0 && tileHeight > 0))
 
     /** The declared size: the tile's exact size, or the cluster's free square. */

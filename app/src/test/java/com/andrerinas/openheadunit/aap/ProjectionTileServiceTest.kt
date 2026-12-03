@@ -42,10 +42,22 @@ class ProjectionTileServiceTest {
         assertEquals("com.allgo.app.androidauto.permission.PROJECTION_TILE", ProjectionTileService.PERMISSION)
     }
 
-    @Test fun `an attach without a surface is refused and says not showing`() {
-        val (handled, state) = call(ProjectionTileService.TX_ATTACH) { it.writeInt(0); it.writeStrongBinder(null) }
-        assertTrue(handled)
-        assertEquals(0, state)
+    @Test fun `an attach without a surface is refused and says not showing, then gives a reason`() {
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(ProjectionTileService.DESCRIPTOR)
+            data.writeInt(0); data.writeStrongBinder(null)
+            data.setDataPosition(0)
+            assertTrue(binder.transact(ProjectionTileService.TX_ATTACH, data, reply, 0))
+            reply.setDataPosition(0)
+            assertEquals(0, reply.readInt())
+            // The reason follows (MG4Dash #164): an int, one of the contract's.
+            assertTrue(reply.dataAvail() >= 4)
+            assertTrue(reply.readInt() in 0..3)
+        } finally {
+            data.recycle(); reply.recycle()
+        }
     }
 
     @Test fun `detach always answers, even with nothing attached`() {

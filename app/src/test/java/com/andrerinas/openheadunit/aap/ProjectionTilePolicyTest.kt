@@ -9,9 +9,9 @@ import org.junit.Test
 /** #82, #77: what the lent tile shows, and when the phone must connect again for its size. */
 class ProjectionTilePolicyTest {
 
-    @Test fun `without the extra map in the tile, the main picture as before`() {
-        assertEquals(Source.MAIN, ProjectionTilePolicy.source(mapForTile = false, mapRunning = false, mapRanThisSession = false, declaredAgoMs = null))
-        assertEquals(Source.MAIN, ProjectionTilePolicy.source(mapForTile = false, mapRunning = true, mapRanThisSession = true, declaredAgoMs = 500))
+    @Test fun `without the extra map in the tile, nothing, never the main picture (MG4Dash #164)`() {
+        assertEquals(Source.NONE, ProjectionTilePolicy.source(mapForTile = false, mapRunning = false, mapRanThisSession = false, declaredAgoMs = null))
+        assertEquals(Source.NONE, ProjectionTilePolicy.source(mapForTile = false, mapRunning = true, mapRanThisSession = true, declaredAgoMs = 500))
     }
 
     @Test fun `the map as soon as its stream runs`() {
@@ -30,9 +30,27 @@ class ProjectionTilePolicyTest {
         assertEquals(Source.NONE, ProjectionTilePolicy.source(mapForTile = true, mapRunning = false, mapRanThisSession = true, declaredAgoMs = 600_000))
     }
 
-    @Test fun `a session that never gets its map falls back to the main picture`() {
-        assertEquals(Source.MAIN, ProjectionTilePolicy.source(mapForTile = true, mapRunning = false, mapRanThisSession = false,
+    @Test fun `a session that never gets its map leaves the tile empty, with the reason`() {
+        assertEquals(Source.NONE, ProjectionTilePolicy.source(mapForTile = true, mapRunning = false, mapRanThisSession = false,
             declaredAgoMs = ProjectionTilePolicy.MAP_WAIT_MS))
+        assertEquals(ProjectionTileService.REASON_NO_MAP, ProjectionTilePolicy.reason(true, true, false, false, ProjectionTilePolicy.MAP_WAIT_MS))
+    }
+
+    @Test fun `the reasons and their values are the contract's (MG4Dash #164)`() {
+        assertEquals(0, ProjectionTileService.REASON_NONE)
+        assertEquals(1, ProjectionTileService.REASON_MAP_ON_CLUSTER)
+        assertEquals(2, ProjectionTileService.REASON_MAP_OFF)
+        assertEquals(3, ProjectionTileService.REASON_NO_MAP)
+        // Map off, or meant for the cluster, with or without a session.
+        assertEquals(2, ProjectionTilePolicy.reason(false, true, false, false, null))
+        assertEquals(1, ProjectionTilePolicy.reason(true, false, false, false, null))
+        assertEquals(1, ProjectionTilePolicy.reason(true, false, false, false, 60_000))
+        // For the tile: no session, map on its way, map running, or restarting: none.
+        assertEquals(0, ProjectionTilePolicy.reason(true, true, false, false, null))
+        assertEquals(0, ProjectionTilePolicy.reason(true, true, false, false, ProjectionTilePolicy.MAP_WAIT_MS - 1))
+        assertEquals(0, ProjectionTilePolicy.reason(true, true, true, true, 60_000))
+        assertEquals(0, ProjectionTilePolicy.reason(true, true, false, true, 60_000))
+        assertEquals(3, ProjectionTilePolicy.reason(true, true, false, false, 60_000))
     }
 
     @Test fun `a new tile size needs a reconnection, the same one does not`() {

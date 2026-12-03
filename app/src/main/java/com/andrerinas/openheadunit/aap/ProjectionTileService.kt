@@ -23,18 +23,20 @@ import com.andrerinas.openheadunit.utils.Settings
  *   size when it connects, so a new size takes one reconnection, a few seconds after it settles;
  *   until then the picture of the previous size is fitted whole into the new surface, with one
  *   scale for both axes.
- * - Otherwise the tile shows the main Android Auto picture while MG4Link's own projection screen is
- *   not in front, as before.
+ * - The tile never shows the main Android Auto picture: it has another shape and came cut
+ *   (MG4Dash #164). Without the map, nothing is drawn and MG4Link says why ([reason]).
  *
  * Plain binder calls, no AIDL, on [DESCRIPTOR]:
  * - [TX_ATTACH] (synchronous, returns at once, never waits for the phone): an int 1 then the
  *   Surface (Surface.writeToParcel), then a client binder, then the surface's width and height in
  *   pixels. Replies with an int: 1 when a live picture goes on the surface right away (the map's
- *   last frame, even fitted from another size), else 0 and [CB_STATE] follows. A size that
- *   changes, even without a new surface, is a [TX_DETACH] then a new [TX_ATTACH].
+ *   last frame, even fitted from another size), else 0 and [CB_STATE] follows; then the reason
+ *   int ([REASON_NONE] and the others). A size that changes, even without a new surface, is a
+ *   [TX_DETACH] then a new [TX_ATTACH].
  * - [CB_STATE] on the client binder (one-way): showing 0/1, then the width and height of the
- *   picture drawn. Showing 1 as long as a picture is on the surface, including the previous size's
- *   during a size change; 0 only when there is none. The client's death takes the surface back.
+ *   picture drawn, then the reason (0 when showing). Showing 1 as long as a picture is on the
+ *   surface, including the previous size's during a size change; 0 only when there is none. It is
+ *   sent again when the reason changes while nothing shows. The client's death takes the surface back.
  * - [TX_DETACH] (synchronous, a few milliseconds): takes the surface back. Once it returns nothing
  *   renders on it any more: call it from SurfaceHolder.Callback.surfaceDestroyed, before returning.
  *
@@ -57,10 +59,12 @@ class ProjectionTileService : Service() {
                     rememberSize(size.first, size.second)
                     if (surface == null || !surface.isValid) {
                         reply?.writeInt(0)
+                        reply?.writeInt(currentReason())
                         return true
                     }
                     attach(surface, client)
                     reply?.writeInt(if (showing) 1 else 0)
+                    reply?.writeInt(if (showing) REASON_NONE else currentReason().also { sentReason = it })
                 }
                 TX_DETACH -> {
                     detach("detached by the app")
@@ -79,6 +83,15 @@ class ProjectionTileService : Service() {
         const val CB_DESCRIPTOR = "com.allgo.app.androidauto.IProjectionTileClient"
         const val CB_STATE = IBinder.FIRST_CALL_TRANSACTION
 
+        /** Why no map shows (MG4Dash #164): none in particular (no phone, map on its way). */
+        const val REASON_NONE = 0
+        /** The extra map is on, but for the instrument cluster. */
+        const val REASON_MAP_ON_CLUSTER = 1
+        /** The extra map is off. */
+        const val REASON_MAP_OFF = 2
+        /** The map was declared for the tile and the phone sent no picture in [ProjectionTilePolicy.MAP_WAIT_MS]. */
+        const val REASON_NO_MAP = 3
+
         private val lock = Any()
         private var client: IBinder? = null
         private var deathRecipient: IBinder.DeathRecipient? = null
@@ -90,6 +103,26 @@ class ProjectionTileService : Service() {
         /** Until when a stopped map leaves the tile marked as showing: our own reconnection brings it back. */
         @Volatile private var holdUntilMs = 0L
         private var lastSizeReconnectMs = 0L
+        /** The reason last sent with showing 0, to send it again only when it changes. */
+        @Volatile private var sentReason = REASON_NONE
+
+        /** Why no map shows now, from the settings in force (the connected phone's own, #90). */
+        private fun currentReason(): Int {
+            val settings = settings() ?: return REASON_NONE
+            return ProjectionTilePolicy.reason(settings.extraMap, settings.mapTarget == Settings.MAP_TARGET_DASH,
+                ClusterVideo.active, ClusterVideo.ranThisSession, ClusterSinkProbe.declaredAgoMs(SystemClock.elapsedRealtime()))
+        }
+
+        /** Nothing shows and the reason changed: the app is told. */
+        private fun tellReason() {
+            if (showing || synchronized(lock) { client } == null) return
+            if (currentReason() != sentReason) notify(false, 0, 0)
+        }
+
+        /** The extra map switched on or off, or sent elsewhere, in MG4Link's settings. */
+        private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "extra-map" || key == "map-target" || key == Settings.KEY_PHONE_PROFILES) handler.post { routeTile() }
+        }
 
         private fun decoder() = App.instance?.let { App.provide(it).videoDecoder }
         private fun settings() = App.instance?.let { App.provide(it).settings }
@@ -142,15 +175,15 @@ class ProjectionTileService : Service() {
         /** The reconnection for a new size did not bring the map back in time: say so. */
         private val endHold = Runnable {
             holdUntilMs = 0L
-            if (showing && source != ProjectionTilePolicy.Source.MAIN && !ClusterVideo.active) notify(false, 0, 0)
+            if (showing && !ClusterVideo.active) notify(false, 0, 0)
         }
 
         private val routeAgain = Runnable { routeTile() }
 
 
         /**
-         * Gives the tile to the stream it should show: the cluster map, the main picture, or nothing
-         * yet. True when the map's last picture goes on the tile right away.
+         * Gives the tile the cluster map, or nothing, and tells the app why when nothing shows. True
+         * when the map's last picture goes on the tile right away.
          */
         private fun routeTile(): Boolean {
             val tile = synchronized(lock) { surface }
@@ -161,30 +194,28 @@ class ProjectionTileService : Service() {
                 ClusterSinkProbe.declaredAgoMs(SystemClock.elapsedRealtime()))
             if (wanted != source) AppLog.i("ProjectionTile: the tile shows ${wanted.name.lowercase()}")
             source = wanted
-            return when (wanted) {
-                ProjectionTilePolicy.Source.MAP -> {
-                    decoder?.setTile(null)
-                    ClusterVideo.setTile(tile)
-                }
-                ProjectionTilePolicy.Source.MAIN -> {
-                    // With the map on the car's own cluster, the cluster stream is not the tile's.
-                    if (mapTarget) ClusterVideo.setTile(null)
-                    decoder?.setTile(tile)
-                    false
-                }
+            // The main picture never goes on the tile any more.
+            decoder?.setTile(null)
+            val drawn = when (wanted) {
+                ProjectionTilePolicy.Source.MAP -> ClusterVideo.setTile(tile)
                 ProjectionTilePolicy.Source.NONE -> {
                     if (mapTarget) ClusterVideo.setTile(null)
-                    decoder?.setTile(null)
                     false
                 }
             }
+            tellReason()
+            return drawn
         }
 
         init {
+            App.instance?.getSharedPreferences(Settings.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                ?.registerOnSharedPreferenceChangeListener(settingsListener)
+            // The session ended: a reason tied to it goes.
+            ClusterSinkProbe.onEnded = { handler.post { routeTile() } }
             ClusterVideo.listener = { on -> if (on) onMapShowing() else onMapStopped() }
             ClusterVideo.onRunning = { routeTile() }
-            // A new session: the map is coming, the tile waits for it rather than flash the main
-            // picture cut to its shape; if no map came in time, the main picture after all.
+            // A new session: the map is coming, the tile waits for it; if none came in time, the app
+            // is told the phone sends none.
             ClusterSinkProbe.onDeclared = {
                 routeTile()
                 handler.removeCallbacks(routeAgain)
@@ -224,9 +255,7 @@ class ProjectionTileService : Service() {
             }
             // Nothing is drawn on a surface just lent.
             showing = false
-            decoder.tileListener = { on, width, height ->
-                if (source == ProjectionTilePolicy.Source.MAIN) notify(on, width, height)
-            }
+            decoder.tileListener = null
             AppLog.i("ProjectionTile: surface lent by another app (#82)")
             synchronized(lock) { this.surface = surface }
             // The map's last picture is drawn on the new surface at once: the reply says so, and
@@ -261,6 +290,9 @@ class ProjectionTileService : Service() {
                 data.writeInt(if (on) 1 else 0)
                 data.writeInt(width)
                 data.writeInt(height)
+                val reason = if (on) REASON_NONE else currentReason()
+                data.writeInt(reason)
+                if (!on) sentReason = reason
                 c.transact(CB_STATE, data, null, IBinder.FLAG_ONEWAY)
             } catch (e: Exception) {
                 AppLog.w("ProjectionTile: could not tell the app: ${e.message}")
@@ -273,7 +305,7 @@ class ProjectionTileService : Service() {
 
 /** What the lent tile shows and when the phone must connect again: the decisions, without Android. */
 internal object ProjectionTilePolicy {
-    enum class Source { MAP, MAIN, NONE }
+    enum class Source { MAP, NONE }
 
     /** A session that declared the cluster display gets this long to start its stream. */
     const val MAP_WAIT_MS = 8_000L
@@ -286,17 +318,23 @@ internal object ProjectionTilePolicy {
 
     /**
      * [mapForTile]: the extra map is on and meant for the tile. Then the tile shows the map as soon
-     * as its stream runs, and nothing before: the main picture has another shape and would be cut.
-     * A stream that ran this session and stopped is coming back (a decoder restart): nothing either.
-     * Only a session that declared the map and never got a stream after [MAP_WAIT_MS] falls back
-     * to the main picture, rather than leave the tile empty for good.
+     * as its stream runs; otherwise nothing, never the main picture, which has another shape and
+     * came cut (MG4Dash #164).
      */
-    fun source(mapForTile: Boolean, mapRunning: Boolean, mapRanThisSession: Boolean, declaredAgoMs: Long?): Source = when {
-        !mapForTile -> Source.MAIN
-        mapRunning -> Source.MAP
-        mapRanThisSession -> Source.NONE
-        declaredAgoMs != null && declaredAgoMs >= MAP_WAIT_MS -> Source.MAIN
-        else -> Source.NONE
+    fun source(mapForTile: Boolean, mapRunning: Boolean, mapRanThisSession: Boolean, declaredAgoMs: Long?): Source =
+        if (mapForTile && mapRunning) Source.MAP else Source.NONE
+
+    /**
+     * Why the tile has no map, for the app to say (MG4Dash #164): the map off, the map meant for the
+     * cluster, or declared for the tile without a picture after [MAP_WAIT_MS]. [ProjectionTileService.REASON_NONE]
+     * while the map runs or is on its way, and with no session.
+     */
+    fun reason(extraMap: Boolean, forTile: Boolean, mapRunning: Boolean, mapRanThisSession: Boolean, declaredAgoMs: Long?): Int = when {
+        mapRunning -> ProjectionTileService.REASON_NONE
+        !extraMap -> ProjectionTileService.REASON_MAP_OFF
+        !forTile -> ProjectionTileService.REASON_MAP_ON_CLUSTER
+        !mapRanThisSession && declaredAgoMs != null && declaredAgoMs >= MAP_WAIT_MS -> ProjectionTileService.REASON_NO_MAP
+        else -> ProjectionTileService.REASON_NONE
     }
 
     /** The phone drew for another size (or for none) than the tile now has. */
