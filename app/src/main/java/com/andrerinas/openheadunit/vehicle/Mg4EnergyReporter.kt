@@ -24,6 +24,12 @@ object Mg4EnergyReporter {
     /** Outside temperature last put in DiAuto's model (see [Mg4MapsEnergyModel.heldTemp]). */
     @Volatile private var heldTemp: Float? = null
     @Volatile private var lastModel: Mg4MapsEnergyModel.Model? = null
+    @Volatile private var lastModelAt = 0L
+
+    /** How often MG4Link's own battery-at-arrival figure gets a new model and start reserve (#92). */
+    private const val ARRIVAL_REFRESH_MS = 5_000L
+    private var arrivalRefreshedAt = 0L
+    private var arrivalLogged: Int? = null
 
     private val requestedTypes = ConcurrentHashMap.newKeySet<Int>()
     private val vemEverSent = AtomicBoolean(false)
@@ -103,9 +109,54 @@ object Mg4EnergyReporter {
 
     private fun tick() {
         sampleDebugTrip()
+        guarded("arrival") { refreshArrival() }
         if (requestedTypes.isEmpty()) return
         val due = SystemClock.elapsedRealtime() - lastSentElapsed >= INTERVAL_MS
         if (due || !vemEverSent.get()) sendNow(force = !vemEverSent.get())
+    }
+
+    /**
+     * While guided, the model Maps is sent and the start reserve for the next stop, for
+     * MG4Link's own battery at arrival (#92): the model last sent when it is recent, a new one
+     * otherwise (the phone may not ask for the energy model at all).
+     */
+    private fun refreshArrival() {
+        val now = SystemClock.elapsedRealtime()
+        val meters = com.andrerinas.openheadunit.hud.ArrivalBattery.remaining(now) ?: return
+        if (now - arrivalRefreshedAt < ARRIVAL_REFRESH_MS) return
+        arrivalRefreshedAt = now
+        val snap = Mg4EnergyProvider.snapshot()?.takeIf { !it.demo } ?: return
+        val model = lastModel?.takeIf { now - lastModelAt <= 2 * INTERVAL_MS }
+            ?: buildModel(variant(snap), null).also { lastModel = it; lastModelAt = now }
+        val reserveWh = DriveStart.reserveWh(now, meters / 1000f)
+        com.andrerinas.openheadunit.hud.ArrivalBattery.onCar(model, reserveWh, now)
+        // Figures only, never the place: logs are posted on GitHub.
+        val percent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(now, snap)
+        if (percent != null && percent != arrivalLogged) {
+            arrivalLogged = percent
+            val seconds = com.andrerinas.openheadunit.hud.ArrivalBattery.remainingSeconds(now)
+            AppLog.i("$TAG arrival $percent% at the next stop: ${meters / 1000} km in ${seconds?.div(60) ?: "?"} min, " +
+                "battery ${"%.1f".format(snap.batteryPercent)}% ${snap.currentWh}/${snap.capacityWh}Wh, reserve ${reserveWh}Wh, " +
+                "model A=%.0fN C=%.3f temp=%s climate=%s".format(model.a, model.c, model.tempC ?: "-", model.climateOn ?: "-"))
+        }
+    }
+
+    /** The MG4 version, from the net capacity rather than net x SoH (#22). */
+    private fun variant(snap: Mg4EnergyProvider.EnergySnapshot): Mg4Variant =
+        App.instance?.let {
+            Mg4Variant.resolve(App.provide(it).settings.mg4Variant, (BatteryCapacityResolver.current(it).netKwh * 1000).toInt())
+        } ?: Mg4Variant.detect(snap.capacityWh)
+
+    private fun readOutsideTemp(): Float? = runCatching {
+        com.evsuite.hardware.saic.SaicClimate.outsideTempCelsius() ?: com.evsuite.hardware.EVHardware.getOutsideTempCelsius()
+    }.getOrNull()
+
+    /** MG4Link's consumption model now, the outside temperature held against small changes. */
+    private fun buildModel(variant: Mg4Variant, outsideTemp: Float?): Mg4MapsEnergyModel.Model {
+        val live = (outsideTemp ?: readOutsideTemp())?.takeIf { it in -40f..60f }
+        heldTemp = Mg4MapsEnergyModel.heldTemp(heldTemp, live)
+        val climate = runCatching { com.evsuite.hardware.saic.SaicClimate.powerOn() }.getOrNull()
+        return Mg4MapsEnergyModel.build(variant, heldTemp, climate)
     }
 
     private fun sendNow(force: Boolean) {
@@ -124,22 +175,12 @@ object Mg4EnergyReporter {
         }
         // The version from the net figure, not from snap.capacityWh (net x SoH): a 64 kWh pack at
         // 88 % SoH (54 kWh) is nearer the 51 kWh pack's 49 kWh and was sent as one (#22).
-        val variant = App.instance?.let {
-            Mg4Variant.resolve(App.provide(it).settings.mg4Variant, (BatteryCapacityResolver.current(it).netKwh * 1000).toInt())
-        } ?: Mg4Variant.detect(snap.capacityWh)
-        val outsideTemp = if (snap.demo) null else runCatching {
-            com.evsuite.hardware.saic.SaicClimate.outsideTempCelsius() ?: com.evsuite.hardware.EVHardware.getOutsideTempCelsius()
-        }.getOrNull()
+        val variant = variant(snap)
+        val outsideTemp = if (snap.demo) null else readOutsideTemp()
         // MG4Link's own consumption model, always sent since 2.2.8 (it was an option, on by default).
-        val model = if (snap.demo) null else run {
-            val live = (outsideTemp ?: runCatching {
-                com.evsuite.hardware.saic.SaicClimate.outsideTempCelsius() ?: com.evsuite.hardware.EVHardware.getOutsideTempCelsius()
-            }.getOrNull())?.takeIf { it in -40f..60f }
-            heldTemp = Mg4MapsEnergyModel.heldTemp(heldTemp, live)
-            val climate = runCatching { com.evsuite.hardware.saic.SaicClimate.powerOn() }.getOrNull()
-            Mg4MapsEnergyModel.build(variant, heldTemp, climate)
-        }
+        val model = if (snap.demo) null else buildModel(variant, outsideTemp)
         lastModel = model
+        lastModelAt = SystemClock.elapsedRealtime()
         // With the consumption model, the energy the start of a drive costs is set aside (#14).
         val reserveWh = if (model != null) DriveStart.reserveWh(SystemClock.elapsedRealtime()) else 0
         val sentWh = StartReserve.sentWh(snap.currentWh, reserveWh)

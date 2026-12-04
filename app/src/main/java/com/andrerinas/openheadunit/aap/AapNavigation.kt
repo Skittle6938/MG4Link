@@ -161,10 +161,11 @@ class AapNavigation(
                     val position = message.parse(NavigationStatus.NavigationCurrentPosition.newBuilder()).build()
                     NavFieldProbe.check("position", position, helper.nowElapsedRealtimeMs())
                     snapshot.currentPosition = AapNavigationHelper.TimedMessage(position, helper.nowElapsedRealtimeMs())
-                    // The distance to the next stop, for the battery-at-arrival estimate on the cluster (#86).
+                    // The distance and time to the next stop, for MG4Link's battery at arrival (#86, #92).
+                    val nextStop = position.destinationDistancesList.firstOrNull()
                     com.andrerinas.openheadunit.hud.ArrivalBattery.onRemaining(
-                        position.destinationDistancesList.firstOrNull()
-                            ?.takeIf { it.hasDistance() && it.distance.hasMeters() }?.distance?.meters)
+                        nextStop?.takeIf { it.hasDistance() && it.distance.hasMeters() }?.distance?.meters,
+                        nextStop?.takeIf { it.hasTimeToArrivalSeconds() }?.timeToArrivalSeconds)
                     val road = position
                         .takeIf { it.hasCurrentRoad() && it.currentRoad.hasName() }
                         ?.currentRoad
@@ -193,7 +194,7 @@ class AapNavigation(
     }
 
     private fun clearAccumulatedData() {
-        com.andrerinas.openheadunit.hud.ArrivalBattery.onRemaining(null)
+        com.andrerinas.openheadunit.hud.ArrivalBattery.onRemaining(null, null)
         snapshot.clusterStatus = null
         snapshot.nextTurnDetail = null
         snapshot.nextTurnDistance = null

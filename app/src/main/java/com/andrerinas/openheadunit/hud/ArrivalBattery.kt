@@ -9,20 +9,34 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
+import com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider
+import com.andrerinas.openheadunit.vehicle.Mg4MapsEnergyModel
+import com.andrerinas.openheadunit.vehicle.StartReserve
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The battery left at the next stop, as MG4Link estimates it for the extra map (#86), on the cluster
- * or in another app's tile. Maps does not send its own figure to the car (checked 2026-12-01: its
- * navigation messages carry distance and time only), so this is the car's battery less the share of
- * the car's range the remaining distance uses.
+ * The battery left at the next stop, as MG4Link estimates it: the extra map's drop (#86), on the
+ * cluster or in another app's tile, the figure MG4Dash's guidance shows (the navigation broadcast's
+ * arrival_battery_percent) and the preheat before a charger (#87). Maps does not send its own
+ * figure to the car (checked 2026-12-01: its navigation messages carry distance and time only), so
+ * MG4Link works it out with the consumption model it sends Maps (#92): the energy left less the
+ * start reserve, less the road load at the trip's average speed (distance ÷ time left) and the
+ * climate and electronics power for the time left. Maps' servers apply the same model stretch by
+ * stretch, with each one's speed and climb: on a route mixing fast and slow roads, this figure is a
+ * little higher than Maps' (225 km in 3 h 19: 23 % against Maps' 16 %).
  */
 internal object ArrivalBattery {
     /** A remaining distance older than this is not shown: the guidance stopped or the link dropped. */
     const val FRESH_MS = 30_000L
+
+    /** The model and the reserve older than this are not used: the energy reporter stopped. */
+    const val INPUTS_FRESH_MS = 90_000L
+
+    /** The fastest average speed taken, m/s (140 km/h): a time left of a few seconds is a glitch. */
+    const val MAX_SPEED = 140 / 3.6
 
     /** The density the label's sizes are designed at: the cluster's 65 %, approved on 2026-12-01. */
     const val DESIGN_DENSITY = 104f
@@ -62,11 +76,22 @@ internal object ArrivalBattery {
     private const val WAVE_STEPS = 40
 
     @Volatile private var remainingMeters: Int? = null
+    @Volatile private var remainingSeconds: Long? = null
     @Volatile private var atMs = 0L
 
-    /** The distance to the next stop, from the phone's navigation position; null when guidance ends. */
-    fun onRemaining(meters: Int?, nowMs: Long = SystemClock.elapsedRealtime()) {
+    /** What the estimate needs from the car besides its energy, read off the drawing thread. */
+    data class Inputs(val model: Mg4MapsEnergyModel.Model, val reserveWh: Int)
+
+    @Volatile private var inputs: Inputs? = null
+    @Volatile private var inputsAtMs = 0L
+
+    /**
+     * The distance and time to the next stop, from the phone's navigation position; null when
+     * guidance ends.
+     */
+    fun onRemaining(meters: Int?, seconds: Long?, nowMs: Long = SystemClock.elapsedRealtime()) {
         remainingMeters = meters?.takeIf { it >= 0 }
+        remainingSeconds = seconds?.takeIf { it >= 0 && remainingMeters != null }
         atMs = nowMs
     }
 
@@ -74,11 +99,68 @@ internal object ArrivalBattery {
     fun remaining(nowMs: Long = SystemClock.elapsedRealtime()): Int? =
         remainingMeters?.takeIf { nowMs - atMs <= FRESH_MS }
 
-    /** Battery percent at arrival, or null when the car's range is unknown. */
-    fun estimate(batteryPercent: Double, rangeKm: Int, remainingMeters: Int): Int? {
-        if (rangeKm <= 0 || remainingMeters < 0 || batteryPercent.isNaN()) return null
-        val left = batteryPercent * (1.0 - remainingMeters / 1000.0 / rangeKm)
-        return left.roundToInt().coerceIn(0, 100)
+    /** The time left to the next stop, sent with [remaining]. */
+    fun remainingSeconds(nowMs: Long = SystemClock.elapsedRealtime()): Long? =
+        remainingSeconds?.takeIf { nowMs - atMs <= FRESH_MS }
+
+    /**
+     * The model Maps is sent and the start reserve for the next stop, from the energy reporter's
+     * thread: reading them takes calls to the car, which the drawing thread must not wait for.
+     */
+    fun onCar(model: Mg4MapsEnergyModel.Model?, reserveWh: Int, nowMs: Long = SystemClock.elapsedRealtime()) {
+        inputs = model?.let { Inputs(it, reserveWh.coerceAtLeast(0)) }
+        inputsAtMs = nowMs
+    }
+
+    /**
+     * Battery percent at the next stop, [remainingMeters] and [remainingSeconds] away, with
+     * [currentWh] of [capacityWh] left now: the energy less [reserveWh] (as sent to Maps), less the
+     * road load of [model] at the average speed, from the battery's side, and its climate and
+     * electronics power for the time left. Null without a time left, unless already there.
+     */
+    fun estimate(
+        currentWh: Int, capacityWh: Int, reserveWh: Int, model: Mg4MapsEnergyModel.Model,
+        remainingMeters: Int, remainingSeconds: Long?,
+    ): Int? {
+        if (capacityWh <= 0 || remainingMeters < 0) return null
+        var left = StartReserve.sentWh(currentWh, reserveWh).toDouble()
+        if (remainingMeters > 0) {
+            val seconds = remainingSeconds?.takeIf { it > 0 } ?: return null
+            val speed = (remainingMeters.toDouble() / seconds).coerceAtMost(MAX_SPEED)
+            val force = (model.a + model.c * speed * speed) / Mg4MapsEnergyModel.DRIVETRAIN
+            left -= force * remainingMeters / 3600.0 + auxWatts(model.aux, model.tempC) * seconds / 3600.0
+        }
+        return (left * 100.0 / capacityWh).roundToInt().coerceIn(0, 100)
+    }
+
+    /**
+     * The climate and electronics power, W, at [tempC] in the model's (outside °C, W) table, in a
+     * straight line between its rows and held beyond them; 20 °C when the temperature is unknown,
+     * as the model itself takes.
+     */
+    fun auxWatts(table: List<Pair<Float, Int>>, tempC: Float?): Double {
+        if (table.isEmpty()) return 0.0
+        val t = tempC ?: 20f
+        if (t <= table.first().first) return table.first().second.toDouble()
+        if (t >= table.last().first) return table.last().second.toDouble()
+        val upper = table.indexOfFirst { it.first >= t }
+        val (t0, w0) = table[upper - 1]
+        val (t1, w1) = table[upper]
+        return w0 + (w1 - w0) * ((t - t0) / (t1 - t0)).toDouble()
+    }
+
+    /**
+     * The battery percent at the next stop now, or null without guidance, a reading of the car or
+     * the model. The figure the drop, MG4Dash's guidance and the preheat all use.
+     */
+    fun percent(
+        nowMs: Long = SystemClock.elapsedRealtime(),
+        car: Mg4EnergyProvider.EnergySnapshot? = Mg4EnergyProvider.snapshot(),
+    ): Int? {
+        val meters = remaining(nowMs) ?: return null
+        val energy = car?.takeIf { !it.demo } ?: return null
+        val given = inputs?.takeIf { nowMs - inputsAtMs <= INPUTS_FRESH_MS } ?: return null
+        return estimate(energy.currentWh, energy.capacityWh, given.reserveWh, given.model, meters, remainingSeconds(nowMs))
     }
 
     /** What the label shows: the figure ("42", drawn with a bolt under it) and the percent its level and colour come from. */
@@ -88,9 +170,7 @@ internal object ArrivalBattery {
     fun label(context: Context): Label? {
         val settings = com.andrerinas.openheadunit.App.provide(context).settings
         if (!settings.extraMap || !settings.clusterArrivalBattery) return null
-        val meters = remaining() ?: return null
-        val car = com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.takeIf { !it.demo } ?: return null
-        val value = estimate(car.batteryPercent, car.rangeKm, meters) ?: return null
+        val value = percent() ?: return null
         return Label(value.toString(), value)
     }
 

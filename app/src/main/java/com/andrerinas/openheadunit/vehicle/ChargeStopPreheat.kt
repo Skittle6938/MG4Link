@@ -132,13 +132,9 @@ object ChargeStopPreheater {
         if (!settings.batteryPreheatBeforeCharger && !ownedByUs) return
         if (!ChargeStopPreheatPolicy.supportedOnThisCar()) return
         if (navigating && secondsToStop != null) lastSecondsToStop = secondsToStop
-        // The battery at the next stop as the extra map shows it (#86); it needs the car's range, read
-        // while the range goes to Maps (on by default).
-        val arrival = Mg4EnergyProvider.snapshot()?.takeIf { !it.demo }?.let { car ->
-            com.andrerinas.openheadunit.hud.ArrivalBattery.remaining()?.let {
-                com.andrerinas.openheadunit.hud.ArrivalBattery.estimate(car.batteryPercent, car.rangeKm, it)
-            }
-        }
+        // The battery at the next stop as the extra map and MG4Dash show it (#86, #92); it needs the
+        // car's energy, read while the battery goes to Maps (on by default).
+        val arrival = com.andrerinas.openheadunit.hud.ArrivalBattery.percent()
         val charger = ChargeStopPreheatPolicy.isChargingStop(nextStop, arrival) || stopsAhead >= 2
         // Only with the option on, once per stop: how chargers are named is still being learned.
         val summary = "\"${nextStop?.take(40) ?: "-"}\" of $stopsAhead, ${secondsToStop?.div(60) ?: "?"} min, " +

@@ -37,8 +37,11 @@ object DriveStart {
         lastSeenMs = nowMs
     }
 
-    /** The reserve now; 0 before the first reading. */
-    fun reserveWh(nowMs: Long): Int {
+    /**
+     * The reserve now; 0 before the first reading. [routeKm]: the guided route left, the final
+     * destination's for Maps, the next stop's for MG4Link's own battery at arrival (#92).
+     */
+    fun reserveWh(nowMs: Long, routeKm: Float? = RouteLeft.km(nowMs)): Int {
         if (startAtMs == 0L) return 0
         // The climate as it is now, the temperatures as they were at the start.
         read { SaicClimate.powerOn() }?.let { climateOn = it }
@@ -49,7 +52,7 @@ object DriveStart {
         val km = if (odometer != null && start != null) odometer - start else 0f
         val minutes = (nowMs - startAtMs) / 60_000f
         val remaining = StartReserve.remainingWh(full, km, minutes)
-        return StartReserve.withinRouteWh(full, remaining, RouteLeft.km(nowMs))
+        return StartReserve.withinRouteWh(full, remaining, routeKm)
     }
 
     fun describe(): String =

@@ -90,6 +90,7 @@ class ProjectionActivityRequest: Intent(action) {
  * @param totalDistanceMeters Remaining distance to destination along the route (meters), [EXTRA_TOTAL_DISTANCE_METERS], or null.
  * @param totalTimeSeconds Remaining time to destination (seconds), [EXTRA_TOTAL_TIME_SECONDS], or null.
  * @param estimatedArrival ETA string from the nav app (`estimated_time_at_arrival`), [EXTRA_ESTIMATED_ARRIVAL], or null.
+ * @param arrivalBatteryPercent Battery % at that same destination as MG4Link estimates it, [EXTRA_ARRIVAL_BATTERY_PERCENT], or null.
  */
 class NavigationUpdateIntent(
     distanceMeters: Int?,
@@ -103,7 +104,8 @@ class NavigationUpdateIntent(
     totalDistanceMeters: Int? = null,
     totalTimeSeconds: Long? = null,
     estimatedArrival: String? = null,
-    roundaboutDirection: Int = ROUNDABOUT_UNKNOWN
+    roundaboutDirection: Int = ROUNDABOUT_UNKNOWN,
+    arrivalBatteryPercent: Int? = null,
 ) : Intent(action) {
     init {
         putExtra(EXTRA_DISTANCE_METERS, distanceMeters?.takeIf { it >= 0 } ?: -1)
@@ -118,6 +120,7 @@ class NavigationUpdateIntent(
         putExtra(EXTRA_TOTAL_TIME_SECONDS, totalTimeSeconds?.takeIf { it >= 0 } ?: -1L)
         putExtra(EXTRA_ESTIMATED_ARRIVAL, estimatedArrival?.ifBlank { null } ?: "")
         putExtra(EXTRA_ROUNDABOUT_DIRECTION, roundaboutDirection)
+        putExtra(EXTRA_ARRIVAL_BATTERY_PERCENT, arrivalBatteryPercent?.takeIf { it in 0..100 } ?: -1)
     }
 
     companion object {
@@ -186,6 +189,14 @@ class NavigationUpdateIntent(
          * Estimated time at arrival as provided by the nav app (`estimated_time_at_arrival` string), or empty.
          */
         const val EXTRA_ESTIMATED_ARRIVAL = "estimated_arrival"
+
+        /**
+         * Battery % left at the destination of [EXTRA_TOTAL_DISTANCE_METERS] (the next stop), 0…100,
+         * or -1 when there is no figure (no guidance, no car reading yet, demo mode). MG4Link works
+         * it out with the consumption model it sends Google Maps at the trip's average speed: the
+         * same figure as its extra map's drop, which can differ a little from Maps' own (#92).
+         */
+        const val EXTRA_ARRIVAL_BATTERY_PERCENT = "arrival_battery_percent"
 
         /**
          * Signature-level permission required to receive or send [NavigationUpdateIntent] broadcasts.

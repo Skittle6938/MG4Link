@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Taille de la carte supplémentaire</string>
     <string name="dset_cluster_map_size_summary">Plus bas : panneaux et textes plus petits, plus de carte visible. 120 et 160 dpi sont les plus nets. Réglée à part pour le combiné et pour l\'autre appli. À la prochaine connexion.</string>
     <string name="dset_cluster_arrival">Batterie à l\'arrivée</string>
-    <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire une estimation de la batterie à la prochaine étape. C\'est une estimation de MG4Link d\'après la batterie et l\'autonomie de la voiture, pas le chiffre de Google Maps.</string>
+    <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire une estimation de la batterie à la prochaine étape. MG4Link la calcule avec le modèle de consommation qu\'il envoie à Google Maps, à la vitesse moyenne du trajet : elle peut un peu différer du chiffre de Maps, qui suit la vitesse et le relief de chaque tronçon.</string>
     <string name="dset_cluster_fade">Fondu des bords sur le combiné</string>
     <string name="dset_cluster_fade_summary">Sur quelle largeur les bords de la carte se fondent dans le fond du combiné, pour mieux s\'intégrer. La batterie à l\'arrivée reste nette par-dessus. À la prochaine connexion.</string>
     <string name="dset_cluster_corner">Arrondi des coins sur le combiné</string>

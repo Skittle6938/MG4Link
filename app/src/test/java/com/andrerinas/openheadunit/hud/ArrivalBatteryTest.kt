@@ -1,5 +1,8 @@
 package com.andrerinas.openheadunit.hud
 
+import com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider
+import com.andrerinas.openheadunit.vehicle.Mg4MapsEnergyModel
+import com.andrerinas.openheadunit.vehicle.Mg4Variant
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -12,41 +15,97 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 
-/** #86: MG4Link's estimate of the battery at the next stop, over the extra map. */
+/** #86, #92: MG4Link's estimate of the battery at the next stop, over the extra map and for MG4Dash. */
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = android.app.Application::class, sdk = [28])
 class ArrivalBatteryTest {
 
-    @After fun reset() = ArrivalBattery.onRemaining(null, nowMs = 0)
-
-    @Test fun `the remaining distance uses its share of the car's range`() {
-        // 80 % and 300 km of range: 60 km to go uses a fifth of it.
-        assertEquals(64, ArrivalBattery.estimate(80.0, 300, 60_000))
-        assertEquals(80, ArrivalBattery.estimate(80.0, 300, 0))
+    @After fun reset() {
+        ArrivalBattery.onRemaining(null, null, nowMs = 0)
+        ArrivalBattery.onCar(null, 0, nowMs = 0)
     }
 
-    @Test fun `never below zero, and rounded`() {
-        assertEquals(0, ArrivalBattery.estimate(20.0, 100, 150_000))
-        assertEquals(43, ArrivalBattery.estimate(50.0, 200, 27_000)) // 43.25
+    /** #92's trip: a 64 kWh at 13 °C outside with the heating on. */
+    private val trip = Mg4MapsEnergyModel.build(Mg4Variant.LONG_RANGE, 13f, true)
+
+    @Test fun `the model Maps is sent, at the trip's average speed, less the start reserve`() {
+        // 69 % of 61.7 kWh, 225 km in 3 h 19 (68 km/h): 25.8 kWh of road load from the battery's
+        // side and 1.8 kWh of heating (540 W), 0.9 kWh set aside at the start as for Maps.
+        assertEquals(23, ArrivalBattery.estimate(42_573, 61_700, 900, trip, 225_000, 11_940))
+        assertEquals(24, ArrivalBattery.estimate(42_573, 61_700, 0, trip, 225_000, 11_940))
     }
 
-    @Test fun `no figure without the car's range`() {
-        assertNull(ArrivalBattery.estimate(80.0, 0, 10_000))
-        assertNull(ArrivalBattery.estimate(Double.NaN, 300, 10_000))
+    @Test fun `a faster trip over the same distance leaves less`() {
+        // 200 km at 120 km/h (22.3 kWh/100 from the battery) or at 80 km/h (13.4 kWh/100).
+        assertEquals(15, ArrivalBattery.estimate(55_000, 61_700, 0, trip, 200_000, 6_000))
+        assertEquals(43, ArrivalBattery.estimate(55_000, 61_700, 0, trip, 200_000, 9_000))
     }
 
-    @Test fun `a remaining distance is kept for 30 s, then forgotten`() {
-        ArrivalBattery.onRemaining(12_000, nowMs = 1_000)
+    @Test fun `the climate's power counts for the time left`() {
+        // A Standard (no heat pump) at -10 °C, 50 km in 2 h: 2.5 kW of heating, or 400 W without it.
+        val on = Mg4MapsEnergyModel.build(Mg4Variant.STANDARD, -10f, true)
+        val off = Mg4MapsEnergyModel.build(Mg4Variant.STANDARD, -10f, false)
+        assertEquals(61, ArrivalBattery.estimate(40_000, 49_000, 0, on, 50_000, 7_200))
+        assertEquals(69, ArrivalBattery.estimate(40_000, 49_000, 0, off, 50_000, 7_200))
+    }
+
+    @Test fun `there, what is left now, and on the way no figure without the time left`() {
+        assertEquals(68, ArrivalBattery.estimate(42_573, 61_700, 900, trip, 0, null)) // 67.5
+        assertNull(ArrivalBattery.estimate(42_573, 61_700, 900, trip, 10_000, null))
+        assertNull(ArrivalBattery.estimate(42_573, 61_700, 900, trip, 10_000, 0))
+        assertNull(ArrivalBattery.estimate(42_573, 0, 900, trip, 10_000, 600))
+    }
+
+    @Test fun `never below zero`() {
+        assertEquals(0, ArrivalBattery.estimate(5_000, 61_700, 0, trip, 225_000, 11_940))
+    }
+
+    @Test fun `a time left of a few seconds is taken at 140 km per hour`() {
+        val glitch = ArrivalBattery.estimate(55_000, 61_700, 0, trip, 100_000, 5)!!
+        val fast = ArrivalBattery.estimate(55_000, 61_700, 0, trip, 100_000, (100_000 / ArrivalBattery.MAX_SPEED).toLong())!!
+        // The same road load; only the climate's 2571 s are missing from the glitch.
+        assertTrue("$glitch vs $fast", glitch - fast in 0..1)
+    }
+
+    @Test fun `the climate power between the table's rows, held beyond them`() {
+        val table = listOf(-10f to 2_500, 0f to 1_800, 10f to 900, 20f to 400)
+        assertEquals(1_350.0, ArrivalBattery.auxWatts(table, 5f), 0.01)
+        assertEquals(900.0, ArrivalBattery.auxWatts(table, 10f), 0.01)
+        assertEquals(2_500.0, ArrivalBattery.auxWatts(table, -20f), 0.01)
+        assertEquals(400.0, ArrivalBattery.auxWatts(table, 30f), 0.01)
+        assertEquals(400.0, ArrivalBattery.auxWatts(table, null), 0.01) // 20 °C when unknown
+    }
+
+    @Test fun `the figure now needs guidance, a reading of the car and a recent model`() {
+        val car = Mg4EnergyProvider.EnergySnapshot(
+            capacityWh = 61_700, currentWh = 42_573, rangeMeters = 330_000, batteryPercent = 69.0, rangeKm = 330)
+        assertNull(ArrivalBattery.percent(1_000, car))
+        ArrivalBattery.onRemaining(225_000, 11_940, nowMs = 1_000)
+        assertNull(ArrivalBattery.percent(1_000, car))
+        ArrivalBattery.onCar(trip, 900, nowMs = 1_000)
+        assertEquals(23, ArrivalBattery.percent(1_000, car))
+        assertNull(ArrivalBattery.percent(1_000, car.copy(demo = true)))
+        assertNull(ArrivalBattery.percent(1_000, null))
+        // The model is no longer used 90 s after the energy reporter last gave it.
+        ArrivalBattery.onRemaining(225_000, 11_940, nowMs = 91_001)
+        assertNull(ArrivalBattery.percent(91_001, car))
+    }
+
+    @Test fun `a remaining distance and time are kept for 30 s, then forgotten`() {
+        ArrivalBattery.onRemaining(12_000, 600, nowMs = 1_000)
         assertEquals(12_000, ArrivalBattery.remaining(nowMs = 31_000))
+        assertEquals(600L, ArrivalBattery.remainingSeconds(nowMs = 31_000))
         assertNull(ArrivalBattery.remaining(nowMs = 31_001))
+        assertNull(ArrivalBattery.remainingSeconds(nowMs = 31_001))
     }
 
     @Test fun `guidance ending clears it`() {
-        ArrivalBattery.onRemaining(12_000, nowMs = 1_000)
-        ArrivalBattery.onRemaining(null, nowMs = 2_000)
+        ArrivalBattery.onRemaining(12_000, 600, nowMs = 1_000)
+        ArrivalBattery.onRemaining(null, null, nowMs = 2_000)
         assertNull(ArrivalBattery.remaining(nowMs = 2_000))
+        assertNull(ArrivalBattery.remainingSeconds(nowMs = 2_000))
     }
 
     @Test fun `the label grows with the density the map is declared at`() {

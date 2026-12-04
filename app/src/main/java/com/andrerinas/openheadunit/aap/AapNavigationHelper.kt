@@ -61,7 +61,8 @@ class AapNavigationHelper(
         val roundaboutDirection: Int,
         val totalDistanceMeters: Int?,
         val totalTimeSeconds: Long?,
-        val estimatedArrival: String?
+        val estimatedArrival: String?,
+        val arrivalBatteryPercent: Int?,
     )
 
     fun nowElapsedRealtimeMs(): Long = SystemClock.elapsedRealtime()
@@ -81,7 +82,8 @@ class AapNavigationHelper(
             totalDistanceMeters = prepared.totalDistanceMeters,
             totalTimeSeconds = prepared.totalTimeSeconds,
             estimatedArrival = prepared.estimatedArrival,
-            roundaboutDirection = prepared.roundaboutDirection
+            roundaboutDirection = prepared.roundaboutDirection,
+            arrivalBatteryPercent = prepared.arrivalBatteryPercent,
         )
         context.applicationContext.sendBroadcast(intent,
             if (com.andrerinas.openheadunit.BuildConfig.DEBUG)
@@ -231,7 +233,9 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
             ),
             totalDistanceMeters = totalDistanceMeters,
             totalTimeSeconds = totalTimeSeconds,
-            estimatedArrival = estimatedArrival
+            estimatedArrival = estimatedArrival,
+            // The battery at that same stop, as the extra map's drop shows it (#92).
+            arrivalBatteryPercent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(),
         )
     }
 
