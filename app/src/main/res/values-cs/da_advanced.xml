@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">Pokročilé možnosti</string>
+    <string name="dset_battery_waiting">Čekám na vůz…</string>
+    <string name="dset_first_call_delay">První volání telefonu po</string>
+    <string name="dset_first_call_delay_summary">Když se vůz spustí a telefon ještě není připojen přes Bluetooth, MG4Link ho po této době zavolá. 15 s dává vozu čas připojit ho sám; pokud to váš vůz nikdy neudělá, kratší doba připojí dříve.</string>
+    <string name="dset_wait_bt_links">Počkat na Bluetooth vozu</string>
+    <string name="dset_wait_bt_links_summary">Před spuštěním Android Auto čeká až 5 s, než vůz dokončí připojení telefonu přes Bluetooth, aby hudba, která se spustí sama, hrála ve voze, a ne z reproduktoru telefonu.</string>
+    <string name="dset_dongle_bt_guard">Přednost adaptéru Android Auto (experimentální)</string>
+    <string name="dset_dongle_bt_guard_summary">Jen pro bezdrátový adaptér Android Auto (dongle). Při spuštění vůz počká (doba níže), než připojí telefon přes Bluetooth, aby se k němu adaptér dostal první. Bez adaptéru nechte vypnuté.</string>
+    <string name="dset_dongle_wait">Přednost adaptéru: jak dlouho</string>
+    <string name="dset_dongle_wait_summary">Jak dlouho vůz čeká na Android Auto přes adaptér, než připojí telefon přes Bluetooth jako obvykle. Jen s možností výše.</string>
+    <string name="dset_keep_car_wifi">Ponechat Wi-Fi vozu (experimentální)</string>
+    <string name="dset_keep_car_wifi_summary">Během bezdrátového Android Auto nechá Wi-Fi vozu připojenou k internetu, pokud to její síť dovolí.</string>
+    <string name="dset_keep_car_wifi_explain">Když je vůz připojen k Wi-Fi síti 5 GHz na kanálu 36 až 48 (například domácí router), zůstane připojen k internetu a hotspot bezdrátového Android Auto se otevře na stejném kanálu. Jediné Wi-Fi rádio vozu pak nemusí přepínat kanály, což způsobuje krátké výpadky.\n\nKdyž za jízdy zapnete Wi-Fi vozu, má 30 s na připojení ke známé síti. Android Auto se může během hledání na pár sekund přerušit, a asi na 15 s, pokud se hotspot musí přesunout na kanál sítě. MG4Link si pamatuje kanál této sítě (například hotspotu telefonu), takže se příští hotspot otevře rovnou na něm.\n\nNa jiném kanálu, na 2,4 GHz nebo jakmile vůz za jízdy ztratí síť, se Wi-Fi vozu vypne jako obvykle. Android Auto může mít o něco menší šířku pásma, dokud kanál sdílejí.\n\nPokud zaznamenáte jiné nestability než ty popsané výše (během připojení), nahlaste je prosím na GitHubu s logem.</string>
+    <string name="dset_keep_car_wifi_enable">Zapnout</string>
+    <string name="dset_reset_settings">Výchozí nastavení</string>
+    <string name="dset_reset_settings_summary">Vrátí všechna nastavení MG4Link na výchozí hodnoty.</string>
+    <string name="dset_reset_settings_button">Obnovit</string>
+    <string name="dset_reset_settings_message">Všechna nastavení MG4Link se vrátí na výchozí hodnoty, včetně experimentálních možností. Vaše telefony, kroky provedené při prvním spuštění, to, co se MG4Link naučil o vašem voze, a váš token ABRP zůstanou zachovány.</string>
+    <string name="dset_reset_settings_done">Nastavení obnovena na výchozí hodnoty</string>
+</resources>

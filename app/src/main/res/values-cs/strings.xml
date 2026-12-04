@@ -1012,4 +1012,20 @@
     <string name="crash_report_title">Previous crash report</string>
     <string name="crash_report_empty">No crash details available.</string>
     <string name="crash_report_clear">Clear</string>
+    <string name="about_fork_notice">Komunitní fork DiAuto, udržovaný samostatně pro MG4.\ngithub.com/Skittle6938/MG4Link</string>
+    <string name="battery_value_percent">%1$s %%</string>
+    <string name="battery_auto">Automaticky</string>
+    <string name="battery_auto_value">%1$s · automaticky (%2$s)</string>
+    <string name="battery_manual_value">%1$s · nastaveno ručně</string>
+    <string name="battery_soh_manual_value">%1$s · nastaveno ručně</string>
+    <string name="battery_source_car">načteno z vozu</string>
+    <string name="battery_source_default_pack">výchozí baterie %1$d kWh</string>
+    <string name="battery_soh_source_default">výchozí</string>
+    <string name="fullscreen_nav_only">Skrýt jen levý panel</string>
+    <string name="ota_status_no_stable">Žádná novější oficiální verze</string>
+    <string name="ota_dialog_no_stable_message">Zatím žádná oficiální verze novější než %1$s. Bety se nabízejí, když je v Nastavení zapnuto „Kontrolovat i beta verze“.</string>
+    <string name="ota_dialog_up_to_date_version">MG4Link %1$s je nejnovější verze.</string>
+    <string name="ota_dialog_install_message">MG4Link %1$s se stáhne (%2$s) a nainstaluje. Bez Wi‑Fi se použijí mobilní data vozu. MG4Link se pak restartuje a Android Auto se na pár sekund zastaví.</string>
+    <string name="ota_progress_installing">Instaluji… MG4Link se restartuje sám.</string>
+    <string name="ota_progress_busy">Aktualizace se už stahuje nebo instaluje.</string>
 </resources>

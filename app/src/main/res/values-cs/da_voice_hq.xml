@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Hlas ve vysoké kvalitě</string>
+    <string name="dset_voice_hq_summary">Žádá telefon o hlášení a asistenta v 48 kHz, jako to dělá vlastní Android Auto vozu, místo 16 kHz. Od příštího připojení.</string>
+    <string name="dset_voice_hq_refused">Telefon dvakrát ukončil spojení s hlasem v 48 kHz, takže se znovu žádá o 16 kHz. Pro nový pokus tuto možnost vypněte a znovu zapněte.</string>
+</resources>

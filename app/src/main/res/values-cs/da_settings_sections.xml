@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Další mapa</string>
+    <string name="dset_section_cluster">Přístrojový štít</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Baterie</string>
+    <string name="dset_car_pulldown_swi68">Na SWI68 se pak nad Android Auto znovu zobrazuje lišta příchozího hovoru vozu.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (standardní)</string>
+    <string name="dset_section_connection">Připojení</string>
+    <string name="dset_section_phones">Telefony</string>
+    <string name="dset_section_car_wifi">Wi-Fi vozu</string>
+    <string name="dset_section_dongle">Bezdrátový adaptér (dongle)</string>
+    <string name="dset_section_audio">Zvuk</string>
+    <string name="dset_section_voice">Hlas</string>
+    <string name="dset_section_music">Hudba</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Nápověda</string>
+    <string name="dset_section_reset">Obnovení</string>
+</resources>

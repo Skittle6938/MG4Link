@@ -18,4 +18,5 @@
     <string name="trip_picker_title">Baterie při příjezdu podle Map</string>
     <string name="trip_picker_note">Nyní %1$d %%. Použitelná jízda spotřebuje alespoň %2$d %% baterie, bez zastávky na nabíjení.</string>
     <string name="trip_battery_low">Baterie je příliš vybitá pro nahrání použitelné jízdy.</string>
+    <string name="trip_go">START</string>
 </resources>
