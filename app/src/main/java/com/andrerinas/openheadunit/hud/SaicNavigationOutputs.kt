@@ -43,12 +43,13 @@ internal object SaicCallPlan {
     const val STATUS_GUIDING = 1
 
     /**
-     * The guidance to send: without its road text while the extra map is drawn on the cluster. The
-     * map's window is see-through at its edges, and the car wrote that text under it (#86); the
-     * arrow, the distances and the time still go to the car.
+     * The guidance to send to the car: none while the extra map is drawn on the cluster. The map
+     * carries the guidance itself, its window is see-through at its edges, and the car wrote its
+     * own road text under it (#86). Guidance already shown is then closed like the end of a route.
+     * Other apps are not concerned: they get the guidance from the navigation broadcast.
      */
-    fun forCluster(guidance: SaicGuidance, mapOnCluster: Boolean): SaicGuidance =
-        if (mapOnCluster && guidance.road.isNotEmpty()) guidance.copy(road = "") else guidance
+    fun forCluster(guidance: SaicGuidance?, mapOnCluster: Boolean): SaicGuidance? =
+        if (mapOnCluster) null else guidance
 
     fun plan(previous: SaicGuidance?, next: SaicGuidance?): List<SaicCall> {
         if (next == null) {

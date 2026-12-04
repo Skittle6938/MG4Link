@@ -327,16 +327,14 @@ class SaicNavigationOutputsTest {
         assertEquals(ClusterIdTelenav.LOCATION_AHEAD, legacyFrame(NextEvent.DESTINATION, Side.UNSPECIFIED, 0, 0)?.icon)
     }
 
-    /** #86: with the extra map on the cluster, the road text is not sent, and one already shown is cleared. */
+    /** #86: with the extra map on the cluster, no guidance goes to the car, and one already shown is closed. */
     @Test
-    fun theRoadTextStaysOffTheClusterUnderTheExtraMap() {
-        val bare = SaicCallPlan.forCluster(frame(), mapOnCluster = true)
-        assertEquals("", bare.road)
-        assertEquals(frame().icon, bare.icon)
-        assertEquals(frame().copy(updatedNs = 0), SaicCallPlan.forCluster(frame(), mapOnCluster = false).copy(updatedNs = 0))
-        val first = SaicCallPlan.plan(null, bare)
-        assertTrue(first.none { it is SaicCall.RoadInfo })
-        assertTrue(SaicCall.GuideInfos(ClusterIdTelenav.TURN_LEFT, 300, "") in first)
-        assertTrue(SaicCall.RoadInfo("") in SaicCallPlan.plan(frame(), bare))
+    fun noGuidanceGoesToTheCarUnderTheExtraMap() {
+        val shown = frame()
+        assertEquals(null, SaicCallPlan.forCluster(shown, mapOnCluster = true))
+        assertEquals(shown, SaicCallPlan.forCluster(shown, mapOnCluster = false))
+        assertEquals(emptyList<SaicCall>(), SaicCallPlan.plan(null, SaicCallPlan.forCluster(shown, mapOnCluster = true)))
+        assertEquals(listOf(SaicCall.GuideStatus(0), SaicCall.MapNavigating(false)),
+            SaicCallPlan.plan(shown, SaicCallPlan.forCluster(shown, mapOnCluster = true)))
     }
 }
