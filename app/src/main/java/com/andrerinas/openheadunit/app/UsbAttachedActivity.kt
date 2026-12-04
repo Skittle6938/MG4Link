@@ -153,6 +153,11 @@ class UsbAttachedActivity : Activity() {
             return
         }
 
+        // A device that keeps falling back out of Android Auto mode is left alone for a while (#91).
+        if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(deviceCompat.uniqueName)) {
+            finish()
+            return
+        }
         val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
         val usbMode = UsbAccessoryMode(usbManager)
         // Log only: at every car start a dongle (or a phone) goes through this once or twice, and

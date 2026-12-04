@@ -1052,6 +1052,7 @@ class AapService : Service(), UsbReceiver.Listener {
                         com.andrerinas.openheadunit.connection.UsbWifiClient.onSessionStarted(
                             this@AapService, commManager.isWirelessSession)
                         lastSessionOverUsb = !commManager.isWirelessSession
+                        if (lastSessionOverUsb) com.andrerinas.openheadunit.connection.UsbBounceGuard.onUsbSessionStarted()
                         usbReconnectFallbackJob?.cancel()
                         accessoryHandshakeFailures = 0
                         automaticReconnectAttempts = 0
@@ -2242,6 +2243,8 @@ class AapService : Service(), UsbReceiver.Listener {
             }
             ACTION_STOP_WIRELESS         -> stopWirelessServer()
             ACTION_NATIVE_AA_POKE        -> {
+                // Connect touched: a USB device left alone after falling back gets its chance again (#91).
+                com.andrerinas.openheadunit.connection.UsbBounceGuard.reset()
                 val mac = intent?.getStringExtra(EXTRA_MAC)
                 val usbPhone = if (mac != null && !commManager.isBusy) pluggedUsbPhone() else null
                 if (mac != null && usbPhone != null && reconnectOverUsb(usbPhone, "Connect phone", mac)) {
@@ -2633,6 +2636,7 @@ class AapService : Service(), UsbReceiver.Listener {
             for (device in deviceList) {
                 val deviceCompat = UsbDeviceCompat(device)
                 if (settings.isConnectingDevice(deviceCompat)) {
+                    if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(deviceCompat.uniqueName)) return
                     if (usbManager.hasPermission(device)) {
                         AppLog.i("Found known USB device with permission: ${deviceCompat.uniqueName}. Switching to accessory mode.")
                         isSwitchingToAccessory.set(true)
@@ -2702,6 +2706,8 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     private fun performSingleUsbConnect(device: UsbDevice) {
+        // A device that keeps falling back out of Android Auto mode is left alone for a while (#91).
+        if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(UsbDeviceCompat.getUniqueName(device))) return
         val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
         if (usbManager.hasPermission(device)) {
             val deviceName = UsbDeviceCompat(device).uniqueName
@@ -2784,7 +2790,10 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun pluggedUsbPhone(): UsbDevice? {
         if (!settings.showsUsb()) return null
         val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
-        return usbManager.deviceList.values.firstOrNull { UsbDeviceCompat.isAndroidDevice(it) }
+        return usbManager.deviceList.values.firstOrNull {
+            UsbDeviceCompat.isAndroidDevice(it) &&
+                !com.andrerinas.openheadunit.connection.UsbBounceGuard.isPaused(UsbDeviceCompat.getUniqueName(it))
+        }
     }
 
     private fun usbSessionUp() = commManager.isConnected && !commManager.isWirelessSession
