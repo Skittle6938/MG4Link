@@ -159,7 +159,8 @@ class MainActivity : BaseActivity() {
         if (com.evsuite.hardware.diag.CrashLogger.hasReport(this)) {
             val report = com.evsuite.hardware.diag.CrashLogger.read(this)
             AppLog.e("Previous crash report:\n$report")
-            showCrashReportDialog(report)
+            // Shown once: at every opening it read as a new crash, even after an update (#91).
+            if (com.andrerinas.openheadunit.utils.CrashReportNotice.takeIfNew(this, report)) showCrashReportDialog(report)
         }
 
         val appSettings = Settings(this)
