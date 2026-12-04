@@ -326,4 +326,17 @@ class SaicNavigationOutputsTest {
         assertEquals(ClusterIdTelenav.LOCATION_RIGHT, legacyFrame(NextEvent.DESTINATION, Side.RIGHT, 0, 0)?.icon)
         assertEquals(ClusterIdTelenav.LOCATION_AHEAD, legacyFrame(NextEvent.DESTINATION, Side.UNSPECIFIED, 0, 0)?.icon)
     }
+
+    /** #86: with the extra map on the cluster, the road text is not sent, and one already shown is cleared. */
+    @Test
+    fun theRoadTextStaysOffTheClusterUnderTheExtraMap() {
+        val bare = SaicCallPlan.forCluster(frame(), mapOnCluster = true)
+        assertEquals("", bare.road)
+        assertEquals(frame().icon, bare.icon)
+        assertEquals(frame().copy(updatedNs = 0), SaicCallPlan.forCluster(frame(), mapOnCluster = false).copy(updatedNs = 0))
+        val first = SaicCallPlan.plan(null, bare)
+        assertTrue(first.none { it is SaicCall.RoadInfo })
+        assertTrue(SaicCall.GuideInfos(ClusterIdTelenav.TURN_LEFT, 300, "") in first)
+        assertTrue(SaicCall.RoadInfo("") in SaicCallPlan.plan(frame(), bare))
+    }
 }

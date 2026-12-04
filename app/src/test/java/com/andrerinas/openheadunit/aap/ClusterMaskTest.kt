@@ -41,7 +41,7 @@ class ClusterMaskTest {
     }
 
     @Test fun `the fade sizes offered, 14 px by default, the old off kept as none`() {
-        assertEquals(listOf(0, 8, 14, 22, 32), ClusterVideo.FADE_SIZES)
+        assertEquals(listOf(0, 8, 10, 12, 14, 22, 32), ClusterVideo.FADE_SIZES)
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         val prefs = app.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, android.content.Context.MODE_PRIVATE)
         prefs.edit().clear().commit()

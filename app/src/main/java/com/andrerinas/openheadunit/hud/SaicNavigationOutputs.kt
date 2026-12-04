@@ -42,6 +42,14 @@ internal object SaicCallPlan {
     const val STATUS_IDLE = 0
     const val STATUS_GUIDING = 1
 
+    /**
+     * The guidance to send: without its road text while the extra map is drawn on the cluster. The
+     * map's window is see-through at its edges, and the car wrote that text under it (#86); the
+     * arrow, the distances and the time still go to the car.
+     */
+    fun forCluster(guidance: SaicGuidance, mapOnCluster: Boolean): SaicGuidance =
+        if (mapOnCluster && guidance.road.isNotEmpty()) guidance.copy(road = "") else guidance
+
     fun plan(previous: SaicGuidance?, next: SaicGuidance?): List<SaicCall> {
         if (next == null) {
             return if (previous == null) emptyList()
@@ -56,7 +64,8 @@ internal object SaicCallPlan {
         if (previous == null || previous.icon != next.icon || previous.distanceMeters != next.distanceMeters || previous.road != next.road) {
             calls += SaicCall.GuideInfos(next.icon, next.distanceMeters, next.road)
         }
-        if (next.road.isNotEmpty() && previous?.road != next.road) calls += SaicCall.RoadInfo(next.road)
+        // An empty road is sent too once one was shown, to clear it.
+        if (previous?.road != next.road && (next.road.isNotEmpty() || previous != null)) calls += SaicCall.RoadInfo(next.road)
         if (next.remainingMeters >= 0 && previous?.remainingMeters != next.remainingMeters) {
             calls += SaicCall.RemainingDistance(next.remainingMeters)
         }

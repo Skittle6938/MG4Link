@@ -250,6 +250,9 @@ class AapNavigation(
     private fun scheduleDebouncedBroadcast(navEventType: Int) {
         updatePreheat()
         val guidance = com.andrerinas.openheadunit.hud.SaicNavigationMapper.from(snapshot, settings.rightHandDrive)
+            // With the extra map on the cluster, the car's own road text showed through under it (#86).
+            ?.let { com.andrerinas.openheadunit.hud.SaicCallPlan.forCluster(it, mapOnCluster =
+                settings.extraMapDeclared && settings.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER) }
         logOnChange("cluster", guidance?.let { "icon=${it.icon.name} (${it.icon.id})" } ?: "none")
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.update(guidance)
         pendingNavEventType = navEventType

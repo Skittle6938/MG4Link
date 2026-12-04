@@ -30,7 +30,7 @@ object ClusterVideo {
     const val CLUSTER_FADE = 14f
 
     /** The fade sizes offered, in the 260 px map's pixels; 0 for none (#86). */
-    val FADE_SIZES = listOf(0, 8, 14, 22, 32)
+    val FADE_SIZES = listOf(0, 8, 10, 12, 14, 22, 32)
 
     /** The corner radii offered, in the 260 px map's pixels; 0 for square corners (#86). */
     val CORNER_SIZES = listOf(0, 6, 10, 12, 18, 26)
