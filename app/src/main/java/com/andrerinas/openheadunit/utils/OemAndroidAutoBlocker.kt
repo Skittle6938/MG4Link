@@ -27,12 +27,14 @@ object OemAndroidAutoBlocker {
     @Volatile private var lastBlockAt = 0L
 
     fun blockIfEnabled(context: Context, reason: String) {
-        val settings = try {
-            com.andrerinas.openheadunit.App.provide(context).settings
+        // Reading the setting needs the profile unlocked: a phone plugged in while the car boots
+        // starts UsbAttachedActivity before that, and the read crashed MG4Link at each start.
+        val enabled = try {
+            com.andrerinas.openheadunit.App.provide(context).settings.blockOemAndroidAutoWhileRunning
         } catch (_: Exception) {
             return
         }
-        if (!settings.blockOemAndroidAutoWhileRunning) return
+        if (!enabled) return
 
         val now = SystemClock.elapsedRealtime()
         if (now - lastBlockAt < MIN_INTERVAL_MS) return
