@@ -102,6 +102,10 @@ internal class ClusterMapOverlay(context: Context, private val enabled: () -> Bo
             val displayContext = context.createDisplayContext(display)
             val wm = displayContext.getSystemService(WindowManager::class.java)
             val surfaceView = SurfaceView(displayContext)
+            // See-through where the picture is (the rounded corners and the edge fade, #86): an opaque
+            // window or surface showed them black over the cluster's own backlit background.
+            surfaceView.holder.setFormat(PixelFormat.TRANSLUCENT)
+            surfaceView.setZOrderOnTop(true)
             surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
                 override fun surfaceCreated(holder: SurfaceHolder) { ClusterVideo.setTile(holder.surface) }
                 override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
@@ -112,7 +116,7 @@ internal class ClusterMapOverlay(context: Context, private val enabled: () -> Bo
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.OPAQUE).apply {
+                PixelFormat.TRANSLUCENT).apply {
                 gravity = Gravity.TOP or Gravity.START
                 x = bounds[0]; y = bounds[1]
                 title = "MG4Link cluster map"

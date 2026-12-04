@@ -33,7 +33,7 @@ object ClusterVideo {
     val FADE_SIZES = listOf(0, 8, 14, 22, 32)
 
     /** The corner radii offered, in the 260 px map's pixels; 0 for square corners (#86). */
-    val CORNER_SIZES = listOf(0, 6, 12, 18, 26)
+    val CORNER_SIZES = listOf(0, 6, 10, 12, 18, 26)
     private const val TIMEOUT_US = 10_000L
 
     private val lock = Any()

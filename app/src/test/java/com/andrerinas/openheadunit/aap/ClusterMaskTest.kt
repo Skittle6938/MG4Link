@@ -32,7 +32,7 @@ class ClusterMaskTest {
     }
 
     @Test fun `the corners' radius is a choice too, 12 px by default`() {
-        assertEquals(listOf(0, 6, 12, 18, 26), ClusterVideo.CORNER_SIZES)
+        assertEquals(listOf(0, 6, 10, 12, 18, 26), ClusterVideo.CORNER_SIZES)
         assertEquals(18f to 14f, ClusterVideo.mask(260, onCluster = true, fadePx = 14, cornerPx = 18))
         assertEquals(0f to 14f, ClusterVideo.mask(260, onCluster = true, fadePx = 14, cornerPx = 0))
         val app = org.robolectric.RuntimeEnvironment.getApplication()
