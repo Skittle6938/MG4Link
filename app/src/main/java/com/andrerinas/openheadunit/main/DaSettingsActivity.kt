@@ -590,7 +590,9 @@ class DaSettingsActivity : BaseActivity() {
         com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.takeIf { !it.demo }?.let { snap ->
             rowText(getString(R.string.battery_live_from_car), "", value(
                 "${snap.batteryPercent.roundToInt()} % · " + getString(R.string.battery_value_km, snap.rangeKm) + " · " +
-                    getString(R.string.battery_live_energy_value, snap.currentWh / 1000.0, snap.capacityWh / 1000.0),
+                    getString(R.string.battery_live_energy_value, snap.currentWh / 1000.0, snap.capacityWh / 1000.0) +
+                    // What the second figure is: the battery less its wear, not another battery (#94).
+                    (battery.pack?.let { " · " + getString(R.string.battery_live_health, it, battery.sohPercent) } ?: ""),
                 null,
             ))
         }

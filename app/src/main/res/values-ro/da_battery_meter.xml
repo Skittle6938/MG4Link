@@ -3,4 +3,5 @@
     <string name="battery_source_measured_pack">baterie %1$d kWh măsurată în mers</string>
     <string name="battery_source_measuring">baterie %1$d kWh implicit, măsurare în mers (%2$d din %3$d %%)</string>
     <string name="battery_soh_source_measured">măsurat în mers</string>
+    <string name="battery_live_health">baterie de %1$d kWh la %2$.1f %% sănătate</string>
 </resources>

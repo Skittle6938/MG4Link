@@ -18,4 +18,5 @@
     <string name="trip_picker_title">Von Maps prognostizierter Akkustand bei Ankunft</string>
     <string name="trip_picker_note">Aktuell %1$d %%. Eine verwertbare Fahrt verbraucht mindestens %2$d %% Akku, ohne Ladestopp.</string>
     <string name="trip_battery_low">Akku zu niedrig, um eine verwertbare Fahrt aufzuzeichnen.</string>
+    <string name="trip_go">START</string>
 </resources>
