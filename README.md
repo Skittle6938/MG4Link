@@ -106,16 +106,63 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   of the car: rolling and air resistance, outside temperature and climate power, refreshed every
   30 s. Google's servers then work out each part of the route with the expected speed, traffic and
   climb. The figures are estimates.
-- **Help tune the forecasts (off by default):** *Settings → Car → Record trips for Maps* adds a button
-  to record a trip you choose, with the battery % Maps forecasts at arrival. It keeps consumption,
-  speed, climate and temperature, with no position or personal data, and can move the files to a USB
-  stick.
+- **Help tune the forecasts (off by default):** record a trip and share it, see
+  [Share your trips](#share-your-trips-to-improve-the-forecasts).
 - **Battery preheating before a charging stop** (off by default): when the next stop on the Maps
   route is a charger, MG4Link turns battery heating on a set time before you arrive (30 min by
   default, 5 to 60 min) and turns it off again if the route changes. It uses the battery
   heating switch exactly as the car's own apps do, on every MG4 firmware MG4Link recognises.
 
 <p align="center"><img src="docs/screenshots/settings_car.png" width="800" alt="Settings, Car tab"></p>
+
+### Share your trips to improve the forecasts
+
+The battery figure Google Maps shows at arrival depends on the description of your car that MG4Link
+sends it. That description is an estimate, and the only way to check it is to compare Maps' forecast
+with what really happens on real trips. **Record trips** does exactly that, and
+[issue #14, *Share your trips*](https://github.com/Skittle6938/MG4Link/issues/14) collects them.
+
+**What to expect.** With trips from more drivers (MG4 versions and batteries, temperatures, roads,
+driving styles) we can see where the forecast is already close, where it is too optimistic or too
+pessimistic, and correct the model for everyone. Some trips we have seen are already within a point
+or two; others are not, and we don't know enough yet. A forecast can't be exact: traffic, wind, rain
+and driving style change consumption a lot.
+
+**How to record a trip**
+
+1. Update MG4Link, then turn on *Settings → Car → Record trips for Maps*.
+2. With Android Auto connected, start navigation to your destination in Google Maps.
+3. Tap **Record this trip** (two fingers from the left edge to open the menu, or the home screen, or
+   *Settings → Car*).
+4. In the big counter, set **the battery % Google Maps predicts at your destination** (if Maps says
+   you will arrive with 27 %, set 27), then tap **GO**. Do it before you leave, or let a passenger do it.
+5. Drive as usual to that destination. The recording stops by itself after 5 minutes parked, when you
+   start charging or switch the car off; you can also stop it with the same button.
+
+**Which trips are useful:** at least 10 km and 8 % of battery used (shorter ones aren't kept), the
+longer the better; no charging stop on the way; the same destination and route as when Maps made its
+forecast. Heating and air conditioning are fine, they are recorded.
+
+**How to share it**
+
+1. Plug in a USB stick and tap *Settings → Car → Copy to USB*. The files go to the
+   `DiAuto-MG4-trips` folder of the stick and are then removed from the car.
+2. Attach them in a comment on [issue #14](https://github.com/Skittle6938/MG4Link/issues/14), with:
+
+```text
+MG4 version and battery:
+Same route as forecast at the start (yes / no):
+Mostly motorway, road or town:
+Passengers or heavy load:
+Anything unusual (traffic, wind, rain, long stop):
+```
+
+**What a recording contains:** the forecast you entered, the start and arrival battery %, distance,
+time, speeds, battery power, climate and temperatures, climbs and descents, tyre pressures when the
+car reports them, the MG4 version, firmware, MG4Link version, and the date and hour. It holds **no
+position, route, destination or phone name**. Please don't add your address or number plate to your
+comment. If you aren't sure of the figure you entered, leave that trip out: one exact trip is worth
+more than ten approximate ones.
 
 ### Sound
 - Navigation prompts and the assistant get their own channel, so they are heard over the radio or
