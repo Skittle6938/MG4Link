@@ -1,20 +1,14 @@
 package com.andrerinas.openheadunit.main
 
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.Toast
-import android.widget.VideoView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -34,13 +28,11 @@ import com.andrerinas.openheadunit.utils.AppPermissions
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.SystemUI
 import com.andrerinas.openheadunit.utils.ToastUtils
-import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.File
 
 class MainActivity : BaseActivity() {
 
@@ -54,7 +46,6 @@ class MainActivity : BaseActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     private var autoConnectWatchdog: Job? = null
-    private var autoConnectKenBurnsAnim: ObjectAnimator? = null
 
     /**
      * Visual mode for an in-progress auto-connect attempt. PILL is a small,
@@ -394,9 +385,6 @@ class MainActivity : BaseActivity() {
             // Hiding without an animation avoids the fade competing with the
             // activity transition.
             findViewById<View>(R.id.auto_connect_loading_overlay)?.visibility = View.GONE
-            stopAutoConnectVideo()
-            autoConnectKenBurnsAnim?.cancel()
-            autoConnectKenBurnsAnim = null
         } else {
             hideAutoConnectOverlay()
             if (notifyFailure) {
@@ -480,189 +468,25 @@ class MainActivity : BaseActivity() {
         // launch splash around — they would just stack the same dark background.
         findViewById<View>(R.id.splash_overlay)?.visibility = View.GONE
 
-        setupAutoConnectMedia()
-    }
-
-    private fun setupAutoConnectMedia() {
-        val settings = App.provide(this).settings
-        val mediaPath = settings.loadingScreenMediaPath
-        val mediaType = settings.loadingScreenMediaType
-
-        val defaultContent = findViewById<View>(R.id.auto_connect_loading_default_content)
-        val customImage = findViewById<ImageView>(R.id.auto_connect_loading_custom_image)
-        val customVideo = findViewById<VideoView>(R.id.auto_connect_loading_custom_video)
-        val overlay = findViewById<View>(R.id.auto_connect_loading_overlay)
-
         // Apply the optional custom status text (e.g. "Connecting to Pixel 8…").
         // Falls back to the default "Android Auto is starting…" when no override
         // is set.
         val statusText = autoConnectStatusText ?: getString(R.string.android_auto_starting)
         findViewById<android.widget.TextView>(R.id.auto_connect_loading_default_text)?.text = statusText
-
-        if (mediaPath.isEmpty() || mediaType.isEmpty()) {
-            // No custom media — show default text + spinner over the dark backdrop.
-            defaultContent?.visibility = View.VISIBLE
-            customImage?.visibility = View.GONE
-            customVideo?.visibility = View.GONE
-            overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
-            return
-        }
-
-        val file = File(mediaPath)
-        if (!file.exists()) {
-            // Stored path is stale — reset and fall back to default.
-            settings.loadingScreenMediaPath = ""
-            settings.loadingScreenMediaType = ""
-            defaultContent?.visibility = View.VISIBLE
-            customImage?.visibility = View.GONE
-            customVideo?.visibility = View.GONE
-            overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
-            return
-        }
-
-        defaultContent?.visibility = View.GONE
-        overlay?.setBackgroundColor(Color.BLACK)
-
-        val ov = overlay
-        val img = customImage
-        if (ov != null && img != null) {
-            ov.post {
-                val cw = ov.width
-                val ch = ov.height
-                if (cw > 0 && ch > 0) {
-                    val lp = img.layoutParams as? FrameLayout.LayoutParams
-                    if (lp != null) {
-                        lp.width = cw
-                        lp.height = ch
-                        lp.gravity = android.view.Gravity.CENTER
-                        img.layoutParams = lp
-                    }
-                }
-            }
-        }
-        customImage?.scaleType = ImageView.ScaleType.FIT_CENTER
-
-        try {
-            when (mediaType) {
-                "image" -> {
-                    customVideo?.visibility = View.GONE
-                    customImage?.visibility = View.VISIBLE
-                    if (customImage != null) {
-                        Glide.with(this).load(file).into(customImage)
-                        autoConnectKenBurnsAnim?.cancel()
-                        val scaleAnim = ObjectAnimator.ofPropertyValuesHolder(
-                            customImage,
-                            PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.05f),
-                            PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.05f)
-                        )
-                        scaleAnim.duration = 8000
-                        scaleAnim.repeatMode = ObjectAnimator.REVERSE
-                        scaleAnim.repeatCount = ObjectAnimator.INFINITE
-                        scaleAnim.start()
-                        autoConnectKenBurnsAnim = scaleAnim
-                    }
-                }
-                "gif" -> {
-                    customVideo?.visibility = View.GONE
-                    customImage?.visibility = View.VISIBLE
-                    if (customImage != null) {
-                        Glide.with(this).asGif().load(file).into(customImage)
-                    }
-                }
-                "video" -> {
-                    customImage?.visibility = View.GONE
-                    customVideo?.visibility = View.VISIBLE
-                    customVideo?.setVideoPath(file.absolutePath)
-                    customVideo?.setOnPreparedListener { mp ->
-                        mp.isLooping = true
-                        mp.setVolume(0f, 0f)
-
-                        try {
-                            val vw = mp.videoWidth
-                            val vh = mp.videoHeight
-                            if (overlay != null) {
-                                val cw = overlay.width
-                                val ch = overlay.height
-                                if (cw > 0 && ch > 0) {
-                                    val lp = customVideo.layoutParams as FrameLayout.LayoutParams
-                                    if (vw > 0 && vh > 0) {
-                                        val videoRatio = vw.toFloat() / vh
-                                        val containerRatio = cw.toFloat() / ch
-                                        if (videoRatio > containerRatio) {
-                                            lp.width = cw
-                                            lp.height = (cw / videoRatio).toInt()
-                                        } else {
-                                            lp.height = ch
-                                            lp.width = (ch * videoRatio).toInt()
-                                        }
-                                    } else {
-                                        lp.width = cw
-                                        lp.height = ch
-                                    }
-                                    lp.gravity = android.view.Gravity.CENTER
-                                    customVideo.layoutParams = lp
-                                }
-                            }
-                        } catch (e: Exception) {
-                            AppLog.w("Auto-connect overlay: could not resize video: ${e.message}")
-                        }
-                    }
-                    customVideo?.setOnErrorListener { _, _, _ ->
-                        AppLog.e("Auto-connect overlay: error playing custom video")
-                        // Fall back to default text on video error.
-                        findViewById<View>(R.id.auto_connect_loading_custom_video)?.visibility = View.GONE
-                        defaultContent?.visibility = View.VISIBLE
-                        overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
-                        true
-                    }
-                    customVideo?.start()
-                }
-            }
-        } catch (e: Exception) {
-            AppLog.e("Auto-connect overlay: failed to load media: ${e.message}")
-            customImage?.visibility = View.GONE
-            customVideo?.visibility = View.GONE
-            defaultContent?.visibility = View.VISIBLE
-            overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
-        }
     }
 
     private fun hideAutoConnectOverlay() {
         val overlay = findViewById<View>(R.id.auto_connect_loading_overlay) ?: return
         if (overlay.visibility != View.VISIBLE) return
 
-        // Stop video FIRST — VideoView's SurfaceView ignores parent alpha animations
-        // and would otherwise stay visible during the fade-out.
-        stopAutoConnectVideo()
-        autoConnectKenBurnsAnim?.cancel()
-        autoConnectKenBurnsAnim = null
-        findViewById<View>(R.id.auto_connect_loading_custom_video)?.visibility = View.GONE
-        findViewById<View>(R.id.auto_connect_loading_custom_image)?.visibility = View.GONE
-
-        val hasCustomVideo = App.provide(this).settings.loadingScreenMediaType == "video"
-        if (hasCustomVideo) {
-            overlay.visibility = View.GONE
-        } else {
-            overlay.animate()
-                .alpha(0f)
-                .setDuration(300)
-                .withEndAction {
-                    overlay.visibility = View.GONE
-                    overlay.alpha = 1f
-                }
-                .start()
-        }
-    }
-
-    private fun stopAutoConnectVideo() {
-        findViewById<VideoView>(R.id.auto_connect_loading_custom_video)?.let {
-            try {
-                if (it.isPlaying) it.stopPlayback()
-                it.suspend()
-            } catch (_: Exception) {}
-        }
-
-
+        overlay.animate()
+            .alpha(0f)
+            .setDuration(300)
+            .withEndAction {
+                overlay.visibility = View.GONE
+                overlay.alpha = 1f
+            }
+            .start()
     }
 
     private fun showSplashWithDelay(delayMs: Long) {
@@ -687,19 +511,16 @@ class MainActivity : BaseActivity() {
 
     override fun onStop() {
         super.onStop()
-        // Free media resources whenever the activity is backgrounded. Covers user
+        // Hide the overlay whenever the activity is backgrounded. Covers user
         // pressing Home, AapProjectionActivity coming to front (success), and
         // navigating to DaSettingsActivity. The connection itself keeps running in
         // AapService; this only tears down the visual indicator. The watchdog is
         // intentionally NOT cancelled here so the flag is still cleared if every
         // remaining state transition happens while the activity is stopped.
         if (findViewById<View>(R.id.auto_connect_loading_overlay)?.visibility == View.VISIBLE) {
-            stopAutoConnectVideo()
-            autoConnectKenBurnsAnim?.cancel()
-            autoConnectKenBurnsAnim = null
             findViewById<View>(R.id.auto_connect_loading_overlay)?.visibility = View.GONE
         }
-        // Pill has no media resources but should also be hidden so it doesn't
+        // The pill should also be hidden so it doesn't
         // briefly flash on resume before the observer re-applies the UI.
         findViewById<View>(R.id.auto_connect_pill)?.visibility = View.GONE
     }

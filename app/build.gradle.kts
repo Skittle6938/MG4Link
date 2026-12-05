@@ -306,9 +306,6 @@ dependencies {
     // DexMaker for runtime subclassing (Hotspot Fix)
     implementation("com.linkedin.dexmaker:dexmaker:2.28.3")
 
-    // Glide for image/GIF loading (custom loading screen)
-    implementation("com.github.bumptech.glide:glide:4.16.0")
-
     // ZXing for QR Code generation
     implementation("com.google.zxing:core:3.5.3")
 

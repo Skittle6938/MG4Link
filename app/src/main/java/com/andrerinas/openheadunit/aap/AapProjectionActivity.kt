@@ -49,14 +49,8 @@ import com.andrerinas.openheadunit.utils.SystemUI
 import com.andrerinas.openheadunit.aap.AapService
 import android.content.IntentFilter
 import com.andrerinas.openheadunit.view.ProjectionViewScaler
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
-import android.widget.ImageView
-import android.widget.VideoView
-import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import java.io.File
 import kotlin.math.abs
 
 open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, VideoDimensionsListener {
@@ -74,14 +68,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
     /** Whether the session that just ended was wireless, for the hint on the reconnecting screen (#72). */
     private var lastSessionWireless = false
     private var showWifiHintOnReconnect = false
-
-    /**
-     * Ken Burns scale animation applied to a static image loading screen.
-     * Stored in a field so it can be cancelled when the loading overlay is
-     * torn down or the activity is destroyed — otherwise the infinite-repeat
-     * animator keeps consuming frame callbacks even when the view is gone.
-     */
-    private var kenBurnsAnimator: ObjectAnimator? = null
 
     // The touch gestures (top, edges, three fingers) are recognised by TopGestureRecognizer.
     private val topGestures = TopGestureRecognizer()
@@ -876,8 +862,8 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         // Ensure loading overlay is on top of everything
         loadingOverlay?.bringToFront()
 
-        // Set up custom loading screen if configured
-        setupCustomLoadingScreen()
+        // Status text handed over by MainActivity, HUD mirroring
+        setupLoadingScreen()
 
         findViewById<Button>(R.id.disconnect_button)?.setOnClickListener {
             commManager.disconnect()
@@ -1008,13 +994,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             overlay.scaleX = -1.0f
         }
 
-        // Ensure default content is shown, custom media is hidden
-        findViewById<View>(R.id.loading_default_content)?.visibility = View.VISIBLE
-        findViewById<View>(R.id.loading_custom_image)?.visibility = View.GONE
-        stopCustomLoadingMedia()
-        findViewById<View>(R.id.loading_custom_video)?.visibility = View.GONE
-        overlay.setBackgroundColor(Color.parseColor("#CC000000"))
-
         val title = findViewById<TextView>(R.id.overlay_text)
         val detail = findViewById<TextView>(R.id.overlay_detail)
         val button = findViewById<Button>(R.id.disconnect_button)
@@ -1038,11 +1017,10 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         overlay.visibility = View.GONE
         detail?.visibility = View.GONE
         button?.visibility = View.GONE
-        stopCustomLoadingMedia()
         touchOverlayView?.requestFocus()
     }
 
-    private fun setupCustomLoadingScreen() {
+    private fun setupLoadingScreen() {
         // Apply any context-specific status text handed over by MainActivity
         // (e.g. "Connecting to Pixel 8…") to the default-content text. Read
         // once and cleared so the value can't leak into a later connection.
@@ -1055,120 +1033,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         val overlay = findViewById<View>(R.id.loading_overlay)
         if (settings.hudMirroring) {
             overlay?.scaleX = -1.0f
-        }
-
-        val mediaPath = settings.loadingScreenMediaPath
-        val mediaType = settings.loadingScreenMediaType
-        if (mediaPath.isEmpty() || mediaType.isEmpty()) return
-
-        val file = File(mediaPath)
-        if (!file.exists()) {
-            settings.loadingScreenMediaPath = ""
-            settings.loadingScreenMediaType = ""
-            return
-        }
-
-        val defaultContent = findViewById<View>(R.id.loading_default_content)
-        val customImage = findViewById<ImageView>(R.id.loading_custom_image)
-        val customVideo = findViewById<VideoView>(R.id.loading_custom_video)
-
-        // Always hide the default content when custom media is active
-        defaultContent?.visibility = View.GONE
-        overlay?.setBackgroundColor(Color.BLACK)
-
-        val ov = overlay
-        val img = customImage
-        if (ov != null && img != null) {
-            ov.post {
-                val cw = ov.width
-                val ch = ov.height
-                if (cw > 0 && ch > 0) {
-                    val lp = img.layoutParams as? FrameLayout.LayoutParams
-                    if (lp != null) {
-                        lp.width = cw
-                        lp.height = ch
-                        lp.gravity = android.view.Gravity.CENTER
-                        img.layoutParams = lp
-                    }
-                }
-            }
-        }
-        customImage?.scaleType = ImageView.ScaleType.FIT_CENTER
-
-        try {
-            when (mediaType) {
-                "image" -> {
-                    customImage?.visibility = View.VISIBLE
-                    customImage?.let { Glide.with(this).load(file).into(it) }
-                    customImage?.let { imageView ->
-                        kenBurnsAnimator?.cancel()
-                        val scaleAnim = ObjectAnimator.ofPropertyValuesHolder(
-                            imageView,
-                            PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.05f),
-                            PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.05f)
-                        )
-                        scaleAnim.duration = 8000
-                        scaleAnim.repeatMode = ObjectAnimator.REVERSE
-                        scaleAnim.repeatCount = ObjectAnimator.INFINITE
-                        scaleAnim.start()
-                        kenBurnsAnimator = scaleAnim
-                    }
-                }
-                "gif" -> {
-                    customImage?.visibility = View.VISIBLE
-                    customImage?.let { Glide.with(this).asGif().load(file).into(it) }
-                }
-                "video" -> {
-                    customVideo?.visibility = View.VISIBLE
-                    customVideo?.setVideoPath(file.absolutePath)
-                    customVideo?.setOnPreparedListener { mp ->
-                        mp.isLooping = true
-                        mp.setVolume(0f, 0f)
-
-                        try {
-                            val vw = mp.videoWidth
-                            val vh = mp.videoHeight
-                            val ov = overlay
-                            val cv = customVideo
-                            if (ov != null && cv != null) {
-                                val cw = ov.width
-                                val ch = ov.height
-                                if (cw > 0 && ch > 0) {
-                                    val lp = cv.layoutParams as FrameLayout.LayoutParams
-                                    if (vw > 0 && vh > 0) {
-                                        val videoRatio = vw.toFloat() / vh
-                                        val containerRatio = cw.toFloat() / ch
-                                        if (videoRatio > containerRatio) {
-                                            lp.width = cw
-                                            lp.height = (cw / videoRatio).toInt()
-                                        } else {
-                                            lp.height = ch
-                                            lp.width = (ch * videoRatio).toInt()
-                                        }
-                                    } else {
-                                        lp.width = cw
-                                        lp.height = ch
-                                    }
-                                    lp.gravity = android.view.Gravity.CENTER
-                                    cv.layoutParams = lp
-                                }
-                            }
-                        } catch (e: Exception) {
-                            AppLog.w("Could not resize video: ${e.message}")
-                        }
-                    }
-                    customVideo?.setOnErrorListener { _, _, _ ->
-                        AppLog.e("Error playing custom loading video")
-                        fallbackToDefaultOverlay()
-                        true
-                    }
-                    customVideo?.start()
-                }
-                else -> return
-            }
-        } catch (e: Exception) {
-            AppLog.e("Failed to load custom loading screen: ${e.message}")
-            fallbackToDefaultOverlay()
         }
     }
 
@@ -1205,56 +1069,21 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         overlayState = OverlayState.HIDDEN
         AppLog.i("Hiding loading overlay after first video frame")
 
-        // CRITICAL: Stop custom video FIRST — VideoView/SurfaceView has its own
-        // rendering layer that ignores parent alpha animations and can stay visible
-        // even when the parent is animated to alpha=0
-        stopCustomLoadingMedia()
-        findViewById<View>(R.id.loading_custom_video)?.visibility = View.GONE
-        findViewById<View>(R.id.loading_custom_image)?.visibility = View.GONE
-
-        // Now hide the overlay — if no custom video, do a smooth fade
-        val hasCustomVideo = settings.loadingScreenMediaType == "video"
-        if (hasCustomVideo) {
-            // Direct hide — animation won't work with SurfaceView
-            loadingOverlay?.visibility = View.GONE
-            touchOverlayView?.requestFocus()
-        } else {
-            // Smooth fade for images/GIFs
-            loadingOverlay?.animate()
-                ?.alpha(0f)
-                ?.setDuration(300)
-                ?.withEndAction {
-                    loadingOverlay?.visibility = View.GONE
-                    loadingOverlay?.alpha = 1f
-                    touchOverlayView?.requestFocus()
-                }?.start()
-                ?: run {
-                    loadingOverlay?.visibility = View.GONE
-                    touchOverlayView?.requestFocus()
-                }
-        }
+        loadingOverlay?.animate()
+            ?.alpha(0f)
+            ?.setDuration(300)
+            ?.withEndAction {
+                loadingOverlay?.visibility = View.GONE
+                loadingOverlay?.alpha = 1f
+                touchOverlayView?.requestFocus()
+            }?.start()
+            ?: run {
+                loadingOverlay?.visibility = View.GONE
+                touchOverlayView?.requestFocus()
+            }
 
         applyVirtualDisplayFix()
         touchOverlayView?.requestFocus()
-    }
-
-    private fun fallbackToDefaultOverlay() {
-        findViewById<View>(R.id.loading_custom_image)?.visibility = View.GONE
-        stopCustomLoadingMedia()
-        findViewById<View>(R.id.loading_custom_video)?.visibility = View.GONE
-        findViewById<View>(R.id.loading_default_content)?.visibility = View.VISIBLE
-        findViewById<View>(R.id.loading_overlay)?.setBackgroundColor(Color.parseColor("#CC000000"))
-    }
-
-    private fun stopCustomLoadingMedia() {
-        kenBurnsAnimator?.cancel()
-        kenBurnsAnimator = null
-        findViewById<VideoView>(R.id.loading_custom_video)?.let {
-            try {
-                if (it.isPlaying) it.stopPlayback()
-                it.suspend()
-            } catch (_: Exception) {}
-        }
     }
 
     private fun setFullscreen() {
@@ -1411,7 +1240,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         if (isInPictureInPictureMode) {
             // Hide UI elements during PiP (like the loading overlay)
             findViewById<View>(R.id.loading_overlay)?.visibility = View.GONE
-            stopCustomLoadingMedia()
         } else {
             // Restore UI if needed
             setFullscreen()
@@ -1870,12 +1698,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             unregisterReceiver(keyEventReceiver)
             isKeyEventReceiverRegistered = false
         }
-        // Defensive cleanup: if the activity is destroyed while the loading
-        // overlay is still up (early connection failure, system kill,
-        // configuration change before first frame), the VideoView's surface
-        // and the Ken Burns animator outlive the view hierarchy briefly.
-        // stopCustomLoadingMedia releases both.
-        stopCustomLoadingMedia()
         AppLog.i("AapProjectionActivity.onDestroy called. isFinishing=$isFinishing")
         App.isPiPActive = false
         // On a singleTask relaunch the new instance's onCreate runs before this old instance's
@@ -1914,7 +1736,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
          * Optional one-shot override for the loading-screen status text. Set by
          * MainActivity when it begins an auto-connect with a context-specific
          * label (e.g. "Connecting to Pixel 8…" from the Nearby selector). Read
-         * and cleared by [setupCustomLoadingScreen] on the next launch so the
+         * and cleared by [setupLoadingScreen] on the next launch so the
          * value can't leak into a subsequent connection attempt.
          */
         @Volatile var pendingStatusText: String? = null

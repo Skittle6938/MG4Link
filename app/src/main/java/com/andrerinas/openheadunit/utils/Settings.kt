@@ -1065,15 +1065,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getInt("navigation-volume-offset-v3", DEFAULT_VOICE_VOLUME_OFFSET)
         set(value) { prefs.edit().putInt("navigation-volume-offset-v3", value).apply() }
 
-    // Custom loading screen
-    var loadingScreenMediaPath: String
-        get() = prefs.getString("loading-screen-media-path", "")!!
-        set(value) { prefs.edit().putString("loading-screen-media-path", value).apply() }
-
-    var loadingScreenMediaType: String
-        get() = prefs.getString("loading-screen-media-type", "")!!
-        set(value) { prefs.edit().putString("loading-screen-media-type", value).apply() }
-
     @SuppressLint("ApplySharedPref")
     fun commit() {
         prefs.edit().commit()

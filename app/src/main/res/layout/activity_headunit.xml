@@ -11,23 +11,7 @@
         android:layout_height="match_parent"
         android:background="#CC000000">
 
-        <!-- Layer 1: Custom media (drawn first = behind everything) -->
-        <ImageView
-            android:id="@+id/loading_custom_image"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:scaleType="fitCenter"
-            android:visibility="gone" />
-
-        <VideoView
-            android:id="@+id/loading_custom_video"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:visibility="gone" />
-
-        <!-- Layer 2: Default loading content (text + spinner) -->
+        <!-- Loading content (text + spinner) -->
         <LinearLayout
             android:id="@+id/loading_default_content"
             android:layout_width="match_parent"

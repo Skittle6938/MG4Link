@@ -17,8 +17,8 @@
 
     <!-- Auto-connect loading overlay: covers the home screen during automatic
          connection attempts (auto-connect last session / single USB / self mode
-         / USB auto-attach). Uses the same media as AapProjectionActivity for a
-         seamless handoff once the projection activity launches. -->
+         / USB auto-attach). Looks like the loading screen of AapProjectionActivity
+         for a seamless handoff once the projection activity launches. -->
     <FrameLayout
         android:id="@+id/auto_connect_loading_overlay"
         android:layout_width="match_parent"
@@ -27,21 +27,6 @@
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
-
-        <ImageView
-            android:id="@+id/auto_connect_loading_custom_image"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:scaleType="fitCenter"
-            android:visibility="gone" />
-
-        <VideoView
-            android:id="@+id/auto_connect_loading_custom_video"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/auto_connect_loading_default_content"
