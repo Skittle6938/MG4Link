@@ -12,11 +12,12 @@ can plan your charging stops.
 > **DiPlay-MG4** instead (do not run both at once).
 
 > [!WARNING]
-> **SWI68 R46, SWI131 (R05) and SWI165 (R11) firmwares: wireless Android Auto cannot work.** Their Bluetooth
+> **SWI68 R46, SWI69 R21, SWI131 R05 and SWI165 R11: built-in wireless Android Auto cannot work.** Their Bluetooth
 > only allows one app connection at a time, so the phone never opens the Android Auto connection
 > ("connecting to Android Auto", then nothing). This is a bug in the car's firmware that MG4Link
 > cannot work around. On SWI68, ask your dealer to update the car to **SWI68 R63** or later, where
-> it works; on SWI131 and SWI165, ask whether a newer firmware is available.
+> it works. On SWI69, **R45** was confirmed to work after upgrading from R21 in [#91](https://github.com/Skittle6938/MG4Link/issues/91).
+> On SWI131 and SWI165, ask whether a newer firmware is available.
 >
 > Another way out: a **USB wireless Android Auto dongle** also works with MG4Link. Early reports and
 > our own tests show a more stable and reliable connection than with the car's original Android Auto
@@ -24,6 +25,17 @@ can plan your charging stops.
 >
 > **SWI132**: wireless Android Auto works from **R43** on; R29 users reported that the phone never
 > reached the car over Wi-Fi.
+
+### Updating an older infotainment firmware
+
+1. **Update the infotainment firmware at home using a USB stick.** Ciro “Kankunen” Cunato walks
+   you through the update and links to the firmware files in the video description. Choose the
+   file for your exact head unit (SWI number) and market. For the EU/UK SWI69 in #91, that was
+   `SWI69-29958-1100R45.zip`. [MG4 firmware update via USB](https://youtu.be/Vxz-bg7UuNo)
+2. **Re-enable developer mode after the update** if you need to install MG4Link. The way to open
+   Android settings depends on the firmware. On SWI69 R45, if the `@` shortcut is missing, use the
+   privacy policy links shown around 8:00. [MG4 developer mode guide](https://youtu.be/vcSrf5ON90U) ·
+   [Jump to the SWI69 R45 method](https://youtu.be/vcSrf5ON90U?t=480)
 
 <p align="center"><img src="docs/screenshots/tutorial_1.png" width="800" alt="MG4Link first-start tutorial"></p>
 
