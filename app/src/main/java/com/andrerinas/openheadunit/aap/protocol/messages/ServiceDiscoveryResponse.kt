@@ -39,9 +39,7 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                 service.id = Channel.ID_SEN
                 service.sensorSourceService = Control.Service.SensorSourceService.newBuilder().also { sources ->
                     sources.addSensors(makeSensorType(Sensors.SensorType.DRIVING_STATUS))
-                    if (settings.useGpsForNavigation) {
-                        sources.addSensors(makeSensorType(Sensors.SensorType.LOCATION))
-                    }
+                    sources.addSensors(makeSensorType(Sensors.SensorType.LOCATION))
                     
                     // Always announce Night sensor, as we control it via NightModeManager
                     sources.addSensors(makeSensorType(Sensors.SensorType.NIGHT))
@@ -180,14 +178,6 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                         setHeight(HeadUnitScreenConfig.getAdvertisedTouchHeight())
                     }.build()
                     
-                    if (settings.enableRotary) {
-                        AppLog.i("[ServiceDiscovery] Announcing Rotary/Touchpad support")
-                        it.touchpad = Control.Service.InputSourceService.TouchConfig.newBuilder().apply {
-                            setWidth(HeadUnitScreenConfig.getAdvertisedTouchWidth())
-                            setHeight(HeadUnitScreenConfig.getAdvertisedTouchHeight())
-                        }.build()
-                    }
-                    
                     it.addAllKeycodesSupported(KeyCode.supported)
                 }.build()
             }.build()
@@ -277,7 +267,6 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                             context,
                             R.string.da_hybrid_bt_music_needed,
                             android.widget.Toast.LENGTH_LONG,
-                            force = true,
                         )
                     }
                 }

@@ -49,10 +49,6 @@
     <string name="shortcut_night_mode_night_title">الوضع: ليلي</string>
     <string name="shortcut_night_mode_night_desc">فرض الوضع الليلي</string>
 
-    <string name="nav_notification_channel_name">الملاحة</string>
-    <string name="nav_notification_channel_description">توجيهات الملاحة من Android Auto</string>
-    <string name="nav_notification_title_format">بعد %1$d م — %2$s</string>
-    <string name="nav_notification_street_format">الشارع: %1$s</string>
     <string name="nav_action_unknown">إجراء</string>
     <string name="nav_action_depart">انطلاق</string>
     <string name="nav_action_name_change">تغيير الاسم</string>

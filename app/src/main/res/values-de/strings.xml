@@ -49,10 +49,6 @@
     <string name="shortcut_night_mode_night_title">Modus: Nacht</string>
     <string name="shortcut_night_mode_night_desc">Nachtmodus erzwingen</string>
 
-    <string name="nav_notification_channel_name">Navigation</string>
-    <string name="nav_notification_channel_description">Abbiegehinweise von Android Auto</string>
-    <string name="nav_notification_title_format">In %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Straße: %1$s</string>
     <string name="nav_action_unknown">Aktion</string>
     <string name="nav_action_depart">Losfahren</string>
     <string name="nav_action_name_change">Straßenwechsel</string>

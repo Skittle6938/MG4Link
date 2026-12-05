@@ -20,32 +20,23 @@ object LogFilesHelper {
 
     fun resolveLogDirectory(
         context: Context,
-        settings: Settings? = null,
         allowInternalFallback: Boolean = true
     ): File? {
-        val location = settings?.logLocation ?: try {
-            Settings(context).logLocation
-        } catch (_: Exception) {
-            Settings.LogLocation.DEFAULT
+        val downloadsDir = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                ?: @Suppress("DEPRECATION") Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        } else {
+            @Suppress("DEPRECATION")
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         }
 
-        if (location == Settings.LogLocation.DOWNLOADS) {
-            val downloadsDir = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                    ?: @Suppress("DEPRECATION") Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            } else {
-                @Suppress("DEPRECATION")
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (downloadsDir != null) {
+            val openHeadunitDir = File(downloadsDir, "OpenHeadunitLogs")
+            if (openHeadunitDir.exists() || openHeadunitDir.mkdirs()) {
+                return openHeadunitDir
             }
-
-            if (downloadsDir != null) {
-                val openHeadunitDir = File(downloadsDir, "OpenHeadunitLogs")
-                if (openHeadunitDir.exists() || openHeadunitDir.mkdirs()) {
-                    return openHeadunitDir
-                }
-                if (downloadsDir.exists() || downloadsDir.mkdirs()) {
-                    return downloadsDir
-                }
+            if (downloadsDir.exists() || downloadsDir.mkdirs()) {
+                return downloadsDir
             }
         }
         return context.getExternalFilesDir(null) ?: if (allowInternalFallback) context.filesDir else null

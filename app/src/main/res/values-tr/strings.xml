@@ -85,10 +85,6 @@
     <string name="shortcut_night_mode_night_desc">Gece moduna zorla</string>
 
     <string name="media_session_aa_status_placeholder">Bağlı</string>
-    <string name="nav_notification_channel_name">Navigasyon</string>
-    <string name="nav_notification_channel_description">Android Auto\'dan adım adım navigasyon güncellemeleri</string>
-    <string name="nav_notification_title_format">%1$d m içinde — %2$s</string>
-    <string name="nav_notification_street_format">Cadde: %1$s</string>
     <string name="nav_action_unknown">Eylem</string>
     <string name="nav_action_depart">Yola çık</string>
     <string name="nav_action_name_change">İsim değişikliği</string>

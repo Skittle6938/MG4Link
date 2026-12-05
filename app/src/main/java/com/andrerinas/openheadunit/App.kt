@@ -9,7 +9,6 @@ import android.os.UserManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.main.BackgroundNotification
-import com.andrerinas.openheadunit.aap.AapNavigation
 
 import com.andrerinas.openheadunit.launcher.LauncherAaClickHelper
 import com.andrerinas.openheadunit.utils.AppLog
@@ -101,8 +100,6 @@ class App : Application() {
             mediaChannel.setSound(null, null)
             mediaChannel.setShowBadge(false)
             notificationManager.createNotificationChannel(mediaChannel)
-
-            AapNavigation.createNotificationChannel(this)
 
             val bootChannel = NotificationChannel(bootStartChannel, "Boot Auto-Start", NotificationManager.IMPORTANCE_HIGH)
             bootChannel.description = "Shown once after boot to open the app"

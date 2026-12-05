@@ -1,13 +1,8 @@
 package com.andrerinas.openheadunit.aap
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.os.Build
 import android.os.SystemClock
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus
 import com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus.NextTurnDetail.NextEvent as LegacyNextEvent
@@ -89,46 +84,6 @@ class AapNavigationHelper(
             if (com.andrerinas.openheadunit.BuildConfig.DEBUG)
                 com.andrerinas.openheadunit.BuildConfig.APPLICATION_ID + ".permission.NAVIGATION_UPDATE"
             else NavigationUpdateIntent.BROADCAST_PERMISSION)
-    }
-
-    fun showNotificationForSnapshot(snapshot: NavigationSnapshot, distanceMeters: Int?) {
-        val detail = snapshot.nextTurnDetail?.payload
-        val state = snapshot.navigationState?.payload
-        val currentPosition = snapshot.currentPosition?.payload
-        val actionFromDetail = detail
-            ?.takeIf { it.hasNextTurn() }
-            ?.let { nextEventToAction(it.nextTurn) }
-        val actionFromState = state?.stepsList?.firstOrNull()
-            ?.takeIf { it.hasManeuver() }
-            ?.maneuver
-            ?.type
-            ?.let { maneuverTypeToAction(it) }
-        val action = actionFromDetail ?: actionFromState ?: context.getString(R.string.nav_action_unknown)
-
-        val roadFromPosition = currentPosition
-            ?.takeIf { it.hasCurrentRoad() && it.currentRoad.hasName() }
-            ?.currentRoad
-            ?.name
-            ?.takeIf { it.isNotBlank() }
-        val roadFromState = state?.stepsList?.firstOrNull()
-            ?.takeIf { it.hasRoad() && it.road.hasName() }
-            ?.road
-            ?.name
-            ?.takeIf { it.isNotBlank() }
-        val street = (
-            roadFromPosition
-                ?: snapshot.currentStreet?.payload?.takeIf { it.isNotBlank() }
-                ?: detail?.road?.takeIf { it.isNotBlank() }
-                ?: roadFromState
-                ?: ""
-            ).ifBlank { "—" }
-        showNotification(distanceMeters = distanceMeters, action = action, street = street)
-    }
-
-    fun cancelNotification() {
-        val appContext = context.applicationContext
-        (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .cancel(NAV_NOTIFICATION_ID)
     }
 
     @Suppress("DEPRECATION") // Localized use of deprecated legacy mapping until broadcast API drops NextTurnDetail fields
@@ -237,34 +192,6 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
             // The battery at that same stop, as the extra map's drop shows it (#92).
             arrivalBatteryPercent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(),
         )
-    }
-
-    private fun showNotification(distanceMeters: Int?, action: String, street: String) {
-        val appContext = context.applicationContext
-        val title = if (distanceMeters != null && distanceMeters >= 0) {
-            context.getString(R.string.nav_notification_title_format, distanceMeters, action)
-        } else {
-            action
-        }
-        val pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        val notification = NotificationCompat.Builder(appContext, NAV_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_aa)
-            .setContentTitle(title)
-            .setContentText(context.getString(R.string.nav_notification_street_format, street))
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setAutoCancel(true)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    appContext,
-                    0,
-                    AapProjectionActivity.intent(appContext),
-                    pendingIntentFlags
-                )
-            )
-            .build()
-        (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .notify(NAV_NOTIFICATION_ID, notification)
     }
 
     private fun nextEventToAction(nextEvent: NavigationStatus.NextTurnDetail.NextEvent): String {
@@ -476,24 +403,6 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
                 else -> NavigationUpdateIntent.ROUNDABOUT_UNKNOWN
             }
             else -> NavigationUpdateIntent.ROUNDABOUT_UNKNOWN
-        }
-
-        const val NAV_CHANNEL_ID = "headunit_navigation"
-        private const val NAV_NOTIFICATION_ID = 2
-
-        fun createNotificationChannel(context: Context) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    NAV_CHANNEL_ID,
-                    context.getString(R.string.nav_notification_channel_name),
-                    NotificationManager.IMPORTANCE_LOW
-                ).apply {
-                    description = context.getString(R.string.nav_notification_channel_description)
-                    setShowBadge(false)
-                }
-                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                    .createNotificationChannel(channel)
-            }
         }
     }
 }

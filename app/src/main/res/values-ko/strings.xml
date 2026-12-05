@@ -50,10 +50,6 @@
     <string name="shortcut_night_mode_night_desc">야간 모드로 강제 전환</string>
 
     <string name="media_session_aa_status_placeholder">연결됨</string>
-    <string name="nav_notification_channel_name">내비게이션</string>
-    <string name="nav_notification_channel_description">Android Auto의 길 안내 업데이트</string>
-    <string name="nav_notification_title_format">%1$d m 후 %2$s</string>
-    <string name="nav_notification_street_format">현재 주행 중인 도로: %1$s</string>
     <string name="nav_action_unknown">안내</string>
     <string name="nav_action_depart">출발</string>
     <string name="nav_action_name_change">도로명 변경</string>

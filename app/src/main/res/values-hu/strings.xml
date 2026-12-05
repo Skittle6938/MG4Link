@@ -48,10 +48,6 @@
     <string name="shortcut_night_mode_night_title">Mód: Éjszakai</string>
     <string name="shortcut_night_mode_night_desc">Éjszakai mód kényszerítése</string>
 
-    <string name="nav_notification_channel_name">Navigáció</string>
-    <string name="nav_notification_channel_description">Részletes navigációs utasítások az Android Auto-tól</string>
-    <string name="nav_notification_title_format">%1$d m múlva — %2$s</string>
-    <string name="nav_notification_street_format">Utca: %1$s</string>
     <string name="nav_action_unknown">Művelet</string>
     <string name="nav_action_depart">Indulás</string>
     <string name="nav_action_name_change">Névváltás</string>

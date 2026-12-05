@@ -50,10 +50,6 @@
     <string name="shortcut_night_mode_night_title">夜間モード</string>
     <string name="shortcut_night_mode_night_desc">強制的に夜間モードにする</string>
 
-    <string name="nav_notification_channel_name">ナビゲーション</string>
-    <string name="nav_notification_channel_description">Android Autoのナビゲーション指示をターンする</string>
-    <string name="nav_notification_title_format">%1$d メートル先 — %2$s</string>
-    <string name="nav_notification_street_format">通り: %1$s</string>
     <string name="nav_action_unknown">アクション</string>
     <string name="nav_action_depart">出発</string>
     <string name="nav_action_name_change">名前の変更</string>

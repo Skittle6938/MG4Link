@@ -60,8 +60,7 @@ object LogExporter {
         }
 
         stopCapture()
-        val settings = Settings(context)
-        val logDir = LogFilesHelper.resolveLogDirectory(context, settings, allowInternalFallback = false) ?: return
+        val logDir = LogFilesHelper.resolveLogDirectory(context, allowInternalFallback = false) ?: return
         LogFilesHelper.rotateLogs(logDir)
 
         val file = LogFilesHelper.createTimestampedLogFile(logDir)
@@ -168,8 +167,7 @@ object LogExporter {
             return withCarApps(own)
         }
 
-        val settings = Settings(context)
-        val logDir = LogFilesHelper.resolveLogDirectory(context, settings, allowInternalFallback = false) ?: return null
+        val logDir = LogFilesHelper.resolveLogDirectory(context, allowInternalFallback = false) ?: return null
         LogFilesHelper.ensureDirectory(logDir)
 
         val source = captureFile

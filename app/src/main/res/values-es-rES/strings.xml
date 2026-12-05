@@ -49,10 +49,6 @@
     <string name="shortcut_night_mode_night_title">Modo: Noche</string>
     <string name="shortcut_night_mode_night_desc">Forzar modo noche</string>
 
-    <string name="nav_notification_channel_name">Navegación</string>
-    <string name="nav_notification_channel_description">Indicaciones paso a paso de Android Auto</string>
-    <string name="nav_notification_title_format">En %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Calle: %1$s</string>
     <string name="nav_action_unknown">Acción</string>
     <string name="nav_action_depart">Salir</string>
     <string name="nav_action_name_change">Cambio de nombre</string>

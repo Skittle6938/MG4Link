@@ -603,7 +603,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         if (shouldFallBack) {
             AppLog.w("Display stall ($reason) again on $effectiveMode. Falling back to SurfaceView for this session. See issue #650.")
             forcedViewModeOverride = Settings.ViewMode.SURFACE
-            com.andrerinas.openheadunit.utils.ToastUtils.showToast(this, R.string.renderer_fallback_surface, duration = android.widget.Toast.LENGTH_LONG, force = true)
+            com.andrerinas.openheadunit.utils.ToastUtils.showToast(this, R.string.renderer_fallback_surface, duration = android.widget.Toast.LENGTH_LONG)
             // SurfaceView can't be observed for stalls (issue #767); if it too shows black, offer the
             // manual escape so the user isn't stranded on the terminal fallback.
             showRendererConfirmBanner("the SurfaceView fallback is also showing black")

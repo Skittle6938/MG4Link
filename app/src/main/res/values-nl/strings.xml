@@ -46,10 +46,6 @@
     <string name="shortcut_night_mode_night_title">Modus: Nacht</string>
     <string name="shortcut_night_mode_night_desc">Forceer nachtmodus</string>
 
-    <string name="nav_notification_channel_name">Navigatie</string>
-    <string name="nav_notification_channel_description">Afslag-voor-afslag navigatie van Android Auto</string>
-    <string name="nav_notification_title_format">Over %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Straat: %1$s</string>
     <string name="nav_action_unknown">Actie</string>
     <string name="nav_action_depart">Vertrekken</string>
     <string name="nav_action_name_change">Naamswijziging</string>

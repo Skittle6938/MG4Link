@@ -240,7 +240,6 @@ class SoftApCredentialsProvider(
      * for: without it the whole symptom is a phone that connects over Bluetooth and then does
      * nothing, with the reason only in a log they have no reason to read.
      *
-     * Forced past the toast preference, because a silent dead end is worse than an unwanted toast.
      * Posted to the main thread rather than switched to it with withContext: the resolve loop is
      * cancelled by [refresh] and by [stop], and a suspending hop would let that cancellation
      * swallow the message after the once-per-run latch had already been set.
@@ -250,8 +249,7 @@ class SoftApCredentialsProvider(
             ToastUtils.showToast(
                 context,
                 R.string.hotspot_config_unreadable_toast,
-                Toast.LENGTH_LONG,
-                force = true
+                Toast.LENGTH_LONG
             )
         }
     }

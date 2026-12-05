@@ -46,10 +46,6 @@
     <string name="shortcut_night_mode_night_desc">ღამის რეჟიმის იძულება</string>
 
     <string name="media_session_aa_status_placeholder">დაკავშირებულია</string>
-    <string name="nav_notification_channel_name">ნავიგაცია</string>
-    <string name="nav_notification_channel_description">ნაბიჯ-ნაბიჯ ნავიგაციის განახლებები Android Auto-დან</string>
-    <string name="nav_notification_title_format">%1$d მეტრში — %2$s</string>
-    <string name="nav_notification_street_format">ქუჩა: %1$s</string>
     <string name="nav_action_unknown">მოქმედება</string>
     <string name="nav_action_depart">გამგზავრება</string>
     <string name="nav_action_name_change">ქუჩის სახელის შეცვლა</string>

@@ -10,7 +10,7 @@ import com.andrerinas.openheadunit.utils.Settings
 
 /**
  * Handles navigation messages from the ID_NAV channel from any Android Auto-enabled app
- * (Google Maps, Yandex Maps, etc.). Shows notifications with turn-by-turn directions and current street.
+ * (Google Maps, Yandex Maps, etc.), for the instrument cluster and the apps that follow the guidance.
  */
 class AapNavigation(
     private val context: Context,
@@ -55,7 +55,6 @@ class AapNavigation(
                 if (AppLog.LOG_DEBUG) AppLog.d("Nav: Instrument cluster stop")
                 clearAccumulatedData()
                 scheduleDebouncedBroadcast(NAV_EVENT_TYPE_STOP)
-                helper.cancelNotification()
                 true
             }
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_STATUS_VALUE -> {
@@ -95,9 +94,6 @@ class AapNavigation(
                         )
                     }
                     scheduleDebouncedBroadcast(NAV_EVENT_TYPE_TURN)
-                    if (settings.showNavigationNotifications) {
-                        helper.showNotificationForSnapshot(snapshot, distanceMeters = null)
-                    }
                     true
                 } catch (e: Exception) {
                     AppLog.e("Nav: failed to parse NextTurnDetail", e)
@@ -109,7 +105,6 @@ class AapNavigation(
                     val event = message.parse(NavigationStatus.NextTurnDistanceEvent.newBuilder()).buildPartial()
                     NavFieldProbe.check("nextTurnDistance", event, helper.nowElapsedRealtimeMs())
                     snapshot.nextTurnDistance = AapNavigationHelper.TimedMessage(event, helper.nowElapsedRealtimeMs())
-                    val distanceMeters = event.distanceMeters.takeIf { it >= 0 }
                     if (AppLog.LOG_DEBUG) {
                         AppLog.d(
                             "Nav: NextTurnDistanceEvent hasDistance=${event.hasDistanceMeters()} " +
@@ -118,9 +113,6 @@ class AapNavigation(
                         )
                     }
                     scheduleDebouncedBroadcast(NAV_EVENT_TYPE_TURN)
-                    if (settings.showNavigationNotifications) {
-                        helper.showNotificationForSnapshot(snapshot, distanceMeters = distanceMeters)
-                    }
                     true
                 } catch (e: Exception) {
                     AppLog.e("Nav: failed to parse NextTurnDistanceEvent", e)
@@ -217,7 +209,6 @@ class AapNavigation(
         val changed = previous != null && previous != status.status
         if (changed) {
             clearAccumulatedDataPreservingStatus(newStatus)
-            helper.cancelNotification()
         } else {
             snapshot.clusterStatus = newStatus
         }
@@ -269,9 +260,5 @@ class AapNavigation(
         private const val NAV_EVENT_TYPE_STATUS = 3
         private const val NAV_EVENT_TYPE_STATE = 4
         private const val NAV_EVENT_TYPE_CURRENT_POSITION = 5
-
-        fun createNotificationChannel(context: Context) {
-            AapNavigationHelper.createNotificationChannel(context)
-        }
     }
 }

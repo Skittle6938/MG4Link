@@ -47,10 +47,6 @@
     <string name="shortcut_night_mode_night_title">Mod: Noapte</string>
     <string name="shortcut_night_mode_night_desc">Forțează modul de noapte</string>
 
-    <string name="nav_notification_channel_name">Navigare</string>
-    <string name="nav_notification_channel_description">Instrucțiuni pas cu pas de la Android Auto</string>
-    <string name="nav_notification_title_format">Peste %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Strada: %1$s</string>
     <string name="nav_action_unknown">Acțiune</string>
     <string name="nav_action_depart">Plecare</string>
     <string name="nav_action_name_change">Schimbare nume</string>

@@ -126,10 +126,6 @@
     <string name="shortcut_night_mode_night_desc">Force night mode</string>
 
     <string name="media_session_aa_status_placeholder">Connected</string>
-    <string name="nav_notification_channel_name">Navigation</string>
-    <string name="nav_notification_channel_description">Turn-by-turn navigation updates from Android Auto</string>
-    <string name="nav_notification_title_format">In %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Street: %1$s</string>
     <string name="nav_action_unknown">Action</string>
     <string name="nav_action_depart">Depart</string>
     <string name="nav_action_name_change">Name change</string>

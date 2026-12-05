@@ -46,10 +46,6 @@
     <string name="shortcut_night_mode_night_desc">Ép chế độ ban đêm</string>
 
     <string name="media_session_aa_status_placeholder">Đã kết nối</string>
-    <string name="nav_notification_channel_name">Điều hướng</string>
-    <string name="nav_notification_channel_description">Cập nhật chỉ đường từng đoạn từ Android Auto</string>
-    <string name="nav_notification_title_format">Trong %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Đường: %1$s</string>
     <string name="nav_action_unknown">Hành động</string>
     <string name="nav_action_depart">Khởi hành</string>
     <string name="nav_action_name_change">Đổi tên đường</string>

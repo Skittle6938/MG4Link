@@ -49,10 +49,6 @@
     <string name="shortcut_night_mode_night_title">Modo: Notte</string>
     <string name="shortcut_night_mode_night_desc">Forza modalità notte</string>
 
-    <string name="nav_notification_channel_name">Navigazione</string>
-    <string name="nav_notification_channel_description">Aggiornamenti di navigazione turn-by-turn da Android Auto</string>
-    <string name="nav_notification_title_format">Tra %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Strada: %1$s</string>
     <string name="nav_action_unknown">Azione</string>
     <string name="nav_action_depart">Parti</string>
     <string name="nav_action_name_change">Cambio nome</string>

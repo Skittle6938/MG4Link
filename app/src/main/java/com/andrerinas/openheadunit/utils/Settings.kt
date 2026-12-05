@@ -126,29 +126,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             prefs.edit().putInt("mic-sample-rate", sampleRate).apply()
         }
 
-    var useGpsForNavigation: Boolean
-        get() = prefs.getBoolean("gps-navigation", true)
-        set(value) {
-            prefs.edit().putBoolean("gps-navigation", value).apply()
-        }
-
-    var showNavigationNotifications: Boolean
-        get() = prefs.getBoolean("show-navigation-notifications", false)
-        set(value) {
-            prefs.edit().putBoolean("show-navigation-notifications", value).apply()
-        }
-
-    /**
-     * Mirror phone now-playing (title, artist, duration, art) in the system media session —
-     * same “AA is publishing” surface Allgo shows on the car media card. Key bumped so
-     * upgrades default ON.
-     */
-    var syncMediaSessionWithAaMetadata: Boolean
-        get() = prefs.getBoolean(KEY_SYNC_MEDIA_SESSION_AA_METADATA, true)
-        set(value) {
-            prefs.edit().putBoolean(KEY_SYNC_MEDIA_SESSION_AA_METADATA, value).apply()
-        }
-
     var nightMode: NightMode
         get() {
             val value = prefs.getInt("night-mode", 0)
@@ -200,18 +177,9 @@ class Settings(private val context: Context, private val store: SharedPreference
         APPLOG_FILE
     }
 
-    enum class LogLocation {
-        DEFAULT,
-        DOWNLOADS
-    }
-
     var logSource: LogSource
         get() = LogSource.entries.getOrElse(prefs.getInt(KEY_LOG_SOURCE, LogSource.APPLOG_FILE.ordinal)) { LogSource.APPLOG_FILE }
         set(value) { prefs.edit().putInt(KEY_LOG_SOURCE, value.ordinal).apply() }
-
-    var logLocation: LogLocation
-        get() = LogLocation.entries.getOrElse(prefs.getInt(KEY_LOG_LOCATION, LogLocation.DOWNLOADS.ordinal)) { LogLocation.DOWNLOADS }
-        set(value) { prefs.edit().putInt(KEY_LOG_LOCATION, value.ordinal).apply() }
 
     /**
      * Logs are written only when the driver switches them on (Settings > About): off by default,
@@ -1098,10 +1066,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("block-oem-android-auto-while-running", false)
         set(value) { prefs.edit().putBoolean("block-oem-android-auto-while-running", value).apply() }
 
-    var showToastMessages: Boolean
-        get() = prefs.getBoolean("show-toast-messages", true)
-        set(value) { prefs.edit().putBoolean("show-toast-messages", value).apply() }
-
     var reopenOnReconnection: Boolean
         get() = prefs.getBoolean("reopen-on-reconnection", true)
         set(value) { prefs.edit().putBoolean("reopen-on-reconnection", value).apply() }
@@ -1359,15 +1323,10 @@ class Settings(private val context: Context, private val store: SharedPreference
         const val CONNECTION_TYPE_USB = "usb"
         const val CONNECTION_TYPE_NEARBY = "nearby"
 
-        /** SharedPreferences key; also used by [AapService] for change listener.
-         *  Was sync-media-session-aa-metadata (default OFF). v2 defaults ON for Allgo-like publish. */
-        const val KEY_SYNC_MEDIA_SESSION_AA_METADATA = "sync-media-session-aa-metadata-v2"
-
         /** SharedPreferences key; also used by [AapService] for change listener. */
         // Was "log-level" (default Info). Renamed so upgrades reset to Silent.
         const val KEY_LOG_LEVEL = "log-level-v3"
         const val KEY_LOG_SOURCE = "log-source-v2"
-        const val KEY_LOG_LOCATION = "log-location-v2"
         // Was music-via-bluetooth / v2 (ON) / v3 (OFF) / v4 (ON). v5 resets upgrades to OFF: music over Android Auto.
         const val KEY_MUSIC_VIA_BLUETOOTH = "music-via-bluetooth-v5"
         // Was connection-modes (WiFi-only via NATIVE_AA default). v2 defaults to USB+WiFi.
@@ -1691,10 +1650,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         set(theme) {
             prefs.edit().putInt("app-theme", theme.value).apply()
         }
-
-    var enableRotary: Boolean
-        get() = prefs.getBoolean("enable-rotary", false)
-        set(value) { prefs.edit().putBoolean("enable-rotary", value).apply() }
 
     var killOnDisconnect: Boolean
         get() = prefs.getBoolean("kill-on-disconnect", false)

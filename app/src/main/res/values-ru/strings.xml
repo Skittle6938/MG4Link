@@ -48,10 +48,6 @@
     <string name="shortcut_night_mode_night_desc">Принудительный ночной режим</string>
 
     <string name="media_session_aa_status_placeholder">Подключено</string>
-    <string name="nav_notification_channel_name">Навигация</string>
-    <string name="nav_notification_channel_description">Подсказки маршрута от Android Auto</string>
-    <string name="nav_notification_title_format">Через %1$d м — %2$s</string>
-    <string name="nav_notification_street_format">Улица: %1$s</string>
     <string name="nav_action_unknown">Действие</string>
     <string name="nav_action_depart">Выезд</string>
     <string name="nav_action_name_change">Смена названия</string>

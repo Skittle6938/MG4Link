@@ -46,10 +46,6 @@
     <string name="shortcut_night_mode_night_title">模式：夜间</string>
     <string name="shortcut_night_mode_night_desc">强制夜间模式</string>
 
-    <string name="nav_notification_channel_name">导航</string>
-    <string name="nav_notification_channel_description">来自 Android Auto 的转弯导航指示</string>
-    <string name="nav_notification_title_format">%1$d 公尺后 — %2$s</string>
-    <string name="nav_notification_street_format">街道：%1$s</string>
     <string name="nav_action_unknown">动作</string>
     <string name="nav_action_depart">出发</string>
     <string name="nav_action_name_change">路名变更</string>

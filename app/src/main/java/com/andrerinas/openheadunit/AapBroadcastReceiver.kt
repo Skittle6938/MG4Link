@@ -54,10 +54,8 @@ class AapBroadcastReceiver : BroadcastReceiver() {
             // Feed the single source of truth for geofence / night-by-area evaluation.
             com.andrerinas.openheadunit.location.LocationHolder.update(location)
 
-            if (component.settings.useGpsForNavigation) {
-                component.commManager.send(LocationUpdateEvent(location))
-                logSentFix(location)
-            }
+            component.commManager.send(LocationUpdateEvent(location))
+            logSentFix(location)
 
             if (location.latitude != 0.0 && location.longitude != 0.0) {
                 // Only on change: a parked head unit delivers the same coordinates every few

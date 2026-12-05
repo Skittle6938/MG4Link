@@ -165,12 +165,6 @@ class AapService : Service(), UsbReceiver.Listener {
 
     private val settingsPreferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == Settings.KEY_SYNC_MEDIA_SESSION_AA_METADATA) {
-                serviceScope.launch(Dispatchers.Main) {
-                    refreshMediaSessionMetadataForPrefsChange()
-                }
-            }
-
             if (key == Settings.KEY_LOG_SOURCE || key == Settings.KEY_LOG_LEVEL || key == Settings.KEY_LOG_CAPTURE_ENABLED) {
                 serviceScope.launch(Dispatchers.IO) {
                     try {
@@ -408,32 +402,12 @@ class AapService : Service(), UsbReceiver.Listener {
         allgoMediaCard.playback(false, 0)
     }
 
-    private fun refreshMediaSessionMetadataForPrefsChange() {
-        if (isDestroying) return
-        val sync = App.provide(this).settings.syncMediaSessionWithAaMetadata
-        if (!sync) {
-            applyPlaceholderMediaMetadata()
-            cachedAaAlbumArtBitmap = null
-            mediaNotification.cancel()
-        } else {
-            val last = lastAaMediaMetadata
-            if (last != null) {
-                scheduleApplyAaMediaMetadata(last)
-            } else {
-                applyPlaceholderMediaMetadata()
-                cachedAaAlbumArtBitmap = null
-                mediaNotification.cancel()
-            }
-        }
-    }
-
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData) {
         if (isDestroying) return
         lastAaMediaMetadata = meta
         clusterMedia.onMetadata(meta.song, meta.artist,
             if (meta.hasAlbumArt() && !meta.albumArt.isEmpty) meta.albumArt.toByteArray() else null,
             if (meta.hasDurationSeconds()) meta.durationSeconds.toLong() and 0xFFFFFFFFL else 0L)
-        if (!App.provide(this).settings.syncMediaSessionWithAaMetadata) return
         // Avoid showing a previous track's art with new title/artist until decode finishes.
         cachedAaAlbumArtBitmap = null
         scheduleApplyAaMediaMetadata(meta)
@@ -475,7 +449,6 @@ class AapService : Service(), UsbReceiver.Listener {
         if (isPlayingFromStatus == true) scheduleMusicAudioRecovery()
         mediaSessionIsPlaying = isPlayingFromStatus
 
-        if (!App.provide(this).settings.syncMediaSessionWithAaMetadata) return
         updateMediaSessionState(isPlayingFromStatus)
         lastAaMediaMetadata?.let { updateMediaNotification(it) }
     }
@@ -490,7 +463,6 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     private fun updateMediaNotification(meta: MediaPlayback.MediaMetaData) {
-        if (!App.provide(this).settings.syncMediaSessionWithAaMetadata) return
         mediaNotification.notify(
             metadata = meta,
             playbackSeconds = lastAaPlaybackPositionMs / 1000L,
@@ -507,7 +479,6 @@ class AapService : Service(), UsbReceiver.Listener {
             if (!isActive) return@launch
             withContext(Dispatchers.Main) {
                 if (isDestroying) return@withContext
-                if (!App.provide(this@AapService).settings.syncMediaSessionWithAaMetadata) return@withContext
                 // Drop stale decode results if newer metadata arrived while we were decoding.
                 if (lastAaMediaMetadata !== meta) return@withContext
                 cachedAaAlbumArtBitmap = bitmap

@@ -49,10 +49,6 @@
     <string name="shortcut_night_mode_night_title">Režim: Noc</string>
     <string name="shortcut_night_mode_night_desc">Vynutit noční režim</string>
 
-    <string name="nav_notification_channel_name">Navigace</string>
-    <string name="nav_notification_channel_description">Navigační pokyny krok za krokem z Android Auto</string>
-    <string name="nav_notification_title_format">Za %1$d m — %2$s</string>
-    <string name="nav_notification_street_format">Ulice: %1$s</string>
     <string name="nav_action_unknown">Akce</string>
     <string name="nav_action_depart">Vyjet</string>
     <string name="nav_action_name_change">Změna názvu</string>

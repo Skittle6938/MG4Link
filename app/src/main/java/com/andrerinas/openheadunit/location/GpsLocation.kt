@@ -49,7 +49,7 @@ class GpsLocation constructor(private val context: Context): LocationListener {
     private val periodicResend = object : Runnable {
         override fun run() {
             val fix = lastGpsFix
-            if (fix != null && settings.useGpsForNavigation) {
+            if (fix != null) {
                 val ageMs = SystemClock.elapsedRealtime() - lastGpsFixAtMs
                 if (ageMs > RESEND_MAX_AGE_MS) {
                     if (!staleFixReported) {

@@ -268,8 +268,7 @@ internal class AapControlTouch(private val aapTransport: AapTransport): AapContr
 
 internal class AapControlSensor(
         private val aapTransport: AapTransport,
-        private val context: Context,
-        private val settings: Settings): AapControl {
+        private val context: Context): AapControl {
 
     override fun execute(message: AapMessage): Int {
         when (message.type) {
@@ -301,7 +300,7 @@ internal class AapControlSensor(
             context.sendBroadcast(intent)
         }
 
-        if (request.type == Sensors.SensorType.LOCATION && settings.useGpsForNavigation) {
+        if (request.type == Sensors.SensorType.LOCATION) {
             // The phone only accepts LOCATION events once this request has been answered, which
             // can land well after TransportStarted (CommManager's own post-handshake flush can
             // race this and lose). This is the actual earliest point sending can succeed.
@@ -543,7 +542,7 @@ internal class AapControlGateway(
             AapControlService(aapTransport, aapAudio, settings, context),
             AapControlMedia(aapTransport, micRecorder, aapAudio),
             AapControlTouch(aapTransport),
-            AapControlSensor(aapTransport, context, settings),
+            AapControlSensor(aapTransport, context),
             aapTransport.bluetoothControl)
 
     override fun execute(message: AapMessage): Int {

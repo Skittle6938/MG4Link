@@ -121,7 +121,7 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
         if (!com.andrerinas.openheadunit.aap.VoiceSessionPolicy.micWarningDue(lastSilenceWarningMs, now)) return
         lastSilenceWarningMs = now
         com.andrerinas.openheadunit.utils.ToastUtils.showToast(
-            context, context.getString(com.andrerinas.openheadunit.R.string.mic_silent_hello_mg), android.widget.Toast.LENGTH_LONG, force = true)
+            context, context.getString(com.andrerinas.openheadunit.R.string.mic_silent_hello_mg), android.widget.Toast.LENGTH_LONG)
     }
 
     /**
@@ -136,7 +136,7 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
         lastLockedWarningMs = now
         handler.post {
             com.andrerinas.openheadunit.utils.ToastUtils.showToast(
-                context, context.getString(com.andrerinas.openheadunit.R.string.mic_phone_locked), android.widget.Toast.LENGTH_LONG, force = true)
+                context, context.getString(com.andrerinas.openheadunit.R.string.mic_phone_locked), android.widget.Toast.LENGTH_LONG)
         }
     }
 
