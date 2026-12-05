@@ -55,6 +55,13 @@ object SaicHvacPage {
     private const val POLL_MS = 500L
     /** SystemUI posts the opening on its handler: closing at once could come before it. */
     private const val CLOSE_DELAY_MS = 300L
+    /**
+     * How long the close waits for SystemUI's service to connect. The bind is asked when Android
+     * Auto first shows and answers on its own time: with the climate already on, the close came
+     * 0.6 s later, before the answer, and the page stayed open for good (#32, 2.2.8-beta32).
+     */
+    private const val CONNECT_WAIT_MS = 5_000L
+    private const val CONNECT_STEP_MS = 100L
 
     private val handler = Handler(Looper.getMainLooper())
     /** When Android Auto first came to the screen in this process; 0 until then. */
@@ -130,11 +137,18 @@ object SaicHvacPage {
     }
 
     private fun close() {
+        // Runs on its own thread: waiting here holds nothing up.
+        var waited = 0L
+        while (binder?.isBinderAlive != true && waited < CONNECT_WAIT_MS) {
+            if (!binding) appContext?.let { ctx -> handler.post { bind(ctx) } }
+            Thread.sleep(CONNECT_STEP_MS)
+            waited += CONNECT_STEP_MS
+        }
         val b = binder?.takeIf { it.isBinderAlive } ?: run {
-            appContext?.let { bind(it) }
-            AppLog.i("SaicHvacPage: SystemUI service not connected yet - page left open")
+            AppLog.i("SaicHvacPage: SystemUI service not connected after ${CONNECT_WAIT_MS / 1000} s - page left open")
             return
         }
+        if (waited > 0) AppLog.i("SaicHvacPage: SystemUI service connected after $waited ms")
         for (descriptor in DESCRIPTORS) {
             val data = Parcel.obtain()
             val reply = Parcel.obtain()
