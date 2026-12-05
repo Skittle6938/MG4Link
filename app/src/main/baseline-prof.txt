@@ -7,9 +7,7 @@ HSPLcom/andrerinas/openheadunit/utils/**->**(**)**
 HSPLcom/allgo/app/androidauto/**->**(**)**
 HSPLcom/evsuite/hardware/**->**(**)**
 HSPLcom/google/protobuf/**->**(**)**
-HSPLorg/conscrypt/**->**(**)**
 Lcom/andrerinas/openheadunit/**;
 Lcom/allgo/app/androidauto/**;
 Lcom/evsuite/hardware/**;
 Lcom/google/protobuf/**;
-Lorg/conscrypt/**;

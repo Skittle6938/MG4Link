@@ -2,7 +2,7 @@ package com.andrerinas.openheadunit.aap
 
 import com.andrerinas.openheadunit.aap.protocol.messages.Messages
 import com.andrerinas.openheadunit.connection.AccessoryConnection
-import com.andrerinas.openheadunit.ssl.ConscryptInitializer
+
 import com.andrerinas.openheadunit.ssl.NoCheckTrustManager
 import com.andrerinas.openheadunit.ssl.SingleKeyKeyManager
 import com.andrerinas.openheadunit.utils.AppLog
@@ -386,20 +386,9 @@ class AapSslContext(keyManager: SingleKeyKeyManager): AapSsl {
         private const val MAX_SKIPPED_BYTES = 4 * 1024 * 1024
 
         private fun createSslContext(keyManager: SingleKeyKeyManager): SSLContext {
-            val providerName = ConscryptInitializer.getProviderName()
-
-            val sslContext = if (providerName != null) {
-                try {
-                    AppLog.d("Creating SSLContext with Conscrypt provider")
-                    SSLContext.getInstance("TLS", providerName)
-                } catch (e: Exception) {
-                    AppLog.w("Failed to create SSLContext with Conscrypt, using default", e)
-                    SSLContext.getInstance("TLS")
-                }
-            } else {
-                AppLog.d("Creating SSLContext with default provider")
-                SSLContext.getInstance("TLS")
-            }
+            // The system's own TLS: the bundled Conscrypt was only ever switched on below Android 5,
+            // and MG4Link needs Android 9, so its 2 MB library was never used.
+            val sslContext = SSLContext.getInstance("TLS")
 
             return sslContext.apply {
                 init(arrayOf(keyManager), arrayOf(NoCheckTrustManager()), null)

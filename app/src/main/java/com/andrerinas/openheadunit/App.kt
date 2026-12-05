@@ -10,7 +10,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.main.BackgroundNotification
 import com.andrerinas.openheadunit.aap.AapNavigation
-import com.andrerinas.openheadunit.ssl.ConscryptInitializer
+
 import com.andrerinas.openheadunit.launcher.LauncherAaClickHelper
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.AppThemeManager
@@ -37,9 +37,6 @@ class App : Application() {
         // Enable vector drawable support on older Android versions
         AppCompatDelegate.setCompatVectorFromResourcesEnabled(true)
 
-        if (ConscryptInitializer.isNeededForTls12()) {
-            ConscryptInitializer.initialize()
-        }
 
         // Never touch AppComponent / credential-encrypted SharedPreferences while the user
         // profile is still locked. Boot receivers are directBootAware; constructing Settings
@@ -82,11 +79,6 @@ class App : Application() {
             AppLog.w("App started in Direct Boot mode (locked). Settings access deferred.")
         }
 
-        if (ConscryptInitializer.isAvailable()) {
-            AppLog.i("Conscrypt security provider is active")
-        } else if (ConscryptInitializer.isNeededForTls12()) {
-            AppLog.w("Conscrypt not available - TLS 1.2 may not work on this device")
-        }
 
         AppLog.d( "native library dir ${applicationInfo.nativeLibraryDir}")
 

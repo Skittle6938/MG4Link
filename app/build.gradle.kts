@@ -277,7 +277,6 @@ android {
 }
 
 dependencies {
-    implementation("org.conscrypt:conscrypt-android:2.5.3")
 
     implementation("com.google.protobuf:protobuf-java:3.25.1")
     implementation("androidx.activity:activity-ktx:1.8.2")

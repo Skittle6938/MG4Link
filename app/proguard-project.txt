@@ -31,10 +31,6 @@
 
 # --- JNI ---
 
-# --- Conscrypt Rules ---
--dontwarn org.conscrypt.**
--keep class org.conscrypt.Conscrypt { *; }
--keep class org.conscrypt.OpenSSLProvider { *; }
 
 # --- Glide Rules ---
 -keep public class * implements com.bumptech.glide.module.GlideModule
@@ -53,8 +49,6 @@
 -keepclasseswithmembers class * { native <methods>; }
 -keep class com.andrerinas.openheadunit.connection.UsbNative { *; }
 
-# Conscrypt's native code calls back into its Java classes by name.
--keep class org.conscrypt.** { *; }
 
 # DexMaker generates subclasses of hidden framework classes at runtime and reflects on itself.
 -keep class com.android.dx.** { *; }
