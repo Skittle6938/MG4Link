@@ -15,6 +15,10 @@ can plan your charging stops.
 > **Built-in wireless Android Auto does not work on SWI68 R46, SWI69 R21, SWI131 R05, SWI132 R29
 > and SWI165 R11.** This is a limitation of the car's firmware.
 >
+> **Built-in wireless Android Auto confirmed working:** SWI68 [R63](https://github.com/Skittle6938/MG4Link/issues/76#issuecomment-7229247881),
+> [R67](https://github.com/Skittle6938/MG4Link/issues/6#issuecomment-6629174304) and [R71](https://github.com/Skittle6938/MG4Link/issues/35),
+> SWI69 R45, and SWI132 [R43](https://github.com/Skittle6938/MG4Link/issues/30#issuecomment-7047467554).
+>
 > If a newer firmware is available for your head unit, you can install it yourself using the
 > [video guides below](#updating-an-older-infotainment-firmware). If you prefer, ask your dealer
 > whether they can do the update for you.
