@@ -5,11 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as SystemSettings
@@ -22,19 +17,12 @@ class NightModeManager(
     private val context: Context,
     private val settings: Settings,
     private val onUpdate: (Boolean) -> Unit
-) : SensorEventListener {
+) {
 
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
     private var nightModeCalculator = NightMode(settings, false)
     
     // State
     private var lastEmittedValue: Boolean? = null
-    private var currentLux: Float = -1f
-    private var currentBrightness: Int = -1
-    private var isFirstSensorReading = true
-    private var isSensorRegistered = false
-    private var isObserverRegistered = false
     private var isCarSignalObserverRegistered = false
     private var isCarSkinObserverRegistered = false
     
@@ -51,16 +39,8 @@ class NightModeManager(
         }
     }
 
-    private val brightnessObserver = object : ContentObserver(handler) {
-        override fun onChange(selfChange: Boolean) {
-            update()
-        }
-    }
-
-    // Separate observer instance for the car-signal key so unregister doesn't
-    // accidentally remove the brightness observer when switching modes.
     // Car ILL+ is a binary signal already debounced by the car hardware, so emit
-    // immediately instead of going through the 2s sensor-noise debounce.
+    // immediately instead of going through the 2s debounce.
     private val carSignalObserver = object : ContentObserver(handler) {
         override fun onChange(selfChange: Boolean) {
             update(debounce = false)
@@ -85,12 +65,7 @@ class NightModeManager(
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == LocationUpdateIntent.action) {
-                // Keep the sensor values when recreating the calculator
-                val oldLux = currentLux
-                val oldBright = currentBrightness
                 nightModeCalculator = NightMode(settings, true)
-                nightModeCalculator.currentLux = oldLux
-                nightModeCalculator.currentBrightness = oldBright
             }
             update()
         }
@@ -104,7 +79,7 @@ class NightModeManager(
         
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         
-        // Initial setup of sensors/observers based on current settings
+        // Initial setup of observers based on current settings
         refreshListeners()
 
         // Initial update immediately
@@ -115,14 +90,6 @@ class NightModeManager(
 
     fun stop() {
         try { context.unregisterReceiver(receiver) } catch (e: Exception) {}
-        if (isSensorRegistered) {
-            sensorManager.unregisterListener(this)
-            isSensorRegistered = false
-        }
-        if (isObserverRegistered) {
-            context.contentResolver.unregisterContentObserver(brightnessObserver)
-            isObserverRegistered = false
-        }
         if (isCarSignalObserverRegistered) {
             context.contentResolver.unregisterContentObserver(carSignalObserver)
             isCarSignalObserverRegistered = false
@@ -138,53 +105,14 @@ class NightModeManager(
     fun resendCurrentState() {
         // Force a fresh check and SEND even if value hasn't changed (e.g. new connection)
         nightModeCalculator = NightMode(settings, true)
-        nightModeCalculator.currentLux = currentLux
-        nightModeCalculator.currentBrightness = currentBrightness
-        
+
         refreshListeners()
         lastEmittedValue = null // Invalidate cache to force emission
         update(debounce = false)
     }
 
     private fun refreshListeners() {
-        // 1. Light Sensor
-        if (settings.nightMode == Settings.NightMode.LIGHT_SENSOR) {
-            if (!isSensorRegistered && lightSensor != null) {
-                sensorManager.registerListener(this, lightSensor, SensorManager.SENSOR_DELAY_NORMAL)
-                isSensorRegistered = true
-            }
-        } else {
-            if (isSensorRegistered) {
-                sensorManager.unregisterListener(this)
-                isSensorRegistered = false
-            }
-        }
-
-        // 2. Brightness Observer
-        if (settings.nightMode == Settings.NightMode.SCREEN_BRIGHTNESS) {
-            if (!isObserverRegistered) {
-                context.contentResolver.registerContentObserver(
-                    SystemSettings.System.getUriFor(SystemSettings.System.SCREEN_BRIGHTNESS),
-                    false,
-                    brightnessObserver
-                )
-                if (Build.VERSION.SDK_INT >= 28) {
-                    context.contentResolver.registerContentObserver(
-                        SystemSettings.System.getUriFor("screen_brightness_float"),
-                        false,
-                        brightnessObserver
-                    )
-                }
-                isObserverRegistered = true
-            }
-        } else {
-            if (isObserverRegistered) {
-                context.contentResolver.unregisterContentObserver(brightnessObserver)
-                isObserverRegistered = false
-            }
-        }
-
-        // 3. Car Headlight Signal Observer (Settings.System.car_mode: 0 = day, 1 = night)
+        // 1. Car Headlight Signal Observer (Settings.System.car_mode: 0 = day, 1 = night)
         if (settings.nightMode == Settings.NightMode.CAR_SIGNAL) {
             if (!isCarSignalObserverRegistered) {
                 context.contentResolver.registerContentObserver(
@@ -201,11 +129,11 @@ class NightModeManager(
             }
         }
 
-        // 4. The car's lights, for Auto (Like the car)
+        // 2. The car's lights, for Auto (Like the car)
         handler.removeCallbacks(lightsPoll)
         if (settings.nightMode == Settings.NightMode.AUTO) handler.postDelayed(lightsPoll, LIGHTS_POLL_MS)
 
-        // 5. The car's day/night skin, for Auto on cars that have one
+        // 3. The car's day/night skin, for Auto on cars that have one
         if (settings.nightMode == Settings.NightMode.AUTO && carSkinNight(context) != null) {
             if (!isCarSkinObserverRegistered) {
                 context.contentResolver.registerContentObserver(
@@ -258,46 +186,8 @@ class NightModeManager(
     // Made public so Service can force an update
     fun update(debounce: Boolean = true) {
         var isNight = false
-        val threshold = settings.nightModeThresholdLux
-        val thresholdBrightness = settings.nightModeThresholdBrightness
 
         when (settings.nightMode) {
-            Settings.NightMode.LOCATION -> {
-                // Dark/light depending on the saved place the device is inside, or the
-                // user's outside-places default when outside all of them.
-                isNight = com.andrerinas.openheadunit.location.GeofenceLocation
-                    .resolveNight(context, settings)
-            }
-            Settings.NightMode.LIGHT_SENSOR -> {
-                if (currentLux >= 0) {
-                    // Hysteresis Logic
-                    val hyst = 10.0f // 5 Lux buffer
-                    val currentIsNight = lastEmittedValue ?: false
-                    
-                    isNight = if (currentIsNight) {
-                        currentLux < (threshold + hyst)
-                    } else {
-                        currentLux < threshold
-                    }
-                }
-            }
-            Settings.NightMode.SCREEN_BRIGHTNESS -> {
-                currentBrightness = readBrightness()
-                if (currentBrightness >= 0) {
-                    val hyst = 10
-                    val currentIsNight = lastEmittedValue ?: false
-
-                    isNight = if (currentIsNight) {
-                        currentBrightness < (thresholdBrightness + hyst)
-                    } else {
-                        currentBrightness < thresholdBrightness
-                    }
-                    AppLog.d("NightModeManager: SCREEN_BRIGHTNESS brightness=$currentBrightness threshold=$thresholdBrightness isNight=$isNight")
-                } else {
-                    AppLog.w("NightModeManager: SCREEN_BRIGHTNESS read failed; keeping previous state")
-                    isNight = lastEmittedValue ?: false
-                }
-            }
             Settings.NightMode.CAR_SIGNAL -> {
                 // Many Chinese aftermarket head units (e.g. OLEDPRO) expose the car's
                 // ILL+ headlight signal as Settings.System.car_mode (0 = day, 1 = night).
@@ -316,7 +206,7 @@ class NightModeManager(
             Settings.NightMode.AUTO -> {
                 isNight = autoNight(context, settings) { nightModeCalculator.isSunriseSunsetNight }
             }
-            // Delegate to standard calculator for other modes (Day, Night, Manual)
+            // Delegate to standard calculator for other modes (Sun, Day, Night)
             else -> {
                 // Ensure calculator has latest settings reference/values
                 isNight = nightModeCalculator.current
@@ -349,7 +239,7 @@ class NightModeManager(
     object NightHold {
         /** Like the car: the lights must stay on or off this long, as MG4Dash does (no flicker under a bridge). */
         const val CAR_MS = 5_000L
-        /** The light sensor and screen brightness, as before. */
+        /** The other modes, on a clock tick or a new position, as before. */
         const val SENSOR_MS = 2_000L
 
         /** 0 applies at once: the first value, and the signals the car already debounces. */
@@ -361,47 +251,4 @@ class NightModeManager(
         }
     }
 
-    override fun onSensorChanged(event: SensorEvent) {
-        if (event.sensor.type == Sensor.TYPE_LIGHT) {
-            val newLux = event.values[0]
-            
-            // Only update if value changed significantly or it's the first reading
-            if (kotlin.math.abs(newLux - currentLux) >= 1.0f || isFirstSensorReading) {
-                currentLux = newLux
-                nightModeCalculator.currentLux = currentLux
-                
-                if (isFirstSensorReading) {
-                    isFirstSensorReading = false
-                    update(debounce = false)
-                } else {
-                    update()
-                }
-            }
-        }
-    }
-
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-
-    private fun readBrightness(): Int {
-        // On API 28+ (Android 9+) the brightness slider primarily writes to
-        // `screen_brightness_float` (0.0..1.0). The legacy integer SCREEN_BRIGHTNESS
-        // may be stale, missing (when slider hits 0), or driven by auto-brightness,
-        // which on some Android 10 ROMs makes it diverge from the slider. Prefer the
-        // float when available and fall back to the integer otherwise.
-        if (Build.VERSION.SDK_INT >= 28) {
-            try {
-                val f = SystemSettings.System.getFloat(
-                    context.contentResolver, "screen_brightness_float"
-                )
-                if (!f.isNaN()) {
-                    return (f * 255f).toInt().coerceIn(0, 255)
-                }
-            } catch (_: Exception) { /* fall through to integer */ }
-        }
-        return try {
-            SystemSettings.System.getInt(
-                context.contentResolver, SystemSettings.System.SCREEN_BRIGHTNESS
-            ).coerceIn(0, 255)
-        } catch (_: Exception) { -1 }
-    }
 }

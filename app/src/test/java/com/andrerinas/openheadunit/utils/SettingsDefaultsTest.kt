@@ -131,4 +131,26 @@ class SettingsDefaultsTest {
         settings.guidanceHighQuality = true
         assertEquals(0, settings.guidanceRefusals)
     }
+
+    /** The night modes by time, light sensor, brightness and place were removed: 3, 4, 5 and 7. */
+    @Test
+    fun `a night mode kept from a removed mode or unknown reads as like the car`() {
+        assertEquals(Settings.NightMode.AUTO, settings.nightMode)
+        for (stored in listOf(3, 4, 5, 7, 9, -1)) {
+            prefs().edit().putInt("night-mode", stored).commit()
+            assertEquals(Settings.NightMode.AUTO, settings.nightMode)
+        }
+    }
+
+    @Test
+    fun `the night modes that remain keep their stored values`() {
+        val kept = mapOf(0 to Settings.NightMode.AUTO, 1 to Settings.NightMode.DAY, 2 to Settings.NightMode.NIGHT,
+            6 to Settings.NightMode.CAR_SIGNAL, 8 to Settings.NightMode.SUN)
+        for ((stored, mode) in kept) {
+            prefs().edit().putInt("night-mode", stored).commit()
+            assertEquals(mode, settings.nightMode)
+            assertEquals(stored, mode.value)
+        }
+        assertEquals(kept.values.toSet(), Settings.NightMode.values().toSet())
+    }
 }

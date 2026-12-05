@@ -14,11 +14,11 @@ class NightHoldTest {
 
     @Test fun `the first value applies at once`() {
         assertEquals(0L, NightHold.waitMs(Settings.NightMode.AUTO, lastEmitted = null, debounce = false))
-        assertEquals(0L, NightHold.waitMs(Settings.NightMode.LIGHT_SENSOR, lastEmitted = null, debounce = true))
+        assertEquals(0L, NightHold.waitMs(Settings.NightMode.SUN, lastEmitted = null, debounce = true))
     }
 
     @Test fun `the other modes keep their own wait`() {
-        assertEquals(2_000L, NightHold.waitMs(Settings.NightMode.LIGHT_SENSOR, lastEmitted = false, debounce = true))
+        assertEquals(2_000L, NightHold.waitMs(Settings.NightMode.SUN, lastEmitted = false, debounce = true))
         assertEquals(0L, NightHold.waitMs(Settings.NightMode.CAR_SIGNAL, lastEmitted = false, debounce = false))
     }
 }

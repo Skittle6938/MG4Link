@@ -51,7 +51,7 @@ class AapBroadcastReceiver : BroadcastReceiver() {
         if (intent.action == LocationUpdateIntent.action) {
             val location = LocationUpdateIntent.extractLocation(intent)
 
-            // Feed the single source of truth for geofence / night-by-area evaluation.
+            // Feed the single source of truth for the car's position.
             com.andrerinas.openheadunit.location.LocationHolder.update(location)
 
             component.commManager.send(LocationUpdateEvent(location))

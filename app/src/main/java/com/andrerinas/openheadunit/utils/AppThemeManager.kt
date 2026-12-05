@@ -65,11 +65,7 @@ class AppThemeManager(
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == LocationUpdateIntent.action) {
-                val oldLux = currentLux
-                val oldBright = currentBrightness
                 nightModeCalculator = NightMode(settings, true)
-                nightModeCalculator.currentLux = oldLux
-                nightModeCalculator.currentBrightness = oldBright
             }
             update()
         }
@@ -173,10 +169,8 @@ class AppThemeManager(
 
         when (settings.appTheme) {
             Settings.AppTheme.LOCATION -> {
-                // Dark/light depending on the saved place the device is inside, or the
-                // user's outside-places default when outside all of them.
-                isNight = com.andrerinas.openheadunit.location.GeofenceLocation
-                    .resolveNight(context, settings)
+                // No place can be saved any more: outside every place, which is light.
+                isNight = false
             }
             Settings.AppTheme.LIGHT_SENSOR -> {
                 if (currentLux >= 0) {
@@ -264,7 +258,6 @@ class AppThemeManager(
             val newLux = event.values[0]
             if (kotlin.math.abs(newLux - currentLux) >= 1.0f || isFirstSensorReading) {
                 currentLux = newLux
-                nightModeCalculator.currentLux = currentLux
                 if (isFirstSensorReading) {
                     isFirstSensorReading = false
                     update(debounce = false)

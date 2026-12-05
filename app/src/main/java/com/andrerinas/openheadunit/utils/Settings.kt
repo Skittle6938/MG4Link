@@ -64,9 +64,9 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getString("bt-address", "")!!
         set(value) = prefs.edit().putString("bt-address", value).apply()
 
-    /** A real position is known for sunset/sunrise: a fixed one, or one the car's GPS gave. */
+    /** A real position is known for sunset/sunrise: one the car's GPS gave. */
     val hasSunriseLocation: Boolean
-        get() = useFixedSunriseLocation || prefs.contains("last-loc-latitude")
+        get() = prefs.contains("last-loc-latitude")
 
     var lastKnownLocation: Location
         get() {
@@ -127,25 +127,10 @@ class Settings(private val context: Context, private val store: SharedPreference
         }
 
     var nightMode: NightMode
-        get() {
-            val value = prefs.getInt("night-mode", 0)
-            val mode = NightMode.fromInt(value)
-            return mode!!
-        }
+        // A value kept from a mode that no longer exists reads as AUTO.
+        get() = NightMode.fromInt(prefs.getInt("night-mode", 0)) ?: NightMode.AUTO
         set(nightMode) {
             prefs.edit().putInt("night-mode", nightMode.value).apply()
-        }
-
-    var nightModeThresholdLux: Int
-        get() = prefs.getInt("night-mode-threshold-lux", 100)
-        set(value) {
-            prefs.edit().putInt("night-mode-threshold-lux", value).apply()
-        }
-
-    var nightModeThresholdBrightness: Int
-        get() = prefs.getInt("night-mode-threshold-brightness", 100)
-        set(value) {
-            prefs.edit().putInt("night-mode-threshold-brightness", value).apply()
         }
 
     var keyCodes: MutableMap<Int, Int>
@@ -1210,15 +1195,12 @@ class Settings(private val context: Context, private val store: SharedPreference
         }
     }
 
+    /** Kept by [value]: 3, 4, 5 and 7 were modes removed since (by time, light sensor, brightness, place). */
     enum class NightMode(val value: Int) {
         AUTO(0),
         DAY(1),
         NIGHT(2),
-        MANUAL_TIME(3),
-        LIGHT_SENSOR(4),
-        SCREEN_BRIGHTNESS(5),
         CAR_SIGNAL(6),
-        LOCATION(7),
         /** Sunset to sunrise at the car's position (what AUTO did before it followed the car). */
         SUN(8);
 
@@ -1227,58 +1209,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             fun fromInt(value: Int) = map[value]
         }
     }
-
-    var nightModeManualStart: Int
-        get() = prefs.getInt("night-mode-manual-start", 1140) // Default 19:00 (19 * 60)
-        set(value) {
-            prefs.edit().putInt("night-mode-manual-start", value).apply()
-        }
-
-    var nightModeManualEnd: Int
-        get() = prefs.getInt("night-mode-manual-end", 420) // Default 07:00 (7 * 60)
-        set(value) {
-            prefs.edit().putInt("night-mode-manual-end", value).apply()
-        }
-
-    // Shared fixed point used as the sunrise/sunset reference when [useFixedSunriseLocation]
-    // is on. Used by BOTH the app theme (AppTheme.AUTO_SUNRISE) and the Android Auto night
-    // mode (NightMode.AUTO) so head units without GPS still compute correct day/night.
-    // Defaults mirror lastKnownLocation.
-    var useFixedSunriseLocation: Boolean
-        get() = prefs.getBoolean("use-fixed-sun-location", false)
-        set(value) { prefs.edit().putBoolean("use-fixed-sun-location", value).apply() }
-
-    var fixedSunriseLatitude: Double
-        get() = java.lang.Double.longBitsToDouble(
-            prefs.getLong("fixed-sun-latitude", (32.0864169).toRawBits())
-        )
-        set(value) {
-            prefs.edit().putLong("fixed-sun-latitude", value.toRawBits()).apply()
-        }
-
-    var fixedSunriseLongitude: Double
-        get() = java.lang.Double.longBitsToDouble(
-            prefs.getLong("fixed-sun-longitude", (34.7557871).toRawBits())
-        )
-        set(value) {
-            prefs.edit().putLong("fixed-sun-longitude", value.toRawBits()).apply()
-        }
-
-
-    // User-defined places (Home, Garage, ...) for the "Location (by area)" theme mode.
-    var geofenceLocations: List<com.andrerinas.openheadunit.location.GeofenceLocation>
-        get() = com.andrerinas.openheadunit.location.GeofenceLocation.listFromJson(
-            prefs.getString("geofence-locations", "[]")
-        )
-        set(value) {
-            val json = com.andrerinas.openheadunit.location.GeofenceLocation.listToJson(value)
-            prefs.edit().putString("geofence-locations", json).apply()
-        }
-
-    // Appearance to use in "Location (by area)" mode when outside every saved place.
-    var locationOutsideNight: Boolean
-        get() = prefs.getBoolean("location-outside-night", false)
-        set(value) { prefs.edit().putBoolean("location-outside-night", value).apply() }
 
     // App Theme independent threshold/time settings (separate from Night Mode)
     var appThemeThresholdLux: Int
