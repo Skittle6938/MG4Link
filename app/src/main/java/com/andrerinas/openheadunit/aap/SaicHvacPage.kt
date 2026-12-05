@@ -139,8 +139,13 @@ object SaicHvacPage {
     private fun close() {
         // Runs on its own thread: waiting here holds nothing up.
         var waited = 0L
+        var asked = false
         while (binder?.isBinderAlive != true && waited < CONNECT_WAIT_MS) {
-            if (!binding) appContext?.let { ctx -> handler.post { bind(ctx) } }
+            // Asked again once only: a firmware without the service would refuse it every time.
+            if (!binding && !asked) {
+                asked = true
+                appContext?.let { ctx -> handler.post { bind(ctx) } }
+            }
             Thread.sleep(CONNECT_STEP_MS)
             waited += CONNECT_STEP_MS
         }
