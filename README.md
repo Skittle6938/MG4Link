@@ -15,9 +15,11 @@ can plan your charging stops.
 > **SWI68 R46, SWI69 R21, SWI131 R05 and SWI165 R11: built-in wireless Android Auto cannot work.** Their Bluetooth
 > only allows one app connection at a time, so the phone never opens the Android Auto connection
 > ("connecting to Android Auto", then nothing). This is a bug in the car's firmware that MG4Link
-> cannot work around. On SWI68, ask your dealer to update the car to **SWI68 R63** or later, where
-> it works. On SWI69, wireless Android Auto works on **R45**.
-> On SWI131 and SWI165, ask whether a newer firmware is available.
+> cannot work around. Wireless Android Auto works on **SWI68 R63** or later and on **SWI69 R45**.
+>
+> If a newer firmware is available for your head unit, you can install it yourself using the
+> [video guides below](#updating-an-older-infotainment-firmware). If you prefer, ask your dealer
+> whether they can do the update for you.
 >
 > Another way out: a **USB wireless Android Auto dongle** also works with MG4Link. Early reports and
 > our own tests show a more stable and reliable connection than with the car's original Android Auto
