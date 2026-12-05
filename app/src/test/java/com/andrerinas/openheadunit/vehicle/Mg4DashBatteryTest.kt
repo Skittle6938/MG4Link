@@ -36,13 +36,22 @@ class Mg4DashBatteryTest {
         """{"t":${now - daysAgo * day},"k":$kwh,"d":$drop,"m":120.0}"""
 
     @Test
-    fun `MG4 Dash's measurement is weighted by charge drop`() {
+    fun `MG4 Dash's measurement is the median weighted by charge drop, as MG4 Dash shows it`() {
+        // Half of the 50 points of drop is passed within the 48 kWh sample.
         val samples = "[${sample(3, 47.0, 20)},${sample(10, 48.0, 30)}]"
         val r = Mg4DashBattery.parse(prefs(51, samples), now)!!
-        val measured = (47.0 * 20 + 48.0 * 30) / 50
         assertEquals(51, r.pack)
         assertTrue(r.packChosen)
-        assertEquals(measured.toFloat(), r.measuredKwh!!, 0.001f)
+        assertEquals(48f, r.measuredKwh!!, 0.001f)
+    }
+
+    /** #94: one sample far off moved the average (51.1 kWh) but not MG4 Dash's median (49.4 kWh). */
+    @Test
+    fun `a sample far off does not move the measurement`() {
+        val samples = "[${sample(2, 49.0, 15)},${sample(4, 49.4, 15)},${sample(6, 49.8, 15)},${sample(8, 60.0, 15)}]"
+        assertEquals(49.6f, Mg4DashBattery.parse(prefs(64, samples), now)!!.measuredKwh!!, 0.001f)
+        assertEquals(49.4f, BatteryCapacityMeter.weightedMedian(listOf(49f to 15.0, 49.4f to 15.0, 60f to 15.0))!!, 0.001f)
+        assertEquals(null, BatteryCapacityMeter.weightedMedian(emptyList()))
     }
 
     @Test

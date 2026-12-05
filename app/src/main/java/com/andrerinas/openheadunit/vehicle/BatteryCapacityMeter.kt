@@ -10,8 +10,9 @@ import kotlin.math.abs
  * Measures the pack's real capacity while driving, as MG4Dash does, for cars that publish neither
  * their capacity nor the energy left (SWI69 included): energy out of the pack (BMS voltage ×
  * current, regeneration counted back) divided by the drop in charge %. The drop builds up over
- * trips and days; at 15 % a sample is kept, dated. Capacity = their average weighted by drop, over
- * the last 30 days (else all of them). Charging and gaps in the readings are left out.
+ * trips and days; at 15 % a sample is kept, dated. Capacity = their median weighted by drop, over
+ * the last 30 days (else all of them), as MG4 Dash takes it since 18 Nov 2026: with the average,
+ * the two apps showed two states of health for one car (#94). Charging and gaps are left out.
  */
 object BatteryCapacityMeter {
     private const val TAG = "DiAuto-MG4"
@@ -91,7 +92,26 @@ object BatteryCapacityMeter {
     fun capacityKwh(context: Context): Float? {
         val all = samples(context)
         val recent = all.filter { System.currentTimeMillis() - it.at < MONTH_MS }
-        return weighted(recent) ?: weighted(all)
+        return weightedMedian(recent.map { it.kwh to it.drop.toDouble() })
+            ?: weightedMedian(all.map { it.kwh to it.drop.toDouble() })
+    }
+
+    /**
+     * The capacity in the middle of the measurements (kWh to % drop), each counting for its drop,
+     * exactly as MG4 Dash: sorted by capacity, the one where half of all the drop is reached;
+     * with two equal halves, between the two. One measurement far off no longer moves the result.
+     */
+    fun weightedMedian(list: List<Pair<Float, Double>>): Float? {
+        val sorted = list.filter { it.second > 0.0 && it.first.isFinite() }.sortedBy { it.first }
+        val total = sorted.sumOf { it.second }
+        if (total <= 0.0) return null
+        var reached = 0.0
+        for ((i, x) in sorted.withIndex()) {
+            reached += x.second
+            if (reached * 2 == total && i + 1 < sorted.size) return (x.first + sorted[i + 1].first) / 2f
+            if (reached * 2 > total) return x.first
+        }
+        return sorted.last().first
     }
 
     /** Drop built up towards the next sample, in %. */
@@ -101,10 +121,6 @@ object BatteryCapacityMeter {
         return accDrop.coerceAtLeast(0f)
     }
 
-    private fun weighted(list: List<Sample>): Float? {
-        val w = list.sumOf { it.drop.toDouble() }
-        return if (w <= 0.0) null else (list.sumOf { (it.kwh * it.drop).toDouble() } / w).toFloat()
-    }
 
     private fun load(context: Context) {
         if (loaded) return

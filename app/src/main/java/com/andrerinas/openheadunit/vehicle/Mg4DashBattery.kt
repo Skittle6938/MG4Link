@@ -99,8 +99,7 @@ object Mg4DashBattery {
             }
         }.getOrNull()?.filter { it.third > 0 && it.second.isFinite() } ?: return null
         val recent = all.filter { now - it.first < MONTH_MS }.ifEmpty { all }
-        val weight = recent.sumOf { it.third }
-        if (weight == 0) return null
-        return (recent.sumOf { it.second * it.third } / weight).toFloat()
+        // The median weighted by drop, as MG4 Dash shows it, not the average (#94).
+        return BatteryCapacityMeter.weightedMedian(recent.map { it.second.toFloat() to it.third.toDouble() })
     }
 }
