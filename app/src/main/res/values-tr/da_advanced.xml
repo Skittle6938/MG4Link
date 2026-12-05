@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">Gelişmiş seçenekler</string>
+    <string name="dset_battery_waiting">Araç bekleniyor…</string>
+    <string name="dset_first_call_delay">Telefona ilk çağrı gecikmesi</string>
+    <string name="dset_first_call_delay_summary">Araç çalıştığında telefon henüz Bluetooth ile bağlı değilse MG4Link bu süre sonunda telefona çağrı gönderir. 15 sn, aracın telefonu kendiliğinden yeniden bağlamasına zaman tanır; aracınız bunu hiç yapmıyorsa daha kısa bir süre bağlantıyı hızlandırır.</string>
+    <string name="dset_wait_bt_links">Aracın Bluetooth\'unu bekle</string>
+    <string name="dset_wait_bt_links_summary">Android Auto\'yu başlatmadan önce aracın telefonu Bluetooth ile bağlamayı bitirmesi için en fazla 5 sn bekler; böylece kendiliğinden başlayan müzik telefonun hoparlöründen değil araçtan çalar.</string>
+    <string name="dset_dongle_bt_guard">Android Auto dongle\'ına öncelik ver (deneysel)</string>
+    <string name="dset_dongle_bt_guard_summary">Yalnızca kablosuz Android Auto adaptörü (dongle) için. Araç açılışta telefonu Bluetooth ile bağlamadan önce (aşağıda ayarlanan süre kadar) bekler; böylece adaptör telefona önce ulaşır. Adaptör yoksa kapalı bırakın.</string>
+    <string name="dset_dongle_wait">Dongle önceliği: süre</string>
+    <string name="dset_dongle_wait_summary">Aracın, telefonu her zamanki gibi Bluetooth ile bağlamadan önce dongle üzerinden Android Auto\'yu ne kadar bekleyeceği. Yalnızca yukarıdaki seçenekle.</string>
+    <string name="dset_keep_car_wifi">Aracın Wi-Fi bağlantısını koru (deneysel)</string>
+    <string name="dset_keep_car_wifi_summary">Ağ izin verdiğinde, kablosuz Android Auto sırasında internet için aracın Wi-Fi bağlantısını açık tutar.</string>
+    <string name="dset_keep_car_wifi_explain">Araç 36-48 arası bir kanalda 5 GHz Wi-Fi ağına bağlıyken (örneğin ev modemi) internet için bağlı kalır ve kablosuz Android Auto erişim noktası aynı kanalda açılır. Böylece aracın tek Wi-Fi radyosu hiç kanal değiştirmek zorunda kalmaz; kısa takılmalara yol açan da budur.\n\nSürüş sırasında aracın Wi-Fi\'sini açarsanız bilinen bir ağa katılmak için 30 sn\'si vardır. Ağ aranırken Android Auto birkaç saniye, erişim noktasının ağın kanalına taşınması gerekirse yaklaşık 15 sn kesilebilir. MG4Link o ağın kanalını hatırlar (örneğin bir telefonun erişim noktası), böylece sonraki erişim noktası doğrudan o kanalda açılır.\n\nBaşka bir kanalda, 2,4 GHz\'de veya araç sürüş sırasında ağı kaybeder kaybetmez aracın Wi-Fi\'si her zamanki gibi kapanır. İkisi kanalı paylaşırken Android Auto\'nun bant genişliği biraz azalabilir.\n\nYukarıda anlatılanlar dışında (bağlantı sırasında) başka kararsızlıklar fark ederseniz lütfen bir günlükle birlikte GitHub\'da bildirin.</string>
+    <string name="dset_keep_car_wifi_enable">Etkinleştir</string>
+    <string name="dset_reset_settings">Varsayılan ayarlar</string>
+    <string name="dset_reset_settings_summary">Tüm MG4Link ayarlarını varsayılana döndürür.</string>
+    <string name="dset_reset_settings_button">Sıfırla</string>
+    <string name="dset_reset_settings_message">Deneysel seçenekler dahil tüm MG4Link ayarları varsayılana döner. Telefonlarınız, ilk açılışta tamamlanan adımlar, MG4Link\'in aracınız hakkında öğrendikleri ve ABRP token\'ınız korunur.</string>
+    <string name="dset_reset_settings_done">Ayarlar varsayılana döndürüldü</string>
+</resources>

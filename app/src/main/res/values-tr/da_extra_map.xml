@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Ek harita</string>
+    <string name="dset_extra_map_summary">Gösterge paneli veya başka bir uygulama için yalnızca harita ve yönlendirme içeren ikinci, daha küçük bir Android Auto haritası. Bir sonraki bağlantıdan itibaren.</string>
+    <string name="dset_map_target">Nerede gösterilsin</string>
+    <string name="dset_map_target_summary">Gösterge paneli: gösterge panelinin navigasyon sayfasında. Diğer uygulama: MG4 Dash gibi başka bir uygulamanın kutucuğunda.</string>
+    <string name="dset_map_target_cluster">Gösterge paneli</string>
+    <string name="dset_map_target_dash">Diğer uygulama</string>
+    <string name="dset_map_theme">Ek harita teması</string>
+    <string name="dset_map_theme_summary">Otomatik, yeniden bağlanmadan Android Auto\'nun gece modunu izler. Waze bu haritayı her zaman koyu çizer.</string>
+    <string name="dset_map_theme_auto">Otomatik</string>
+    <string name="dset_map_theme_light">Açık</string>
+    <string name="dset_map_theme_dark">Koyu</string>
+    <string name="dset_cluster_map_size">Ek harita boyutu</string>
+    <string name="dset_cluster_map_size_summary">Daha düşük: daha küçük paneller ve yazılar, daha fazla harita görünür. 120 ve 160 dpi en net olanlardır. Gösterge paneli ve diğer uygulama için ayrı ayarlanır. Bir sonraki bağlantıdan itibaren.</string>
+    <string name="dset_cluster_arrival">Varışta batarya</string>
+    <string name="dset_cluster_arrival_summary">Ek haritaya, sonraki durakta kalacak batarya tahminini ekler. MG4Link bunu Google Maps\'e gönderdiği tüketim modeliyle, yolculuğun ortalama hızına göre hesaplar; bu yüzden her bölümün hızını ve yokuşlarını izleyen Maps\'in değerinden biraz farklı olabilir.</string>
+    <string name="dset_cluster_fade">Gösterge paneli haritasının kenarlarını soldur</string>
+    <string name="dset_cluster_fade_summary">Haritanın kenarlarının gösterge panelinin arka planına ne kadar karışarak solacağı. Varıştaki batarya bunun üzerinde net kalır. Bir sonraki bağlantıdan itibaren.</string>
+    <string name="dset_cluster_corner">Gösterge paneli haritasının köşelerini yuvarla</string>
+    <string name="dset_cluster_corner_summary">Gösterge panelinde haritanın köşelerinin ne kadar yuvarlak olacağı. Bir sonraki bağlantıdan itibaren.</string>
+    <string name="dset_cluster_temporary">Geçici: en iyi değer bulununca bu seçenek kaldırılacak.</string>
+</resources>

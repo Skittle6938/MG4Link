@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Iniciar con el coche</string>
     <string name="dset_start_with_car_summary">No: ninguna conexión inalámbrica hasta que abra MG4Link. En segundo plano: el teléfono se conecta sin ocupar la pantalla y aparece como fuente Android Auto en otros launchers. Sí: Android Auto se conecta y ocupa la pantalla. Un teléfono conectado por USB se conecta siempre y ocupa la pantalla, salvo con En segundo plano.</string>
     <string name="dset_open_background">En segundo plano</string>
-    <string name="dset_phone">Teléfono</string>
-    <string name="dset_phone_summary">El que inicia Android Auto cuando arranca el coche.</string>
     <string name="dset_phone_none">Ninguno</string>
     <string name="dset_phones">Teléfonos (orden de prioridad)</string>
     <string name="dset_phones_summary">Si hay varios conectados por Bluetooth, el primero de la lista se conecta sin cables. Un teléfono por USB siempre va primero.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normal</string>
     <string name="dset_large">Grande</string>
     <string name="dset_night">Modo noche</string>
-    <string name="dset_night_summary">Colores oscuros en Android Auto.</string>
     <string name="dset_night_car">Como el coche</string>
     <string name="dset_day">Día</string>
     <string name="dset_night_only">Noche</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">La música suena por el Bluetooth del coche, Android Auto se encarga del resto.</string>
     <string name="dset_buffer">Búfer de audio de la música</string>
     <string name="dset_buffer_summary">Más grande: menos cortes, sobre todo por Wi-Fi, pero la pausa responde un poco más lenta.</string>
-    <string name="dset_battery">Batería</string>
-    <string name="dset_battery_summary">Capacidad y estado de salud usados para la autonomía en Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Autonomía en Google Maps</string>
     <string name="dset_maps_range_summary">Envía la carga y la autonomía del coche a Maps.</string>
     <string name="dset_wheel_keys">Botones del volante</string>

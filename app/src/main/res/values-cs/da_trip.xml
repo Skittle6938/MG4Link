@@ -6,7 +6,6 @@
     <string name="trip_stop">Ukončit záznam</string>
     <string name="trip_button_summary">Záznam probíhá do zaparkování nebo ručního ukončení. Ovládání najdete také v nabídce vyvolané dvěma prsty a na domovské obrazovce.</string>
     <string name="trip_no_battery">Stav baterie nelze přečíst: zkuste to za chvíli znovu.</string>
-    <string name="trip_bad_percent">Zadejte číslo od 0 do 100.</string>
     <string name="trip_started">Záznam jízdy spuštěn.</string>
     <string name="trip_saved">Jízda uložena.</string>
     <string name="trip_too_short">Jízda je příliš krátká: neuložena.</string>

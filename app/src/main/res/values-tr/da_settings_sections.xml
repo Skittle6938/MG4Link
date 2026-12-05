@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Ek harita</string>
+    <string name="dset_section_cluster">Gösterge paneli</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Batarya</string>
+    <string name="dset_car_pulldown_swi68">SWI68\'de bu durumda aracın gelen arama bildirimi yeniden Android Auto\'nun üzerinde görünür.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (standart)</string>
+    <string name="dset_section_connection">Bağlantı</string>
+    <string name="dset_section_phones">Telefonlar</string>
+    <string name="dset_section_car_wifi">Araç Wi-Fi\'si</string>
+    <string name="dset_section_dongle">Kablosuz adaptör (dongle)</string>
+    <string name="dset_section_audio">Ses</string>
+    <string name="dset_section_voice">Konuşma sesi</string>
+    <string name="dset_section_music">Müzik</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Yardım</string>
+    <string name="dset_section_reset">Sıfırlama</string>
+</resources>

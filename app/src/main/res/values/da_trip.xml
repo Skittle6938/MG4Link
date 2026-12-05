@@ -6,7 +6,6 @@
     <string name="trip_stop">Stop recording</string>
     <string name="trip_button_summary">Records until you park or stop it, in the two-finger menu and on the home screen too.</string>
     <string name="trip_no_battery">Can\'t read the battery level: try again in a moment.</string>
-    <string name="trip_bad_percent">Enter a number from 0 to 100.</string>
     <string name="trip_started">Trip recording started.</string>
     <string name="trip_saved">Trip saved.</string>
     <string name="trip_too_short">Trip too short: not saved.</string>

@@ -6,7 +6,6 @@
     <string name="trip_stop">停止記錄</string>
     <string name="trip_button_summary">記錄至停車或手動停止，也可從雙指選單和主畫面操作。</string>
     <string name="trip_no_battery">無法讀取電池電量：請稍後再試。</string>
-    <string name="trip_bad_percent">請輸入 0 到 100 之間的數字。</string>
     <string name="trip_started">已開始記錄行程。</string>
     <string name="trip_saved">行程已儲存。</string>
     <string name="trip_too_short">行程太短，未儲存。</string>

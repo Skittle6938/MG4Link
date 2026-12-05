@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Dati in tempo reale verso ABRP</string>
+    <string name="dset_abrp_summary">Invia carica, potenza, velocità e posizione ad A Better Routeplanner tramite la connessione internet dell\'auto (T-box), così ABRP pianifica in base al livello reale della batteria. Circa ogni 10 s durante la guida, meno spesso in sosta. Utilizza i dati mobili dell\'auto.</string>
+    <string name="dset_abrp_token">Token ABRP</string>
+    <string name="dset_abrp_token_summary">Nell\'app ABRP: impostazioni dell\'auto, Live data, quindi Generic. Copiare il token mostrato.</string>
+    <string name="dset_abrp_key">Chiave API ABRP</string>
+    <string name="dset_abrp_key_summary">Identifica MG4Link presso ABRP. Lasciare invariata, salvo uso di una propria chiave di telemetria. Se ABRP rifiuta spesso i dati, creare una propria chiave di telemetria gratuita su abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Non impostato</string>
+    <string name="dset_abrp_token_hint">Incollare qui il token ABRP</string>
+    <string name="dset_abrp_save">Salva</string>
+    <string name="dset_abrp_test">Prova</string>
+    <string name="dset_abrp_token_empty">Inserire prima il token.</string>
+    <string name="dset_abrp_testing">Invio di una lettura ad ABRP…</string>
+    <string name="dset_abrp_test_ok">ABRP ha accettato la lettura: l\'auto dovrebbe ora mostrare i dati in tempo reale in ABRP.</string>
+    <string name="dset_abrp_test_refused">ABRP ha rifiutato la lettura (%1$s). Controllare il token.</string>
+    <string name="dset_abrp_test_rate">ABRP sta ricevendo troppe letture con la chiave di MG4Link in questo momento. Riprovare tra un minuto o usare una propria chiave di telemetria.</string>
+    <string name="dset_abrp_test_offline">Nessuna connessione internet nell\'auto al momento (T-box senza segnale o traffico dati esaurito). Il token viene conservato e le letture saranno inviate appena ci sarà una connessione.</string>
+    <string name="dset_abrp_test_no_soc">L\'auto non ha ancora comunicato il livello di carica. Riprovare tra qualche secondo.</string>
+</resources>

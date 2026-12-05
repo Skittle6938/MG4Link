@@ -6,7 +6,6 @@
     <string name="trip_stop">Opname stoppen</string>
     <string name="trip_button_summary">Neemt op tot u parkeert of stopt, ook vanuit het tweevingermenu en het startscherm.</string>
     <string name="trip_no_battery">Batterijniveau niet leesbaar: probeer het zo opnieuw.</string>
-    <string name="trip_bad_percent">Voer een getal van 0 tot 100 in.</string>
     <string name="trip_started">Opname van de rit gestart.</string>
     <string name="trip_saved">Rit opgeslagen.</string>
     <string name="trip_too_short">Rit te kort: niet opgeslagen.</string>
@@ -18,4 +17,5 @@
     <string name="trip_picker_title">Door Maps voorspelde batterij bij aankomst</string>
     <string name="trip_picker_note">Nu %1$d %%. Een bruikbare rit verbruikt minstens %2$d %% batterij, zonder laadstop.</string>
     <string name="trip_battery_low">Batterij te laag om een bruikbare rit op te nemen.</string>
+    <string name="trip_go">GO</string>
 </resources>

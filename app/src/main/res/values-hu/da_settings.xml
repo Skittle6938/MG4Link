@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Indítás az autóval</string>
     <string name="dset_start_with_car_summary">Háttérben a telefon a képernyő átvétele nélkül csatlakozik, és más launcherekben Android Auto forrásként jelenik meg. Igen esetén az Android Auto a képernyőt is átveszi. Nem esetén semmi sem csatlakozik, amíg meg nem nyitja a DiAutót.</string>
     <string name="dset_open_background">Háttérben</string>
-    <string name="dset_phone">Telefon</string>
-    <string name="dset_phone_summary">Ez a telefon indítja az Android Auto alkalmazást, amikor az autó elindul.</string>
     <string name="dset_phone_none">Nincs</string>
     <string name="dset_phones">Telefonok (prioritási sorrend)</string>
     <string name="dset_phones_summary">Ha több is csatlakozik Bluetoothon, a lista első eleme csatlakozik vezeték nélkül. Az USB-n csatlakozó telefon mindig elsőbbséget élvez.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normál</string>
     <string name="dset_large">Nagy</string>
     <string name="dset_night">Éjszakai mód</string>
-    <string name="dset_night_summary">Sötét színek az Android Auto alkalmazásban.</string>
     <string name="dset_night_car">Ahogy az autó</string>
     <string name="dset_day">Nappal</string>
     <string name="dset_night_only">Éjszaka</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">A zene az autó Bluetooth-kapcsolatán szól, a többit az Android Auto intézi.</string>
     <string name="dset_buffer">Wi‑Fi hangpuffer</string>
     <string name="dset_buffer_summary">Nagyobb: kevesebb kimaradás, kicsit lassabb szüneteltetés.</string>
-    <string name="dset_battery">Akkumulátor</string>
-    <string name="dset_battery_summary">A Maps hatótáv-számításához használt kapacitás és állapot.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Hatótáv a Google Maps-ben</string>
     <string name="dset_maps_range_summary">Elküldi az autó töltöttségét és hatótávját a Maps-nek.</string>
     <string name="dset_wheel_keys">Kormánygombok</string>

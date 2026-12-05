@@ -6,7 +6,6 @@
     <string name="trip_stop">Detener la grabación</string>
     <string name="trip_button_summary">Graba hasta que aparques o la detengas, también desde el menú de dos dedos y la pantalla de inicio.</string>
     <string name="trip_no_battery">No se puede leer el nivel de batería: inténtalo de nuevo en un momento.</string>
-    <string name="trip_bad_percent">Introduce un número de 0 a 100.</string>
     <string name="trip_started">Grabación del viaje iniciada.</string>
     <string name="trip_saved">Viaje guardado.</string>
     <string name="trip_too_short">Viaje demasiado corto: no guardado.</string>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">Telefoon verbinden</string>
+    <string name="da_open">Android Auto openen</string>
+    <string name="da_connecting">Verbinden met je telefoon…</string>
+    <string name="da_waiting_after_disconnect">Opnieuw verbinden voorbereiden… %1$ds</string>
+    <string name="da_wireless">DRAADLOOS ANDROID AUTO</string>
+    <string name="da_update">Updates</string>
+    <string name="da_update_install">%1$s installeren</string>
+    <string name="da_update_hint_checking">Zoeken naar een update…</string>
+    <string name="da_update_hint_current">Versie %1$s</string>
+    <string name="da_update_hint_up_to_date">Versie %1$s · up-to-date</string>
+    <string name="da_update_hint_up_to_date_beta">Versie %1$s · up-to-date, inclusief bèta’s</string>
+    <string name="da_update_hint_available">Nieuwe versie beschikbaar</string>
+    <string name="da_update_hint_available_beta">Nieuwe bèta beschikbaar</string>
+    <string name="da_update_hint_failed">Versie %1$s · controleren mislukt</string>
+    <string name="da_pair">Telefoon koppelen</string>
+    <string name="da_no_paired">Koppel eerst je Android-telefoon met de auto. Kom hier terug als het koppelen klaar is.</string>
+    <string name="da_bluetooth_off">Zet Bluetooth aan in de instellingen van de auto om je telefoon te verbinden.</string>
+    <string name="da_system_settings">Bluetooth-instellingen</string>
+    <string name="da_device">Android-telefoon</string>
+    <string name="da_hybrid_bt_music_needed">Verbind de telefoon met de Bluetooth van de auto voor muziek en oproepen (hybride modus). Anders blijven ze mogelijk op de telefoon.</string>
+</resources>

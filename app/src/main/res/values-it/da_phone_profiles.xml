@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Impostazioni per ogni telefono</string>
+    <string name="dset_phone_profiles_summary">Ogni telefono conserva le proprie impostazioni dello schermo, Android Auto wireless e Avvio con l\'auto: scegliere il telefono in alto in Connessione e Schermo. L\'audio e il Wi-Fi dell\'auto restano condivisi.</string>
+    <string name="dset_settings_of">Impostazioni di</string>
+    <string name="dset_settings_of_connection_summary">La sezione Connessione appartiene al telefono scelto qui. Il resto della pagina è uguale per tutti i telefoni.</string>
+    <string name="dset_settings_of_display_summary">Tutta questa pagina appartiene al telefono scelto qui e viene ripristinata quando si connette.</string>
+    <string name="dset_other_phones">Altri telefoni</string>
+    <string name="dset_other_phones_summary">Gli altri telefoni sono quelli che non hanno ancora impostazioni proprie: un telefono che si connette per la prima volta parte da queste.</string>
+    <string name="dset_phone_connected">%1$s (connesso)</string>
+    <string name="dset_phone_unnamed">Telefono senza nome</string>
+    <string name="dset_take_screen">Mostrare Android Auto alla connessione</string>
+    <string name="dhome_phones_usb_only">Questi telefoni sono impostati su solo USB: Impostazioni, Connessione.</string>
+    <string name="dset_take_screen_summary">No: Android Auto si connette in background, senza occupare lo schermo, e compare come sorgente Android Auto negli altri launcher. Sì: occupa lo schermo.</string>
+</resources>

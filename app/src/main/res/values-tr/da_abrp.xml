@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">ABRP\'ye canlı veri</string>
+    <string name="dset_abrp_summary">Şarj, güç, hız ve konum bilgilerini aracın kendi internet bağlantısı (T-box) üzerinden A Better Routeplanner\'a gönderir; böylece ABRP gerçek batarya seviyesine göre planlar. Sürüşte yaklaşık 10 sn\'de bir, park hâlinde daha seyrek. Aracın mobil verisini kullanır.</string>
+    <string name="dset_abrp_token">ABRP token\'ı</string>
+    <string name="dset_abrp_token_summary">ABRP uygulamasında: aracınızın ayarları, Live data (Canlı veri), ardından Generic. Orada gösterilen token\'ı kopyalayın.</string>
+    <string name="dset_abrp_key">ABRP API anahtarı</string>
+    <string name="dset_abrp_key_summary">MG4Link\'i ABRP\'ye tanıtır. Kendi telemetri anahtarınızı kullanmıyorsanız olduğu gibi bırakın. ABRP verileri sık sık reddediyorsa abetterrouteplanner.com/resources/api adresinden kendi ücretsiz telemetri anahtarınızı oluşturun.</string>
+    <string name="dset_abrp_not_set">Ayarlanmadı</string>
+    <string name="dset_abrp_token_hint">ABRP token\'ını buraya yapıştırın</string>
+    <string name="dset_abrp_save">Kaydet</string>
+    <string name="dset_abrp_test">Test et</string>
+    <string name="dset_abrp_token_empty">Önce token\'ı girin.</string>
+    <string name="dset_abrp_testing">ABRP\'ye bir ölçüm gönderiliyor…</string>
+    <string name="dset_abrp_test_ok">ABRP ölçümü kabul etti: aracınız artık ABRP\'de canlı veri göstermeli.</string>
+    <string name="dset_abrp_test_refused">ABRP ölçümü reddetti (%1$s). Token\'ı kontrol edin.</string>
+    <string name="dset_abrp_test_rate">ABRP şu anda MG4Link anahtarı üzerinden çok fazla ölçüm alıyor. Bir dakika sonra tekrar deneyin veya kendi telemetri anahtarınızı kullanın.</string>
+    <string name="dset_abrp_test_offline">Araçta şu anda internet yok (T-box sinyalsiz veya veri paketi bitmiş). Token saklanır ve bağlantı kurulduğunda ölçümler gönderilir.</string>
+    <string name="dset_abrp_test_no_soc">Araç henüz şarj seviyesini bildirmedi. Birkaç saniye sonra tekrar deneyin.</string>
+</resources>

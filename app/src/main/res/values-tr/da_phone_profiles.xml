@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Her telefon için ayarlar</string>
+    <string name="dset_phone_profiles_summary">Her telefon kendi ekran ayarlarını, kablosuz Android Auto ve Araçla birlikte başlat tercihlerini saklar: telefonu Bağlantı ve Ekran sayfalarının üstünden seçin. Ses ve aracın Wi-Fi\'si ortak kalır.</string>
+    <string name="dset_settings_of">Ayarlanan telefon</string>
+    <string name="dset_settings_of_connection_summary">Bağlantı bölümü burada seçilen telefona aittir. Bu sayfanın geri kalanı tüm telefonlar için aynıdır.</string>
+    <string name="dset_settings_of_display_summary">Bu sayfanın tamamı burada seçilen telefona aittir ve o telefon bağlandığında geri gelir.</string>
+    <string name="dset_other_phones">Diğer telefonlar</string>
+    <string name="dset_other_phones_summary">Diğer telefonlar, henüz kendi ayarları olmayanlardır: ilk kez bağlanan bir telefon bu ayarlarla başlar.</string>
+    <string name="dset_phone_connected">%1$s (bağlı)</string>
+    <string name="dset_phone_unnamed">Adsız telefon</string>
+    <string name="dset_take_screen">Bağlandığında Android Auto\'yu göster</string>
+    <string name="dhome_phones_usb_only">Bu telefonlar yalnızca USB olarak ayarlı: Ayarlar, Bağlantı.</string>
+    <string name="dset_take_screen_summary">Hayır: Android Auto ekranı almadan arka planda bağlanır ve diğer başlatıcılarda Android Auto kaynağı olarak görünür. Evet: ekranı alır.</string>
+</resources>

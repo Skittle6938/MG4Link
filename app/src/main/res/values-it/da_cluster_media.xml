@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Brano nel quadro strumenti (sperimentale)</string>
+    <string name="dset_cluster_media_summary">Mostra copertina, titolo e artista in riproduzione su Android Auto nella pagina multimediale del quadro strumenti. Per le auto il cui quadro strumenti ha una pagina multimediale (#76).</string>
+</resources>

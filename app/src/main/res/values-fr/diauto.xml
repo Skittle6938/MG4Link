@@ -1,22 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="da_brand">MG4Link</string>
-    <string name="da_tagline">VOTRE TÉLÉPHONE. VOTRE CONDUITE.</string>
-    <string name="da_headline">Une conduite familière.</string>
-    <string name="da_description">Vos cartes, votre musique et vos conversations.\nAndroid Auto, directement sur l’écran de la voiture.</string>
     <string name="da_connect">Connecter le téléphone</string>
     <string name="da_open">Ouvrir Android Auto</string>
-    <string name="da_ready">Prêt quand vous l’êtes</string>
     <string name="da_connecting">Connexion au téléphone…</string>
     <string name="da_waiting_after_disconnect">Préparation de la reconnexion… %1$ds</string>
-    <string name="da_connected">Android Auto est connecté</string>
-    <string name="da_hint">Appariez votre téléphone dans les réglages Bluetooth de la voiture, puis choisissez Connecter le téléphone. Gardez Bluetooth et Wi‑Fi activés.</string>
     <string name="da_wireless">ANDROID AUTO SANS FIL</string>
-    <string name="da_usb">Connecter en USB</string>
-    <string name="da_usb_hint">Vous préférez un câble ? Branchez votre téléphone.</string>
     <string name="da_settings">Réglages</string>
-    <string name="da_settings_hint">Faites comme chez vous.</string>
-    <string name="da_close">Accueil voiture</string>
     <string name="da_update">Mises à jour</string>
     <string name="da_update_install">Installer la %1$s</string>
     <string name="da_update_hint_checking">Recherche d’une mise à jour…</string>
@@ -31,18 +21,5 @@
     <string name="da_bluetooth_off">Activez le Bluetooth dans les réglages de la voiture pour connecter votre téléphone.</string>
     <string name="da_system_settings">Réglages Bluetooth</string>
     <string name="da_device">Téléphone Android</string>
-    <string name="da_preferences">Votre conduite, à votre façon.</string>
-    <string name="da_preferences_hint">Connexion, affichage et son — au même endroit.</string>
-    <string name="da_automation">Connexion automatique</string>
-    <string name="da_automation_hint">Démarrer avec la voiture et se reconnecter au téléphone.</string>
-    <string name="da_display">Affichage et performances</string>
-    <string name="da_display_hint">Taille d’image, cadence et réglages audio.</string>
-    <string name="da_permissions">Autorisations</string>
-    <string name="da_permissions_hint">Vérifiez Bluetooth, micro et localisation.</string>
-    <string name="da_about">À propos de MG4Link</string>
-    <string name="da_about_hint">Version, licences et crédits open source.</string>
-    <string name="da_saved_hint">Les changements vidéo s’appliquent à la prochaine connexion.</string>
-    <string name="da_settings_subtitle">Réglez l’affichage, le son et la connexion.</string>
-    <string name="da_bluetooth_music">Musique via le Bluetooth de la voiture</string>
-    <string name="da_bluetooth_music_hint">Gardez la musique sur le lecteur Bluetooth de la voiture. MG4Link ne touche pas à son focus audio ; navigation et assistant restent disponibles. Reconnectez Android Auto après ce changement.</string>
+    <string name="da_hybrid_bt_music_needed">Connectez le téléphone au Bluetooth de la voiture pour la musique et les appels (mode hybride). Sinon ils peuvent rester sur le téléphone.</string>
 </resources>

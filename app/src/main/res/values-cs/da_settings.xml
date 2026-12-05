@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Spouštět s vozem</string>
     <string name="dset_start_with_car_summary">Ne: bezdrátové připojení se nespustí, dokud neotevřete MG4Link. Na pozadí: telefon se připojí bez převzetí obrazovky a v jiných launcherech se zobrazí jako zdroj Android Auto. Ano: Android Auto se připojí a převezme obrazovku. Telefon připojený kabelem USB se připojí vždy a převezme obrazovku, pokud není zvoleno Na pozadí.</string>
     <string name="dset_open_background">Na pozadí</string>
-    <string name="dset_phone">Telefon</string>
-    <string name="dset_phone_summary">Ten, který spustí Android Auto při nastartování auta.</string>
     <string name="dset_phone_none">Žádný</string>
     <string name="dset_phones">Telefony (pořadí priority)</string>
     <string name="dset_phones_summary">Je-li přes Bluetooth připojeno více telefonů, bezdrátově se připojí první ze seznamu. Telefon přes USB má vždy přednost.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normální</string>
     <string name="dset_large">Velká</string>
     <string name="dset_night">Noční režim</string>
-    <string name="dset_night_summary">Tmavé barvy v Android Auto.</string>
     <string name="dset_night_car">Podle vozu</string>
     <string name="dset_day">Den</string>
     <string name="dset_night_only">Noc</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Hudba hraje přes Bluetooth auta, zbytek obstará Android Auto.</string>
     <string name="dset_buffer">Vyrovnávací paměť hudby</string>
     <string name="dset_buffer_summary">Větší hodnota: méně výpadků, zejména přes Wi-Fi, ale pomalejší reakce na pozastavení přehrávání.</string>
-    <string name="dset_battery">Baterie</string>
-    <string name="dset_battery_summary">Kapacita a kondice baterie pro výpočet dojezdu v Mapách Google.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Dojezd v Mapách Google</string>
     <string name="dset_maps_range_summary">Odesílá stav nabití a dojezd vozu do Map Google.</string>
     <string name="dset_wheel_keys">Tlačítka na volantu</string>

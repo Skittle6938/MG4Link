@@ -6,7 +6,6 @@
     <string name="trip_stop">Arrêter l\'enregistrement</string>
     <string name="trip_button_summary">Enregistre jusqu\'à ce que vous vous gariez ou l\'arrêtiez, aussi depuis le menu à deux doigts et l\'accueil.</string>
     <string name="trip_no_battery">Niveau de batterie illisible : réessayez dans un instant.</string>
-    <string name="trip_bad_percent">Saisissez un nombre de 0 à 100.</string>
     <string name="trip_started">Enregistrement du trajet lancé.</string>
     <string name="trip_saved">Trajet enregistré.</string>
     <string name="trip_too_short">Trajet trop court : non enregistré.</string>
@@ -18,4 +17,5 @@
     <string name="trip_picker_title">Batterie à l\'arrivée prévue par Maps</string>
     <string name="trip_picker_note">Actuellement %1$d %%. Un trajet utilisable consomme au moins %2$d %% de batterie, sans recharge.</string>
     <string name="trip_battery_low">Batterie trop faible pour enregistrer un trajet utilisable.</string>
+    <string name="trip_go">GO</string>
 </resources>

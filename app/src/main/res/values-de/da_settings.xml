@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Mit dem Auto starten</string>
     <string name="dset_start_with_car_summary">Nein: keine kabellose Verbindung, bis Sie MG4Link öffnen. Im Hintergrund: Das Telefon verbindet sich, ohne den Bildschirm zu übernehmen, und erscheint in anderen Launchern als Android-Auto-Quelle. Ja: Android Auto verbindet sich und übernimmt den Bildschirm. Ein per USB angeschlossenes Telefon verbindet sich immer und übernimmt den Bildschirm, außer bei Im Hintergrund.</string>
     <string name="dset_open_background">Im Hintergrund</string>
-    <string name="dset_phone">Telefon</string>
-    <string name="dset_phone_summary">Das Telefon, das Android Auto beim Start des Autos startet.</string>
     <string name="dset_phone_none">Keines</string>
     <string name="dset_phones">Telefone (Reihenfolge der Priorität)</string>
     <string name="dset_phones_summary">Sind mehrere per Bluetooth verbunden, verbindet sich das erste der Liste kabellos. Ein Telefon per USB hat immer Vorrang.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normal</string>
     <string name="dset_large">Groß</string>
     <string name="dset_night">Nachtmodus</string>
-    <string name="dset_night_summary">Dunkle Farben in Android Auto.</string>
     <string name="dset_night_car">Wie das Auto</string>
     <string name="dset_day">Tag</string>
     <string name="dset_night_only">Nacht</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Musik läuft über das Bluetooth des Autos, Android Auto übernimmt den Rest.</string>
     <string name="dset_buffer">Audiopuffer der Musik</string>
     <string name="dset_buffer_summary">Größer: weniger Aussetzer, vor allem über WLAN, aber Pause reagiert etwas langsamer.</string>
-    <string name="dset_battery">Batterie</string>
-    <string name="dset_battery_summary">Kapazität und Gesundheitszustand für die Reichweite in Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Reichweite in Google Maps</string>
     <string name="dset_maps_range_summary">Sendet Ladestand und Reichweite des Autos an Maps.</string>
     <string name="dset_wheel_keys">Lenkradtasten</string>

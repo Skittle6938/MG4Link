@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">車と一緒に起動</string>
     <string name="dset_start_with_car_summary">バックグラウンドでは画面を切り替えずに電話が接続し、他のランチャーで Android Auto ソースとして表示されます。「はい」では Android Auto が画面にも表示されます。「いいえ」では MG4Link を開くまで何も接続しません。</string>
     <string name="dset_open_background">バックグラウンド</string>
-    <string name="dset_phone">スマートフォン</string>
-    <string name="dset_phone_summary">車の起動時に Android Auto を開始するスマートフォンです。</string>
     <string name="dset_phone_none">なし</string>
     <string name="dset_phones">スマートフォン（優先順位）</string>
     <string name="dset_phones_summary">複数が Bluetooth で接続されている場合、リストの最初の 1 台がワイヤレスで接続します。USB 接続のスマートフォンが常に優先されます。</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">標準</string>
     <string name="dset_large">大</string>
     <string name="dset_night">夜間モード</string>
-    <string name="dset_night_summary">Android Auto を暗い配色にします。</string>
     <string name="dset_night_car">車に合わせる</string>
     <string name="dset_day">昼</string>
     <string name="dset_night_only">夜</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">音楽は車の Bluetooth で再生し、それ以外は Android Auto が担当します。</string>
     <string name="dset_buffer">Wi‑Fi オーディオバッファ</string>
     <string name="dset_buffer_summary">大きいほど途切れにくくなりますが、一時停止が少し遅くなります。</string>
-    <string name="dset_battery">バッテリー</string>
-    <string name="dset_battery_summary">Maps の航続距離に使う容量と健全性です。</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Google Maps の航続距離</string>
     <string name="dset_maps_range_summary">車の充電量と航続距離を Maps に送信します。</string>
     <string name="dset_wheel_keys">ステアリングのボタン</string>

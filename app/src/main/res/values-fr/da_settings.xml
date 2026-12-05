@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Démarrer avec la voiture</string>
     <string name="dset_start_with_car_summary">Non : pas de connexion sans fil tant que vous n\'ouvrez pas MG4Link. En arrière-plan : le téléphone se connecte sans prendre l\'écran et apparaît comme source Android Auto dans les autres launchers. Oui : Android Auto se connecte et prend l\'écran. Un téléphone branché en USB se connecte dans tous les cas, et prend l\'écran sauf en arrière-plan.</string>
     <string name="dset_open_background">En arrière-plan</string>
-    <string name="dset_phone">Téléphone</string>
-    <string name="dset_phone_summary">Celui qui lance Android Auto au démarrage.</string>
     <string name="dset_phone_none">Aucun</string>
     <string name="dset_phones">Téléphones (ordre de priorité)</string>
     <string name="dset_phones_summary">Si plusieurs sont connectés en Bluetooth, le premier de la liste passe en sans fil. Un téléphone en USB passe toujours avant.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normale</string>
     <string name="dset_large">Grande</string>
     <string name="dset_night">Mode nuit</string>
-    <string name="dset_night_summary">Couleurs sombres d’Android Auto.</string>
     <string name="dset_night_car">Comme la voiture</string>
     <string name="dset_day">Jour</string>
     <string name="dset_night_only">Nuit</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">La musique passe par le Bluetooth de la voiture, Android Auto garde le reste.</string>
     <string name="dset_buffer">Réserve audio de la musique</string>
     <string name="dset_buffer_summary">Plus grande : moins de coupures, surtout en sans fil, mais la pause répond un peu plus lentement.</string>
-    <string name="dset_battery">Batterie</string>
-    <string name="dset_battery_summary">Capacité et état de santé utilisés pour l’autonomie dans Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Autonomie dans Google Maps</string>
     <string name="dset_maps_range_summary">Envoie la charge et l’autonomie de la voiture à Maps.</string>
     <string name="dset_wheel_keys">Boutons du volant</string>

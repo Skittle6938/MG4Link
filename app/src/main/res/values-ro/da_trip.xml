@@ -6,7 +6,6 @@
     <string name="trip_stop">Oprește înregistrarea</string>
     <string name="trip_button_summary">Înregistrează până parchezi sau oprești, și din meniul cu două degete și ecranul principal.</string>
     <string name="trip_no_battery">Nivelul bateriei nu poate fi citit: încearcă din nou imediat.</string>
-    <string name="trip_bad_percent">Introdu un număr de la 0 la 100.</string>
     <string name="trip_started">Înregistrarea călătoriei a început.</string>
     <string name="trip_saved">Călătorie salvată.</string>
     <string name="trip_too_short">Călătorie prea scurtă: nesalvată.</string>

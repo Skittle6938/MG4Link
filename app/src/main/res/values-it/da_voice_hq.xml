@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Voce in alta qualità</string>
+    <string name="dset_voice_hq_summary">Richiede al telefono messaggi vocali e assistente a 48 kHz, come l\'Android Auto di serie dell\'auto, invece di 16 kHz. Dalla prossima connessione.</string>
+    <string name="dset_voice_hq_refused">Il telefono ha chiuso la connessione due volte con la voce a 48 kHz, quindi viene di nuovo richiesta a 16 kHz. Disattivare e riattivare questa opzione per riprovare.</string>
+</resources>

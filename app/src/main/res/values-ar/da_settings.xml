@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">التشغيل مع السيارة</string>
     <string name="dset_start_with_car_summary">لا: لا اتصال لاسلكي حتى تفتح MG4Link. في الخلفية: يتصل الهاتف دون أن يأخذ الشاشة ويظهر كمصدر Android Auto في المشغّلات الأخرى. نعم: يتصل Android Auto ويأخذ الشاشة. الهاتف الموصول عبر USB يتصل دائمًا ويأخذ الشاشة، إلا عند اختيار في الخلفية.</string>
     <string name="dset_open_background">في الخلفية</string>
-    <string name="dset_phone">الهاتف</string>
-    <string name="dset_phone_summary">الهاتف الذي يشغّل Android Auto عند تشغيل السيارة.</string>
     <string name="dset_phone_none">لا شيء</string>
     <string name="dset_phones">الهواتف (ترتيب الأولوية)</string>
     <string name="dset_phones_summary">عند اتصال عدة هواتف عبر البلوتوث، يتصل لاسلكيًا أول هاتف في القائمة. الهاتف المتصل عبر USB له الأولوية دائمًا.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">عادي</string>
     <string name="dset_large">كبير</string>
     <string name="dset_night">الوضع الليلي</string>
-    <string name="dset_night_summary">ألوان داكنة في Android Auto.</string>
     <string name="dset_night_car">مثل السيارة</string>
     <string name="dset_day">نهاري</string>
     <string name="dset_night_only">ليلي</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">تُشغَّل الموسيقى عبر Bluetooth السيارة، ويتولى Android Auto الباقي.</string>
     <string name="dset_buffer">المخزن المؤقت لصوت الموسيقى</string>
     <string name="dset_buffer_summary">أكبر: انقطاعات أقل، خاصة عبر Wi-Fi، لكن الإيقاف المؤقت يستجيب أبطأ قليلًا.</string>
-    <string name="dset_battery">البطارية</string>
-    <string name="dset_battery_summary">السعة والحالة الصحية المستخدمتان لحساب المدى في Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">المدى في Google Maps</string>
     <string name="dset_maps_range_summary">يرسل مستوى شحن السيارة ومداها إلى Maps.</string>
     <string name="dset_wheel_keys">أزرار عجلة القيادة</string>

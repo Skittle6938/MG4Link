@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Avvia con l’auto</string>
     <string name="dset_start_with_car_summary">In background il telefono si connette senza occupare lo schermo e compare come sorgente Android Auto negli altri launcher. Con Sì, Android Auto occupa anche lo schermo. Con No, nulla si connette finché non apri MG4Link.</string>
     <string name="dset_open_background">In background</string>
-    <string name="dset_phone">Telefono</string>
-    <string name="dset_phone_summary">Quello che avvia Android Auto all’accensione dell’auto.</string>
     <string name="dset_phone_none">Nessuno</string>
     <string name="dset_phones">Telefoni (ordine di priorità)</string>
     <string name="dset_phones_summary">Se più telefoni sono collegati via Bluetooth, il primo della lista si connette in wireless. Un telefono via USB ha sempre la precedenza.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normale</string>
     <string name="dset_large">Grande</string>
     <string name="dset_night">Modalità notte</string>
-    <string name="dset_night_summary">Colori scuri in Android Auto.</string>
     <string name="dset_night_car">Come l’auto</string>
     <string name="dset_day">Giorno</string>
     <string name="dset_night_only">Notte</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">La musica passa dal Bluetooth dell’auto, Android Auto pensa al resto.</string>
     <string name="dset_buffer">Buffer audio Wi‑Fi</string>
     <string name="dset_buffer_summary">Più grande: meno interruzioni, pausa un po’ più lenta.</string>
-    <string name="dset_battery">Batteria</string>
-    <string name="dset_battery_summary">Capacità e stato di salute usati per l’autonomia in Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Autonomia in Google Maps</string>
     <string name="dset_maps_range_summary">Invia la carica e l’autonomia dell’auto a Maps.</string>
     <string name="dset_wheel_keys">Tasti al volante</string>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Nummer op het instrumentenpaneel (experimenteel)</string>
+    <string name="dset_cluster_media_summary">Toont de albumhoes, titel en artiest van wat via Android Auto speelt op de mediapagina van het instrumentenpaneel. Voor auto\'s waarvan het paneel een mediapagina heeft (#76).</string>
+</resources>

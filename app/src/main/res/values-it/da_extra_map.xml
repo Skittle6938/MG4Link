@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Mappa aggiuntiva</string>
+    <string name="dset_extra_map_summary">Una seconda mappa Android Auto, più piccola, con solo mappa e indicazioni, per il quadro strumenti o un\'altra app. Dalla prossima connessione.</string>
+    <string name="dset_map_target">Dove mostrarla</string>
+    <string name="dset_map_target_summary">Quadro strumenti: nella pagina di navigazione del quadro strumenti. Altra app: nel riquadro di un\'altra app, come MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Quadro strumenti</string>
+    <string name="dset_map_target_dash">Altra app</string>
+    <string name="dset_map_theme">Tema della mappa aggiuntiva</string>
+    <string name="dset_map_theme_summary">Automatico segue la modalità notte di Android Auto, senza riconnessione. Waze disegna sempre questa mappa scura.</string>
+    <string name="dset_map_theme_auto">Automatico</string>
+    <string name="dset_map_theme_light">Chiaro</string>
+    <string name="dset_map_theme_dark">Scuro</string>
+    <string name="dset_cluster_map_size">Dimensione della mappa aggiuntiva</string>
+    <string name="dset_cluster_map_size_summary">Valore più basso: pannelli e testo più piccoli, più mappa visibile. 120 e 160 dpi sono i più nitidi. Impostazione separata per il quadro strumenti e per l\'altra app. Dalla prossima connessione.</string>
+    <string name="dset_cluster_arrival">Batteria all\'arrivo</string>
+    <string name="dset_cluster_arrival_summary">Aggiunge alla mappa aggiuntiva una stima della batteria residua alla prossima tappa. MG4Link la calcola con il modello di consumo che invia a Google Maps, alla velocità media del viaggio; può quindi differire leggermente dal valore di Maps, che segue la velocità e le salite di ogni tratto.</string>
+    <string name="dset_cluster_fade">Sfumare i bordi della mappa nel quadro strumenti</string>
+    <string name="dset_cluster_fade_summary">Quanto i bordi della mappa sfumano nello sfondo del quadro strumenti, per integrarla meglio. La batteria all\'arrivo resta nitida in sovrimpressione. Dalla prossima connessione.</string>
+    <string name="dset_cluster_corner">Arrotondare gli angoli della mappa nel quadro strumenti</string>
+    <string name="dset_cluster_corner_summary">Quanto sono arrotondati gli angoli della mappa nel quadro strumenti. Dalla prossima connessione.</string>
+    <string name="dset_cluster_temporary">Temporaneo: questa scelta sparirà una volta trovato il valore migliore.</string>
+</resources>

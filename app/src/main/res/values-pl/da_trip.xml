@@ -6,7 +6,6 @@
     <string name="trip_stop">Zatrzymaj nagrywanie</string>
     <string name="trip_button_summary">Nagrywa do zaparkowania lub zatrzymania, także z menu dwóch palców i ekranu głównego.</string>
     <string name="trip_no_battery">Nie można odczytać poziomu baterii: spróbuj za chwilę.</string>
-    <string name="trip_bad_percent">Wpisz liczbę od 0 do 100.</string>
     <string name="trip_started">Rozpoczęto nagrywanie trasy.</string>
     <string name="trip_saved">Trasa zapisana.</string>
     <string name="trip_too_short">Trasa zbyt krótka: nie zapisano.</string>

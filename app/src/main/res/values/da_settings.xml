@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Start with the car</string>
     <string name="dset_start_with_car_summary">No: no wireless connection until you open MG4Link. In the background: the phone connects without taking the screen and shows up as the Android Auto source in other launchers. Yes: Android Auto connects and takes the screen. A phone plugged in over USB connects in every case, and takes the screen unless In the background is chosen.</string>
     <string name="dset_open_background">In the background</string>
-    <string name="dset_phone">Phone</string>
-    <string name="dset_phone_summary">The one that starts Android Auto when the car starts.</string>
     <string name="dset_phone_none">None</string>
     <string name="dset_phones">Phones (order of priority)</string>
     <string name="dset_phones_summary">When several are linked over Bluetooth, the first of the list goes wireless. A phone on USB always comes first.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normal</string>
     <string name="dset_large">Large</string>
     <string name="dset_night">Night mode</string>
-    <string name="dset_night_summary">Dark colours in Android Auto.</string>
     <string name="dset_night_car">Like the car</string>
     <string name="dset_day">Day</string>
     <string name="dset_night_only">Night</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Music plays over the car’s Bluetooth, Android Auto keeps the rest.</string>
     <string name="dset_buffer">Music audio buffer</string>
     <string name="dset_buffer_summary">Larger: fewer dropouts, mostly over Wi-Fi, but pause answers a little slower.</string>
-    <string name="dset_battery">Battery</string>
-    <string name="dset_battery_summary">Capacity and state of health used for the range in Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Range in Google Maps</string>
     <string name="dset_maps_range_summary">Sends the car’s charge and range to Maps.</string>
     <string name="dset_wheel_keys">Steering wheel buttons</string>

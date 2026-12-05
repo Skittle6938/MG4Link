@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Запуск вместе с автомобилем</string>
     <string name="dset_start_with_car_summary">Нет: никакого беспроводного подключения, пока вы не откроете MG4Link. В фоне: телефон подключается, не занимая экран, и появляется как источник Android Auto в других лаунчерах. Да: Android Auto подключается и занимает экран. Телефон, подключённый по USB, подключается всегда и занимает экран, кроме режима «В фоне».</string>
     <string name="dset_open_background">В фоне</string>
-    <string name="dset_phone">Телефон</string>
-    <string name="dset_phone_summary">Тот, который запускает Android Auto при запуске автомобиля.</string>
     <string name="dset_phone_none">Не выбран</string>
     <string name="dset_phones">Телефоны (порядок приоритета)</string>
     <string name="dset_phones_summary">Если по Bluetooth подключено несколько, по беспроводной связи подключается первый в списке. Телефон по USB всегда в приоритете.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Обычный</string>
     <string name="dset_large">Большой</string>
     <string name="dset_night">Ночной режим</string>
-    <string name="dset_night_summary">Тёмные цвета в Android Auto.</string>
     <string name="dset_night_car">Как в автомобиле</string>
     <string name="dset_day">День</string>
     <string name="dset_night_only">Ночь</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Музыка идёт через Bluetooth автомобиля, остальное остаётся в Android Auto.</string>
     <string name="dset_buffer">Аудиобуфер музыки</string>
     <string name="dset_buffer_summary">Больше: меньше прерываний, особенно по Wi-Fi, но пауза срабатывает чуть медленнее.</string>
-    <string name="dset_battery">Батарея</string>
-    <string name="dset_battery_summary">Ёмкость и состояние батареи для расчёта запаса хода в Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Запас хода в Google Maps</string>
     <string name="dset_maps_range_summary">Передаёт заряд и запас хода автомобиля в Maps.</string>
     <string name="dset_wheel_keys">Кнопки на руле</string>

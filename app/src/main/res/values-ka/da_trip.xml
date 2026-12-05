@@ -6,7 +6,6 @@
     <string name="trip_stop">ჩაწერის შეჩერება</string>
     <string name="trip_button_summary">იწერს გაჩერებამდე ან შეჩერებამდე, ასევე ორთითიანი მენიუდან და მთავარი ეკრანიდან.</string>
     <string name="trip_no_battery">ბატარეის დონე ვერ იკითხება: ცადეთ ცოტა ხანში.</string>
-    <string name="trip_bad_percent">შეიყვანეთ რიცხვი 0-დან 100-მდე.</string>
     <string name="trip_started">მოგზაურობის ჩაწერა დაიწყო.</string>
     <string name="trip_saved">მოგზაურობა შენახულია.</string>
     <string name="trip_too_short">მოგზაურობა ძალიან მოკლეა: არ შეინახა.</string>

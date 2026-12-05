@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Gösterge panelinde parça (deneysel)</string>
+    <string name="dset_cluster_media_summary">Android Auto\'da çalan parçanın kapağını, adını ve sanatçısını gösterge panelinin medya sayfasında gösterir. Gösterge panelinde medya sayfası olan araçlar için (#76).</string>
+</resources>

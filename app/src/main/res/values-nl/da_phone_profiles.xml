@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Instellingen per telefoon</string>
+    <string name="dset_phone_profiles_summary">Elke telefoon houdt zijn eigen weergave-instellingen, Draadloos Android Auto en Starten met de auto: kies de telefoon bovenaan Verbinding en Weergave. Geluid en de Wi-Fi van de auto blijven gedeeld.</string>
+    <string name="dset_settings_of">Instellingen van</string>
+    <string name="dset_settings_of_connection_summary">Het gedeelte Verbinding hoort bij de hier gekozen telefoon. De rest van deze pagina is voor elke telefoon gelijk.</string>
+    <string name="dset_settings_of_display_summary">Deze hele pagina hoort bij de hier gekozen telefoon en komt terug wanneer die verbinding maakt.</string>
+    <string name="dset_other_phones">Andere telefoons</string>
+    <string name="dset_other_phones_summary">Andere telefoons zijn telefoons die nog geen eigen instellingen hebben: een telefoon die voor het eerst verbinding maakt, begint met deze.</string>
+    <string name="dset_phone_connected">%1$s (verbonden)</string>
+    <string name="dset_phone_unnamed">Naamloze telefoon</string>
+    <string name="dset_take_screen">Android Auto tonen bij verbinding</string>
+    <string name="dhome_phones_usb_only">Deze telefoons staan op alleen USB: Instellingen, Verbinding.</string>
+    <string name="dset_take_screen_summary">Nee: Android Auto maakt op de achtergrond verbinding, zonder het scherm over te nemen, en verschijnt als Android Auto-bron in andere launchers. Ja: het neemt het scherm over.</string>
+</resources>

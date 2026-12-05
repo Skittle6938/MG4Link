@@ -6,7 +6,6 @@
     <string name="trip_stop">Rögzítés leállítása</string>
     <string name="trip_button_summary">A rögzítés parkolásig vagy leállításig tart, a kétujjas menüből és a kezdőképernyőről is.</string>
     <string name="trip_no_battery">Az akku töltöttsége nem olvasható: próbálja újra kicsit később.</string>
-    <string name="trip_bad_percent">Adjon meg egy számot 0 és 100 között.</string>
     <string name="trip_started">Az út rögzítése elindult.</string>
     <string name="trip_saved">Út mentve.</string>
     <string name="trip_too_short">Túl rövid út: nincs mentve.</string>

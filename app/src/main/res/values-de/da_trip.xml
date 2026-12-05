@@ -6,7 +6,6 @@
     <string name="trip_stop">Aufzeichnung beenden</string>
     <string name="trip_button_summary">Zeichnet auf, bis Sie parken oder sie beenden, auch im Zwei-Finger-Menü und auf dem Startbildschirm.</string>
     <string name="trip_no_battery">Akkustand nicht lesbar: Versuchen Sie es gleich noch einmal.</string>
-    <string name="trip_bad_percent">Geben Sie eine Zahl von 0 bis 100 ein.</string>
     <string name="trip_started">Aufzeichnung der Fahrt gestartet.</string>
     <string name="trip_saved">Fahrt gespeichert.</string>
     <string name="trip_too_short">Fahrt zu kurz: nicht gespeichert.</string>

@@ -6,7 +6,6 @@
     <string name="trip_stop">記録を停止</string>
     <string name="trip_button_summary">駐車または停止するまで記録します。2 本指メニューとホーム画面からも操作できます。</string>
     <string name="trip_no_battery">バッテリー残量を読み取れません。しばらくしてからもう一度お試しください。</string>
-    <string name="trip_bad_percent">0 から 100 の数字を入力してください。</string>
     <string name="trip_started">走行の記録を開始しました。</string>
     <string name="trip_saved">走行を保存しました。</string>
     <string name="trip_too_short">走行が短すぎるため保存しませんでした。</string>

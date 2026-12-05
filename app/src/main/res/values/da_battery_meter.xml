@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="battery_source_measured_pack">%1$d kWh battery measured while driving</string>
-    <string name="battery_source_measuring">%1$d kWh battery by default, measuring while driving (%2$d of %3$d %%)</string>
     <string name="battery_soh_source_measured">measured while driving</string>
     <string name="battery_live_health">%1$d kWh battery at %2$.1f %% health</string>
 </resources>

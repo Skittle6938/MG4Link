@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Khởi động cùng xe</string>
     <string name="dset_start_with_car_summary">Ở chế độ chạy nền, điện thoại kết nối mà không chiếm màn hình và xuất hiện như nguồn Android Auto trong các launcher khác. Khi chọn Có, Android Auto cũng chiếm màn hình. Khi chọn Không, không có gì kết nối cho đến khi bạn mở MG4Link.</string>
     <string name="dset_open_background">Chạy nền</string>
-    <string name="dset_phone">Điện thoại</string>
-    <string name="dset_phone_summary">Điện thoại sẽ khởi động Android Auto khi xe khởi động.</string>
     <string name="dset_phone_none">Không có</string>
     <string name="dset_phones">Điện thoại (thứ tự ưu tiên)</string>
     <string name="dset_phones_summary">Khi nhiều máy kết nối Bluetooth, máy đầu tiên trong danh sách sẽ kết nối không dây. Điện thoại qua USB luôn được ưu tiên.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Bình thường</string>
     <string name="dset_large">Lớn</string>
     <string name="dset_night">Chế độ ban đêm</string>
-    <string name="dset_night_summary">Màu tối trong Android Auto.</string>
     <string name="dset_night_car">Theo xe</string>
     <string name="dset_day">Ngày</string>
     <string name="dset_night_only">Đêm</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Nhạc phát qua Bluetooth của xe, Android Auto lo phần còn lại.</string>
     <string name="dset_buffer">Bộ đệm âm thanh Wi‑Fi</string>
     <string name="dset_buffer_summary">Lớn hơn: ít bị ngắt hơn, tạm dừng chậm hơn một chút.</string>
-    <string name="dset_battery">Pin</string>
-    <string name="dset_battery_summary">Dung lượng và tình trạng pin dùng để tính quãng đường trong Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Quãng đường trong Google Maps</string>
     <string name="dset_maps_range_summary">Gửi mức sạc và quãng đường còn lại của xe tới Maps.</string>
     <string name="dset_wheel_keys">Nút trên vô lăng</string>

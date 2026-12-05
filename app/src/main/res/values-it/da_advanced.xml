@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">Opzioni avanzate</string>
+    <string name="dset_battery_waiting">In attesa dell\'auto…</string>
+    <string name="dset_first_call_delay">Prima chiamata al telefono dopo</string>
+    <string name="dset_first_call_delay_summary">All\'avvio dell\'auto, se il telefono non è ancora collegato via Bluetooth, MG4Link lo chiama dopo questo ritardo. 15 s lasciano all\'auto il tempo di ricollegarlo da sola; se l\'auto non lo fa mai, un ritardo più breve accelera la connessione.</string>
+    <string name="dset_wait_bt_links">Attendere il Bluetooth dell\'auto</string>
+    <string name="dset_wait_bt_links_summary">Prima di avviare Android Auto, attende fino a 5 s che l\'auto completi la connessione Bluetooth del telefono, così la musica che parte da sola viene riprodotta nell\'auto anziché dall\'altoparlante del telefono.</string>
+    <string name="dset_dongle_bt_guard">Dare priorità al dongle Android Auto (sperimentale)</string>
+    <string name="dset_dongle_bt_guard_summary">Solo per un adattatore Android Auto wireless (dongle). All\'avvio l\'auto attende (tempo impostato sotto) prima di collegare il telefono via Bluetooth, così l\'adattatore lo raggiunge per primo. Lasciare disattivato senza adattatore.</string>
+    <string name="dset_dongle_wait">Priorità al dongle: durata</string>
+    <string name="dset_dongle_wait_summary">Per quanto tempo l\'auto attende Android Auto tramite il dongle prima di collegare il telefono via Bluetooth come di consueto. Solo con l\'opzione precedente.</string>
+    <string name="dset_keep_car_wifi">Mantenere il Wi-Fi dell\'auto (sperimentale)</string>
+    <string name="dset_keep_car_wifi_summary">Mantiene il Wi-Fi dell\'auto connesso per internet durante Android Auto wireless, quando la rete lo consente.</string>
+    <string name="dset_keep_car_wifi_explain">Quando l\'auto è connessa a una rete Wi-Fi a 5 GHz sui canali da 36 a 48 (un router domestico, ad esempio), resta connessa per internet e l\'hotspot di Android Auto wireless si apre sullo stesso canale. L\'unica radio Wi-Fi dell\'auto non deve quindi mai cambiare canale, che è la causa dei brevi scatti.\n\nSe si attiva il Wi-Fi dell\'auto durante la guida, ha 30 s per collegarsi a una rete nota. Android Auto può interrompersi per qualche secondo durante la ricerca, e per circa 15 s se l\'hotspot deve spostarsi sul canale della rete. MG4Link memorizza il canale di quella rete (l\'hotspot di un telefono, ad esempio), così l\'hotspot successivo si apre subito su di esso.\n\nSu un altro canale, a 2,4 GHz, o non appena l\'auto perde la rete durante la guida, il Wi-Fi dell\'auto si spegne come di consueto. Android Auto può avere un po\' meno banda mentre i due condividono il canale.\n\nSe si notano instabilità diverse da quelle descritte sopra (durante la connessione), segnalarle su GitHub con un log.</string>
+    <string name="dset_keep_car_wifi_enable">Attiva</string>
+    <string name="dset_reset_settings">Impostazioni predefinite</string>
+    <string name="dset_reset_settings_summary">Riporta tutte le impostazioni di MG4Link ai valori predefiniti.</string>
+    <string name="dset_reset_settings_button">Ripristina</string>
+    <string name="dset_reset_settings_message">Tutte le impostazioni di MG4Link tornano ai valori predefiniti, comprese le opzioni sperimentali. Vengono conservati i telefoni, i passaggi già completati al primo avvio, ciò che MG4Link ha appreso sull\'auto e il token ABRP.</string>
+    <string name="dset_reset_settings_done">Impostazioni riportate ai valori predefiniti</string>
+</resources>

@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Starten met de auto</string>
     <string name="dset_start_with_car_summary">Op de achtergrond maakt de telefoon verbinding zonder het scherm over te nemen en verschijnt hij als Android Auto-bron in andere launchers. Bij Ja neemt Android Auto ook het scherm over. Bij Nee maakt niets verbinding tot u MG4Link opent.</string>
     <string name="dset_open_background">Op de achtergrond</string>
-    <string name="dset_phone">Telefoon</string>
-    <string name="dset_phone_summary">De telefoon die Android Auto start als de auto start.</string>
     <string name="dset_phone_none">Geen</string>
     <string name="dset_phones">Telefoons (volgorde van voorrang)</string>
     <string name="dset_phones_summary">Zijn er meerdere via Bluetooth verbonden, dan gaat de eerste van de lijst draadloos. Een telefoon via USB gaat altijd voor.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normaal</string>
     <string name="dset_large">Groot</string>
     <string name="dset_night">Nachtmodus</string>
-    <string name="dset_night_summary">Donkere kleuren in Android Auto.</string>
     <string name="dset_night_car">Zoals de auto</string>
     <string name="dset_day">Dag</string>
     <string name="dset_night_only">Nacht</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Muziek speelt via de Bluetooth van de auto, Android Auto doet de rest.</string>
     <string name="dset_buffer">Wi‑Fi-audiobuffer</string>
     <string name="dset_buffer_summary">Groter: minder haperingen, pauzeren iets trager.</string>
-    <string name="dset_battery">Accu</string>
-    <string name="dset_battery_summary">Capaciteit en conditie, gebruikt voor de actieradius in Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Actieradius in Google Maps</string>
     <string name="dset_maps_range_summary">Stuurt de lading en actieradius van de auto naar Maps.</string>
     <string name="dset_wheel_keys">Stuurwielknoppen</string>

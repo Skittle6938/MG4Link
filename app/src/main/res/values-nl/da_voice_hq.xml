@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Stem in hoge kwaliteit</string>
+    <string name="dset_voice_hq_summary">Vraagt de telefoon om aanwijzingen en de assistent op 48 kHz, zoals de eigen Android Auto van de auto doet, in plaats van 16 kHz. Vanaf de volgende verbinding.</string>
+    <string name="dset_voice_hq_refused">De telefoon heeft de verbinding twee keer verbroken met de stem op 48 kHz, dus wordt die weer op 16 kHz gevraagd. Zet deze optie uit en weer aan om het opnieuw te proberen.</string>
+</resources>

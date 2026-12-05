@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Запуск разом з автомобілем</string>
     <string name="dset_start_with_car_summary">У фоні телефон підключається, не займаючи екран, і з\'являється як джерело Android Auto в інших лаунчерах. При «Так» Android Auto також займає екран. При «Ні» нічого не підключається, доки ви не відкриєте MG4Link.</string>
     <string name="dset_open_background">У фоні</string>
-    <string name="dset_phone">Телефон</string>
-    <string name="dset_phone_summary">Той, що запускає Android Auto під час запуску автомобіля.</string>
     <string name="dset_phone_none">Не вибрано</string>
     <string name="dset_phones">Телефони (порядок пріоритету)</string>
     <string name="dset_phones_summary">Якщо через Bluetooth підключено кілька, бездротово підключається перший у списку. Телефон через USB завжди має перевагу.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Звичайний</string>
     <string name="dset_large">Великий</string>
     <string name="dset_night">Нічний режим</string>
-    <string name="dset_night_summary">Темні кольори в Android Auto.</string>
     <string name="dset_night_car">Як в автомобілі</string>
     <string name="dset_day">День</string>
     <string name="dset_night_only">Ніч</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Музика грає через Bluetooth автомобіля, решта залишається в Android Auto.</string>
     <string name="dset_buffer">Аудіобуфер Wi‑Fi</string>
     <string name="dset_buffer_summary">Більший: менше переривань, але пауза трохи повільніша.</string>
-    <string name="dset_battery">Батарея</string>
-    <string name="dset_battery_summary">Ємність і стан батареї для розрахунку запасу ходу в Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Запас ходу в Google Maps</string>
     <string name="dset_maps_range_summary">Передає заряд і запас ходу автомобіля в Maps.</string>
     <string name="dset_wheel_keys">Кнопки на кермі</string>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Extra kaart</string>
+    <string name="dset_section_cluster">Instrumentenpaneel</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Accu</string>
+    <string name="dset_car_pulldown_swi68">Op SWI68 verschijnt de oproepbanner van de auto dan weer over Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (standaard)</string>
+    <string name="dset_section_connection">Verbinding</string>
+    <string name="dset_section_phones">Telefoons</string>
+    <string name="dset_section_car_wifi">Wi-Fi van de auto</string>
+    <string name="dset_section_dongle">Draadloze adapter (dongle)</string>
+    <string name="dset_section_audio">Audio</string>
+    <string name="dset_section_voice">Stem</string>
+    <string name="dset_section_music">Muziek</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Help</string>
+    <string name="dset_section_reset">Herstellen</string>
+</resources>

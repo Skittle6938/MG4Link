@@ -6,7 +6,6 @@
     <string name="trip_stop">Dừng ghi</string>
     <string name="trip_button_summary">Ghi đến khi bạn đỗ xe hoặc dừng ghi, cũng có trong menu hai ngón và màn hình chính.</string>
     <string name="trip_no_battery">Không đọc được mức pin: hãy thử lại sau giây lát.</string>
-    <string name="trip_bad_percent">Nhập số từ 0 đến 100.</string>
     <string name="trip_started">Đã bắt đầu ghi chuyến đi.</string>
     <string name="trip_saved">Đã lưu chuyến đi.</string>
     <string name="trip_too_short">Chuyến đi quá ngắn: không lưu.</string>

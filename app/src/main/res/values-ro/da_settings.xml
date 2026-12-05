@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">Pornește odată cu mașina</string>
     <string name="dset_start_with_car_summary">În fundal, telefonul se conectează fără să preia ecranul și apare ca sursă Android Auto în alte launchere. La Da, Android Auto preia și ecranul. La Nu, nimic nu se conectează până nu deschideți MG4Link.</string>
     <string name="dset_open_background">În fundal</string>
-    <string name="dset_phone">Telefon</string>
-    <string name="dset_phone_summary">Cel care pornește Android Auto când pornește mașina.</string>
     <string name="dset_phone_none">Niciunul</string>
     <string name="dset_phones">Telefoane (ordinea priorității)</string>
     <string name="dset_phones_summary">Dacă mai multe sunt conectate prin Bluetooth, primul din listă se conectează wireless. Un telefon prin USB are mereu prioritate.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">Normală</string>
     <string name="dset_large">Mare</string>
     <string name="dset_night">Mod de noapte</string>
-    <string name="dset_night_summary">Culori închise în Android Auto.</string>
     <string name="dset_night_car">Ca mașina</string>
     <string name="dset_day">Zi</string>
     <string name="dset_night_only">Noapte</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">Muzica se aude prin Bluetooth-ul mașinii, Android Auto se ocupă de rest.</string>
     <string name="dset_buffer">Buffer audio Wi‑Fi</string>
     <string name="dset_buffer_summary">Mai mare: mai puține întreruperi, pauză puțin mai lentă.</string>
-    <string name="dset_battery">Baterie</string>
-    <string name="dset_battery_summary">Capacitatea și starea de sănătate folosite pentru autonomia din Maps.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">Autonomie în Google Maps</string>
     <string name="dset_maps_range_summary">Trimite nivelul de încărcare și autonomia mașinii către Maps.</string>
     <string name="dset_wheel_keys">Butoanele de pe volan</string>

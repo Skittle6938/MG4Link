@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_fork_notice">Версия DiAuto от сообщества, отдельно поддерживаемая для MG4.\ngithub.com/Skittle6938/MG4Link</string>
     <string name="battery_auto">Автоматически</string>
     <string name="battery_auto_value">%1$s · автоматически (%2$s)</string>
     <string name="battery_manual_value">%1$s · задано вручную</string>
     <string name="battery_soh_manual_value">%1$s · задано вручную</string>
-    <string name="battery_soh_source_default">по умолчанию</string>
     <string name="battery_source_car">по данным автомобиля</string>
     <string name="battery_source_default_pack">батарея %1$d кВт·ч по умолчанию</string>
     <string name="battery_value_percent">%1$s%%</string>
-    <string name="da_force_bt_music_on_connect">Переключаться на музыку по Bluetooth при подключении</string>
-    <string name="da_force_bt_music_on_connect_hint">Пробная функция для гибридного режима. При подключении Android Auto приложение просит мультимедийную систему автомобиля выбрать музыку по Bluetooth, как при нажатии на карточку музыки на главном экране. Для SAIC/MG. По умолчанию выключена.</string>
-    <string name="da_hybrid_bt_calls_hint">Для музыки и звонков в гибридном режиме требуется Bluetooth автомобиля (A2DP и HFP). Если Bluetooth выключен, музыка, звонки и Gemini могут остаться на телефоне, хотя изображение Android Auto продолжит работать. Звук ассистента и навигации по-прежнему передаётся через Android Auto независимо от настройки музыки по Wi-Fi.</string>
     <string name="da_hybrid_bt_music_needed">Подключите телефон к Bluetooth автомобиля для музыки и звонков в гибридном режиме. Иначе звук может остаться на телефоне.</string>
     <string name="da_update">Обновления</string>
     <string name="da_update_hint_available">Доступна новая версия</string>
@@ -22,7 +17,6 @@
     <string name="da_update_hint_up_to_date">Версия %1$s · актуальная</string>
     <string name="da_update_hint_up_to_date_beta">Версия %1$s · актуальная с учётом бета-версий</string>
     <string name="da_update_install">Установить %1$s</string>
-    <string name="da_wifi_music_trial_hint">Пробное воспроизведение музыки по Wi-Fi. MG4Link отключает музыку по Bluetooth (A2DP), чтобы два источника звука не смешивались. Включите AAC, увеличьте буфер звука по Wi-Fi до 1000–1500 мс и выберите умеренную частоту кадров. Если звук по-прежнему прерывается, вернитесь к музыке через Bluetooth автомобиля.</string>
     <string name="dset_abrp">Данные для ABRP в реальном времени</string>
     <string name="dset_abrp_key">Ключ API ABRP</string>
     <string name="dset_abrp_key_summary">Позволяет ABRP распознать MG4Link. Оставьте его без изменений, если у вас нет собственного ключа телеметрии. Если ABRP часто отклоняет данные, создайте бесплатный ключ на abetterrouteplanner.com/resources/api.</string>
@@ -50,8 +44,6 @@
     <string name="dset_dongle_bt_guard_summary">Только для беспроводного адаптера Android Auto (донгла). При запуске автомобиль ждёт (время ниже), прежде чем подключить телефон по Bluetooth, чтобы адаптер подключился первым. Без адаптера оставьте выключенным.</string>
     <string name="dset_dongle_wait">Приоритет адаптеру: время</string>
     <string name="dset_dongle_wait_summary">Сколько автомобиль ждёт Android Auto через адаптер, прежде чем подключить телефон по Bluetooth как обычно. Только вместе с опцией выше.</string>
-    <string name="fullscreen_nav_only">Скрыть только левую панель</string>
-    <string name="ota_dialog_install_message">MG4Link %1$s будет загружен (%2$s) и установлен. При отсутствии Wi-Fi будут использованы мобильные данные автомобиля. Затем MG4Link перезапустится, и Android Auto прервётся на несколько секунд.</string>
     <string name="ota_dialog_no_stable_message">Официальной версии новее %1$s пока нет. Чтобы получать бета-версии, включите их проверку в настройках.</string>
     <string name="ota_dialog_up_to_date_version">MG4Link %1$s — последняя версия.</string>
     <string name="ota_progress_busy">Обновление уже загружается или устанавливается.</string>

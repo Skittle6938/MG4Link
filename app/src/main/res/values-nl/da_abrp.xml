@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Live gegevens naar ABRP</string>
+    <string name="dset_abrp_summary">Stuurt laadniveau, vermogen, snelheid en positie naar A Better Routeplanner via de eigen internetverbinding van de auto (T-box), zodat ABRP plant met het echte accuniveau. Ongeveer elke 10 s tijdens het rijden, minder vaak bij stilstand. Gebruikt de mobiele data van de auto.</string>
+    <string name="dset_abrp_token">ABRP-token</string>
+    <string name="dset_abrp_token_summary">In de ABRP-app: de instellingen van je auto, Live data, dan Generic. Kopieer het token dat daar staat.</string>
+    <string name="dset_abrp_key">ABRP-API-sleutel</string>
+    <string name="dset_abrp_key_summary">Identificeert MG4Link bij ABRP. Laat dit zo, tenzij je een eigen telemetriesleutel gebruikt. Weigert ABRP de gegevens vaak, maak dan je eigen gratis telemetriesleutel aan op abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Niet ingesteld</string>
+    <string name="dset_abrp_token_hint">Plak hier het ABRP-token</string>
+    <string name="dset_abrp_save">Opslaan</string>
+    <string name="dset_abrp_test">Testen</string>
+    <string name="dset_abrp_token_empty">Voer eerst het token in.</string>
+    <string name="dset_abrp_testing">Eén meting naar ABRP sturen…</string>
+    <string name="dset_abrp_test_ok">ABRP heeft de meting geaccepteerd: je auto zou nu live gegevens in ABRP moeten tonen.</string>
+    <string name="dset_abrp_test_refused">ABRP heeft de meting geweigerd (%1$s). Controleer het token.</string>
+    <string name="dset_abrp_test_rate">ABRP ontvangt nu te veel metingen op de sleutel van MG4Link. Probeer het over een minuut opnieuw of gebruik je eigen telemetriesleutel.</string>
+    <string name="dset_abrp_test_offline">Nu geen internet in de auto (T-box zonder bereik of databundel op). Het token blijft bewaard en de metingen worden verstuurd zodra er verbinding is.</string>
+    <string name="dset_abrp_test_no_soc">De auto heeft het laadniveau nog niet doorgegeven. Probeer het over een paar seconden opnieuw.</string>
+</resources>

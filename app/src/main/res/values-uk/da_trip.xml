@@ -6,7 +6,6 @@
     <string name="trip_stop">Зупинити запис</string>
     <string name="trip_button_summary">Запис триває до паркування або зупинки, також із меню двох пальців і головного екрана.</string>
     <string name="trip_no_battery">Не вдається прочитати рівень заряду: спробуйте трохи згодом.</string>
-    <string name="trip_bad_percent">Введіть число від 0 до 100.</string>
     <string name="trip_started">Запис поїздки розпочато.</string>
     <string name="trip_saved">Поїздку збережено.</string>
     <string name="trip_too_short">Поїздка надто коротка: не збережено.</string>

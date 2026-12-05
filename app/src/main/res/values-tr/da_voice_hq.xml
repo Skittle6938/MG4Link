@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Yüksek kaliteli konuşma sesi</string>
+    <string name="dset_voice_hq_summary">Aracın kendi Android Auto\'su gibi, telefondan yönlendirmeleri ve asistanı 16 kHz yerine 48 kHz olarak ister. Bir sonraki bağlantıdan itibaren.</string>
+    <string name="dset_voice_hq_refused">Telefon, ses 48 kHz iken bağlantıyı iki kez sonlandırdı; bu yüzden ses yeniden 16 kHz olarak isteniyor. Tekrar denemek için bu seçeneği kapatıp açın.</string>
+</resources>

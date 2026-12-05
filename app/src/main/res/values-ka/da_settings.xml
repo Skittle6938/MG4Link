@@ -14,8 +14,6 @@
     <string name="dset_start_with_car">მანქანასთან ერთად გაშვება</string>
     <string name="dset_start_with_car_summary">ფონურ რეჟიმში ტელეფონი უკავშირდება ეკრანის დაკავების გარეშე და სხვა ლაუნჩერებში Android Auto-ს წყაროდ ჩანს. „დიახ“-ზე Android Auto ეკრანსაც იკავებს. „არა“-ზე არაფერი უკავშირდება, სანამ MG4Link-ს არ გახსნით.</string>
     <string name="dset_open_background">ფონურ რეჟიმში</string>
-    <string name="dset_phone">ტელეფონი</string>
-    <string name="dset_phone_summary">ტელეფონი, რომელიც Android Auto-ს უშვებს მანქანის ჩართვისას.</string>
     <string name="dset_phone_none">არცერთი</string>
     <string name="dset_phones">ტელეფონები (პრიორიტეტის რიგი)</string>
     <string name="dset_phones_summary">თუ რამდენიმე უკავშირდება Bluetooth-ით, უსადენოდ უკავშირდება სიის პირველი. USB-ით დაკავშირებულ ტელეფონს ყოველთვის აქვს უპირატესობა.</string>
@@ -26,7 +24,6 @@
     <string name="dset_normal">ჩვეულებრივი</string>
     <string name="dset_large">დიდი</string>
     <string name="dset_night">ღამის რეჟიმი</string>
-    <string name="dset_night_summary">მუქი ფერები Android Auto-ში.</string>
     <string name="dset_night_car">მანქანის მიხედვით</string>
     <string name="dset_day">დღე</string>
     <string name="dset_night_only">ღამე</string>
@@ -38,9 +35,6 @@
     <string name="dset_bt_music_summary">მუსიკა მანქანის Bluetooth-ით უკრავს, დანარჩენს Android Auto აკეთებს.</string>
     <string name="dset_buffer">Wi‑Fi აუდიო ბუფერი</string>
     <string name="dset_buffer_summary">უფრო დიდი: ნაკლები წყვეტა, პაუზა ცოტა ნელა.</string>
-    <string name="dset_battery">ბატარეა</string>
-    <string name="dset_battery_summary">ტევადობა და მდგომარეობა, რომლითაც Maps სავალ მანძილს ითვლის.</string>
-    <string name="dset_battery_manual">%1$.1f kWh</string>
     <string name="dset_maps_range">სავალი მანძილი Google Maps-ში</string>
     <string name="dset_maps_range_summary">მანქანის დამუხტვასა და სავალ მანძილს Maps-ს უგზავნის.</string>
     <string name="dset_wheel_keys">საჭის ღილაკები</string>

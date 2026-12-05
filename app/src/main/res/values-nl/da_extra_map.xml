@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Extra kaart</string>
+    <string name="dset_extra_map_summary">Een tweede, kleinere Android Auto-kaart met alleen de kaart en routebegeleiding, voor het instrumentenpaneel of een andere app. Vanaf de volgende verbinding.</string>
+    <string name="dset_map_target">Waar tonen</string>
+    <string name="dset_map_target_summary">Paneel: op de navigatiepagina van het instrumentenpaneel. Andere app: in de tegel van een andere app, zoals MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Paneel</string>
+    <string name="dset_map_target_dash">Andere app</string>
+    <string name="dset_map_theme">Thema extra kaart</string>
+    <string name="dset_map_theme_summary">Automatisch volgt de nachtmodus van Android Auto, zonder opnieuw te verbinden. Waze tekent deze kaart altijd donker.</string>
+    <string name="dset_map_theme_auto">Automatisch</string>
+    <string name="dset_map_theme_light">Licht</string>
+    <string name="dset_map_theme_dark">Donker</string>
+    <string name="dset_cluster_map_size">Grootte extra kaart</string>
+    <string name="dset_cluster_map_size_summary">Lager: kleinere vlakken en tekst, meer kaart in beeld. 120 en 160 dpi zijn het scherpst. Apart in te stellen voor het paneel en voor de andere app. Vanaf de volgende verbinding.</string>
+    <string name="dset_cluster_arrival">Accu bij aankomst</string>
+    <string name="dset_cluster_arrival_summary">Voegt aan de extra kaart een schatting toe van de resterende accu bij de volgende stop. MG4Link berekent die met het verbruiksmodel dat het naar Google Maps stuurt, bij de gemiddelde snelheid van de rit. Daardoor kan ze iets afwijken van het cijfer van Maps, dat de snelheid en hellingen van elk traject volgt.</string>
+    <string name="dset_cluster_fade">Randen van de paneelkaart vervagen</string>
+    <string name="dset_cluster_fade_summary">Hoe ver de randen van de kaart overvloeien in de achtergrond van het paneel, zodat ze erin opgaat. De accu bij aankomst blijft er scherp overheen staan. Vanaf de volgende verbinding.</string>
+    <string name="dset_cluster_corner">Hoeken van de paneelkaart afronden</string>
+    <string name="dset_cluster_corner_summary">Hoe rond de hoeken van de kaart op het paneel zijn. Vanaf de volgende verbinding.</string>
+    <string name="dset_cluster_temporary">Tijdelijk: deze keuze verdwijnt zodra de beste waarde is gevonden.</string>
+</resources>

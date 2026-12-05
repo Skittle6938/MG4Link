@@ -6,7 +6,6 @@
     <string name="trip_stop">기록 중지</string>
     <string name="trip_button_summary">주차하거나 중지할 때까지 기록합니다. 두 손가락 메뉴와 홈 화면에서도 사용할 수 있습니다.</string>
     <string name="trip_no_battery">배터리 잔량을 읽을 수 없습니다. 잠시 후 다시 시도하세요.</string>
-    <string name="trip_bad_percent">0에서 100 사이의 숫자를 입력하세요.</string>
     <string name="trip_started">주행 기록을 시작했습니다.</string>
     <string name="trip_saved">주행을 저장했습니다.</string>
     <string name="trip_too_short">주행이 너무 짧아 저장하지 않았습니다.</string>

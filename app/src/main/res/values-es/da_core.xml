@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_fork_notice">Versión comunitaria de DiAuto, mantenida por separado para el MG4.\ngithub.com/Skittle6938/MG4Link</string>
     <string name="battery_auto">Automático</string>
     <string name="battery_auto_value">%1$s · automático (%2$s)</string>
     <string name="battery_manual_value">%1$s · ajustado manualmente</string>
     <string name="battery_soh_manual_value">%1$s · ajustado manualmente</string>
-    <string name="battery_soh_source_default">valor predeterminado</string>
     <string name="battery_source_car">leído del coche</string>
     <string name="battery_source_default_pack">batería predeterminada de %1$d kWh</string>
     <string name="battery_value_percent">%1$s%%</string>
-    <string name="da_force_bt_music_on_connect">Cambiar a música por Bluetooth al conectar</string>
-    <string name="da_force_bt_music_on_connect_hint">Prueba con el modo híbrido activado. Al conectar Android Auto, pide al sistema multimedia del coche que seleccione Música Bluetooth, igual que la tarjeta de música de la pantalla de inicio. Para SAIC/MG. Desactivado de forma predeterminada.</string>
-    <string name="da_hybrid_bt_calls_hint">El modo híbrido necesita el Bluetooth del coche para música y llamadas (A2DP y HFP). Si Bluetooth está desactivado, la música, las llamadas y Gemini pueden quedarse en el teléfono, aunque el vídeo de Android Auto siga funcionando. El asistente y la navegación siguen usando el audio de Android Auto, al margen de la música por Wi-Fi.</string>
     <string name="da_hybrid_bt_music_needed">Conecta el teléfono al Bluetooth del coche para usar la música y las llamadas en modo híbrido. De lo contrario, pueden quedarse en el teléfono.</string>
     <string name="da_update">Actualizaciones</string>
     <string name="da_update_hint_available">Nueva versión disponible</string>
@@ -22,7 +17,6 @@
     <string name="da_update_hint_up_to_date">Versión %1$s · actualizada</string>
     <string name="da_update_hint_up_to_date_beta">Versión %1$s · actualizada, betas incluidas</string>
     <string name="da_update_install">Instalar %1$s</string>
-    <string name="da_wifi_music_trial_hint">Prueba de música por Wi-Fi. MG4Link desconecta la música Bluetooth del coche (A2DP) para evitar que se mezcle con el audio por Wi-Fi. Activa AAC, aumenta el búfer de audio a 1000–1500 ms y mantén una frecuencia de imagen moderada. Si sigue entrecortándose, vuelve a la música por Bluetooth del coche.</string>
     <string name="dset_abrp">Datos en tiempo real para ABRP</string>
     <string name="dset_abrp_key">Clave de API de ABRP</string>
     <string name="dset_abrp_key_summary">Identifica a MG4Link ante ABRP. Déjala como está si no usas tu propia clave de telemetría. Si ABRP rechaza los datos con frecuencia, crea una clave gratuita en abetterrouteplanner.com/resources/api.</string>
@@ -50,8 +44,6 @@
     <string name="dset_dongle_bt_guard_summary">Solo con un adaptador inalámbrico de Android Auto (dongle). Al arrancar, el coche espera (tiempo ajustado abajo) antes de conectar el teléfono por Bluetooth, para que el adaptador lo tome primero. Déjelo desactivado sin adaptador.</string>
     <string name="dset_dongle_wait">Prioridad al dongle: duración</string>
     <string name="dset_dongle_wait_summary">Tiempo que el coche espera Android Auto por el dongle antes de conectar el teléfono por Bluetooth como siempre. Solo con la opción de arriba.</string>
-    <string name="fullscreen_nav_only">Ocultar solo la barra izquierda</string>
-    <string name="ota_dialog_install_message">MG4Link %1$s se descargará (%2$s) y se instalará. Si no hay Wi-Fi, se usarán los datos móviles del coche. Después, MG4Link se reiniciará y Android Auto se interrumpirá unos segundos.</string>
     <string name="ota_dialog_no_stable_message">Aún no hay una versión oficial posterior a %1$s. Puedes recibir betas si activas la opción correspondiente en Ajustes.</string>
     <string name="ota_dialog_up_to_date_version">MG4Link %1$s es la última versión.</string>
     <string name="ota_progress_busy">Ya se está descargando o instalando una actualización.</string>

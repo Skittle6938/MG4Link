@@ -6,7 +6,6 @@
     <string name="trip_stop">Parar a gravação</string>
     <string name="trip_button_summary">Grava até você estacionar ou parar, também pelo menu de dois dedos e pela tela inicial.</string>
     <string name="trip_no_battery">Não foi possível ler o nível da bateria: tente novamente em instantes.</string>
-    <string name="trip_bad_percent">Digite um número de 0 a 100.</string>
     <string name="trip_started">Gravação da viagem iniciada.</string>
     <string name="trip_saved">Viagem salva.</string>
     <string name="trip_too_short">Viagem muito curta: não salva.</string>
