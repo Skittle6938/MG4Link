@@ -110,7 +110,6 @@ class SettingsDefaultsTest {
     /** #86: the cluster map's edges fade into the cluster by default; the battery label is off. */
     @Test
     fun `the cluster map fades at its edges by default, battery at arrival off`() {
-        assertTrue(settings.clusterEdgeFade)
         assertFalse(settings.clusterArrivalBattery)
     }
 

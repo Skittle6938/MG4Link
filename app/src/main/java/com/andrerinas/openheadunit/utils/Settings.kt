@@ -120,11 +120,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getInt("ui-scale-home-percent", 100)
         set(value) { prefs.edit().putInt("ui-scale-home-percent", value).apply() }
 
-    // UI Scale percentage for Settings
-    var uiScaleSettingsPercent: Int
-        get() = prefs.getInt("ui-scale-settings-percent", 100)
-        set(value) { prefs.edit().putInt("ui-scale-settings-percent", value).apply() }
-
     var micSampleRate: Int
         get() = prefs.getInt("mic-sample-rate", 16000)
         set(sampleRate) {
@@ -264,12 +259,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = try { prefs.getString("static-bssid", "0") } catch (e: Exception) { "0" } // Default 0 for Auto
         set(value) {
             prefs.edit().putString("static-bssid", value).apply()
-        }
-
-    var fakeSpeed: Boolean
-        get() = prefs.getBoolean("fake_speed", true)
-        set(value) {
-            prefs.edit().putBoolean("fake_speed", value).apply()
         }
 
     /** Switch the car's Wi-Fi client on during a USB session, so it joins known networks. */
@@ -460,11 +449,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             syncAutoStartOnBootToDeviceStorage(context, startsWithCar(context))
         }
 
-    /** The cluster map's edges fade into the cluster's black (#86); on by default. */
-    var clusterEdgeFade: Boolean
-        get() = clusterFadePx > 0
-        set(value) { clusterFadePx = if (value) com.andrerinas.openheadunit.aap.ClusterVideo.CLUSTER_FADE.toInt() else 0 }
-
     /**
      * How far the cluster map's edges fade out, in the 260 px map's pixels; 0 for none (#86). One of
      * [com.andrerinas.openheadunit.aap.ClusterVideo.FADE_SIZES]. Before, an on/off option: off is 0.
@@ -580,23 +564,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getInt("cached-surface-settings-hash", 0)
         set(value) { prefs.edit().putInt("cached-surface-settings-hash", value).apply() }
 
-    // Legacy Margins (can be removed later if unused)
-    var marginLeft: Int
-        get() = prefs.getInt("margin-left", 0)
-        set(value) { prefs.edit().putInt("margin-left", value).apply() }
-
-    var marginTop: Int
-        get() = prefs.getInt("margin-top", 0)
-        set(value) { prefs.edit().putInt("margin-top", value).apply() }
-
-    var marginRight: Int
-        get() = prefs.getInt("margin-right", 0)
-        set(value) { prefs.edit().putInt("margin-right", value).apply() }
-
-    var marginBottom: Int
-        get() = prefs.getInt("margin-bottom", 0)
-        set(value) { prefs.edit().putInt("margin-bottom", value).apply() }
-
     var fullscreenMode: FullscreenMode
         get() {
             // Migration logic
@@ -613,9 +580,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         set(value) { prefs.edit().putInt("fullscreen-mode", value.value).apply() }
 
     @Deprecated("Use fullscreenMode instead")
-    var startInFullscreenMode: Boolean
-        get() = fullscreenMode != FullscreenMode.NONE
-        set(value) { fullscreenMode = if (value) FullscreenMode.IMMERSIVE else FullscreenMode.NONE }
 
     /**
      * Deliberately corrupts the projected video stream, for testing the reassembler's failure paths.
@@ -839,9 +803,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = (batteryNetCapacityKwh * batteryStateOfHealthPercent / 100f).coerceIn(1f, 200f)
 
     @Deprecated("Use batteryNetCapacityKwh", ReplaceWith("batteryNetCapacityKwh"))
-    var batteryDemoCapacityKwh: Float
-        get() = batteryNetCapacityKwh
-        set(value) { batteryNetCapacityKwh = value }
 
     var headUnitModel: String
         get() = prefs.getString("head-unit-model", "SWI69")!!
@@ -856,27 +817,6 @@ class Settings(private val context: Context, private val store: SharedPreference
      * encode and send over Wi-Fi, smooth enough in a car. The former choice of 60 is ignored.
      */
     val fpsLimit: Int get() = 30
-
-    var hasAcceptedDisclaimer: Boolean
-        get() = prefs.getBoolean("has-accepted-disclaimer", false)
-        set(value) { prefs.edit().putBoolean("has-accepted-disclaimer", value).apply() }
-
-    var hasCompletedSetupWizard: Boolean
-        get() = prefs.getBoolean("has-completed-setup-wizard", false)
-        set(value) { prefs.edit().putBoolean("has-completed-setup-wizard", value).apply() }
-
-    // Version of the onboarding flow the user has already seen. When this is lower than
-    // CURRENT_ONBOARDING_VERSION the wizard is shown again (so upgraders see new steps once).
-    // Migration: users who finished the old dialog wizard are treated as having seen version 1.
-    var onboardingVersion: Int
-        get() {
-            if (!prefs.contains("onboarding-version") &&
-                prefs.getBoolean("has-completed-setup-wizard", false)) {
-                return 1
-            }
-            return prefs.getInt("onboarding-version", 0)
-        }
-        set(value) { prefs.edit().putInt("onboarding-version", value).apply() }
 
     // One-shot: the wizard changed the rendering backend, so on the next projection we ask the user
     // to confirm the picture is visible (a wrong renderer can leave a black screen while audio still
@@ -1095,10 +1035,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("mic-auto-gain-control", false)
         set(value) { prefs.edit().putBoolean("mic-auto-gain-control", value).apply() }
 
-    var useNativeSsl: Boolean
-        get() = prefs.getBoolean("use-native-ssl", false)
-        set(value) { prefs.edit().putBoolean("use-native-ssl", value).apply() }
-
     var autoStartOnUsb: Boolean
         get() = prefs.getBoolean("auto-start-on-usb", false)
         set(value) { prefs.edit().putBoolean("auto-start-on-usb", value).apply() }
@@ -1175,28 +1111,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("open-on-launcher-aa-click", true)
         set(value) { prefs.edit().putBoolean("open-on-launcher-aa-click", value).apply() }
 
-    var autoConnectPriorityOrder: List<String>
-        get() {
-            val stored = prefs.getString("auto-connect-priority-order", null)
-            val order = if (stored.isNullOrEmpty()) {
-                DEFAULT_AUTO_CONNECT_ORDER.toMutableList()
-            } else {
-                stored.split(",").toMutableList()
-            }
-            // Migration safety: append any missing methods at end
-            for (method in DEFAULT_AUTO_CONNECT_ORDER) {
-                if (method !in order) {
-                    order.add(method)
-                }
-            }
-            // Remove unknown methods
-            order.retainAll(DEFAULT_AUTO_CONNECT_ORDER)
-            return order
-        }
-        set(value) {
-            prefs.edit().putString("auto-connect-priority-order", value.joinToString(",")).apply()
-        }
-
     /** The phones DiAuto connects, in the driver's order of priority (first = preferred). */
     var autoStartBluetoothDeviceMacs: Set<String>
         get() {
@@ -1219,18 +1133,6 @@ class Settings(private val context: Context, private val store: SharedPreference
     var autoStartBluetoothDeviceName: String
         get() = prefs.getString("auto-start-bt-name", "")!!
         set(value) { prefs.edit().putString("auto-start-bt-name", value).apply() }
-
-    var autoStartBluetoothDeviceMac: String
-        get() = autoStartBluetoothDeviceMacs.firstOrNull() ?: ""
-        set(value) {
-            val current = autoStartBluetoothDeviceMacs.toMutableSet()
-            if (value.isNotEmpty()) {
-                current.add(value)
-            } else {
-                current.clear()
-            }
-            autoStartBluetoothDeviceMacs = current
-        }
 
     var appLanguage: String
         get() = LocaleHelper.preference(context)
@@ -1398,12 +1300,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             prefs.edit().putLong("fixed-sun-longitude", value.toRawBits()).apply()
         }
 
-
-    // Suppresses the "internet required" notice before opening the map picker once the
-    // user has chosen "don't show again".
-    var hideMapInternetNotice: Boolean
-        get() = prefs.getBoolean("hide-map-internet-notice", false)
-        set(value) { prefs.edit().putBoolean("hide-map-internet-notice", value).apply() }
 
     // User-defined places (Home, Garage, ...) for the "Location (by area)" theme mode.
     var geofenceLocations: List<com.andrerinas.openheadunit.location.GeofenceLocation>
@@ -1770,10 +1666,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             fun fromInt(value: Int) = map[value] ?: AUTOMATIC
         }
     }
-
-    var monochromeIcons: Boolean
-        get() = prefs.getBoolean("monochrome-icons", false)
-        set(value) { prefs.edit().putBoolean("monochrome-icons", value).apply() }
 
     var useExtremeDarkMode: Boolean
         get() = prefs.getBoolean("use-extreme-dark-mode", false)
