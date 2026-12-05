@@ -15,15 +15,15 @@
     <string name="da_usb">Připojit přes USB</string>
     <string name="da_usb_hint">Raději kabel? Připojte telefon.</string>
     <string name="da_settings_hint">Nastavte si vše po svém.</string>
-    <string name="da_close">Domů vozu</string>
+    <string name="da_close">Domovská obrazovka vozu</string>
     <string name="da_update">Aktualizace</string>
     <string name="da_update_install">Nainstalovat %1$s</string>
     <string name="da_update_hint_checking">Hledám aktualizaci…</string>
     <string name="da_update_hint_current">Verze %1$s</string>
     <string name="da_update_hint_up_to_date">Verze %1$s · aktuální</string>
-    <string name="da_update_hint_up_to_date_beta">Verze %1$s · aktuální, včetně bet</string>
+    <string name="da_update_hint_up_to_date_beta">Verze %1$s · aktuální, včetně betaverzí</string>
     <string name="da_update_hint_available">K dispozici je nová verze</string>
-    <string name="da_update_hint_available_beta">K dispozici je nová beta</string>
+    <string name="da_update_hint_available_beta">K dispozici je nová betaverze</string>
     <string name="da_update_hint_failed">Verze %1$s · nelze ověřit</string>
     <string name="da_pair">Spárovat telefon</string>
     <string name="da_no_paired">Nejprve spárujte telefon s Androidem s vozem. Po dokončení párování se sem vraťte.</string>
@@ -33,7 +33,7 @@
     <string name="da_preferences">Vaše jízda, po vašem.</string>
     <string name="da_preferences_hint">Připojení, zobrazení a zvuk na jednom místě.</string>
     <string name="da_automation">Automatické připojení</string>
-    <string name="da_automation_hint">Spouštět s vozem a znovu se připojit k telefonu.</string>
+    <string name="da_automation_hint">Spouštět s vozem a automaticky znovu připojovat telefon.</string>
     <string name="da_display">Zobrazení a výkon</string>
     <string name="da_display_hint">Velikost obrazu, snímková frekvence a nastavení zvuku.</string>
     <string name="da_permissions">Oprávnění</string>
@@ -43,10 +43,10 @@
     <string name="da_saved_hint">Změny nastavení videa se projeví při příštím připojení.</string>
     <string name="da_settings_subtitle">Upravte zobrazení, zvuk a připojení.</string>
     <string name="da_bluetooth_music">Hybridní zvuk (hudba přes BT)</string>
-    <string name="da_bluetooth_music_hint">Video přes Wi‑Fi, hudba přes Bluetooth vozu. Ve výchozím stavu vypnuto: hudba zůstává na Wi‑Fi Android Auto. Zapněte, pokud se hudba přes Wi‑Fi trhá. Nechte telefon spárovaný s Bluetooth vozu. Po změně znovu připojte Android Auto.</string>
+    <string name="da_bluetooth_music_hint">Video přes Wi-Fi, hudba přes Bluetooth vozu. Ve výchozím stavu vypnuto: hudba zůstává na Wi-Fi Android Auto. Zapněte, pokud se hudba přes Wi-Fi trhá. Nechte telefon spárovaný s Bluetooth vozu. Po změně znovu připojte Android Auto.</string>
     <string name="da_hybrid_bt_music_needed">Pro hudbu a hovory připojte telefon k Bluetooth vozu (hybridní režim). Jinak mohou zůstat v telefonu.</string>
-    <string name="da_hybrid_bt_calls_hint">Hybridní režim potřebuje Bluetooth vozu (A2DP + telefon/HFP). Když je Bluetooth vypnuté, hudba, hovory a Gemini mohou zůstat v telefonu, zatímco video Android Auto funguje dál. Zvuk asistenta a navigace dál jde přes Android Auto (ne hudba přes Wi‑Fi).</string>
-    <string name="da_wifi_music_trial_hint">Zkouška hudby přes Wi‑Fi: MG4Link odpojí hudbu přes Bluetooth vozu (A2DP), aby se nemísila se zvukem přes Wi‑Fi. Zapněte AAC, zvyšte vyrovnávací paměť médií přes Wi‑Fi (1000–1500 ms) a ponechte střední snímkovou frekvenci. Pokud se to stále trhá, vraťte se k hudbě přes Bluetooth vozu.</string>
+    <string name="da_hybrid_bt_calls_hint">Hybridní režim potřebuje Bluetooth vozu (A2DP + telefon/HFP). Když je Bluetooth vypnuté, hudba, hovory a Gemini mohou zůstat v telefonu, zatímco video Android Auto funguje dál. Zvuk asistenta a navigace dál jde přes Android Auto (ne hudba přes Wi-Fi).</string>
+    <string name="da_wifi_music_trial_hint">Zkouška hudby přes Wi-Fi: MG4Link odpojí hudbu přes Bluetooth vozu (A2DP), aby se nemísila se zvukem přes Wi-Fi. Zapněte AAC, zvyšte vyrovnávací paměť médií přes Wi-Fi (1000–1500 ms) a ponechte střední snímkovou frekvenci. Pokud se to stále trhá, vraťte se k hudbě přes Bluetooth vozu.</string>
     <string name="da_force_bt_music_on_connect">Při připojení přepnout vůz na hudbu přes BT</string>
     <string name="da_force_bt_music_on_connect_hint">Test: když se Android Auto připojí (hybridní režim zapnutý), požádá mediální službu vozu o výběr Bluetooth hudby, stejně jako karta hudby na domovské obrazovce. SAIC / MG. Ve výchozím stavu vypnuto.</string>
 </resources>

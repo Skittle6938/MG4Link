@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_cluster_media">Skladba v přístrojovém štítu (experimentální)</string>
-    <string name="dset_cluster_media_summary">Zobrazí obal, název a interpreta skladby hrající přes Android Auto na stránce médií přístrojového štítu. Pro vozy, jejichž štít má stránku médií (#76).</string>
+    <string name="dset_cluster_media">Hudba na přístrojovém displeji (experimentální)</string>
+    <string name="dset_cluster_media_summary">Zobrazí obal alba, název skladby a interpreta z Android Auto na multimediální stránce přístrojového displeje. Pouze pro vozy s touto stránkou (#76).</string>
 </resources>

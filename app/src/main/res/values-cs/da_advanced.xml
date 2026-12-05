@@ -2,17 +2,17 @@
 <resources>
     <string name="dset_advanced">Pokročilé možnosti</string>
     <string name="dset_battery_waiting">Čekám na vůz…</string>
-    <string name="dset_first_call_delay">První volání telefonu po</string>
-    <string name="dset_first_call_delay_summary">Když se vůz spustí a telefon ještě není připojen přes Bluetooth, MG4Link ho po této době zavolá. 15 s dává vozu čas připojit ho sám; pokud to váš vůz nikdy neudělá, kratší doba připojí dříve.</string>
-    <string name="dset_wait_bt_links">Počkat na Bluetooth vozu</string>
+    <string name="dset_first_call_delay">První pokus o připojení telefonu po</string>
+    <string name="dset_first_call_delay_summary">Pokud telefon při spuštění vozu ještě není připojen přes Bluetooth, MG4Link se jej po této prodlevě pokusí připojit. Prodleva 15 s dává vozu čas na vlastní opětovné připojení. Pokud se vůz sám nepřipojuje, kratší prodleva připojení urychlí.</string>
+    <string name="dset_wait_bt_links">Počkat na připojení Bluetooth vozu</string>
     <string name="dset_wait_bt_links_summary">Před spuštěním Android Auto čeká až 5 s, než vůz dokončí připojení telefonu přes Bluetooth, aby hudba, která se spustí sama, hrála ve voze, a ne z reproduktoru telefonu.</string>
     <string name="dset_dongle_bt_guard">Přednost adaptéru Android Auto (experimentální)</string>
     <string name="dset_dongle_bt_guard_summary">Jen pro bezdrátový adaptér Android Auto (dongle). Při spuštění vůz počká (doba níže), než připojí telefon přes Bluetooth, aby se k němu adaptér dostal první. Bez adaptéru nechte vypnuté.</string>
-    <string name="dset_dongle_wait">Přednost adaptéru: jak dlouho</string>
+    <string name="dset_dongle_wait">Prodleva pro přednost adaptéru</string>
     <string name="dset_dongle_wait_summary">Jak dlouho vůz čeká na Android Auto přes adaptér, než připojí telefon přes Bluetooth jako obvykle. Jen s možností výše.</string>
     <string name="dset_keep_car_wifi">Ponechat Wi-Fi vozu (experimentální)</string>
-    <string name="dset_keep_car_wifi_summary">Během bezdrátového Android Auto nechá Wi-Fi vozu připojenou k internetu, pokud to její síť dovolí.</string>
-    <string name="dset_keep_car_wifi_explain">Když je vůz připojen k Wi-Fi síti 5 GHz na kanálu 36 až 48 (například domácí router), zůstane připojen k internetu a hotspot bezdrátového Android Auto se otevře na stejném kanálu. Jediné Wi-Fi rádio vozu pak nemusí přepínat kanály, což způsobuje krátké výpadky.\n\nKdyž za jízdy zapnete Wi-Fi vozu, má 30 s na připojení ke známé síti. Android Auto se může během hledání na pár sekund přerušit, a asi na 15 s, pokud se hotspot musí přesunout na kanál sítě. MG4Link si pamatuje kanál této sítě (například hotspotu telefonu), takže se příští hotspot otevře rovnou na něm.\n\nNa jiném kanálu, na 2,4 GHz nebo jakmile vůz za jízdy ztratí síť, se Wi-Fi vozu vypne jako obvykle. Android Auto může mít o něco menší šířku pásma, dokud kanál sdílejí.\n\nPokud zaznamenáte jiné nestability než ty popsané výše (během připojení), nahlaste je prosím na GitHubu s logem.</string>
+    <string name="dset_keep_car_wifi_summary">Při bezdrátovém používání Android Auto ponechá aktivní internetové připojení vozu přes Wi-Fi, pokud to síť umožňuje.</string>
+    <string name="dset_keep_car_wifi_explain">Připojí-li se vůz k síti Wi-Fi v pásmu 5 GHz na kanálu 36 až 48 (například k domácímu routeru), zůstane připojen k internetu a hotspot bezdrátového Android Auto se spustí na stejném kanálu. Modul Wi-Fi vozu tak nemusí přepínat kanály, což jinak způsobuje krátké výpadky.\n\nZapnete-li za jízdy Wi-Fi vozu, má vůz 30 s na připojení ke známé síti. Během hledání se Android Auto může na několik sekund přerušit, případně asi na 15 s, pokud se hotspot musí přesunout na kanál sítě. MG4Link si kanál této sítě (například hotspotu telefonu) zapamatuje a příště na něm hotspot rovnou spustí.\n\nNa jiném kanálu, v pásmu 2,4 GHz nebo při ztrátě sítě za jízdy se Wi-Fi vozu vypne jako obvykle. Při sdílení kanálu může mít Android Auto o něco nižší přenosovou kapacitu.\n\nPokud zaznamenáte jiné problémy se stabilitou připojení než výše uvedené, nahlaste je prosím na GitHubu a přiložte protokol.</string>
     <string name="dset_keep_car_wifi_enable">Zapnout</string>
     <string name="dset_reset_settings">Výchozí nastavení</string>
     <string name="dset_reset_settings_summary">Vrátí všechna nastavení MG4Link na výchozí hodnoty.</string>

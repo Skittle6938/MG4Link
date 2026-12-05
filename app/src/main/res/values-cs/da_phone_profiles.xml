@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">Nastavení pro každý telefon</string>
-    <string name="dset_phone_profiles_summary">Každý telefon má vlastní nastavení zobrazení, bezdrátové Android Auto a Spouštět s vozem: telefon zvolte nahoře v sekcích Připojení a Zobrazení. Zvuk a Wi-Fi vozu zůstávají společné.</string>
+    <string name="dset_phone_profiles_summary">Každý telefon má vlastní nastavení zobrazení, bezdrátového Android Auto a volby Spouštět s vozem. Telefon vyberte nahoře v sekcích Připojení a Zobrazení. Nastavení zvuku a Wi-Fi vozu zůstává společné.</string>
     <string name="dset_settings_of">Nastavení pro</string>
-    <string name="dset_settings_of_connection_summary">Sekce Připojení patří telefonu zvolenému zde. Zbytek této stránky je stejný pro všechny telefony.</string>
-    <string name="dset_settings_of_display_summary">Celá tato stránka patří telefonu zvolenému zde a vrátí se, když se připojí.</string>
+    <string name="dset_settings_of_connection_summary">Sekce Připojení platí pro zde vybraný telefon. Zbytek stránky je společný pro všechny telefony.</string>
+    <string name="dset_settings_of_display_summary">Všechna nastavení na této stránce patří zde vybranému telefonu a obnoví se při jeho připojení.</string>
     <string name="dset_other_phones">Ostatní telefony</string>
-    <string name="dset_other_phones_summary">Ostatní telefony jsou ty, které ještě nemají vlastní nastavení: telefon, který se připojuje poprvé, začíná s těmito.</string>
+    <string name="dset_other_phones_summary">Ostatní telefony zatím nemají vlastní nastavení. Při prvním připojení použijí tyto hodnoty.</string>
     <string name="dset_phone_connected">%1$s (připojen)</string>
     <string name="dset_phone_unnamed">Telefon bez názvu</string>
     <string name="dset_take_screen">Zobrazit Android Auto po připojení</string>

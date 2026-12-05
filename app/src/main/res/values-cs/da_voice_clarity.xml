@@ -2,6 +2,6 @@
 <resources>
     <string name="dset_voice_clarity">Srozumitelnost hlasu</string>
     <string name="dset_voice_clarity_summary">Filtr pro pokyny a asistenta: odstraní dunivé basy a zvýrazní souhlásky. Od příštího pokynu.</string>
-    <string name="dset_voice_headroom">Rezerva hlasu</string>
-    <string name="dset_voice_headroom_summary">Trochu ztiší pokyny, aby zpracování v autě nepřebudilo; pro vyrovnání zvyšte hlasitost navigace v autě.</string>
+    <string name="dset_voice_headroom">Rezerva hlasitosti hlasu</string>
+    <string name="dset_voice_headroom_summary">Mírně ztiší pokyny, aby nedocházelo k přebuzení při zpracování zvuku ve voze. Rozdíl můžete vyrovnat zvýšením hlasitosti navigace ve voze.</string>
 </resources>

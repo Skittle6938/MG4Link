@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_abrp">Živá data do ABRP</string>
-    <string name="dset_abrp_summary">Posílá nabití, výkon, rychlost a polohu do A Better Routeplanner přes vlastní připojení vozu k internetu (T-box), takže ABRP plánuje podle skutečného stavu baterie. Zhruba každých 10 s za jízdy, méně při parkování. Využívá mobilní data vozu.</string>
+    <string name="dset_abrp_summary">Odesílá stav nabití, výkon, rychlost a polohu do A Better Routeplanner přes vlastní internetové připojení vozu (T-box), takže ABRP plánuje podle skutečného stavu nabití baterie. Za jízdy zhruba každých 10 s, při parkování méně často. Využívá mobilní data vozu.</string>
     <string name="dset_abrp_token">Token ABRP</string>
     <string name="dset_abrp_token_summary">V aplikaci ABRP: nastavení vašeho vozu, Živá data, pak Generic. Zkopírujte token, který se tam zobrazí.</string>
     <string name="dset_abrp_key">Klíč API ABRP</string>
@@ -12,7 +12,7 @@
     <string name="dset_abrp_test">Vyzkoušet</string>
     <string name="dset_abrp_token_empty">Nejprve zadejte token.</string>
     <string name="dset_abrp_testing">Odesílám jedno měření do ABRP…</string>
-    <string name="dset_abrp_test_ok">ABRP měření přijalo: váš vůz by teď měl v ABRP ukazovat živá data.</string>
+    <string name="dset_abrp_test_ok">ABRP přijalo údaje z měření: nyní by se v ABRP měla zobrazovat živá data vašeho vozu.</string>
     <string name="dset_abrp_test_refused">ABRP měření odmítlo (%1$s). Zkontrolujte token.</string>
     <string name="dset_abrp_test_rate">ABRP teď přijímá na klíč MG4Link příliš mnoho měření. Zkuste to znovu za minutu, nebo použijte vlastní telemetrický klíč.</string>
     <string name="dset_abrp_test_offline">Vůz teď nemá internet (T-box bez signálu nebo s vyčerpanými daty). Token zůstává uložen a měření se odešlou, jakmile bude připojení.</string>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_section_android_auto">Android Auto</string>
-    <string name="dset_section_extra_map">Další mapa</string>
-    <string name="dset_section_cluster">Přístrojový štít</string>
+    <string name="dset_section_extra_map">Doplňková mapa</string>
+    <string name="dset_section_cluster">Přístrojový displej</string>
     <string name="dset_section_maps">Google Maps</string>
     <string name="dset_section_abrp">ABRP</string>
     <string name="dset_section_battery">Baterie</string>

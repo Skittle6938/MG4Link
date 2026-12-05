@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dset_extra_map">Další mapa</string>
-    <string name="dset_extra_map_summary">Druhá, menší mapa Android Auto jen s mapou a navigací, pro přístrojový štít nebo jinou aplikaci. Od příštího připojení.</string>
+    <string name="dset_extra_map">Doplňková mapa</string>
+    <string name="dset_extra_map_summary">Druhá, menší mapa Android Auto s navigačními pokyny pro přístrojový displej nebo jinou aplikaci. Platí od příštího připojení.</string>
     <string name="dset_map_target">Kde ji zobrazit</string>
-    <string name="dset_map_target_summary">Štít: na stránce navigace přístrojového štítu. Jiná aplikace: v dlaždici jiné aplikace, například MG4 Dash.</string>
-    <string name="dset_map_target_cluster">Štít</string>
+    <string name="dset_map_target_summary">Přístrojový displej: na navigační stránce za volantem. Jiná aplikace: v jejím widgetu, například v MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Přístrojový displej</string>
     <string name="dset_map_target_dash">Jiná aplikace</string>
-    <string name="dset_map_theme">Motiv další mapy</string>
-    <string name="dset_map_theme_summary">Automaticky sleduje noční režim Android Auto, bez nového připojení. Waze tuto mapu kreslí vždy tmavou.</string>
+    <string name="dset_map_theme">Motiv doplňkové mapy</string>
+    <string name="dset_map_theme_summary">Automatický režim se řídí nočním režimem Android Auto bez nutnosti opětovného připojení. Waze tuto mapu vždy zobrazuje v tmavém režimu.</string>
     <string name="dset_map_theme_auto">Automaticky</string>
     <string name="dset_map_theme_light">Světlý</string>
     <string name="dset_map_theme_dark">Tmavý</string>
-    <string name="dset_cluster_map_size">Velikost další mapy</string>
-    <string name="dset_cluster_map_size_summary">Nižší: menší panely a text, více mapy v zobrazení. 120 a 160 dpi jsou nejostřejší. Nastavuje se zvlášť pro štít a pro jinou aplikaci. Od příštího připojení.</string>
-    <string name="dset_cluster_arrival">Baterie v cíli</string>
-    <string name="dset_cluster_arrival_summary">Přidá do další mapy odhad baterie, která zbude na příští zastávce. MG4Link ho počítá s modelem spotřeby, který posílá Google Maps, při průměrné rychlosti cesty, takže se může mírně lišit od údaje Map, který sleduje rychlost a stoupání každého úseku.</string>
-    <string name="dset_cluster_fade">Prolnout okraje mapy ve štítu</string>
-    <string name="dset_cluster_fade_summary">Jak daleko okraje mapy přecházejí do pozadí štítu, aby s ním splynula. Baterie v cíli zůstává nad ní ostrá. Od příštího připojení.</string>
-    <string name="dset_cluster_corner">Zaoblit rohy mapy ve štítu</string>
-    <string name="dset_cluster_corner_summary">Jak moc jsou rohy mapy ve štítu zaoblené. Od příštího připojení.</string>
+    <string name="dset_cluster_map_size">Velikost doplňkové mapy</string>
+    <string name="dset_cluster_map_size_summary">Nižší hodnota: menší panely a text, větší zobrazená část mapy. Nejostřejší obraz poskytuje 120 a 160 dpi. Nastavuje se zvlášť pro přístrojový displej a pro jinou aplikaci. Platí od příštího připojení.</string>
+    <string name="dset_cluster_arrival">Stav nabití v cíli</string>
+    <string name="dset_cluster_arrival_summary">Na doplňkové mapě zobrazí odhad zbývajícího nabití baterie na příští zastávce. MG4Link jej vypočítá z modelu spotřeby předávaného do Map Google a průměrné rychlosti jízdy. Odhad se proto může mírně lišit od údaje Map Google, které zohledňují rychlost a stoupání jednotlivých úseků.</string>
+    <string name="dset_cluster_fade">Plynulé okraje mapy na přístrojovém displeji</string>
+    <string name="dset_cluster_fade_summary">Určuje šířku přechodu okrajů mapy do pozadí přístrojového displeje. Údaj o nabití v cíli zůstává ostrý. Platí od příštího připojení.</string>
+    <string name="dset_cluster_corner">Zaoblení rohů mapy na přístrojovém displeji</string>
+    <string name="dset_cluster_corner_summary">Určuje míru zaoblení rohů mapy na přístrojovém displeji. Platí od příštího připojení.</string>
     <string name="dset_cluster_temporary">Dočasné: tato volba zmizí, jakmile se najde nejlepší hodnota.</string>
 </resources>
