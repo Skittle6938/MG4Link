@@ -5,7 +5,6 @@ import android.animation.PropertyValuesHolder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -112,20 +111,6 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    override fun attachBaseContext(newBase: Context) {
-        val settings  = Settings(newBase)
-        val scale = settings.uiScaleHomePercent / 100.0f
-        if (scale != 1.0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            val cfg = Configuration(newBase.resources.configuration)
-            val metrics = newBase.resources.displayMetrics
-            cfg.densityDpi = (metrics.densityDpi * scale).toInt()
-            val ctx = newBase.createConfigurationContext(cfg)
-            super.attachBaseContext(ctx)
-        } else {
-            super.attachBaseContext(newBase)
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         requestedOrientation = Settings(this).screenOrientation.androidOrientation
         super.onCreate(savedInstanceState)
@@ -145,14 +130,6 @@ class MainActivity : BaseActivity() {
         }
 
         setTheme(R.style.AppTheme)
-        val mainSettings = Settings(this)
-        val isNightActive = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        if (mainSettings.appTheme == Settings.AppTheme.EXTREME_DARK ||
-            (mainSettings.useExtremeDarkMode && isNightActive)) {
-            theme.applyStyle(R.style.ThemeOverlay_ExtremeDark, true)
-        } else if (mainSettings.useGradientBackground) {
-            theme.applyStyle(R.style.ThemeOverlay_GradientBackground, true)
-        }
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
@@ -452,7 +429,6 @@ class MainActivity : BaseActivity() {
     private fun applyAutoConnectStatusText(text: String) {
         findViewById<android.widget.TextView>(R.id.auto_connect_pill_text)?.text = text
         findViewById<android.widget.TextView>(R.id.auto_connect_loading_default_text)?.text = text
-        findViewById<android.widget.TextView>(R.id.auto_connect_loading_custom_text)?.text = text
     }
 
     private fun hideAutoConnectPill() {
@@ -513,23 +489,19 @@ class MainActivity : BaseActivity() {
         val mediaType = settings.loadingScreenMediaType
 
         val defaultContent = findViewById<View>(R.id.auto_connect_loading_default_content)
-        val customTextOverlay = findViewById<View>(R.id.auto_connect_loading_custom_text_overlay)
         val customImage = findViewById<ImageView>(R.id.auto_connect_loading_custom_image)
         val customVideo = findViewById<VideoView>(R.id.auto_connect_loading_custom_video)
         val overlay = findViewById<View>(R.id.auto_connect_loading_overlay)
 
         // Apply the optional custom status text (e.g. "Connecting to Pixel 8…").
         // Falls back to the default "Android Auto is starting…" when no override
-        // is set. Both the default and custom-media text overlays share the same
-        // string so the wording stays consistent regardless of media presence.
+        // is set.
         val statusText = autoConnectStatusText ?: getString(R.string.android_auto_starting)
         findViewById<android.widget.TextView>(R.id.auto_connect_loading_default_text)?.text = statusText
-        findViewById<android.widget.TextView>(R.id.auto_connect_loading_custom_text)?.text = statusText
 
         if (mediaPath.isEmpty() || mediaType.isEmpty()) {
             // No custom media — show default text + spinner over the dark backdrop.
             defaultContent?.visibility = View.VISIBLE
-            customTextOverlay?.visibility = View.GONE
             customImage?.visibility = View.GONE
             customVideo?.visibility = View.GONE
             overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
@@ -542,7 +514,6 @@ class MainActivity : BaseActivity() {
             settings.loadingScreenMediaPath = ""
             settings.loadingScreenMediaType = ""
             defaultContent?.visibility = View.VISIBLE
-            customTextOverlay?.visibility = View.GONE
             customImage?.visibility = View.GONE
             customVideo?.visibility = View.GONE
             overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
@@ -551,16 +522,6 @@ class MainActivity : BaseActivity() {
 
         defaultContent?.visibility = View.GONE
         overlay?.setBackgroundColor(Color.BLACK)
-
-        if (settings.loadingScreenShowText) {
-            customTextOverlay?.visibility = View.VISIBLE
-        } else {
-            customTextOverlay?.visibility = View.GONE
-        }
-
-        val keepRatio = settings.loadingScreenKeepAspectRatio
-        val scalePercent = settings.loadingScreenScalePercent
-        val scale = scalePercent / 100f
 
         val ov = overlay
         val img = customImage
@@ -571,15 +532,15 @@ class MainActivity : BaseActivity() {
                 if (cw > 0 && ch > 0) {
                     val lp = img.layoutParams as? FrameLayout.LayoutParams
                     if (lp != null) {
-                        lp.width = (cw * scale).toInt()
-                        lp.height = (ch * scale).toInt()
+                        lp.width = cw
+                        lp.height = ch
                         lp.gravity = android.view.Gravity.CENTER
                         img.layoutParams = lp
                     }
                 }
             }
         }
-        customImage?.scaleType = if (keepRatio) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.FIT_XY
+        customImage?.scaleType = ImageView.ScaleType.FIT_CENTER
 
         try {
             when (mediaType) {
@@ -588,19 +549,17 @@ class MainActivity : BaseActivity() {
                     customImage?.visibility = View.VISIBLE
                     if (customImage != null) {
                         Glide.with(this).load(file).into(customImage)
-                        if (keepRatio) {
-                            autoConnectKenBurnsAnim?.cancel()
-                            val scaleAnim = ObjectAnimator.ofPropertyValuesHolder(
-                                customImage,
-                                PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.05f),
-                                PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.05f)
-                            )
-                            scaleAnim.duration = 8000
-                            scaleAnim.repeatMode = ObjectAnimator.REVERSE
-                            scaleAnim.repeatCount = ObjectAnimator.INFINITE
-                            scaleAnim.start()
-                            autoConnectKenBurnsAnim = scaleAnim
-                        }
+                        autoConnectKenBurnsAnim?.cancel()
+                        val scaleAnim = ObjectAnimator.ofPropertyValuesHolder(
+                            customImage,
+                            PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.05f),
+                            PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.05f)
+                        )
+                        scaleAnim.duration = 8000
+                        scaleAnim.repeatMode = ObjectAnimator.REVERSE
+                        scaleAnim.repeatCount = ObjectAnimator.INFINITE
+                        scaleAnim.start()
+                        autoConnectKenBurnsAnim = scaleAnim
                     }
                 }
                 "gif" -> {
@@ -615,7 +574,7 @@ class MainActivity : BaseActivity() {
                     customVideo?.visibility = View.VISIBLE
                     customVideo?.setVideoPath(file.absolutePath)
                     customVideo?.setOnPreparedListener { mp ->
-                        mp.isLooping = settings.loadingScreenLoopVideo
+                        mp.isLooping = true
                         mp.setVolume(0f, 0f)
 
                         try {
@@ -626,23 +585,19 @@ class MainActivity : BaseActivity() {
                                 val ch = overlay.height
                                 if (cw > 0 && ch > 0) {
                                     val lp = customVideo.layoutParams as FrameLayout.LayoutParams
-                                    if (keepRatio && vw > 0 && vh > 0) {
+                                    if (vw > 0 && vh > 0) {
                                         val videoRatio = vw.toFloat() / vh
                                         val containerRatio = cw.toFloat() / ch
-                                        val baseWidth: Int
-                                        val baseHeight: Int
                                         if (videoRatio > containerRatio) {
-                                            baseWidth = cw
-                                            baseHeight = (cw / videoRatio).toInt()
+                                            lp.width = cw
+                                            lp.height = (cw / videoRatio).toInt()
                                         } else {
-                                            baseHeight = ch
-                                            baseWidth = (ch * videoRatio).toInt()
+                                            lp.height = ch
+                                            lp.width = (ch * videoRatio).toInt()
                                         }
-                                        lp.width = (baseWidth * scale).toInt()
-                                        lp.height = (baseHeight * scale).toInt()
                                     } else {
-                                        lp.width = (cw * scale).toInt()
-                                        lp.height = (ch * scale).toInt()
+                                        lp.width = cw
+                                        lp.height = ch
                                     }
                                     lp.gravity = android.view.Gravity.CENTER
                                     customVideo.layoutParams = lp
@@ -656,7 +611,6 @@ class MainActivity : BaseActivity() {
                         AppLog.e("Auto-connect overlay: error playing custom video")
                         // Fall back to default text on video error.
                         findViewById<View>(R.id.auto_connect_loading_custom_video)?.visibility = View.GONE
-                        customTextOverlay?.visibility = View.GONE
                         defaultContent?.visibility = View.VISIBLE
                         overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
                         true
@@ -668,7 +622,6 @@ class MainActivity : BaseActivity() {
             AppLog.e("Auto-connect overlay: failed to load media: ${e.message}")
             customImage?.visibility = View.GONE
             customVideo?.visibility = View.GONE
-            customTextOverlay?.visibility = View.GONE
             defaultContent?.visibility = View.VISIBLE
             overlay?.setBackgroundColor(Color.parseColor("#CC000000"))
         }
@@ -685,7 +638,6 @@ class MainActivity : BaseActivity() {
         autoConnectKenBurnsAnim = null
         findViewById<View>(R.id.auto_connect_loading_custom_video)?.visibility = View.GONE
         findViewById<View>(R.id.auto_connect_loading_custom_image)?.visibility = View.GONE
-        findViewById<View>(R.id.auto_connect_loading_custom_text_overlay)?.visibility = View.GONE
 
         val hasCustomVideo = App.provide(this).settings.loadingScreenMediaType == "video"
         if (hasCustomVideo) {

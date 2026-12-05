@@ -32,7 +32,7 @@ object CodecTypeSelectionPolicy {
     /**
      * @param detected what `VideoDecoder.detectCodecType` made of the first packet, or null when it
      *   found no parameter set it recognised.
-     * @param requested the codec type implied by `Settings.videoCodec`.
+     * @param requested the codec type asked by default: H.264 since the codec setting was removed.
      * @param hevcDetectable true when the sniff can positively identify HEVC, i.e.
      *   [VideoDecoder.isHevcSupported]. When false the sniff's H.264 answer may be a misread H.265
      *   stream and carries no information.

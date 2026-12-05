@@ -65,10 +65,6 @@ class GlProjectionView(context: Context) : GLSurfaceView(context), IProjectionVi
         renderer.setScale(scaleX, scaleY)
     }
 
-    fun setDesaturation(value: Float) {
-        renderer.setDesaturation(value)
-    }
-
     override fun renderYuv420Frame(
         width: Int,
         height: Int,
@@ -209,8 +205,8 @@ class GlProjectionView(context: Context) : GLSurfaceView(context), IProjectionVi
         private var uTextureScaleHandle = 0
         private var vTextureScaleHandle = 0
 
-        @Volatile
-        private var desaturation = 0.0f
+        // Always 0: the night desaturation option was removed, the shaders keep their uniform.
+        private val desaturation = 0.0f
 
         // elapsedRealtime() of the last frame the GL thread actually consumed and drew.
         // Read by the projection watchdog to detect a stalled GL consumer (issue #650).
@@ -233,10 +229,6 @@ class GlProjectionView(context: Context) : GLSurfaceView(context), IProjectionVi
             }
             prevDrawMs = now
             lastFrameDrawnMs = now
-        }
-
-        fun setDesaturation(value: Float) {
-            desaturation = value.coerceIn(0f, 1f)
         }
 
         private var updateSurface = false

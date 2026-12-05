@@ -370,10 +370,7 @@ class VideoDecoder(
     private var legacyFrameBuffer: ByteArray? = null
 
     var dimensionsListener: VideoDimensionsListener? = null
-    var onFpsChanged: ((Int) -> Unit)? = null
     var softwareYuvFrameSink: SoftwareYuvFrameSink? = null
-    private var frameCount = 0
-    private var lastFpsLogTime = 0L
     private var loggedFirstHardwareFrame = false
     @Volatile var onFirstFrameListener: (() -> Unit)? = null
     @Volatile var lastFrameRenderedMs: Long = 0L
@@ -827,10 +824,8 @@ class VideoDecoder(
             decoderCapability = null
             backpressureWindows = 0
             reportedBackpressure = false
-            // The FPS window and the throughput counters must not straddle a restart, or the
-            // first sample afterwards is averaged over the whole teardown and reads near zero.
-            frameCount = 0
-            lastFpsLogTime = 0L
+            // The throughput counters must not straddle a restart, or the first sample
+            // afterwards is averaged over the whole teardown and reads near zero.
             framesFed = 0L
             framesDropped = 0L
             framesRendered = 0L
@@ -860,7 +855,7 @@ class VideoDecoder(
      * [notifyFrameDropped] for the shape of that ask and why it stays silent before the first
      * rendered frame.
      */
-    fun decode(buffer: ByteArray, offset: Int, size: Int, codecName: String) {
+    fun decode(buffer: ByteArray, offset: Int, size: Int) {
         synchronized(this) {
             // Input-side liveness: bytes are arriving from the phone right now.
             lastInputBytesReceivedMs = SystemClock.elapsedRealtime()
@@ -950,7 +945,8 @@ class VideoDecoder(
                     currentCodecType
                 } else {
                     val detectedType = detectCodecType(frameData, frameOffset, size)
-                    val requestedType = if (codecName.contains("265")) CodecType.H265 else CodecType.H264
+                    // H.264 unless the stream says otherwise: there is no codec setting any more.
+                    val requestedType = CodecType.H264
                     val hevcDetectable = isHevcSupported()
                     val hevcUsable = hevcDetectable
                     val selected = CodecTypeSelectionPolicy.select(
@@ -961,7 +957,7 @@ class VideoDecoder(
                     )
                     if (selected != requestedType) {
                         AppLog.i(
-                            "Building a $selected decoder although the setting asks for " +
+                            "Building a $selected decoder rather than the default " +
                                 "$requestedType (stream says ${detectedType ?: "nothing yet"}, " +
                                 "HEVC detectable=$hevcDetectable usable=$hevcUsable)"
                         )
@@ -2020,7 +2016,6 @@ class VideoDecoder(
                     // only the last one would understate it by half whenever the pipeline sits one
                     // frame deep, which is the healthy case this is careful not to disturb.
                     framesRendered += alsoRendered
-                    frameCount += alsoRendered
                     framesRenderedThisSession += alsoRendered
                     val renderIndex = readyIndices[readyCount - 1]
 
@@ -2060,19 +2055,7 @@ class VideoDecoder(
                     }
                     onFirstFrameListener?.let { it(); onFirstFrameListener = null }
 
-                    frameCount++
                     framesRendered++
-
-                    val now = System.currentTimeMillis()
-                    val elapsed = now - lastFpsLogTime
-                    if (elapsed >= 1000) {
-                        if (lastFpsLogTime != 0L) {
-                            val fps = (frameCount * 1000 / elapsed).toInt()
-                            onFpsChanged?.invoke(fps)
-                        }
-                        frameCount = 0
-                        lastFpsLogTime = now
-                    }
                 } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     handleOutputFormatChange(currentCodec.outputFormat)
                 }

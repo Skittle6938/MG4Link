@@ -102,37 +102,23 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
             val video = Control.Service.newBuilder().also { service ->
                 service.id = Channel.ID_VID
                 service.mediaSinkService = Control.Service.MediaSinkService.newBuilder().also { mediaSinkServiceBuilder ->
-                    val hevcAvailableForUserChoice =
-                        com.andrerinas.openheadunit.decoder.VideoDecoder.isHevcSupported()
                     val hevcAvailableForHighResolution =
                         com.andrerinas.openheadunit.decoder.VideoDecoder.isHevcReliable()
 
-                    val codecToRequest = when (settings.videoCodec) {
-                        "H.265" -> if (hevcAvailableForUserChoice) {
+                    // Only use H.265 for 4K or if explicitly needed, otherwise prefer stable H.264
+                    val codecToRequest =
+                        if (HeadUnitScreenConfig.negotiatedResolutionType == Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._3840x2160 &&
+                            com.andrerinas.openheadunit.decoder.VideoDecoder.isHevcReliable()) {
                             Media.MediaCodecType.MEDIA_CODEC_VIDEO_H265
                         } else {
                             Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
                         }
-                        "Auto" -> {
-                            // Only use H.265 in Auto mode for 4K or if explicitly needed, 
-                            // otherwise prefer stable H.264
-                            val negotiatedResolution = HeadUnitScreenConfig.negotiatedResolutionType
-                            if (negotiatedResolution == Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._3840x2160 &&
-                                com.andrerinas.openheadunit.decoder.VideoDecoder.isHevcReliable()) {
-                                Media.MediaCodecType.MEDIA_CODEC_VIDEO_H265
-                            } else {
-                                Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
-                            }
-                        }
-                        else -> Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
-                    }
 
                     // Use HeadUnitScreenConfig for negotiated resolution and margins
                     val negotiatedResolution = HeadUnitScreenConfig.primaryVideoResolution
                     val resolutions = HeadUnitScreenConfig.videoResolutionOptions(negotiatedResolution)
 
                     // Enforce H.265 for 1440p resolution as required by Android Auto.
-                    // Software HEVC is allowed only when the user explicitly selected it.
                     val effectiveCodec = if ((negotiatedResolution == Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._2560x1440 ||
                         negotiatedResolution == Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1440x2560) &&
                         hevcAvailableForHighResolution) {

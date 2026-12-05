@@ -111,15 +111,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("hud_mirroring", false)
         set(value) { prefs.edit().putBoolean("hud_mirroring", value).apply() }
 
-    var useMeasuredTouchSurface: Boolean
-        get() = prefs.getBoolean("use_measured_touch_surface", true)
-        set(value) { prefs.edit().putBoolean("use_measured_touch_surface", value).apply() }
-
-    // UI Scale percentage for Home
-    var uiScaleHomePercent: Int
-        get() = prefs.getInt("ui-scale-home-percent", 100)
-        set(value) { prefs.edit().putInt("ui-scale-home-percent", value).apply() }
-
     var micSampleRate: Int
         get() = prefs.getInt("mic-sample-rate", 16000)
         set(sampleRate) {
@@ -200,12 +191,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getInt(KEY_DPI_PIXEL_DENSITY, 0) // Default 0 for Auto → AllGo densities per res
         set(value) {
             prefs.edit().putInt(KEY_DPI_PIXEL_DENSITY, value).apply()
-        }
-
-    var pixelAspectRatioE4: Int
-        get() = prefs.getInt("pixel-aspect-ratio-e4", 10000) // Default 10000 = 1.0 (square pixels)
-        set(value) {
-            prefs.edit().putInt("pixel-aspect-ratio-e4", value).apply()
         }
 
     var staticBSSID: String?
@@ -487,23 +472,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             prefs.edit().putBoolean("gesture_hint_shown", value).apply()
         }
 
-    // Custom Insets (Screen Margins)
-    var insetLeft: Int
-        get() = prefs.getInt("inset-left", 0)
-        set(value) { prefs.edit().putInt("inset-left", value).apply() }
-
-    var insetTop: Int
-        get() = prefs.getInt("inset-top", 0)
-        set(value) { prefs.edit().putInt("inset-top", value).apply() }
-
-    var insetRight: Int
-        get() = prefs.getInt("inset-right", 0)
-        set(value) { prefs.edit().putInt("inset-right", value).apply() }
-
-    var insetBottom: Int
-        get() = prefs.getInt("inset-bottom", 0) // DiLink fullscreen is handled by BydFullscreen (no letterbox inset)
-        set(value) { prefs.edit().putInt("inset-bottom", value).apply() }
-
     // Cached Surface Dimensions (used to avoid mismatch flicker on next start)
     var cachedSurfaceWidth: Int
         get() = prefs.getInt("cached-surface-width", 0)
@@ -760,10 +728,6 @@ class Settings(private val context: Context, private val store: SharedPreference
     var headUnitModel: String
         get() = prefs.getString("head-unit-model", "SWI69")!!
         set(value) { prefs.edit().putString("head-unit-model", value).apply() }
-
-    var videoCodec: String
-        get() = prefs.getString("video-codec", "Auto")!!
-        set(value) { prefs.edit().putString("video-codec", value).apply() }
 
     /**
      * 30 frames per second for everyone (no choice since 2.2.8): half the frames for the phone to
@@ -1110,22 +1074,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getString("loading-screen-media-type", "")!!
         set(value) { prefs.edit().putString("loading-screen-media-type", value).apply() }
 
-    var loadingScreenShowText: Boolean
-        get() = prefs.getBoolean("loading-screen-show-text", false)
-        set(value) { prefs.edit().putBoolean("loading-screen-show-text", value).apply() }
-
-    var loadingScreenKeepAspectRatio: Boolean
-        get() = prefs.getBoolean("loading-screen-keep-aspect-ratio", true)
-        set(value) { prefs.edit().putBoolean("loading-screen-keep-aspect-ratio", value).apply() }
-
-    var loadingScreenLoopVideo: Boolean
-        get() = prefs.getBoolean("loading-screen-loop-video", true)
-        set(value) { prefs.edit().putBoolean("loading-screen-loop-video", value).apply() }
-
-    var loadingScreenScalePercent: Int
-        get() = prefs.getInt("loading-screen-scale-percent", 100)
-        set(value) { prefs.edit().putInt("loading-screen-scale-percent", value).apply() }
-
     @SuppressLint("ApplySharedPref")
     fun commit() {
         prefs.edit().commit()
@@ -1209,28 +1157,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             fun fromInt(value: Int) = map[value]
         }
     }
-
-    // App Theme independent threshold/time settings (separate from Night Mode)
-    var appThemeThresholdLux: Int
-        get() = prefs.getInt("app-theme-threshold-lux", 100)
-        set(value) { prefs.edit().putInt("app-theme-threshold-lux", value).apply() }
-
-    var appThemeThresholdBrightness: Int
-        get() = prefs.getInt("app-theme-threshold-brightness", 100)
-        set(value) { prefs.edit().putInt("app-theme-threshold-brightness", value).apply() }
-
-    var appThemeManualStart: Int
-        get() = prefs.getInt("app-theme-manual-start", 1140)
-        set(value) { prefs.edit().putInt("app-theme-manual-start", value).apply() }
-
-    var appThemeManualEnd: Int
-        get() = prefs.getInt("app-theme-manual-end", 420)
-        set(value) { prefs.edit().putInt("app-theme-manual-end", value).apply() }
-    var showFpsCounter: Boolean
-        get() = prefs.getBoolean("show-fps-counter", false)
-        set(value) {
-            prefs.edit().putBoolean("show-fps-counter", value).apply()
-        }
 
     companion object {
         const val MAP_TARGET_CLUSTER = 0
@@ -1537,49 +1463,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             val displayOrder = listOf(NONE, IMMERSIVE, STATUS_ONLY, NAV_ONLY, IMMERSIVE_WITH_NOTCH)
         }
     }
-
-    enum class AppTheme(val value: Int) {
-        AUTOMATIC(0),
-        CLEAR(1),
-        DARK(2),
-        EXTREME_DARK(3),
-        AUTO_SUNRISE(4),
-        MANUAL_TIME(5),
-        LIGHT_SENSOR(6),
-        SCREEN_BRIGHTNESS(7),
-        CAR_SIGNAL(8),
-        LOCATION(9);
-
-        companion object {
-            private val map = values().associateBy(AppTheme::value)
-            fun fromInt(value: Int) = map[value] ?: AUTOMATIC
-        }
-    }
-
-    var useExtremeDarkMode: Boolean
-        get() = prefs.getBoolean("use-extreme-dark-mode", false)
-        set(value) { prefs.edit().putBoolean("use-extreme-dark-mode", value).apply() }
-
-    var useGradientBackground: Boolean
-        get() = prefs.getBoolean("use-gradient-background", false)
-        set(value) { prefs.edit().putBoolean("use-gradient-background", value).apply() }
-
-    var aaMonochromeEnabled: Boolean
-        get() = prefs.getBoolean("aa-monochrome-enabled", false)
-        set(value) { prefs.edit().putBoolean("aa-monochrome-enabled", value).apply() }
-
-    var aaDesaturationLevel: Int
-        get() = prefs.getInt("aa-desaturation-level", 100)
-        set(value) { prefs.edit().putInt("aa-desaturation-level", value).apply() }
-
-    var appTheme: AppTheme
-        get() {
-            val value = prefs.getInt("app-theme", 0)
-            return AppTheme.fromInt(value) ?: AppTheme.AUTOMATIC
-        }
-        set(theme) {
-            prefs.edit().putInt("app-theme", theme.value).apply()
-        }
 
     var killOnDisconnect: Boolean
         get() = prefs.getBoolean("kill-on-disconnect", false)

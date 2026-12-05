@@ -22,7 +22,7 @@ internal class AapVideo(private val videoDecoder: VideoDecoder, private val sett
     /**
      * Reassembly buffer for fragmented frames. Grows on demand.
      *
-     * It used to be sized up front from settings.videoCodec, which is the user's preference and
+     * It used to be sized up front from the former codec setting, which was the user's preference and
      * not the codec the session runs: ServiceDiscoveryResponse negotiates H.265 at 1440p and 4K
      * whatever that setting says, and falls back to H.264 when the user asked for H.265 on a
      * device with no HEVC decoder. Either mismatch handed an H.265 stream the 2MB H.264 buffer and
@@ -244,7 +244,7 @@ internal class AapVideo(private val videoDecoder: VideoDecoder, private val sett
         return when (val action = decision.action) {
             is VideoFragmentAssembler.Action.DecodeWhole -> {
                 messageBuffer.clear()
-                videoDecoder.decode(buf, action.payloadOffset, len - action.payloadOffset, settings.videoCodec)
+                videoDecoder.decode(buf, action.payloadOffset, len - action.payloadOffset)
                 true
             }
 
@@ -297,9 +297,9 @@ internal class AapVideo(private val videoDecoder: VideoDecoder, private val sett
                         legacyAssembledBuffer = ByteArray(assembledSize + 1024)
                     }
                     messageBuffer.get(legacyAssembledBuffer!!, 0, assembledSize)
-                    videoDecoder.decode(legacyAssembledBuffer!!, 0, assembledSize, settings.videoCodec)
+                    videoDecoder.decode(legacyAssembledBuffer!!, 0, assembledSize)
                 } else {
-                    videoDecoder.decode(messageBuffer.array(), 0, assembledSize, settings.videoCodec)
+                    videoDecoder.decode(messageBuffer.array(), 0, assembledSize)
                 }
 
                 messageBuffer.clear()

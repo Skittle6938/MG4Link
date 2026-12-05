@@ -12,7 +12,6 @@ import com.andrerinas.openheadunit.main.BackgroundNotification
 
 import com.andrerinas.openheadunit.launcher.LauncherAaClickHelper
 import com.andrerinas.openheadunit.utils.AppLog
-import com.andrerinas.openheadunit.utils.AppThemeManager
 import com.andrerinas.openheadunit.utils.Settings
 import android.os.SystemClock
 import android.os.Process
@@ -70,9 +69,8 @@ class App : Application() {
             // Enable OEM launcher Android Auto tile → DiAuto shortcut when configured.
             LauncherAaClickHelper.syncFromSettings(this)
 
-            // Apply app theme (runs the live manager when dynamic, or when a saved place
-            // can force the app theme even over a static base).
-            AppThemeManager.reapply(this, settings)
+            // The app's own screens follow the car's day or night.
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         } else {
             AppLog.init(null, this) // Initialize with default logging if locked
             AppLog.w("App started in Direct Boot mode (locked). Settings access deferred.")
@@ -124,7 +122,6 @@ class App : Application() {
         const val defaultChannel = "headunit_service_v2"
         const val bootStartChannel = "headunit_boot_start"
         val appStartTime = SystemClock.elapsedRealtime()
-        var appThemeManager: AppThemeManager? = null
         var isPiPActive = false
 
         @Volatile

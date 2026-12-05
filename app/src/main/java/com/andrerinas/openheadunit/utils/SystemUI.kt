@@ -128,19 +128,12 @@ object SystemUI {
 
     fun apply(window: Window, root: View, mode: Settings.FullscreenMode, onInsetsChanged: (() -> Unit)? = null) {
         applyWindow(window, mode)
-        val settings = Settings(root.context)
-
-        // IMMEDIATE APPLICATION OF MANUAL INSETS
-        val manualL = settings.insetLeft
-        val manualT = settings.insetTop
-        val manualR = settings.insetRight
-        val manualB = settings.insetBottom
 
         // Same MG4 top-strip reserve the insets listener applies below; without it this first report
         // sizes AA to 1920x720 and a phone connecting before the listener fires gets the wrong margins.
         val oemTop = OemDisplayChrome.topBarReservePx(mode == Settings.FullscreenMode.NAV_ONLY)
-        root.setPadding(manualL, manualT + oemTop, manualR, manualB)
-        HeadUnitScreenConfig.updateInsets(manualL, manualT + oemTop, manualR, manualB)
+        root.setPadding(0, oemTop, 0, 0)
+        HeadUnitScreenConfig.updateInsets(0, oemTop, 0, 0)
 
         // Android 4.x Legacy Fallback
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
@@ -160,7 +153,7 @@ object SystemUI {
                     val insetR = size.x - rect.right
 
                     AppLog.d("[UI_DEBUG] Legacy SystemUI: Detected Insets L$insetL T$insetT R$insetR B$insetB")
-                    HeadUnitScreenConfig.updateInsets(manualL + insetL, manualT + insetT, manualR + insetR, manualB + insetB)
+                    HeadUnitScreenConfig.updateInsets(insetL, insetT, insetR, insetB)
                     onInsetsChanged?.invoke()
                     root.viewTreeObserver.removeGlobalOnLayoutListener(this)
                 }
@@ -170,9 +163,9 @@ object SystemUI {
         // Set up listener for dynamic system bars (API 21+)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insetsCompat ->
             if (mode == Settings.FullscreenMode.NONE) {
-                // In standard mode, let the system handle fitting and don't apply manual padding.
+                // In standard mode, let the system handle fitting and don't apply padding.
                 // We still update HeadUnitScreenConfig with 0 insets because the window is already resized.
-                HeadUnitScreenConfig.updateInsets(manualL, manualT, manualR, manualB)
+                HeadUnitScreenConfig.updateInsets(0, 0, 0, 0)
                 onInsetsChanged?.invoke()
                 return@setOnApplyWindowInsetsListener insetsCompat
             }
@@ -221,8 +214,8 @@ object SystemUI {
                 OemDisplayChrome.topBarReservePx(mode == Settings.FullscreenMode.NAV_ONLY)
             )
 
-            v.setPadding(bars.left + manualL, top + manualT, bars.right + manualR, bars.bottom + manualB)
-            HeadUnitScreenConfig.updateInsets(bars.left + manualL, top + manualT, bars.right + manualR, bars.bottom + manualB)
+            v.setPadding(bars.left, top, bars.right, bars.bottom)
+            HeadUnitScreenConfig.updateInsets(bars.left, top, bars.right, bars.bottom)
 
             onInsetsChanged?.invoke()
             WindowInsetsCompat.CONSUMED

@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -58,8 +57,6 @@ import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import java.io.File
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 
 open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, VideoDimensionsListener {
@@ -94,13 +91,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
     // Activity-local override for fullscreen mode. If non-null, setFullscreen() will use this
     // instead of persisting to Settings. This keeps toggles local to the Activity lifecycle.
     private var activityFullscreenOverride: Settings.FullscreenMode? = null
-    private var fpsTextView: TextView? = null
     private var touchOverlayView: OverlayTouchView? = null
-    private var currentFps: Int? = null
-
-    // Named rather than inline so onDestroy can tell this instance's listener apart from a
-    // relaunched instance's before clearing it - lambdas have no usable identity across instances.
-    private val fpsListener: (Int) -> Unit = { fps -> currentFps = fps }
 
     // The decoder is app-wide and clears this only after a frame, so an instance closed before its
     // first frame stayed reachable through it, and a later session's first frame ran on the dead one.
@@ -111,22 +102,8 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         videoDecoder.onFirstFrameListener = listener
     }
     private val performanceHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val performanceSampler = PerformanceSampler()
-    private val performanceExecutor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "PerformanceSampler").apply {
-            priority = Thread.MIN_PRIORITY
-        }
-    }
-    private val performanceSampleInFlight = AtomicBoolean(false)
-    private val performanceOverlayRunnable = object : Runnable {
-        override fun run() {
-            requestPerformanceOverlayUpdate()
-            performanceHandler.postDelayed(this, 1000L)
-        }
-    }
 
     private var isOrientationReceiverRegistered = false
-    private var isNightModeReceiverRegistered = false
     private var isFinishReceiverRegistered = false
     private var isKeyEventReceiverRegistered = false
     private var isSettingsReceiverRegistered = false
@@ -456,18 +433,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
                     setPackage(packageName)
                 })
             }
-
-            updateDesaturation(com.andrerinas.openheadunit.utils.NightMode(settings, false).current)
-
-            if (settings.showFpsCounter && fpsTextView == null) {
-                setupFpsCounter()
-            } else if (!settings.showFpsCounter && fpsTextView != null) {
-                fpsTextView?.visibility = View.GONE
-                stopPerformanceOverlayUpdates()
-            } else if (settings.showFpsCounter && fpsTextView != null) {
-                fpsTextView?.visibility = View.VISIBLE
-                startPerformanceOverlayUpdates()
-            }
         }
     }
 
@@ -489,7 +454,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             setupProjectionView()
             val mirror = if (settings.hudMirroring) -1.0f else 1.0f
             findViewById<View>(R.id.loading_overlay)?.scaleX = mirror
-            fpsTextView?.scaleX = mirror
         }
     }
 
@@ -727,22 +691,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         showRendererConfirmBanner("the renderer was just switched and may still be blank")
     }
 
-    private val nightModeReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val isNight = intent.getBooleanExtra("isNight", false)
-            updateDesaturation(isNight)
-        }
-    }
-
-    private fun updateDesaturation(isNight: Boolean) {
-        if (settings.aaMonochromeEnabled && projectionView is GlProjectionView) {
-            val level = if (isNight) settings.aaDesaturationLevel / 100f else 0f
-            (projectionView as GlProjectionView).setDesaturation(level)
-        } else if (projectionView is GlProjectionView) {
-            (projectionView as GlProjectionView).setDesaturation(0f)
-        }
-    }
-
     private val orientationReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == AapService.ACTION_ORIENTATION_CHANGED) {
@@ -796,10 +744,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
 
 
         setContentView(R.layout.activity_headunit)
-
-        if (settings.showFpsCounter) {
-            setupFpsCounter()
-        }
 
         videoDecoder.dimensionsListener = this
 
@@ -991,10 +935,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             unregisterReceiver(orientationReceiver)
             isOrientationReceiverRegistered = false
         }
-        if (isNightModeReceiverRegistered) {
-            unregisterReceiver(nightModeReceiver)
-            isNightModeReceiverRegistered = false
-        }
         if (isKeyEventReceiverRegistered) {
             unregisterReceiver(keyEventReceiver)
             isKeyEventReceiverRegistered = false
@@ -1031,15 +971,13 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         isOrientationReceiverRegistered = true
 
         // Register night mode receiver for AA monochrome filter
-        ContextCompat.registerReceiver(this, nightModeReceiver, IntentFilter(AapService.ACTION_NIGHT_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
-        isNightModeReceiverRegistered = true
 
         if (!isSettingsReceiverRegistered) {
             LocalBroadcastManager.getInstance(this).registerReceiver(settingsReceiver, IntentFilter(ACTION_SETTINGS_CHANGED))
             isSettingsReceiverRegistered = true
         }
 
-        // Request current night mode state for initial desaturation
+        // Have the current night mode state sent again
         sendBroadcast(Intent(AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).apply {
             setPackage(packageName)
         })
@@ -1073,7 +1011,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         // Ensure default content is shown, custom media is hidden
         findViewById<View>(R.id.loading_default_content)?.visibility = View.VISIBLE
         findViewById<View>(R.id.loading_custom_image)?.visibility = View.GONE
-        findViewById<View>(R.id.loading_custom_text_overlay)?.visibility = View.GONE
         stopCustomLoadingMedia()
         findViewById<View>(R.id.loading_custom_video)?.visibility = View.GONE
         overlay.setBackgroundColor(Color.parseColor("#CC000000"))
@@ -1107,15 +1044,12 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
 
     private fun setupCustomLoadingScreen() {
         // Apply any context-specific status text handed over by MainActivity
-        // (e.g. "Connecting to Pixel 8…") to BOTH the default-content text and
-        // the custom-media text overlay. Done before the early-return paths so
-        // the override applies whether or not custom media is configured. Read
+        // (e.g. "Connecting to Pixel 8…") to the default-content text. Read
         // once and cleared so the value can't leak into a later connection.
         val handover = pendingStatusText
         pendingStatusText = null
         if (handover != null) {
             findViewById<TextView>(R.id.overlay_text)?.text = handover
-            findViewById<TextView>(R.id.loading_custom_text)?.text = handover
         }
 
         val overlay = findViewById<View>(R.id.loading_overlay)
@@ -1135,22 +1069,12 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         }
 
         val defaultContent = findViewById<View>(R.id.loading_default_content)
-        val customTextOverlay = findViewById<View>(R.id.loading_custom_text_overlay)
         val customImage = findViewById<ImageView>(R.id.loading_custom_image)
         val customVideo = findViewById<VideoView>(R.id.loading_custom_video)
 
         // Always hide the default content when custom media is active
         defaultContent?.visibility = View.GONE
         overlay?.setBackgroundColor(Color.BLACK)
-
-        // Show the dedicated custom text overlay if the user wants status text
-        if (settings.loadingScreenShowText) {
-            customTextOverlay?.visibility = View.VISIBLE
-        }
-
-        val keepRatio = settings.loadingScreenKeepAspectRatio
-        val scalePercent = settings.loadingScreenScalePercent
-        val scale = scalePercent / 100f
 
         val ov = overlay
         val img = customImage
@@ -1161,35 +1085,33 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
                 if (cw > 0 && ch > 0) {
                     val lp = img.layoutParams as? FrameLayout.LayoutParams
                     if (lp != null) {
-                        lp.width = (cw * scale).toInt()
-                        lp.height = (ch * scale).toInt()
+                        lp.width = cw
+                        lp.height = ch
                         lp.gravity = android.view.Gravity.CENTER
                         img.layoutParams = lp
                     }
                 }
             }
         }
-        customImage?.scaleType = if (keepRatio) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.FIT_XY
+        customImage?.scaleType = ImageView.ScaleType.FIT_CENTER
 
         try {
             when (mediaType) {
                 "image" -> {
                     customImage?.visibility = View.VISIBLE
                     customImage?.let { Glide.with(this).load(file).into(it) }
-                    if (keepRatio) {
-                        customImage?.let { imageView ->
-                            kenBurnsAnimator?.cancel()
-                            val scaleAnim = ObjectAnimator.ofPropertyValuesHolder(
-                                imageView,
-                                PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.05f),
-                                PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.05f)
-                            )
-                            scaleAnim.duration = 8000
-                            scaleAnim.repeatMode = ObjectAnimator.REVERSE
-                            scaleAnim.repeatCount = ObjectAnimator.INFINITE
-                            scaleAnim.start()
-                            kenBurnsAnimator = scaleAnim
-                        }
+                    customImage?.let { imageView ->
+                        kenBurnsAnimator?.cancel()
+                        val scaleAnim = ObjectAnimator.ofPropertyValuesHolder(
+                            imageView,
+                            PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.05f),
+                            PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.05f)
+                        )
+                        scaleAnim.duration = 8000
+                        scaleAnim.repeatMode = ObjectAnimator.REVERSE
+                        scaleAnim.repeatCount = ObjectAnimator.INFINITE
+                        scaleAnim.start()
+                        kenBurnsAnimator = scaleAnim
                     }
                 }
                 "gif" -> {
@@ -1200,7 +1122,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
                     customVideo?.visibility = View.VISIBLE
                     customVideo?.setVideoPath(file.absolutePath)
                     customVideo?.setOnPreparedListener { mp ->
-                        mp.isLooping = settings.loadingScreenLoopVideo
+                        mp.isLooping = true
                         mp.setVolume(0f, 0f)
 
                         try {
@@ -1213,23 +1135,19 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
                                 val ch = ov.height
                                 if (cw > 0 && ch > 0) {
                                     val lp = cv.layoutParams as FrameLayout.LayoutParams
-                                    if (keepRatio && vw > 0 && vh > 0) {
+                                    if (vw > 0 && vh > 0) {
                                         val videoRatio = vw.toFloat() / vh
                                         val containerRatio = cw.toFloat() / ch
-                                        val baseWidth: Int
-                                        val baseHeight: Int
                                         if (videoRatio > containerRatio) {
-                                            baseWidth = cw
-                                            baseHeight = (cw / videoRatio).toInt()
+                                            lp.width = cw
+                                            lp.height = (cw / videoRatio).toInt()
                                         } else {
-                                            baseHeight = ch
-                                            baseWidth = (ch * videoRatio).toInt()
+                                            lp.height = ch
+                                            lp.width = (ch * videoRatio).toInt()
                                         }
-                                        lp.width = (baseWidth * scale).toInt()
-                                        lp.height = (baseHeight * scale).toInt()
                                     } else {
-                                        lp.width = (cw * scale).toInt()
-                                        lp.height = (ch * scale).toInt()
+                                        lp.width = cw
+                                        lp.height = ch
                                     }
                                     lp.gravity = android.view.Gravity.CENTER
                                     cv.layoutParams = lp
@@ -1293,7 +1211,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         stopCustomLoadingMedia()
         findViewById<View>(R.id.loading_custom_video)?.visibility = View.GONE
         findViewById<View>(R.id.loading_custom_image)?.visibility = View.GONE
-        findViewById<View>(R.id.loading_custom_text_overlay)?.visibility = View.GONE
 
         // Now hide the overlay — if no custom video, do a smooth fade
         val hasCustomVideo = settings.loadingScreenMediaType == "video"
@@ -1325,7 +1242,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         findViewById<View>(R.id.loading_custom_image)?.visibility = View.GONE
         stopCustomLoadingMedia()
         findViewById<View>(R.id.loading_custom_video)?.visibility = View.GONE
-        findViewById<View>(R.id.loading_custom_text_overlay)?.visibility = View.GONE
         findViewById<View>(R.id.loading_default_content)?.visibility = View.VISIBLE
         findViewById<View>(R.id.loading_overlay)?.setBackgroundColor(Color.parseColor("#CC000000"))
     }
@@ -1493,13 +1409,11 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         App.isPiPActive = isInPictureInPictureMode
         if (isInPictureInPictureMode) {
-            // Hide UI elements during PiP (like FPS counter, loading overlay)
+            // Hide UI elements during PiP (like the loading overlay)
             findViewById<View>(R.id.loading_overlay)?.visibility = View.GONE
             stopCustomLoadingMedia()
-            fpsTextView?.visibility = View.GONE
         } else {
             // Restore UI if needed
-            fpsTextView?.visibility = if (settings.showFpsCounter) View.VISIBLE else View.GONE
             setFullscreen()
         }
     }
@@ -1785,8 +1699,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
 
         val view = projectionView as View
         val effectiveFullscreenMode = activityFullscreenOverride ?: settings.fullscreenMode
-        val measuredTouchSurfaceEnabled = settings.useMeasuredTouchSurface &&
-            effectiveFullscreenMode == Settings.FullscreenMode.IMMERSIVE
+        val measuredTouchSurfaceEnabled = effectiveFullscreenMode == Settings.FullscreenMode.IMMERSIVE
         val overlay = touchOverlayView
         val viewW = if (measuredTouchSurfaceEnabled) {
             (overlay?.width ?: 0).takeIf { it > 0 }?.toFloat()
@@ -1963,8 +1876,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         // and the Ken Burns animator outlive the view hierarchy briefly.
         // stopCustomLoadingMedia releases both.
         stopCustomLoadingMedia()
-        stopPerformanceOverlayUpdates()
-        performanceExecutor.shutdownNow()
         AppLog.i("AapProjectionActivity.onDestroy called. isFinishing=$isFinishing")
         App.isPiPActive = false
         // On a singleTask relaunch the new instance's onCreate runs before this old instance's
@@ -1973,7 +1884,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         // instance strips the live one: its view callback stays armed to fire a stale
         // surface-destroy, and its listeners get nulled out from under it.
         if (::projectionView.isInitialized) projectionView.removeCallback(this)
-        if (videoDecoder.onFpsChanged === fpsListener) videoDecoder.onFpsChanged = null
         (if (::projectionView.isInitialized) projectionView as? SoftwareYuvFrameSink else null)?.let {
             if (videoDecoder.softwareYuvFrameSink === it) videoDecoder.softwareYuvFrameSink = null
         }
@@ -2101,37 +2011,6 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         projectionStartMs = SystemClock.elapsedRealtime()
     }
 
-    private fun setupFpsCounter() {
-        val container = findViewById<FrameLayout>(R.id.container)
-        fpsTextView = TextView(this).apply {
-            setTextColor(Color.YELLOW)
-            textSize = 12f
-            setTypeface(null, Typeface.BOLD)
-            setBackgroundColor(Color.parseColor("#80000000"))
-            setPadding(10, 5, 10, 5)
-            text = "FPS: --\nCPU: -- / --\nTemp: --\nFrame: --"
-            // Lift it above everything
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                elevation = 100f
-                translationZ = 100f
-            }
-            if (settings.hudMirroring) {
-                scaleX = -1.0f
-            }
-        }
-        val params = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            setMargins(20, 20, 0, 0)
-        }
-        container.addView(fpsTextView, params)
-
-        videoDecoder.onFpsChanged = fpsListener
-        startPerformanceOverlayUpdates()
-    }
-
     /** Debug figures of the Maps energy model, top right; touches go through to the projection. */
     private var mapsModelOverlayView: android.widget.TextView? = null
     private val mapsModelOverlayRunnable = object : Runnable {
@@ -2164,151 +2043,5 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
                 android.view.Gravity.TOP or android.view.Gravity.END))
         }
         mapsModelOverlayRunnable.run()
-    }
-
-    private fun startPerformanceOverlayUpdates() {
-        performanceHandler.removeCallbacks(performanceOverlayRunnable)
-        performanceOverlayRunnable.run()
-    }
-
-    private fun stopPerformanceOverlayUpdates() {
-        performanceHandler.removeCallbacks(performanceOverlayRunnable)
-    }
-
-    private fun requestPerformanceOverlayUpdate() {
-        if (!performanceSampleInFlight.compareAndSet(false, true)) return
-
-        val fpsSnapshot = currentFps
-        val lastFrameSnapshot = videoDecoder.lastFrameRenderedMs
-        try {
-            performanceExecutor.execute {
-                try {
-                    val text = buildPerformanceOverlayText(fpsSnapshot, lastFrameSnapshot)
-                    runOnUiThread {
-                        if (!isFinishing && fpsTextView?.visibility == View.VISIBLE) {
-                            fpsTextView?.text = text
-                        }
-                    }
-                } catch (e: Exception) {
-                    AppLog.w("Performance overlay update failed: ${e.message}")
-                } finally {
-                    performanceSampleInFlight.set(false)
-                }
-            }
-        } catch (e: java.util.concurrent.RejectedExecutionException) {
-            performanceSampleInFlight.set(false)
-        }
-    }
-
-    private fun buildPerformanceOverlayText(fpsSnapshot: Int?, lastFrameSnapshot: Long): String {
-        val metrics = performanceSampler.sample()
-        val frameAgeText = if (lastFrameSnapshot > 0L) {
-            "${SystemClock.elapsedRealtime() - lastFrameSnapshot}ms"
-        } else {
-            "--"
-        }
-        val fpsText = fpsSnapshot?.toString() ?: "--"
-        val appCpuText = metrics.appCpuPercent?.let { "${it}%" } ?: "--"
-        val totalCpuText = metrics.totalCpuPercent?.let { "${it}%" }
-            ?: metrics.loadAverage?.let { String.format(java.util.Locale.US, "%.2f load", it) }
-            ?: "--"
-        val tempText = metrics.temperatureC?.let { "${it}C" } ?: "--"
-        return "FPS: $fpsText\nCPU: app $appCpuText / sys $totalCpuText\nTemp: $tempText\nFrame: $frameAgeText"
-    }
-
-    private class PerformanceSampler {
-        private data class TotalCpuSnapshot(
-            val totalJiffies: Long,
-            val idleJiffies: Long
-        )
-
-        data class Metrics(
-            val appCpuPercent: Int?,
-            val totalCpuPercent: Int?,
-            val loadAverage: Double?,
-            val temperatureC: Int?
-        )
-
-        private var previousTotalCpu: TotalCpuSnapshot? = null
-        private var previousProcessCpuMs: Long? = null
-        private var previousElapsedMs: Long? = null
-
-        fun sample(): Metrics {
-            val nowElapsedMs = SystemClock.elapsedRealtime()
-            val nowProcessCpuMs = android.os.Process.getElapsedCpuTime()
-            val previousProcess = previousProcessCpuMs
-            val previousElapsed = previousElapsedMs
-            previousProcessCpuMs = nowProcessCpuMs
-            previousElapsedMs = nowElapsedMs
-
-            val appCpu = if (previousProcess != null && previousElapsed != null) {
-                val cpuDelta = (nowProcessCpuMs - previousProcess).coerceAtLeast(0L)
-                val elapsedDelta = (nowElapsedMs - previousElapsed).coerceAtLeast(1L)
-                ((cpuDelta.toDouble() / elapsedDelta) * 100.0).toInt().coerceAtLeast(0)
-            } else {
-                null
-            }
-
-            val currentTotalCpu = readTotalCpuSnapshot()
-            val previousTotal = previousTotalCpu
-            previousTotalCpu = currentTotalCpu
-            val totalCpu = if (currentTotalCpu != null && previousTotal != null) {
-                val totalDelta = (currentTotalCpu.totalJiffies - previousTotal.totalJiffies).coerceAtLeast(1L)
-                val idleDelta = (currentTotalCpu.idleJiffies - previousTotal.idleJiffies).coerceAtLeast(0L)
-                (((totalDelta - idleDelta).toDouble() / totalDelta) * 100.0).toInt().coerceIn(0, 100)
-            } else {
-                null
-            }
-
-            return Metrics(appCpu, totalCpu, readLoadAverage(), readTemperatureC())
-        }
-
-        private fun readTotalCpuSnapshot(): TotalCpuSnapshot? {
-            return try {
-                val cpuLine = File("/proc/stat").useLines { lines ->
-                    lines.firstOrNull { it.startsWith("cpu ") }
-                } ?: return null
-                val cpuValues = cpuLine.trim().split(Regex("\\s+")).drop(1).mapNotNull { it.toLongOrNull() }
-                if (cpuValues.size < 5) return null
-                val idle = cpuValues.getOrElse(3) { 0L } + cpuValues.getOrElse(4) { 0L }
-                val total = cpuValues.take(8).sum()
-                TotalCpuSnapshot(total, idle)
-            } catch (e: Exception) {
-                null
-            }
-        }
-
-        private fun readLoadAverage(): Double? {
-            return try {
-                File("/proc/loadavg")
-                    .readText()
-                    .trim()
-                    .split(Regex("\\s+"))
-                    .firstOrNull()
-                    ?.toDoubleOrNull()
-            } catch (e: Exception) {
-                null
-            }
-        }
-
-        private fun readTemperatureC(): Int? {
-            return try {
-                val thermalRoot = File("/sys/class/thermal")
-                val values = thermalRoot.listFiles()
-                    ?.filter { it.name.startsWith("thermal_zone") }
-                    ?.mapNotNull { zone ->
-                        val raw = zone.resolve("temp").readText().trim().toIntOrNull() ?: return@mapNotNull null
-                        when {
-                            raw in 10000..125000 -> raw / 1000
-                            raw in 10..125 -> raw
-                            else -> null
-                        }
-                    }
-                    .orEmpty()
-                values.maxOrNull()
-            } catch (e: Exception) {
-                null
-            }
-        }
     }
 }

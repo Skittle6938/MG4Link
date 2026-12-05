@@ -155,15 +155,15 @@ object HeadUnitScreenConfig {
         densityDpi = displayMetrics.densityDpi
 
         // Initial Insets: For non-immersive, the bars are already baked into the anchor (realSize = 736),
-        // so we start with 0 system insets and just add manual settings.
+        // so we start with 0 system insets.
         // Seed MG4 OEM top chrome (~80px) early for hide-left-only so the first AA handshake
         // already uses ~1920×1000 (avoids a mid-session glitch when insets arrive late).
-        systemInsetLeft = settings.insetLeft
-        systemInsetTop = settings.insetTop + OemDisplayChrome.topBarReservePx(
+        systemInsetLeft = 0
+        systemInsetTop = OemDisplayChrome.topBarReservePx(
             settings.fullscreenMode == Settings.FullscreenMode.NAV_ONLY
         )
-        systemInsetRight = settings.insetRight
-        systemInsetBottom = settings.insetBottom
+        systemInsetRight = 0
+        systemInsetBottom = 0
         
         // Check if we have cached surface dimensions from a previous session.
         // If the settings haven't changed (same hash), use the cached values
@@ -475,13 +475,7 @@ object HeadUnitScreenConfig {
         }
     }
 
-    fun getPixelAspectRatioE4(): Int {
-        return if (this::currentSettings.isInitialized && currentSettings.pixelAspectRatioE4 > 0) {
-            currentSettings.pixelAspectRatioE4
-        } else {
-            10000 // 1.0 = square pixels
-        }
-    }
+    fun getPixelAspectRatioE4(): Int = 10000 // 1.0 = square pixels
 
     fun getUsableWidth(): Int = screenWidthPx
     fun getUsableHeight(): Int = screenHeightPx
@@ -549,11 +543,10 @@ object HeadUnitScreenConfig {
         hash = 31 * hash + settings.resolutionId
         hash = 31 * hash + if (com.andrerinas.openheadunit.aap.UsbVideoFallback.capActive(settings.usb720pDevices)) 1 else 0
         hash = 31 * hash + settings.dpiPixelDensity
-        hash = 31 * hash + settings.pixelAspectRatioE4
-        hash = 31 * hash + settings.insetLeft
-        hash = 31 * hash + settings.insetTop
-        hash = 31 * hash + settings.insetRight
-        hash = 31 * hash + settings.insetBottom
+        // The former pixel aspect ratio (10000) and four screen margins (0), no longer settings:
+        // kept in the hash so that the sizes cached before stay valid.
+        hash = 31 * hash + 10000
+        repeat(4) { hash = 31 * hash }
         hash = 31 * hash + settings.viewMode.ordinal
         hash = 31 * hash + settings.screenOrientation.ordinal
         hash = 31 * hash + settings.fullscreenMode.value

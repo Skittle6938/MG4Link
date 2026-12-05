@@ -40,7 +40,7 @@ object CompatibilityReport {
         lines += "Integration: ${integration(context)}"
         lines += "Decoders: ${decoders()}"
         lines += "Video: ${resolution(settings.resolutionId)}@${settings.fpsLimit} " +
-            "codec=${settings.videoCodec} view=${settings.viewMode} dpi=${settings.dpiPixelDensity}"
+            "codec=Auto view=${settings.viewMode} dpi=${settings.dpiPixelDensity}"
         lines += "Link: ${settings.lastConnectionType.ifBlank { "-" }} " +
             "primary=${settings.primaryConnection}"
         lines += "Audio: ${if (settings.musicViaBluetooth) "music over Bluetooth" else "music over AA"} " +
