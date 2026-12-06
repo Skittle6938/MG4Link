@@ -160,10 +160,10 @@ object BatteryCapacityMeter {
      * otherwise it would stand in with the old values until MG4 Dash's new one is settled.
      */
     @Synchronized
-    fun followDashReset(context: Context, dashSamples: List<Sample>) {
+    fun followDashReset(context: Context, dashTimes: List<Long>) {
         val seen = prefs(context).getLong(DASH_NEWEST, 0L)
-        val newest = dashSamples.maxOfOrNull { it.at } ?: 0L
-        if (dashWasReset(seen, dashSamples)) {
+        val newest = dashTimes.maxOrNull() ?: 0L
+        if (dashWasReset(seen, dashTimes)) {
             AppLog.i("$TAG MG4 Dash battery measurement was reset: MG4Link's own is cleared too")
             clear(context)
         }
@@ -171,8 +171,8 @@ object BatteryCapacityMeter {
     }
 
     /** True when [seenNewest], the newest MG4 Dash sample seen before, is no longer in its list. */
-    internal fun dashWasReset(seenNewest: Long, dashSamples: List<Sample>): Boolean =
-        seenNewest > 0L && dashSamples.none { it.at == seenNewest }
+    internal fun dashWasReset(seenNewest: Long, dashTimes: List<Long>): Boolean =
+        seenNewest > 0L && seenNewest !in dashTimes
 
     private const val DASH_NEWEST = "dash_newest_t"
 

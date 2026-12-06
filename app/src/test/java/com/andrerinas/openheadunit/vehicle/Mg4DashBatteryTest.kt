@@ -85,15 +85,23 @@ class Mg4DashBatteryTest {
 
     @Test
     fun `a reset in MG4 Dash is seen when its newest sample is gone`() {
-        fun s(t: Long) = BatteryCapacityMeter.Sample(t, 60f, 20f)
-        val before = listOf(s(now - 2 * day), s(now - day))
+        val before = listOf(now - 2 * day, now - day)
         // Nothing seen yet: a first reading is not a reset.
         assertFalse(BatteryCapacityMeter.dashWasReset(0L, before))
         // New samples added, or old ones dropped: the newest seen is still there.
-        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, before + s(now)))
-        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, listOf(s(now - day), s(now))))
+        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, before + now))
+        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, listOf(now - day, now)))
         // Reset: the list is gone, or started again with one new sample.
         assertTrue(BatteryCapacityMeter.dashWasReset(now - day, emptyList()))
-        assertTrue(BatteryCapacityMeter.dashWasReset(now - day, listOf(s(now))))
+        assertTrue(BatteryCapacityMeter.dashWasReset(now - day, listOf(now)))
+    }
+
+    @Test
+    fun `an unreadable or odd sample list is not a reset`() {
+        assertNull(Mg4DashBattery.sampleTimes("not json"))
+        assertEquals(emptyList<Long>(), Mg4DashBattery.sampleTimes(null))
+        assertEquals(emptyList<Long>(), Mg4DashBattery.sampleTimes("[]"))
+        // An entry without a value or with no drop keeps its date.
+        assertEquals(listOf(1L, 2L), Mg4DashBattery.sampleTimes("""[{"t":1,"k":60,"d":0},{"t":2}]"""))
     }
 }

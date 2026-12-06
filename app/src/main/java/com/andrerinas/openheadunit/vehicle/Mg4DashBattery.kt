@@ -44,7 +44,7 @@ object Mg4DashBattery {
         val stamp = file.lastModified()
         if (stamp == cachedStamp) return cached
         val raw = runCatching { file.inputStream().use { parseRaw(it) } }.getOrNull()
-        raw?.let { BatteryCapacityMeter.followDashReset(context, samples(it.second)) }
+        raw?.let { r -> sampleTimes(r.second)?.let { BatteryCapacityMeter.followDashReset(context, it) } }
         val reading = raw?.let { fromValues(it.first, it.second, System.currentTimeMillis()) } ?: cached
         cached = reading
         cachedStamp = stamp
@@ -80,6 +80,17 @@ object Mg4DashBattery {
         val chosen = model?.takeIf { pack -> BatteryCapacityResolver.PACKS.any { it.first == pack } }
         val pack = chosen ?: measured?.let(BatteryCapacityResolver::nearestPack) ?: return null
         return Reading(pack, chosen != null, measured, samples(samplesJson))
+    }
+
+    /**
+     * The dates of all MG4 Dash's samples, whatever their values; empty when it has none (the key
+     * absent or an empty list, as after its reset), null when the list can't be read, which is not
+     * taken as a reset.
+     */
+    internal fun sampleTimes(samplesJson: String?): List<Long>? {
+        if (samplesJson.isNullOrBlank()) return emptyList()
+        val arr = runCatching { JSONArray(samplesJson) }.getOrNull() ?: return null
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optLong("t", 0L)?.takeIf { it > 0L } }
     }
 
     internal fun samples(samplesJson: String?): List<BatteryCapacityMeter.Sample> {

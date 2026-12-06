@@ -2601,7 +2601,7 @@ class AapService : Service(), UsbReceiver.Listener {
             for (device in deviceList) {
                 val deviceCompat = UsbDeviceCompat(device)
                 if (settings.isConnectingDevice(deviceCompat)) {
-                    if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(deviceCompat.uniqueName)) return
+                    if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(deviceCompat.uniqueName)) continue
                     if (usbManager.hasPermission(device)) {
                         AppLog.i("Found known USB device with permission: ${deviceCompat.uniqueName}. Switching to accessory mode.")
                         isSwitchingToAccessory.set(true)
