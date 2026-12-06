@@ -48,6 +48,13 @@ A release built on a computer is named `X-dev` (for example `2.3.0-dev`), so it 
 for a published build. Only the publishing workflows, which set `MG4LINK_RELEASE=1`, build the
 bare version. MG4Link's updater treats `X-dev` as version X.
 
+## Logs
+
+An official version starts with logs off; betas and local builds start with them on, so
+testers' reports come with logs. This is decided at build time (`LOGS_ON_BY_DEFAULT` in
+`app/build.gradle.kts`), and only for drivers who never touched the switch: a driver's own choice
+is kept across updates.
+
 The **Release** workflow (`.github/workflows/release.yml`) still builds and verifies the signed
 APK of any commit on demand, and publishes a pushed `v*` tag after the same approval.
 

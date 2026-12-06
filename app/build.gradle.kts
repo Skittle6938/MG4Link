@@ -107,6 +107,11 @@ android {
         // This is scanned at build time from values-XX directories
         buildConfigField("String", "AVAILABLE_LOCALES", "\"${availableLocales.joinToString(",")}\"")
 
+        // Official releases (published, no "-betaN") start with logs off; betas and local builds
+        // keep them on, so testers' reports come with logs. A driver's own choice is kept either way.
+        val officialRelease = System.getenv("MG4LINK_RELEASE") == "1" && versionName?.contains('-') == false
+        buildConfigField("boolean", "LOGS_ON_BY_DEFAULT", (!officialRelease).toString())
+
         // MG4 HU uses 64-bit userspace on this unit; ship arm64 only.
         ndk {
             abiFilters += listOf("arm64-v8a")

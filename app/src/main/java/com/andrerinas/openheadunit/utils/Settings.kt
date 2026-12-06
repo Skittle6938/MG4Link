@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
+import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.aap.MediaKeyRoutingPolicy
 import com.andrerinas.openheadunit.aap.VideoFaultInjector
 import com.andrerinas.openheadunit.decoder.DeviceMemoryProfile
@@ -161,12 +162,12 @@ class Settings(private val context: Context, private val store: SharedPreference
         set(value) { prefs.edit().putInt(KEY_LOG_SOURCE, value.ordinal).apply() }
 
     /**
-     * Logs are written only when the driver switches them on (Settings > About): off by default,
-     * so the head unit's storage is not written all day and nothing personal is kept on it.
-     * New key: installs that had the old always-on default start with logs off.
+     * Logs written to storage (Settings > About). Off by default on official releases, so the
+     * head unit's storage is not written all day and nothing personal is kept on it; on by
+     * default on betas and local builds, whose testers send logs. The driver's choice is kept.
      */
     var exporterCaptureEnabled: Boolean
-        get() = prefs.getBoolean(KEY_LOG_CAPTURE_ENABLED_V2, true)
+        get() = prefs.getBoolean(KEY_LOG_CAPTURE_ENABLED_V2, BuildConfig.LOGS_ON_BY_DEFAULT)
         set(value) { prefs.edit().putBoolean(KEY_LOG_CAPTURE_ENABLED_V2, value).apply() }
     val logLevel: Int get() = exporterLogLevel.logLevel
 
