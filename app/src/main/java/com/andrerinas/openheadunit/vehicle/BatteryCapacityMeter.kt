@@ -154,6 +154,28 @@ object BatteryCapacityMeter {
         }
     }.toString()
 
+    /**
+     * MG4 Dash's reset button deletes its `cap_samples` (#94); the next sample starts a new list.
+     * When the newest sample seen there before is gone, MG4Link forgets its own measurement too,
+     * otherwise it would stand in with the old values until MG4 Dash's new one is settled.
+     */
+    @Synchronized
+    fun followDashReset(context: Context, dashSamples: List<Sample>) {
+        val seen = prefs(context).getLong(DASH_NEWEST, 0L)
+        val newest = dashSamples.maxOfOrNull { it.at } ?: 0L
+        if (dashWasReset(seen, dashSamples)) {
+            AppLog.i("$TAG MG4 Dash battery measurement was reset: MG4Link's own is cleared too")
+            clear(context)
+        }
+        if (newest != seen) prefs(context).edit().putLong(DASH_NEWEST, newest).apply()
+    }
+
+    /** True when [seenNewest], the newest MG4 Dash sample seen before, is no longer in its list. */
+    internal fun dashWasReset(seenNewest: Long, dashSamples: List<Sample>): Boolean =
+        seenNewest > 0L && dashSamples.none { it.at == seenNewest }
+
+    private const val DASH_NEWEST = "dash_newest_t"
+
     /** Forget the measurement (with the battery reset in Settings). */
     @Synchronized
     fun clear(context: Context) {

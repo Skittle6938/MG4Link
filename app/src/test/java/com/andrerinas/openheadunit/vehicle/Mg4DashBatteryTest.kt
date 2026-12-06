@@ -82,4 +82,18 @@ class Mg4DashBatteryTest {
         assertNull(Mg4DashBattery.parse(prefs(null, "[]"), now))
         assertNull(Mg4DashBattery.parse(prefs(null, "not json"), now))
     }
+
+    @Test
+    fun `a reset in MG4 Dash is seen when its newest sample is gone`() {
+        fun s(t: Long) = BatteryCapacityMeter.Sample(t, 60f, 20f)
+        val before = listOf(s(now - 2 * day), s(now - day))
+        // Nothing seen yet: a first reading is not a reset.
+        assertFalse(BatteryCapacityMeter.dashWasReset(0L, before))
+        // New samples added, or old ones dropped: the newest seen is still there.
+        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, before + s(now)))
+        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, listOf(s(now - day), s(now))))
+        // Reset: the list is gone, or started again with one new sample.
+        assertTrue(BatteryCapacityMeter.dashWasReset(now - day, emptyList()))
+        assertTrue(BatteryCapacityMeter.dashWasReset(now - day, listOf(s(now))))
+    }
 }

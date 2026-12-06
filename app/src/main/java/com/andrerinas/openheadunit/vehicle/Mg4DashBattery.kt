@@ -43,8 +43,9 @@ object Mg4DashBattery {
         val file = prefsFile(context) ?: return cached
         val stamp = file.lastModified()
         if (stamp == cachedStamp) return cached
-        val reading = runCatching { file.inputStream().use { parse(it, System.currentTimeMillis()) } }.getOrNull()
-            ?: cached
+        val raw = runCatching { file.inputStream().use { parseRaw(it) } }.getOrNull()
+        raw?.let { BatteryCapacityMeter.followDashReset(context, samples(it.second)) }
+        val reading = raw?.let { fromValues(it.first, it.second, System.currentTimeMillis()) } ?: cached
         cached = reading
         cachedStamp = stamp
         return reading
@@ -55,7 +56,11 @@ object Mg4DashBattery {
         File(dataDir, PREFS_FILE).takeIf { it.canRead() }
     }.getOrNull()
 
-    internal fun parse(xml: InputStream, now: Long): Reading? {
+    internal fun parse(xml: InputStream, now: Long): Reading? =
+        parseRaw(xml).let { fromValues(it.first, it.second, now) }
+
+    /** MG4 Dash's `battery_model` and raw `cap_samples` JSON. */
+    internal fun parseRaw(xml: InputStream): Pair<Int?, String?> {
         val parser = Xml.newPullParser()
         parser.setInput(xml, null)
         var model: Int? = null
@@ -67,7 +72,7 @@ object Mg4DashBattery {
                 "cap_samples" -> samples = parser.nextText()
             }
         }
-        return fromValues(model, samples, now)
+        return model to samples
     }
 
     internal fun fromValues(model: Int?, samplesJson: String?, now: Long): Reading? {
