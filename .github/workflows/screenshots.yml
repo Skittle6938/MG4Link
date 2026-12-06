@@ -40,7 +40,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-4.17
+          key: robolectric-android-all-4.17-sdk34
       - name: Render home, settings and tutorial
         run: |
           ./gradlew :app:testCarDebugUnitTest \

@@ -66,8 +66,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit tests and carRelease
-        run: ./gradlew :app:testCarDebugUnitTest :app:assembleCarRelease --stacktrace
+      - name: Unit tests (app and vehicle module) and carRelease
+        run: ./gradlew :app:testCarDebugUnitTest :evhardware:testDebugUnitTest :app:assembleCarRelease --stacktrace
 
       - name: Sign, verify and checksum
         run: bash scripts/sign_car_apk.sh "$VERSION"

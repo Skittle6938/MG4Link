@@ -46,6 +46,14 @@ object PicoTtsInstaller {
         else -> Action.REPLACE
     }
 
+    /**
+     * True when the engine bundled with this MG4Link ([ownVersion]) was checked before
+     * ([checkedBundled], recorded by MG4Link [checkedForApp]) and is the one installed: the 5 MB
+     * engine needs no copy to the car's storage to be checked again.
+     */
+    fun alreadyChecked(checkedBundled: Long, checkedForApp: Long, ownVersion: Long, installedVersion: Long?): Boolean =
+        checkedBundled >= 0 && checkedForApp == ownVersion && installedVersion == checkedBundled
+
     /** Whether to make Pico the default engine: only when no engine is set or the one set is gone. */
     fun shouldBecomeDefault(current: String?, currentInstalled: Boolean): Boolean =
         current.isNullOrBlank() || !currentInstalled
@@ -75,8 +83,8 @@ object PicoTtsInstaller {
         // engine of that versionCode needs no 5 MB copy to the car's storage at every start.
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val ownVersion = runCatching { pm.getPackageInfo(context.packageName, 0).longVersionCode }.getOrDefault(-1L)
-        val knownBundled = prefs.getLong(KEY_BUNDLED, -1L).takeIf { prefs.getLong(KEY_FOR_APP, -2L) == ownVersion }
-        if (knownBundled != null && installedInfo(pm, PACKAGE)?.longVersionCode == knownBundled) {
+        val installedVersion = installedInfo(pm, PACKAGE)?.longVersionCode
+        if (alreadyChecked(prefs.getLong(KEY_BUNDLED, -1L), prefs.getLong(KEY_FOR_APP, -2L), ownVersion, installedVersion)) {
             setDefaultIfNone(context)
             return
         }

@@ -56,6 +56,12 @@ object Mg4DashBattery {
         return reading
     }
 
+    /** Forgets the last reading, as a fresh start of MG4Link does (unit tests). */
+    internal fun forgetLastReading() {
+        cached = null
+        cachedStamp = Long.MIN_VALUE
+    }
+
     private fun prefsFile(context: Context): File? = runCatching {
         val dataDir = context.packageManager.getApplicationInfo(PACKAGE, 0).dataDir
         File(dataDir, PREFS_FILE).takeIf { it.canRead() }

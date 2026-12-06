@@ -162,6 +162,16 @@ class EnergyTripHistoryStore(
     private fun sizeOf(trip: StoredTrip): Int =
         gson.toJson(trip).toByteArray(Charsets.UTF_8).size
 
+    private fun replace(temp: File, target: File): Boolean = try {
+        java.nio.file.Files.move(
+            temp.toPath(), target.toPath(),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+        )
+        true
+    } catch (_: Exception) {
+        false
+    }
+
     private fun write(file: TripHistoryFile): Boolean {
         val bytes = gson.toJson(file).toByteArray(Charsets.UTF_8)
         target.parentFile?.mkdirs()
@@ -171,7 +181,10 @@ class EnergyTripHistoryStore(
                 output.write(bytes)
                 output.fd.sync()
             }
-            if (temp.renameTo(target)) true else {
+            // On the car rename(2) replaces the old file at once. Where renameTo won't replace an
+            // existing file (Windows, where the unit tests also run), the same atomic move is asked
+            // explicitly.
+            if (temp.renameTo(target) || replace(temp, target)) true else {
                 temp.delete()
                 false
             }

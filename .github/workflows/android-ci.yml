@@ -107,18 +107,18 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-4.17
+          key: robolectric-android-all-4.17-sdk34
 
       - name: Run unit tests
         id: unit-tests
-        run: ./gradlew :app:testCarDebugUnitTest --stacktrace
+        run: ./gradlew :app:testCarDebugUnitTest :evhardware:testDebugUnitTest --stacktrace
 
       - name: Keep Robolectric's Android images
         if: always() && steps.unit-tests.outcome == 'success' && steps.robolectric-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-4.17
+          key: robolectric-android-all-4.17-sdk34
 
       - name: Report Android lint findings
         run: ./gradlew :app:lintCarDebug --stacktrace
@@ -146,4 +146,6 @@ jobs:
           path: |
             app/build/reports/tests/testCarDebugUnitTest
             app/build/test-results/testCarDebugUnitTest
+            evhardware/build/reports/tests/testDebugUnitTest
+            evhardware/build/test-results/testDebugUnitTest
           if-no-files-found: warn

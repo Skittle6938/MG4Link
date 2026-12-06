@@ -72,16 +72,16 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-4.17
+          key: robolectric-android-all-4.17-sdk34
       - name: Build, test and lint the car release
         id: build
-        run: ./gradlew :app:testCarDebugUnitTest :app:assembleCarRelease :app:lintCarRelease --stacktrace
+        run: ./gradlew :app:testCarDebugUnitTest :evhardware:testDebugUnitTest :app:assembleCarRelease :app:lintCarRelease --stacktrace
       - name: Keep Robolectric's Android images
         if: always() && steps.build.outcome == 'success' && steps.robolectric-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-4.17
+          key: robolectric-android-all-4.17-sdk34
       - name: Validation summary
         if: always()
         run: python3 scripts/ci_summary.py --require-tests --lint carRelease
@@ -93,6 +93,8 @@ jobs:
           path: |
             app/build/reports/tests/testCarDebugUnitTest
             app/build/test-results/testCarDebugUnitTest
+            evhardware/build/reports/tests/testDebugUnitTest
+            evhardware/build/test-results/testDebugUnitTest
             app/build/reports/lint-results-carRelease.*
           retention-days: 14
       - name: Sign and verify APK

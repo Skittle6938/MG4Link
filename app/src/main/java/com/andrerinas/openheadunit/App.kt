@@ -17,7 +17,8 @@ import android.os.SystemClock
 import android.os.Process
 import java.io.File
 
-class App : Application() {
+// Open for the direct-boot tests, which start it as the car does before the profile is unlocked.
+open class App : Application() {
 
     private val component: AppComponent by lazy {
         AppComponent(this)

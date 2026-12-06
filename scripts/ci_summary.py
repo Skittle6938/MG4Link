@@ -17,7 +17,9 @@ def main():
     failed = False
     if args.require_tests:
         counts = Counter()
-        for path in (BUILD / "test-results/testCarDebugUnitTest").glob("TEST-*.xml"):
+        results = [BUILD / "test-results/testCarDebugUnitTest",
+                   Path("evhardware/build/test-results/testDebugUnitTest")]
+        for path in (xml for folder in results for xml in folder.glob("TEST-*.xml")):
             suite = ET.parse(path).getroot()
             counts.update({field: int(suite.get(field, 0))
                            for field in ("tests", "failures", "errors", "skipped")})

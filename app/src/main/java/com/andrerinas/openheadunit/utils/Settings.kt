@@ -128,9 +128,12 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() {
             val set = prefs.getStringSet("key-codes", mutableSetOf())!!
             val map = mutableMapOf<Int, Int>()
-            set.forEach {
-                val codes = it.split("-")
-                map[codes[0].toInt()] = codes[1].toInt()
+            // "from-to", either may be negative ("-1-5"). An entry that does not read (left by an
+            // older version) is skipped instead of throwing at every steering wheel key press.
+            set.forEach { entry ->
+                val codes = KEY_CODE_ENTRY.matchEntire(entry) ?: return@forEach
+                val from = codes.groupValues[1].toIntOrNull() ?: return@forEach
+                map[from] = codes.groupValues[2].toIntOrNull() ?: return@forEach
             }
             return map
         }
@@ -1151,6 +1154,9 @@ class Settings(private val context: Context, private val store: SharedPreference
         const val DEFAULT_VOICE_VOLUME_OFFSET = 0
         const val MAX_VOICE_VOLUME_OFFSET = 200
         const val PREFS_NAME = "settings"
+
+        /** One remapped key in [keyCodes]: "from-to". */
+        private val KEY_CODE_ENTRY = Regex("(-?\\d+)-(-?\\d+)")
 
         const val CONNECTION_TYPE_WIFI = "wifi"
         const val CONNECTION_TYPE_USB = "usb"

@@ -22,6 +22,18 @@ class PicoTtsInstallerTest {
         assertEquals(Action.REPLACE, PicoTtsInstaller.actionFor(3, 2, sameSigner = false))
     }
 
+    /** The 5 MB engine was copied to the car's storage at every start just to be checked. */
+    @Test fun `the engine checked for this MG4Link and installed as it was is not copied again`() {
+        // Checked by MG4Link 2253, engine 2 installed: nothing to do.
+        assertTrue(PicoTtsInstaller.alreadyChecked(2, 2253, ownVersion = 2253, installedVersion = 2))
+        // Never checked, or checked by another MG4Link (which may bundle another engine).
+        assertFalse(PicoTtsInstaller.alreadyChecked(-1, -2, ownVersion = 2253, installedVersion = 2))
+        assertFalse(PicoTtsInstaller.alreadyChecked(2, 2252, ownVersion = 2253, installedVersion = 2))
+        // Install failed or the engine was removed or replaced: checked again.
+        assertFalse(PicoTtsInstaller.alreadyChecked(2, 2253, ownVersion = 2253, installedVersion = null))
+        assertFalse(PicoTtsInstaller.alreadyChecked(2, 2253, ownVersion = 2253, installedVersion = 1))
+    }
+
     @Test fun `the user's own default engine is kept`() {
         assertFalse(PicoTtsInstaller.shouldBecomeDefault("com.google.android.tts", currentInstalled = true))
         assertTrue(PicoTtsInstaller.shouldBecomeDefault(null, currentInstalled = false))
