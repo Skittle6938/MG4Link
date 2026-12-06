@@ -23,3 +23,15 @@ removes `needs-info` when the author answers. **Follow-up** reminds, then closes
 default): it keeps the 5 newest betas published (older ones are deleted, their tags kept) and
 deletes branches whose commits are all on `main`; branches untouched for 30 days with their own
 commits are listed in the run summary.
+
+**Publishing needs approval:** a real **Publish beta** run and the publish job of **Release**
+use the `publish` environment, which waits for the owner's approval on GitHub (Actions › the
+run › Review deployments). Dry runs don't wait.
+
+**Android CI** also checks the shrunk car release APK (`scripts/check_release_apk.py`): every
+activity, service, receiver and provider of the manifest must still be in the dex after R8,
+and the size is compared with the latest release (a jump over 5 % is flagged).
+
+`scripts/install.sh APK` installs a signed build on the car the way the built-in updater
+does, restarts MG4Link, then checks the version, the process, the crash log and takes a
+screenshot.

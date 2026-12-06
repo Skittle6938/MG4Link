@@ -1,32 +1,52 @@
 #!/usr/bin/env bash
-# Install a review or signed release APK without relying on debuggable/run-as access.
+# Installs a platform-signed MG4Link APK on the car and checks it, in one command:
+#
+#   scripts/install.sh MG4Link_2.3.1-beta1.apk [screenshot.png]
+#
+# Same path as the built-in updater: session install with --dont-kill (a streamed
+# `adb install` is refused on the car), wait for dexopt, restart MG4Link with the car's ACC-on
+# signal, then check: version installed, process running, no crash in the crash log, and a
+# screenshot of the head unit. Mask any private data before sharing the screenshot.
+#
+# ADB_SERIAL selects the car when several devices are connected.
 set -euo pipefail
-CAR="${1:?Usage: install.sh CAR_IP:5555 PATH_TO_APK}"
-APK="${2:?Provide an APK path}"
-ADB="${ADB:-adb}"
-PKG=com.drivehub.diauto.mg4
+export MSYS_NO_PATHCONV=1
+APK="${1:?Usage: install.sh APK [screenshot.png]}"
+SHOT="${2:-car-$(date +%Y%m%d-%H%M%S).png}"
+PKG=com.allgo.app.androidauto
+TMP=/data/local/tmp/mg4link-install.apk
+adb_car() { adb ${ADB_SERIAL:+-s "$ADB_SERIAL"} "$@"; }
+
 [[ -f "$APK" ]] || { echo "APK not found: $APK" >&2; exit 1; }
-"$ADB" connect "$CAR"
-adb_car() { "$ADB" -s "$CAR" "$@"; }
-adb_car get-state
-adb_car install -r "$APK"
-adb_car shell am force-stop "$PKG"
-if adb_car shell pidof "$PKG" >/dev/null; then
-    echo "DiAuto is still running; stop it before continuing." >&2
-    exit 1
-fi
-for permission in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION RECORD_AUDIO READ_PHONE_STATE \
-    BLUETOOTH_CONNECT BLUETOOTH_ADVERTISE NEARBY_WIFI_DEVICES POST_NOTIFICATIONS; do
-    adb_car shell pm grant "$PKG" "android.permission.$permission" 2>/dev/null || true
+adb_car get-state >/dev/null
+size=$(wc -c < "$APK" | tr -d ' ')
+before=$(adb_car shell dumpsys package "$PKG" | sed -nE 's/^ *versionName=(.*)$/\1/p' | head -1 | tr -d '\r')
+echo "Installed before: ${before:-none}"
+
+adb_car push "$APK" "$TMP" >/dev/null
+session=$(adb_car shell pm install-create -r -f --dont-kill -S "$size" | tr -d '\r' | sed -nE 's/.*\[([0-9]+)\].*/\1/p')
+[[ -n "$session" ]] || { echo "No install session" >&2; exit 1; }
+adb_car shell pm install-write -S "$size" "$session" base.apk "$TMP" >/dev/null
+adb_car shell pm install-commit "$session"
+adb_car shell rm -f "$TMP"
+
+# dexopt first, or the car restarts MG4Link while its code is still being compiled.
+for _ in $(seq 60); do
+    adb_car shell dumpsys package "$PKG" | grep -q "status=speed-profile\|status=speed\b" && break
+    sleep 2
 done
-adb_car shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
-adb_car shell settings put secure location_mode 3
-adb_car shell dumpsys deviceidle whitelist +"$PKG"
-adb_car shell appops set "$PKG" RUN_IN_BACKGROUND allow
-adb_car shell appops set "$PKG" RUN_ANY_IN_BACKGROUND allow
-adb_car shell am start -n "$PKG/com.andrerinas.openheadunit.main.MainActivity"
-echo 'Finish setup on the display, then choose Connect phone.'
-echo 'DiLink masks the Wi-Fi Direct address. If wireless pairing fails, run:'
-echo "  adb -s $CAR shell cat /sys/class/net/p2p0/address"
-echo 'Enter that address in Settings > Display and performance > Static BSSID.'
-echo 'Existing pairing, calibration, DPI and surface preferences were preserved.'
+adb_car logcat -b crash -c
+adb_car shell am force-stop "$PKG"
+adb_car shell am broadcast -a com.fyt.boot.ACCON \
+    -n "$PKG/com.andrerinas.openheadunit.app.BootCompleteReceiver" >/dev/null
+sleep 8
+
+fail=0
+after=$(adb_car shell dumpsys package "$PKG" | sed -nE 's/^ *versionName=(.*)$/\1/p' | head -1 | tr -d '\r')
+echo "Installed now: $after"
+if adb_car shell pidof "$PKG" >/dev/null; then echo "MG4Link is running"; else echo "FAIL: MG4Link is not running"; fail=1; fi
+crash=$(adb_car logcat -b crash -d | grep -A20 "$PKG" || true)
+if [[ -n "$crash" ]]; then echo "FAIL: crash since the install:"; echo "$crash"; fail=1; else echo "No crash"; fi
+echo "Foreground: $(adb_car shell dumpsys activity activities | grep -m1 'mResumedActivity\|topResumedActivity' | tr -d '\r' | sed 's/^ *//')"
+adb_car exec-out screencap -p > "$SHOT" && echo "Screenshot: $SHOT (mask private data before sharing)"
+exit $fail
