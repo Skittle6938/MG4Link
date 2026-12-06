@@ -1,3 +1,35 @@
+# MG4Link 2.3.0
+
+Stable release gathering 2.2.8-beta1 to beta34.
+
+### New
+- **Navigation map on the instrument cluster (#77, #86):** the reduced map Android Auto's navigation apps draw for clusters (Google Maps, Waze, ABRP and others: map, next turn, arrival time) now shows on the cluster's navigation page, on cars whose cluster can display it. It blends into the cluster with rounded corners and a soft edge, and the car's own guidance text no longer shows under it.
+- **Navigation map in other apps (#82):** a platform-signed app such as MG4 Dash can lend MG4Link a tile on its home screen, and the same map is drawn there at exactly the tile's size.
+- **Battery at arrival on the map (#92):** a small drop in the map's corner shows the battery expected at the next stop, from the same model MG4Link sends Google Maps. The figure is also shared with MG4 Dash.
+- **Settings for each phone (#90):** each phone can keep its own connection and display settings.
+- **For other apps (#69, #71, #74, #78):** apps like MG4 Dash can reserve a strip of the screen, send voice commands to the phone's assistant, read the roundabout direction and know whether Android Auto is running. MG4Link installs a small speech engine (Pico TTS) for them.
+
+### Improvements
+- **Clearer navigation voice (#85):** prompts and the assistant come from the phone at 48 kHz, as with the car's own Android Auto.
+- **Wireless adapters (#59):** touch is aligned at 720p and 1080p, pairing needs no PIN, and the car's hands-free follows the phone behind the adapter, so calls go through the car from the first ring.
+- **Navigation position (#75):** the car's speed, gear and parking brake are sent with the GPS position, so navigation apps keep the position better when GPS is weak.
+- **Battery health (#94):** the battery line says which battery and health its figure comes from, and MG4Link now measures it like MG4 Dash and follows its reset.
+- **Settings reorganised:** one Advanced options switch per page, settings grouped by function, and options that can't apply are hidden.
+- **Lighter and faster:** 16.6 MB instead of 20.7, and quicker to start.
+- **Translations:** Czech complete and reviewed by the Czech MG4 community (#93), German completed, missing texts added in French, Italian, Dutch and Turkish.
+
+### Fixes
+- No more crash once per car start.
+- A wireless adapter left on the USB socket no longer blocks wireless Android Auto (#91).
+- The SWI68 climate page now closes reliably over Android Auto (#32).
+- The car's hotspot now starts reliably for wireless Android Auto (#73).
+- Night mode waits 5 s after a change of the car's lights, so a short tunnel no longer switches it back and forth.
+- A previous crash report is shown once only.
+
+### Notable changes
+- The Maps consumption model and the GPS position are now always sent, and Android Auto always runs at 30 frames per second.
+- Test mode and old options without effect were removed. Old night modes (manual times, light sensor, location) now follow the car.
+
 # MG4Link 2.2.7
 
 Stable release gathering 2.2.7-beta1 to beta33.
