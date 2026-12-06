@@ -3,7 +3,6 @@
 // speak to the phone's assistant (#71) and any other app can use it too.
 plugins {
     id("com.android.application")
-    kotlin("android")
 }
 
 android {
@@ -49,11 +48,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     lint {
         abortOnError = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }

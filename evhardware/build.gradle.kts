@@ -2,7 +2,6 @@
 // Embedded in DiAuto-MG4 so the full MG4ABRP tree is not required as a submodule.
 plugins {
     id("com.android.library")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {

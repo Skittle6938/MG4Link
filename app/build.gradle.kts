@@ -1,10 +1,8 @@
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmOptions
 import java.util.Properties
 import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
-    kotlin("android")
 }
 
 val strictLint = providers.gradleProperty("mg4link.strictLint").orNull == "true"
@@ -79,7 +77,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            assets.srcDirs("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
+            assets.directories.add("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
         }
     }
 
@@ -102,9 +100,7 @@ android {
         targetSdk = 36
         versionCode = 2253
         versionName = "2.3.0"
-        setProperty("archivesBaseName", "${applicationId}_${versionName}")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
 
         // Store available locales in BuildConfig for runtime access
@@ -254,26 +250,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        (this as KotlinJvmOptions).let {
-            it.jvmTarget = "17"
-        }
-    }
-
-    applicationVariants.all {
-        val variant = this
-        variant.outputs
-            .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
-            .forEach { output ->
-                var outputFileName = "${variant.applicationId}_${variant.versionName}_debug.apk"
-                if(variant.buildType.name == "release") {
-                    outputFileName = "${variant.applicationId}_${variant.versionName}.apk"
-                    output.outputFileName = outputFileName
-                }
-                output.outputFileName = outputFileName
-            }
-    }
 }
 
 dependencies {
@@ -313,4 +289,10 @@ dependencies {
     // paths are compiled ahead of time from the first start.
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
 
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

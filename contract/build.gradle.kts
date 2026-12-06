@@ -1,9 +1,5 @@
-import org.jetbrains.kotlin.config.KotlinCompilerVersion
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmOptions // Import KotlinJvmOptions
-
 plugins {
     id("com.android.library")
-    kotlin("android")
 }
 
 android {
@@ -12,7 +8,6 @@ android {
 
     defaultConfig {
         minSdk = 16
-        targetSdk = 34
     }
 
 //    buildTypes {
@@ -32,13 +27,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlinOptions {
-        (this as KotlinJvmOptions).let {
-           it.jvmTarget = "1.8"
-        }
-    }
 }
 
 dependencies {
-    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.0")
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
+    }
 }
