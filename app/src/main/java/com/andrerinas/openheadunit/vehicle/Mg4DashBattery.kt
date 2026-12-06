@@ -41,11 +41,16 @@ object Mg4DashBattery {
         // While MG4 Dash is being updated its file is briefly out of reach: the last reading holds,
         // instead of Maps getting the default 95 % for a few seconds.
         val file = prefsFile(context) ?: return cached
+        // While MG4 Dash rewrites its settings, the previous file waits as a .bak copy and the file
+        // itself is empty or cut short (also after a power cut mid-write): the last reading holds.
+        if (File(file.path + ".bak").exists()) return cached
         val stamp = file.lastModified()
         if (stamp == cachedStamp) return cached
-        val raw = runCatching { file.inputStream().use { parseRaw(it) } }.getOrNull()
-        raw?.let { r -> sampleTimes(r.second)?.let { BatteryCapacityMeter.followDashReset(context, it) } }
-        val reading = raw?.let { fromValues(it.first, it.second, System.currentTimeMillis()) } ?: cached
+        // A file that can't be read whole is read again next time, and never taken as a reset.
+        val raw = runCatching { file.inputStream().use { parseRaw(it) } }.getOrNull() ?: return cached
+        runCatching { sampleTimes(raw.second)?.let { BatteryCapacityMeter.followDashReset(context, it) } }
+        // After a reset with no battery chosen MG4 Dash has nothing to give: null, not the old value.
+        val reading = fromValues(raw.first, raw.second, System.currentTimeMillis())
         cached = reading
         cachedStamp = stamp
         return reading
@@ -57,23 +62,29 @@ object Mg4DashBattery {
     }.getOrNull()
 
     internal fun parse(xml: InputStream, now: Long): Reading? =
-        parseRaw(xml).let { fromValues(it.first, it.second, now) }
+        parseRaw(xml)?.let { fromValues(it.first, it.second, now) }
 
-    /** MG4 Dash's `battery_model` and raw `cap_samples` JSON. */
-    internal fun parseRaw(xml: InputStream): Pair<Int?, String?> {
+    /**
+     * MG4 Dash's `battery_model` and raw `cap_samples` JSON, or null unless the whole file was read
+     * up to its closing `</map>`: an empty or cut file, as while MG4 Dash writes it, says nothing.
+     */
+    internal fun parseRaw(xml: InputStream): Pair<Int?, String?>? = runCatching {
         val parser = Xml.newPullParser()
         parser.setInput(xml, null)
         var model: Int? = null
         var samples: String? = null
+        var complete = false
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
-            if (parser.eventType != XmlPullParser.START_TAG) continue
-            when (parser.getAttributeValue(null, "name")) {
-                "battery_model" -> model = parser.getAttributeValue(null, "value")?.toIntOrNull()
-                "cap_samples" -> samples = parser.nextText()
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> when (parser.getAttributeValue(null, "name")) {
+                    "battery_model" -> model = parser.getAttributeValue(null, "value")?.toIntOrNull()
+                    "cap_samples" -> samples = parser.nextText()
+                }
+                XmlPullParser.END_TAG -> if (parser.depth == 1 && parser.name == "map") complete = true
             }
         }
-        return model to samples
-    }
+        if (complete) model to samples else null
+    }.getOrNull()
 
     internal fun fromValues(model: Int?, samplesJson: String?, now: Long): Reading? {
         val measured = measuredKwh(samplesJson, now)

@@ -94,6 +94,9 @@ class Mg4DashBatteryTest {
         // Reset: the list is gone, or started again with one new sample.
         assertTrue(BatteryCapacityMeter.dashWasReset(now - day, emptyList()))
         assertTrue(BatteryCapacityMeter.dashWasReset(now - day, listOf(now)))
+        // An older copy, read late by another thread or restored from a backup, is not a reset.
+        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, listOf(now - 2 * day)))
+        assertFalse(BatteryCapacityMeter.dashWasReset(now - day, listOf(now - 2 * day, now)))
     }
 
     @Test
@@ -103,5 +106,22 @@ class Mg4DashBatteryTest {
         assertEquals(emptyList<Long>(), Mg4DashBattery.sampleTimes("[]"))
         // An entry without a value or with no drop keeps its date.
         assertEquals(listOf(1L, 2L), Mg4DashBattery.sampleTimes("""[{"t":1,"k":60,"d":0},{"t":2}]"""))
+    }
+
+    /** MG4 Dash rewrites its whole file: read meanwhile it is empty or cut short, which says nothing. */
+    @Test
+    fun `an empty or cut settings file is no answer, a whole file without samples is`() {
+        val whole = prefs(64, "[${sample(2, 60.0, 25)}]").bufferedReader().readText()
+        assertNull(Mg4DashBattery.parseRaw("".byteInputStream()))
+        // Cut between two entries, before the samples: no error from the parser, still no answer.
+        val beforeSamples = whole.substring(0, whole.indexOf("    <string name=\"cap_samples\""))
+        assertNull(Mg4DashBattery.parseRaw(beforeSamples.byteInputStream()))
+        assertNull(Mg4DashBattery.parse(beforeSamples.byteInputStream(), now))
+        // Cut inside the samples, or just before the closing tag.
+        assertNull(Mg4DashBattery.parseRaw(whole.substring(0, whole.indexOf("&quot;k&quot;")).byteInputStream()))
+        assertNull(Mg4DashBattery.parseRaw(whole.substring(0, whole.indexOf("</map>")).byteInputStream()))
+        // The whole file reads, with or without samples (none after MG4 Dash's reset).
+        assertEquals(64, Mg4DashBattery.parseRaw(whole.byteInputStream())!!.first)
+        assertEquals(64 to null, Mg4DashBattery.parseRaw(prefs(64, null)))
     }
 }

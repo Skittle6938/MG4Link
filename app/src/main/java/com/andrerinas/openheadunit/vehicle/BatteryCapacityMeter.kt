@@ -163,16 +163,22 @@ object BatteryCapacityMeter {
     fun followDashReset(context: Context, dashTimes: List<Long>) {
         val seen = prefs(context).getLong(DASH_NEWEST, 0L)
         val newest = dashTimes.maxOrNull() ?: 0L
-        if (dashWasReset(seen, dashTimes)) {
+        val reset = dashWasReset(seen, dashTimes)
+        if (reset) {
             AppLog.i("$TAG MG4 Dash battery measurement was reset: MG4Link's own is cleared too")
             clear(context)
         }
-        if (newest != seen) prefs(context).edit().putLong(DASH_NEWEST, newest).apply()
+        // An older copy (read late by another thread, or a restored backup) never moves it back.
+        if (reset || newest > seen) prefs(context).edit().putLong(DASH_NEWEST, newest).apply()
     }
 
-    /** True when [seenNewest], the newest MG4 Dash sample seen before, is no longer in its list. */
+    /**
+     * True when MG4 Dash's list holds neither [seenNewest], the newest sample seen before, nor
+     * anything older: emptied, or started again since. A list with older samples only is a late or
+     * restored copy, not a reset.
+     */
     internal fun dashWasReset(seenNewest: Long, dashTimes: List<Long>): Boolean =
-        seenNewest > 0L && seenNewest !in dashTimes
+        seenNewest > 0L && dashTimes.none { it <= seenNewest }
 
     private const val DASH_NEWEST = "dash_newest_t"
 
