@@ -31,5 +31,9 @@ class OtaReleaseFetcherTest {
         assertEquals(0, cmp("1.9.7-beta0", "1.9.7-beta0-debug"))
         assertEquals(0, cmp("1.9.7", "1.9.7-debug"))
         assertEquals(0, cmp("1.9.7", "1.9.7-phone-debug"))
+        // A release built locally ("-dev") is the same version as the published one.
+        assertEquals(0, cmp("2.3.0", "2.3.0-dev"))
+        assertTrue(cmp("2.3.1-beta1", "2.3.0-dev") > 0)
+        assertEquals(0, cmp("2.3.1-beta1", "2.3.1-beta1-phone-dev"))
     }
 }

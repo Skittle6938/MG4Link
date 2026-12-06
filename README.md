@@ -4,6 +4,8 @@
 Android Auto, connects by itself when you get in, and gives Google Maps your MG4's battery so Maps
 can plan your charging stops.
 
+> Latest stable version: **2.3.0** ([releases](https://github.com/Skittle6938/MG4Link/releases)). Betas come first: turn on *Also check beta releases* in Settings to get them.
+
 > Community fork of [DiAuto](https://github.com/shihabal3amri/DiAuto) (AGPL-3.0), via
 > [merthankaraman/DiAuto-MG4](https://github.com/merthankaraman/DiAuto-MG4), maintained separately
 > for the MG4 (SWI69 head unit) with its own version line. MG4 data comes from the vendored

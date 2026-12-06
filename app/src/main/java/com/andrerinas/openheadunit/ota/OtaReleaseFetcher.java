@@ -194,7 +194,7 @@ final class OtaReleaseFetcher {
     /**
      * Compares the numbers before the first '-' (1.9.6 < 1.9.10). With equal numbers a final
      * version beats a pre-release (1.9.7-beta3 < 1.9.7), and pre-releases follow their number
-     * (1.9.7-beta0 < 1.9.7-beta1). The build suffixes "-debug" and "-phone" are ignored.
+     * (1.9.7-beta0 < 1.9.7-beta1). The build suffixes "-debug", "-phone" and "-dev" are ignored.
      */
     static int compareVersions(String leftRaw, String rightRaw) {
         String left = stripBuildSuffixes(normalizeVersion(leftRaw));
@@ -215,7 +215,7 @@ final class OtaReleaseFetcher {
         boolean changed = true;
         while (changed) {
             changed = false;
-            for (String suffix : new String[]{"-debug", "-phone"}) {
+            for (String suffix : new String[]{"-debug", "-phone", "-dev"}) {
                 if (v.endsWith(suffix)) {
                     v = v.substring(0, v.length() - suffix.length());
                     changed = true;

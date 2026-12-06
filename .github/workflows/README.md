@@ -4,7 +4,9 @@ Android CI checks version progression and translation formats, runs car unit tes
 and builds the car and phone variants. Each run has a summary and downloadable reports.
 The Android toolchain is pinned in `scripts/ci_android_sdk.sh`.
 
-In Actions, run **Publish beta** on `main` and supply the version and release notes.
+In Actions, run **Publish beta** on `main` with the version (a beta such as 2.3.1-beta1, or an
+official version such as 2.3.1), `main`'s head commit and the release notes; see
+[docs/RELEASE.md](../../docs/RELEASE.md).
 Leave **dry_run** enabled to get a signed APK and its checksum as artifacts without
 changing `main` or creating a release. With dry-run disabled, the workflow increments
 the Android version code, pushes the version and tag, validates the draft assets, then

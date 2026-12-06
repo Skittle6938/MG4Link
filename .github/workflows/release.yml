@@ -28,6 +28,9 @@ jobs:
   build:
     name: Build and verify the signed car APK
     runs-on: ubuntu-latest
+    env:
+      # Published builds carry the bare version; local ones get "-dev" (app/build.gradle.kts).
+      MG4LINK_RELEASE: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v4

@@ -5,12 +5,16 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Beta version, for example 2.2.7-beta33'
+        description: 'Version, for example 2.3.1-beta1, or 2.3.1 for an official release (versionCode increases automatically)'
+        required: true
+        type: string
+      commit:
+        description: "The commit to publish: main's head (full SHA). Refused if main has moved on."
         required: true
         type: string
       notes:
-        description: 'Release notes (Markdown)'
-        required: true
+        description: 'Release notes (Markdown). For an official release whose CHANGELOG.md section is already written, that section is used.'
+        required: false
         type: string
       dry_run:
         description: 'Build, test and verify without pushing or publishing'
@@ -29,20 +33,29 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # A real publication waits for Marc's approval on GitHub ("publish" environment);
-    # a dry run doesn't.
-    environment: ${{ !inputs.dry_run && 'publish' || '' }}
+    # Builds, signs and prepares a hidden draft; nothing reaches main or the release page
+    # until the publish job below is approved.
     permissions:
       contents: write
       attestations: write
       id-token: write
     env:
       VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
       GH_TOKEN: ${{ github.token }}
+      # Published builds carry the bare version; local ones get "-dev" (app/build.gradle.kts).
+      MG4LINK_RELEASE: '1'
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.commit }}
           fetch-depth: 0
+      - name: Check the commit is main's head
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
+          git fetch origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$COMMIT" ||
+            { echo "::error::main is at $(git rev-parse FETCH_HEAD), not $COMMIT"; exit 1; }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,20 +67,20 @@ jobs:
       - name: Install pinned Android packages
         run: bash scripts/ci_android_sdk.sh
       - uses: gradle/actions/setup-gradle@v4
-      - name: Prepare beta version
+      # Version, CHANGELOG.md (bundled in the APK) and README are set before the build, so the
+      # APK carries them; publish_beta.sh commits the same changes.
+      - name: Prepare the version
         env:
           NOTES: ${{ inputs.notes }}
         run: |
-          python3 scripts/ci_version.py --prepare-beta "$VERSION"
+          if git show-ref --verify --quiet "refs/tags/v$VERSION"; then
+            echo "::error::Tag v$VERSION already exists"; exit 1
+          fi
+          python3 scripts/ci_version.py --prepare "$VERSION"
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/release-notes.md"
+          python3 scripts/changelog.py "$VERSION" "$RUNNER_TEMP/release-notes.md"
           python3 scripts/check_localization.py
           python3 scripts/check_shaders.py
-          test -n "${NOTES//[[:space:]]/}" || { echo 'Release notes are required'; exit 1; }
-          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/release-notes.md"
-          if git show-ref --verify --quiet "refs/tags/v$VERSION"; then
-            test "$(git rev-list -n 1 "v$VERSION")" = "$GITHUB_SHA" &&
-              git diff --quiet -- app/build.gradle.kts ||
-              { echo 'Version tag already points to another build'; exit 1; }
-          fi
       # Robolectric fetches its Android images from Maven Central outside Gradle, which answers
       # GitHub's runners with HTTP 429 at busy times: the ones Android CI kept are used here.
       - name: Restore Robolectric's Android images
@@ -120,6 +133,46 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: MG4Link_${{ inputs.version }}.apk
-      - name: Commit the version and publish the beta
+      - name: Commit the version and prepare the draft release
         if: ${{ !inputs.dry_run }}
-        run: bash scripts/publish_beta.sh "$VERSION"
+        run: bash scripts/publish_beta.sh draft "$VERSION"
+      - name: Keep the version commit for the publish job
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-commit
+          path: |
+            release.bundle
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: beta
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Waits for Marc's approval on GitHub ("publish" environment).
+    environment: publish
+    permissions:
+      contents: write
+      issues: write
+    env:
+      VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-commit
+      - name: Push the version commit and tag, then show the release
+        run: bash scripts/publish_beta.sh publish "$VERSION"
+      - name: Remove the draft if publishing failed before the push
+        if: failure()
+        run: |
+          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null ||
+            gh release delete "v$VERSION" --yes || true

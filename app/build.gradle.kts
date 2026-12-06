@@ -194,6 +194,9 @@ android {
 
     buildTypes {
         getByName("release") {
+            // A release built on this computer says so ("2.3.0-dev"): only the publishing
+            // workflows (MG4LINK_RELEASE=1) build the bare version that goes to the cars.
+            if (System.getenv("MG4LINK_RELEASE") != "1") versionNameSuffix = "-dev"
             // R8 shrinks and optimises the published build but keeps every name (see
             // proguard-project.txt): hidden APIs, the car's framework and DexMaker are reached by name.
             isMinifyEnabled = true
