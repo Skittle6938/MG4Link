@@ -14,3 +14,12 @@ publishes a prerelease. A separate tag workflow still supports the existing rele
 
 Publish download site deploys only `site/` to GitHub Pages after regenerating all five
 language editions. Pages uses the GitHub Actions deployment source.
+
+**Triage** labels new issues from the issue forms (severity → P1/P2/P3, area → `area:*`) and
+removes `needs-info` when the author answers. **Follow-up** reminds, then closes, issues labelled
+`needs-info` or `in-beta` that stay silent (4 + 3 days).
+
+**Housekeeping** runs after each beta or release, every Monday, and on demand (dry run by
+default): it keeps the 5 newest betas published (older ones are deleted, their tags kept) and
+deletes branches whose commits are all on `main`; branches untouched for 30 days with their own
+commits are listed in the run summary.

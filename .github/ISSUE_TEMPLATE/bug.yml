@@ -1,0 +1,65 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report! The more precise, the faster it gets fixed.
+  - type: input
+    id: version
+    attributes:
+      label: MG4Link version
+      description: Settings › About (for example 2.3.0 or 2.2.8-beta34)
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Car firmware
+      description: For example SWI69-29958-1100R45, or your MG4's model year and trim if you don't know it
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone
+      description: Model and Android version (for example Pixel 8, Android 15)
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options: [Wireless, USB cable, Both]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad is it?
+      options:
+        - "Blocking: Android Auto doesn't start, stops or freezes"
+        - "Annoying, but I can work around it"
+        - "Minor or cosmetic"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where?
+      options: [Connection, Display / video, Music / audio, Guidance voice, Microphone / assistant, Maps battery forecast, Extra map, Steering wheel keys, Bluetooth / calls, Update, Settings, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: When it happens (at start, while driving, after a call…), what you saw. Screenshots or photos help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: "Settings › About › Logs › Export, or `adb logcat -d` if you have ADB. Remove anything you consider personal (positions, phone names)."
+      render: text
