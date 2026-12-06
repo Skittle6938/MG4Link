@@ -378,27 +378,6 @@ class DaSettingsActivity : BaseActivity() {
                 // The size Maps draws its panels at, on the cluster or in an app's tile, kept for each (#86).
                 rowText(getString(R.string.dset_cluster_map_size), getString(R.string.dset_cluster_map_size_summary),
                     value(getString(R.string.dset_dpi, phone.extraMapDpi)) { pickMapDensity(phone, cluster) })
-                // The cluster map's edges fade into the cluster (#86); an app's tile has its own frame.
-                if (cluster) {
-                    // Its size and the corners' radius, for testers to find what suits their cluster
-                    // best (#86): temporary, the summaries say so, until the right values are chosen.
-                    val sizes = com.andrerinas.openheadunit.aap.ClusterVideo.FADE_SIZES
-                    rowText(getString(R.string.dset_cluster_fade), getString(R.string.dset_cluster_fade_summary) + " " +
-                        getString(R.string.dset_cluster_temporary), choices(
-                        sizes.map { if (it == 0) getString(R.string.dset_no) else "$it px" },
-                        sizes.indexOf(phone.clusterFadePx).takeIf { it >= 0 } ?: sizes.indexOf(14)) {
-                        phone.clusterFadePx = sizes[it]
-                        phoneAppliesOnReconnect()
-                    })
-                    val corners = com.andrerinas.openheadunit.aap.ClusterVideo.CORNER_SIZES
-                    rowText(getString(R.string.dset_cluster_corner), getString(R.string.dset_cluster_corner_summary) + " " +
-                        getString(R.string.dset_cluster_temporary), choices(
-                        corners.map { if (it == 0) getString(R.string.dset_no) else "$it px" },
-                        corners.indexOf(phone.clusterCornerPx).takeIf { it >= 0 } ?: corners.indexOf(12)) {
-                        phone.clusterCornerPx = corners[it]
-                        phoneAppliesOnReconnect()
-                    })
-                }
             }
         }
         // The Standard's cluster (SWI69) has no picture link, so no media page to draw on.

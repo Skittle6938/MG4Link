@@ -15,9 +15,4 @@
     <string name="dset_cluster_map_size_summary">越低：面板和文字越小，可见地图越多。120 和 160 dpi 最清晰。仪表盘和其他应用分别设置。下次连接时生效。</string>
     <string name="dset_cluster_arrival">到达时电量</string>
     <string name="dset_cluster_arrival_summary">在附加地图上显示到达下一站时的电量估算。MG4Link 使用发送给 Google Maps 的能耗模型，按行程平均速度计算，因此可能与 Maps 的数值略有不同，后者会考虑每段路的速度和坡度。</string>
-    <string name="dset_cluster_fade">仪表盘地图边缘渐隐</string>
-    <string name="dset_cluster_fade_summary">地图边缘渐隐到仪表盘背景中的宽度，融合更自然。到达时电量仍清晰显示在上方。下次连接时生效。</string>
-    <string name="dset_cluster_corner">仪表盘地图圆角</string>
-    <string name="dset_cluster_corner_summary">仪表盘上地图四角的圆角大小。下次连接时生效。</string>
-    <string name="dset_cluster_temporary">临时选项：找到最佳值后将移除。</string>
 </resources>

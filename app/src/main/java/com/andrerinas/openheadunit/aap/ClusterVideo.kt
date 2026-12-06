@@ -23,17 +23,11 @@ import java.nio.ByteBuffer
 object ClusterVideo {
     private const val MAX_FRAME_BYTES = 2 * 1024 * 1024
 
-    /** The cluster map's corner radius, in the 260 px map's pixels (#86), as Marc chose it. */
+    /** The cluster map's corner radius, in the 260 px map's pixels (#86), as the testers chose it. */
     const val CLUSTER_CORNER = 12f
 
-    /** How far in the cluster map's edges fade out by default, in the 260 px map's pixels (#86). */
-    const val CLUSTER_FADE = 14f
-
-    /** The fade sizes offered, in the 260 px map's pixels; 0 for none (#86). */
-    val FADE_SIZES = listOf(0, 8, 10, 12, 14, 22, 32)
-
-    /** The corner radii offered, in the 260 px map's pixels; 0 for square corners (#86). */
-    val CORNER_SIZES = listOf(0, 6, 10, 12, 18, 26)
+    /** How far in the cluster map's edges fade out, in the 260 px map's pixels (#86), as the testers chose it. */
+    const val CLUSTER_FADE = 12f
     private const val TIMEOUT_US = 10_000L
 
     private val lock = Any()
@@ -218,14 +212,14 @@ object ClusterVideo {
 
     /**
      * The map's mask for a picture [contentWidth] pixels wide, as its corner radius and the width of
-     * its edge fade: rounded on the cluster, as its other displays are, and faded out over [fadePx]
-     * (in the 260 px map's pixels) into the cluster's own background; an app's tile has its own frame
-     * and gets neither (#86).
+     * its edge fade: rounded by [CLUSTER_CORNER] on the cluster, as its other displays are, and faded
+     * out over [CLUSTER_FADE] (both in the 260 px map's pixels) into the cluster's own background; an
+     * app's tile has its own frame and gets neither (#86).
      */
-    internal fun mask(contentWidth: Int, onCluster: Boolean, fadePx: Int, cornerPx: Int = CLUSTER_CORNER.toInt()): Pair<Float, Float> {
+    internal fun mask(contentWidth: Int, onCluster: Boolean): Pair<Float, Float> {
         if (!onCluster) return 0f to 0f
         val scale = contentWidth / 260f
-        return cornerPx.coerceAtLeast(0) * scale to fadePx.coerceAtLeast(0) * scale
+        return CLUSTER_CORNER * scale to CLUSTER_FADE * scale
     }
 
     /** Under the lock: the surface a new decoder renders into, the copy's texture. */
@@ -236,8 +230,7 @@ object ClusterVideo {
             val app = com.andrerinas.openheadunit.App.instance
             val settings = app?.let { com.andrerinas.openheadunit.App.provide(it).settings }
             val onCluster = settings?.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
-            val mask = mask(l.contentWidth, onCluster, settings?.clusterFadePx ?: 0,
-                settings?.clusterCornerPx ?: CLUSTER_CORNER.toInt())
+            val mask = mask(l.contentWidth, onCluster)
             val created = ClusterBlit(l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight,
                 onShown = {
                     ClusterLog.i("picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +

@@ -5,10 +5,8 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.Settings
-import com.google.android.material.button.MaterialButton
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
-/** #86: the extra map's size in dpi and its edge fade, in the Display tab with the advanced options on. */
+/** #86: the extra map's size in dpi, in the Display tab with the advanced options on. */
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "en-w1920dp-h720dp-land-night-mdpi")
@@ -80,30 +78,13 @@ class ExtraMapSettingsTest {
         return items
     }
 
-    /** The choice buttons of the row titled [title], or null when the row is not shown. */
-    private fun choices(activity: DaSettingsActivity, title: Int): List<MaterialButton>? {
-        val text = activity.getString(title)
-        val titleView = all(activity.window.decorView).filterIsInstance<TextView>()
-            .firstOrNull { it.id == R.id.row_title && it.text.toString() == text } ?: return null
-        var row: View = titleView
-        while (row.findViewById<View>(R.id.row_control) == null) row = row.parent as View
-        return all(row.findViewById(R.id.row_control)).filterIsInstance<MaterialButton>()
-    }
-
-    /** The choice painted in the accent colour. */
-    private fun selected(activity: DaSettingsActivity, buttons: List<MaterialButton>): String {
-        val accent = ContextCompat.getColor(activity, R.color.da_accent)
-        return buttons.single { it.backgroundTintList?.defaultColor == accent }.text.toString()
-    }
-
-    @Test fun `the cluster map's size is in dpi, 100 by default, and its fade is on`() {
+    @Test fun `the cluster map's size is in dpi, 100 by default`() {
         val activity = displayTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_CLUSTER }
         val size = value(activity, R.string.dset_cluster_map_size)!!
         assertEquals("100 dpi  ›", size.text.toString())
         size.performClick()
         assertEquals(listOf("80 dpi", "100 dpi", "110 dpi", "120 dpi (standard)", "140 dpi", "160 dpi (standard)", "200 dpi", "240 dpi"),
             pickFromList())
-        assertEquals("14 px", selected(activity, choices(activity, R.string.dset_cluster_fade)!!))
     }
 
     @Test fun `a density picked for the cluster is kept for the cluster only`() {
@@ -115,23 +96,14 @@ class ExtraMapSettingsTest {
         assertEquals("120 dpi  ›", value(activity, R.string.dset_cluster_map_size)!!.text.toString())
     }
 
-    @Test fun `turning the fade off is kept`() {
-        val activity = displayTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_CLUSTER }
-        val no = activity.getString(R.string.dset_no)
-        choices(activity, R.string.dset_cluster_fade)!!.single { it.text.toString() == no }.performClick()
-        assertEquals(0, Settings(app).clusterFadePx)
-    }
-
-    @Test fun `in an app's tile the size starts at 160 dpi and there is no fade`() {
+    @Test fun `in an app's tile the size starts at 160 dpi`() {
         val activity = displayTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_DASH }
         assertEquals("160 dpi  ›", value(activity, R.string.dset_cluster_map_size)!!.text.toString())
-        assertNull(choices(activity, R.string.dset_cluster_fade))
     }
 
-    @Test fun `without the extra map, neither row shows`() {
+    @Test fun `without the extra map, its size row does not show`() {
         val activity = displayTab { it.extraMap = false }
         assertNull(value(activity, R.string.dset_cluster_map_size))
-        assertNull(choices(activity, R.string.dset_cluster_fade))
     }
 
     @Test fun `with settings for each phone, the page shows and changes the chosen phone's own`() {

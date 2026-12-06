@@ -15,9 +15,4 @@
     <string name="dset_cluster_map_size_summary">Nižší hodnota: menší panely a text, větší zobrazená část mapy. Nejostřejší obraz poskytuje 120 a 160 dpi. Nastavuje se zvlášť pro přístrojový displej a pro jinou aplikaci. Platí od příštího připojení.</string>
     <string name="dset_cluster_arrival">Stav nabití v cíli</string>
     <string name="dset_cluster_arrival_summary">Na doplňkové mapě zobrazí odhad zbývajícího nabití baterie na příští zastávce. MG4Link jej vypočítá z modelu spotřeby předávaného do Map Google a průměrné rychlosti jízdy. Odhad se proto může mírně lišit od údaje Map Google, které zohledňují rychlost a stoupání jednotlivých úseků.</string>
-    <string name="dset_cluster_fade">Plynulé okraje mapy na přístrojovém displeji</string>
-    <string name="dset_cluster_fade_summary">Určuje šířku přechodu okrajů mapy do pozadí přístrojového displeje. Údaj o nabití v cíli zůstává ostrý. Platí od příštího připojení.</string>
-    <string name="dset_cluster_corner">Zaoblení rohů mapy na přístrojovém displeji</string>
-    <string name="dset_cluster_corner_summary">Určuje míru zaoblení rohů mapy na přístrojovém displeji. Platí od příštího připojení.</string>
-    <string name="dset_cluster_temporary">Dočasné: tato volba zmizí, jakmile se najde nejlepší hodnota.</string>
 </resources>
