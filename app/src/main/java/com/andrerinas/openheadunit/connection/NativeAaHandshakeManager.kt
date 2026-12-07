@@ -383,6 +383,7 @@ class NativeAaHandshakeManager(
                             context.onNativeAaServerAccepted()
                             if (refuseWhileBackedOff(socket)) continue
                             if (refuseByPhoneSettings(socket)) continue
+                            if (refuseWhileClimateHeld(socket)) continue
                             AllgoRelayNotifier.phoneAddressSeen(socket.remoteDevice.address)
                             // [FIX] Launch handshake in a separate coroutine so the server can accept the next connection!
                             scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Handshake-${socket.remoteDevice.address}")) {
@@ -997,6 +998,14 @@ class NativeAaHandshakeManager(
         val address = try { socket.remoteDevice?.address } catch (_: Exception) { null } ?: return false
         if (context.mayCallPhone(address)) return false
         AppLog.i("NativeAA: this phone's own settings keep it off wireless Android Auto for now - its connection is closed (#90)")
+        try { socket.close() } catch (_: Exception) {}
+        return true
+    }
+
+    /** MG4Dash keeps the climate on with the driver away: the phone passing by is left alone (#98). */
+    private fun refuseWhileClimateHeld(socket: BluetoothSocket): Boolean {
+        if (!context.climateHoldsNow()) return false
+        AppLog.i("NativeAA: climate kept on with the driver away - the phone's connection is closed until the driver is back")
         try { socket.close() } catch (_: Exception) {}
         return true
     }

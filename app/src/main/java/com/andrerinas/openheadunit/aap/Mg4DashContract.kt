@@ -27,6 +27,22 @@ object Mg4DashContract {
     const val GLOBAL_SHORTCUTS_STRIP = "mg4dash_shortcuts_strip"
 
     /**
+     * MG4Dash's Keep climate on: 1 while it keeps the car on and locked with the driver away, 0
+     * when it ends (unlocked, driving, time limit). Read here, written by MG4Dash. While it holds,
+     * MG4Link leaves the phone alone (no session, no wake-up, hotspot off) and starts again as at
+     * a car start when it ends: the phone passing by no longer takes the music, and the return
+     * no longer depends on a reconnection made while the car stayed on (#98).
+     */
+    const val GLOBAL_CLIMATE_HOLD = "mg4dash_climate_hold"
+
+    /**
+     * Whether Keep climate on holds Android Auto. Only in Park (or gear unknown): a value left at 1
+     * by an MG4Dash that stopped can never keep Android Auto away while driving.
+     */
+    fun climateHolds(value: Int, gearRaw: Int?): Boolean =
+        value == 1 && (gearRaw == null || gearRaw == VehicleSensors.RAW_PARK)
+
+    /**
      * Explicit broadcast MG4Dash sends when three fingers slid down from the top of the screen, over
      * the car's status bar where MG4Link receives no touch. Sent to this package, protected by
      * [PERMISSION_USER_DISCONNECT] (signature). Ignored when no session is up.

@@ -43,4 +43,13 @@ class Mg4DashContractTest {
         assertFalse(Mg4DashContract.shouldDisconnect("com.allgo.app.androidauto.SOMETHING", sessionUp = true))
         assertFalse(Mg4DashContract.shouldDisconnect(null, sessionUp = true))
     }
+
+    @Test
+    fun `Keep climate on holds Android Auto only in Park (#98)`() {
+        assertTrue(Mg4DashContract.climateHolds(1, VehicleSensors.RAW_PARK))
+        assertTrue(Mg4DashContract.climateHolds(1, null))
+        assertFalse(Mg4DashContract.climateHolds(0, VehicleSensors.RAW_PARK))
+        assertFalse(Mg4DashContract.climateHolds(1, VehicleSensors.RAW_PARK + 1))
+        assertEquals("mg4dash_climate_hold", Mg4DashContract.GLOBAL_CLIMATE_HOLD)
+    }
 }

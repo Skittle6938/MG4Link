@@ -868,6 +868,14 @@ class AapService : Service(), UsbReceiver.Listener {
         AppLog.i("AapService creating...")
         PhoneProfiles.onPhoneKnown = { serviceScope.launch { onSessionPhoneKnown() } }
         Mg4DashContract.publishCarPullDown(this, App.provide(this).settings.carPullDownOverAndroidAuto)
+        climateHeld = climateHoldActive()
+        try {
+            contentResolver.registerContentObserver(
+                android.provider.Settings.Global.getUriFor(Mg4DashContract.GLOBAL_CLIMATE_HOLD), false, climateHoldObserver
+            )
+        } catch (e: Exception) {
+            AppLog.w("AapService: Keep climate on state unreadable: ${e.message}")
+        }
         // The car service connects asynchronously: ready before the first press of the voice key (#35).
         com.andrerinas.openheadunit.decoder.CarVoicePath.prepare(this)
 
@@ -1979,7 +1987,7 @@ class AapService : Service(), UsbReceiver.Listener {
             // The car's Wi-Fi client is only switched off once the phone is linked over Bluetooth
             // (here, or on the Bluetooth auto-start below), so with no phone it stays on.
             // After a user exit the car keeps its Wi-Fi client, as if no phone were here.
-            val phoneLinked = rememberedPhoneLinked() && !wifiHandedBackOnExit
+            val phoneLinked = rememberedPhoneLinked() && !wifiHandedBackOnExit && !climateHoldActive()
             // A USB session keeps the client: the car uses it for internet (UsbWifiClient).
             val usbSession = AccessPointPolicy.usbSession(commManager.isConnected, commManager.isWirelessSession)
             // The car has one Wi-Fi radio: an access point up for nobody slows its Wi-Fi client
@@ -2075,6 +2083,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     override fun onDestroy() {
         PhoneProfiles.onPhoneKnown = null
+        try { contentResolver.unregisterContentObserver(climateHoldObserver) } catch (_: Exception) {}
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.stop()
         com.andrerinas.openheadunit.vehicle.AbrpUploader.stop()
         AppLog.i("AapService destroying... (wakeLock held=${bootWakeLock?.isHeld == true})")
@@ -2194,6 +2203,10 @@ class AapService : Service(), UsbReceiver.Listener {
         if (intent?.getBooleanExtra(BootCompleteReceiver.EXTRA_BOOT_START, false) == true) {
             // Mark wake as handled so the dynamic wakeDetectReceiver doesn't double-trigger
             lastWakeHandledTimestamp = SystemClock.elapsedRealtime()
+            // A car start ends any Keep climate on: a value MG4Dash left behind must not hold.
+            try {
+                android.provider.Settings.Global.putInt(contentResolver, Mg4DashContract.GLOBAL_CLIMATE_HOLD, 0)
+            } catch (_: Exception) {}
             launchUiOnCarStart("boot")
         }
 
@@ -3034,6 +3047,8 @@ class AapService : Service(), UsbReceiver.Listener {
         if (commManager.isConnected ||
             commManager.connectionState.value is CommManager.ConnectionState.Connecting) {
             AppLog.i("AapService: USB/other session already active. Skipping auto-poke to avoid pulling phone into wireless flow.")
+        } else if (climateHoldActive()) {
+            AppLog.i("AapService: climate kept on with the driver away. Skipping auto-poke.")
         } else if (!userExitedAA) {
             nativeAaHandshakeManager?.triggerPoke()
         } else {
@@ -3184,6 +3199,10 @@ class AapService : Service(), UsbReceiver.Listener {
         val provider = softApCredentialsProvider ?: return
         if (wifiHandedBackOnExit) {
             AppLog.i("AapService: $reason - the user ended Android Auto, so the hotspot stays off until they ask for it again")
+            return
+        }
+        if (climateHoldActive()) {
+            AppLog.i("AapService: $reason - climate kept on with the driver away, the hotspot stays off")
             return
         }
         if (!AccessPointPolicy.shouldStart(wirelessEnabled(), commManager.isConnected, commManager.isWirelessSession, provider.running)) return
@@ -3664,9 +3683,51 @@ class AapService : Service(), UsbReceiver.Listener {
      * Whether MG4Link may reach for the phone wirelessly: always with Start with the car on Yes or
      * In the background; on No, only once the driver has tapped Connect phone (#27).
      */
-    private fun wirelessWanted(): Boolean =
+    private fun wirelessWanted(): Boolean = !climateHoldActive() && (
         userAskedThisRun || if (PhoneProfiles.enabled(this)) PhoneProfiles.anyStartsWireless(this)
-            else App.provide(this).settings.autoStartOnBoot
+            else App.provide(this).settings.autoStartOnBoot)
+
+    internal fun climateHoldsNow(): Boolean = climateHoldActive()
+
+    /** MG4Dash's Keep climate on holds the car with the driver away ([Mg4DashContract.GLOBAL_CLIMATE_HOLD]). */
+    private fun climateHoldActive(): Boolean {
+        val value = try {
+            android.provider.Settings.Global.getInt(contentResolver, Mg4DashContract.GLOBAL_CLIMATE_HOLD, 0)
+        } catch (_: Exception) {
+            0
+        }
+        if (value != 1) return false
+        val gear = runCatching { com.evsuite.hardware.EVHardware.getGearRaw() }.getOrNull()
+        return Mg4DashContract.climateHolds(value, gear)
+    }
+
+    private var climateHeld = false
+
+    private val climateHoldObserver = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = onClimateHoldChanged()
+    }
+
+    /** Keep climate on started or ended in MG4Dash (#98). */
+    private fun onClimateHoldChanged() {
+        val held = climateHoldActive()
+        if (held == climateHeld) return
+        climateHeld = held
+        if (held) {
+            AppLog.i("AapService: MG4 Dash keeps the climate on with the driver away - Android Auto waits for the driver")
+            nativeAaPokeJob?.cancel()
+            if (commManager.isConnected || commManager.isBusy) commManager.disconnect(sendByeBye = true)
+            // After the session has wound down: the hotspot goes off and the car's Wi-Fi comes back.
+            serviceScope.launch {
+                delay(CLIMATE_HOLD_RELEASE_DELAY_MS)
+                if (climateHoldActive()) releaseAccessPoint("climate kept on, driver away")
+            }
+        } else {
+            AppLog.i("AapService: Keep climate on ended - starting Android Auto again as at a car start")
+            val phone = preferredLinkedPhone()
+            if (phone != null) startNativeAaForPhone(phone)
+            // No phone linked yet: the Bluetooth auto-start and the reconnect watchdog bring it.
+        }
+    }
 
     private fun startPhoneReconnectWatchdog() {
         phoneReconnectJob?.cancel()
@@ -3836,6 +3897,8 @@ class AapService : Service(), UsbReceiver.Listener {
         private const val PROMPT_SOURCE_CHECK_DELAY_MS = 1_500L
         private const val PHONE_RECONNECT_INTERVAL_MS = 30_000L
         private const val WATCHDOG_POKE_SETTLE_MS = 30_000L
+        // Keep climate on: the session winds down before the hotspot goes off.
+        private const val CLIMATE_HOLD_RELEASE_DELAY_MS = 3_000L
         private const val RECENT_BT_CONNECT_MS = 180_000L
         private const val TRACK_SKIP_FLUSH_DELAY_MS = 250L
         private val CLAIM_CHECK_DELAYS_MS = longArrayOf(3_000L, 5_000L)
