@@ -3723,6 +3723,11 @@ class AapService : Service(), UsbReceiver.Listener {
             }
         } else {
             AppLog.i("AapService: Keep climate on ended - starting Android Auto again as at a car start")
+            // The hold ended the session with a bye-bye, which reads as the driver's own exit and
+            // keeps the hotspot off until they ask: the driver asked for nothing, so start afresh.
+            wifiHandedBackOnExit = false
+            userExitedAA = false
+            userExitCooldownUntil = 0L
             val phone = preferredLinkedPhone()
             if (phone != null) startNativeAaForPhone(phone)
             // No phone linked yet: the Bluetooth auto-start and the reconnect watchdog bring it.
