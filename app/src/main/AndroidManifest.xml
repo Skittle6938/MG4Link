@@ -360,6 +360,7 @@
             <intent-filter>
                 <action android:name="com.allgo.app.androidauto.RESERVE_LEFT" />
                 <action android:name="com.allgo.app.androidauto.RESERVE_RIGHT" />
+                <action android:name="com.allgo.app.androidauto.TOGGLE_FULLSCREEN" />
             </intent-filter>
         </receiver>
 

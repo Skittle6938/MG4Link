@@ -89,6 +89,10 @@ object SideMargins {
 
     /** Handles RESERVE_LEFT / RESERVE_RIGHT with "px" (0 withdraws) and an optional "package". */
     fun handle(context: Context, intent: Intent) {
+        if (intent.action == ACTION_TOGGLE_FULLSCREEN) {
+            toggleFullscreen(context, intent.getStringExtra(EXTRA_PACKAGE)?.takeIf { it.isNotBlank() } ?: "unnamed")
+            return
+        }
         val side = when (intent.action) {
             ACTION_RESERVE_LEFT -> Side.LEFT
             ACTION_RESERVE_RIGHT -> Side.RIGHT
@@ -101,13 +105,34 @@ object SideMargins {
         if (changed) apply(context, "request from $owner")
     }
 
+    /**
+     * An app with a strip over the screen edge asks for MG4Link's full screen switch (#99): the
+     * two-finger swipe from the edge starts on its strip, where MG4Link sees no touch, so the strip
+     * reads the gesture and sends this. Same as the swipe: shown only while Android Auto is on
+     * screen, and the phone reconnects to use the new height.
+     */
+    private fun toggleFullscreen(context: Context, owner: String) {
+        if (!AapProjectionActivity.isForeground) {
+            AppLog.i("SideMargins: $owner asks for full screen, but Android Auto is not on screen - ignored (#99)")
+            return
+        }
+        AppLog.i("SideMargins: $owner asks to switch full screen (#99)")
+        androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(context)
+            .sendBroadcast(Intent(ACTION_TOGGLE_FULLSCREEN_LOCAL))
+    }
+
+    const val ACTION_TOGGLE_FULLSCREEN = "com.allgo.app.androidauto.TOGGLE_FULLSCREEN"
+    internal const val ACTION_TOGGLE_FULLSCREEN_LOCAL = "com.andrerinas.openheadunit.TOGGLE_FULLSCREEN_LOCAL"
     const val ACTION_RESERVE_LEFT = "com.allgo.app.androidauto.RESERVE_LEFT"
     const val ACTION_RESERVE_RIGHT = "com.allgo.app.androidauto.RESERVE_RIGHT"
     const val EXTRA_PX = "px"
     const val EXTRA_PACKAGE = "package"
 }
 
-/** Receives the reservations; the manifest restricts it to apps signed like MG4Link (platform key). */
+/**
+ * Receives the reservations and the full screen switch; the manifest restricts it to apps holding
+ * the RESERVE_MARGIN permission (signed like MG4Link, platform key).
+ */
 class SideMarginReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = SideMargins.handle(context, intent)
 }

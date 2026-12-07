@@ -396,6 +396,11 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         }
     }
 
+    /** An app's strip over the screen edge asked for the full screen switch, as the swipe does (#99). */
+    private val fullscreenRequestReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) = toggleFullscreenFromGesture()
+    }
+
     private val settingsReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val needsViewRecreate = intent.getBooleanExtra(EXTRA_NEEDS_VIEW_RECREATE, false)
@@ -927,6 +932,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         }
         if (isSettingsReceiverRegistered) {
             LocalBroadcastManager.getInstance(this).unregisterReceiver(settingsReceiver)
+            LocalBroadcastManager.getInstance(this).unregisterReceiver(fullscreenRequestReceiver)
             isSettingsReceiverRegistered = false
         }
     }
@@ -960,6 +966,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
 
         if (!isSettingsReceiverRegistered) {
             LocalBroadcastManager.getInstance(this).registerReceiver(settingsReceiver, IntentFilter(ACTION_SETTINGS_CHANGED))
+            LocalBroadcastManager.getInstance(this).registerReceiver(fullscreenRequestReceiver, IntentFilter(SideMargins.ACTION_TOGGLE_FULLSCREEN_LOCAL))
             isSettingsReceiverRegistered = true
         }
 
