@@ -53,7 +53,7 @@ class AdbVideoTestReceiver : BroadcastReceiver() {
                     speakReply = intent.getBooleanExtra("speakReply", false)))
         }
         // Hear the speech engine on the car's speakers: --es previewSay "Navigue vers la gare de Lyon"
-        // [--es lang fr] [--es engine com.mg4link.picotts]
+        // [--es lang fr] [--es engine com.google.android.tts]
         intent.getStringExtra("previewSay")?.let { phrase ->
             com.andrerinas.openheadunit.aap.SpeechSynthesis.preview(context,
                 intent.getStringExtra("lang") ?: java.util.Locale.getDefault().language, phrase,

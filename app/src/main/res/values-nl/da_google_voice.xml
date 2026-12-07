@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Google-stem</string>
+    <string name="dset_google_voice_summary">Apps zoals MG4 Dash kunnen spraakopdrachten naar de assistent van de telefoon sturen. MG4Link spreekt ze uit met de Google-stem, te installeren via Aptoide.</string>
+    <string name="dset_google_voice_install">Installeren</string>
+    <string name="dset_google_voice_installed">Geïnstalleerd</string>
+    <string name="dset_google_voice_no_store">Aptoide is niet geïnstalleerd in de auto.</string>
+</resources>

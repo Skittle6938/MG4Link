@@ -11,10 +11,13 @@
             <action android:name="android.settings.WIFI_SETTINGS" />
         </intent>
         <package android:name="com.google.android.projection.gearhead" />
-        <!-- Speech engines, and the Pico TTS engine MG4Link installs (#71). -->
+        <!-- Speech engines, and Aptoide, where the Google voice is installed from (#71, #100). -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <package android:name="com.google.android.tts" />
+        <package android:name="cm.aptoide.pt" />
+        <!-- Pico TTS, installed by earlier versions and now removed. -->
         <package android:name="com.mg4link.picotts" />
     </queries>
 
@@ -372,10 +375,6 @@
                 <action android:name="com.allgo.app.androidauto.ASSISTANT_COMMAND" />
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name=".utils.PicoTtsInstallReceiver"
-            android:exported="false" />
 
         <receiver
             android:name=".app.AdbVideoTestReceiver"

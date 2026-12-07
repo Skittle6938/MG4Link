@@ -1,7 +1,7 @@
 import org.gradle.kotlin.dsl.maven
 import org.gradle.kotlin.dsl.repositories
 
-include(":app", ":contract", ":evhardware", ":picotts")
+include(":app", ":contract", ":evhardware")
 
 rootProject.name = "DiAuto-MG4"
 

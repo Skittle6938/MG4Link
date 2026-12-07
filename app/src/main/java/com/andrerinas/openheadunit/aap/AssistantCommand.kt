@@ -16,8 +16,8 @@ import java.util.Locale
  *
  * Android Auto has no message that lets the head unit hand text to the phone. What it does let the
  * head unit do is press the voice key and supply the microphone: MG4Link opens a voice session and,
- * instead of the car's microphone, sends the sentence spoken by the car's speech engine (Pico TTS,
- * which MG4Link installs, see [SpeechSynthesis]). Nothing is played in the car while the phone's
+ * instead of the car's microphone, sends the sentence spoken by the car's speech engine (Google's,
+ * which the user installs from Aptoide, see [SpeechSynthesis]). Nothing is played in the car while the phone's
  * mic is open for it (not even the assistant's beeps) and no audio focus is asked of the car, so
  * the music or the radio carries on; the steering wheel's voice key is ignored. Unless the caller
  * allows it, the assistant's answer and the guidance's first words are dropped too.
@@ -31,8 +31,13 @@ object AssistantCommand {
     const val TIMEOUT_MS = 20_000L
     /** After the voice session stops, the assistant's or guidance's answer may still be arriving. */
     const val REPLY_TAIL_MS = 4_000L
-    /** Noise before the sentence (the phone's mic opening) and after it. */
-    const val LEAD_SILENCE_MS = 300
+    /**
+     * Noise before the sentence and after it. The phone plays its listening beep from about
+     * 0.2 s to 0.8 s after it opens the mic and does not hear the mic meanwhile: an engine that
+     * starts speaking at once lost its first words ("Va au McDo avec Waze" heard as "do I have a
+     * quiz", #100). Google's engine leads with its own silence, which hid it.
+     */
+    const val LEAD_SILENCE_MS = 1_000
     const val TRAIL_SILENCE_MS = 1_800
     /** Once the sentence and its trail are sent, noise for this long more, then nothing. */
     const val MAX_AFTER_SPEECH_MS = 2_000L

@@ -56,6 +56,8 @@ class DaSettingsActivity : BaseActivity() {
         ABOUT(R.string.dset_tab_about, R.drawable.ic_da_about),
     }
 
+    private var refreshOnReturn = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.da_settings)
@@ -91,6 +93,11 @@ class DaSettingsActivity : BaseActivity() {
         super.onResume()
         SystemUI.applyWindow(window, Settings.FullscreenMode.IMMERSIVE)
         ota?.checkOnStartup()
+        // Back from Aptoide: the Google voice row shows whether it is now installed.
+        if (refreshOnReturn) {
+            refreshOnReturn = false
+            showTab(selectedTab)
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -518,6 +525,16 @@ class DaSettingsActivity : BaseActivity() {
                 appliesOnReconnect()
             })
         }
+        // The voice that says other apps' commands to the phone's assistant (#71, #100).
+        val googleVoice = com.andrerinas.openheadunit.utils.GoogleVoice
+        row(R.string.dset_google_voice, R.string.dset_google_voice_summary,
+            if (googleVoice.isInstalled(this)) value(getString(R.string.dset_google_voice_installed), null)
+            else button(getString(R.string.dset_google_voice_install)) {
+                refreshOnReturn = true
+                googleVoice.openStore(this) {
+                    Toast.makeText(this, R.string.dset_google_voice_no_store, Toast.LENGTH_LONG).show()
+                }
+            })
         // The voice at the rate the car's own Android Auto asks the phone for (#85).
         val voiceRate = com.andrerinas.openheadunit.aap.GuidanceRate
         val refused = settings.guidanceHighQuality && settings.guidanceRefusals >= voiceRate.LIMIT

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Voz de Google</string>
+    <string name="dset_google_voice_summary">Apps como MG4 Dash pueden enviar comandos de voz al asistente del teléfono. MG4Link los dice con la voz de Google, que se instala desde Aptoide.</string>
+    <string name="dset_google_voice_install">Instalar</string>
+    <string name="dset_google_voice_installed">Instalada</string>
+    <string name="dset_google_voice_no_store">Aptoide no está instalado en el coche.</string>
+</resources>

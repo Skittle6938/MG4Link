@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Google sesi</string>
+    <string name="dset_google_voice_summary">MG4 Dash gibi uygulamalar telefonun asistanına sesli komut gönderebilir. MG4Link bunları Aptoide\'den yüklenen Google sesiyle söyler.</string>
+    <string name="dset_google_voice_install">Yükle</string>
+    <string name="dset_google_voice_installed">Yüklü</string>
+    <string name="dset_google_voice_no_store">Aptoide araçta yüklü değil.</string>
+</resources>

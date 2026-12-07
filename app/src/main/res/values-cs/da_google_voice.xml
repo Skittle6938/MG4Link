@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Hlas Google</string>
+    <string name="dset_google_voice_summary">Aplikace jako MG4 Dash mohou posílat hlasové příkazy asistentovi telefonu. MG4Link je vyslovuje hlasem Google, který se instaluje z Aptoide.</string>
+    <string name="dset_google_voice_install">Instalovat</string>
+    <string name="dset_google_voice_installed">Nainstalováno</string>
+    <string name="dset_google_voice_no_store">Aptoide není v autě nainstalováno.</string>
+</resources>

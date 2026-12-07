@@ -5,18 +5,19 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.andrerinas.openheadunit.utils.AppLog
-import com.andrerinas.openheadunit.utils.PicoTtsInstaller
+import com.andrerinas.openheadunit.utils.GoogleVoice
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Speech through Android's TextToSpeech: the user's engine if it can say the language (Google's,
- * when installed), else Pico TTS, which MG4Link installs on the car ([PicoTtsInstaller]).
+ * Speech through Android's TextToSpeech, with Google's engine only ([GoogleVoice], from Aptoide):
+ * the phone's assistant often misheard other engines (Pico, #100).
  */
 object SpeechSynthesis {
-    private const val INIT_TIMEOUT_S = 5L
+    /** Google's engine took more than 5 s to start right after it was installed (#100). */
+    private const val INIT_TIMEOUT_S = 15L
     private const val SYNTH_TIMEOUT_S = 10L
 
     class Spoken(val text: String, val language: String, val pcm: Wav.Pcm)
@@ -38,16 +39,15 @@ object SpeechSynthesis {
                 tts.shutdown()
             }
         }
-        AppLog.w("SpeechSynthesis: no speech engine could say it")
-        PicoTtsInstaller.ensureInstalled(context)
+        AppLog.w("SpeechSynthesis: the Google voice could not say it - install it from Aptoide (Settings, Sound)")
         return null
     }
 
-    /** [preferred] (tests) or the default engine first, then Pico if it is installed. */
-    private fun engines(context: Context, preferred: String?): List<String?> = buildList {
-        if (preferred != null) add(preferred)
-        add(null)
-        if (PicoTtsInstaller.isInstalled(context)) add(PicoTtsInstaller.PACKAGE)
+    /** [preferred] (tests), else Google's engine when installed, whatever the default engine is. */
+    private fun engines(context: Context, preferred: String?): List<String?> = when {
+        preferred != null -> listOf(preferred)
+        GoogleVoice.isInstalled(context) -> listOf(GoogleVoice.PACKAGE)
+        else -> emptyList()
     }
 
     private fun open(context: Context, engine: String?): TextToSpeech? {

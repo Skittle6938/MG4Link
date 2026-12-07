@@ -178,10 +178,9 @@ more than ten approximate ones.
 <p align="center"><img src="docs/screenshots/settings_sound.png" width="800" alt="Settings, Sound tab"></p>
 
 ### Speech engine and voice commands for other apps
-- The MG4 has no speech engine. MG4Link installs **Pico TTS** (English US and UK, German, Spanish,
-  French, Italian) by itself and keeps it up to date, so any app on the car can speak through
-  Android's text-to-speech. It becomes the default engine only when none is set: an engine you
-  installed yourself stays the default.
+- The MG4 has no speech engine. For voice commands, install **Google's voice** (Speech Services
+  by Google) from Aptoide: *Settings, Sound, Google voice* opens its page. MG4Link no longer
+  ships Pico TTS, which the phone's assistant often misheard (#100).
 - Apps signed like MG4Link (platform key), such as MG4 Dash, can say a sentence to the phone's
   assistant (Gemini) over Android Auto, for example to start a navigation. MG4Link speaks it
   into the phone instead of the car's microphone, and nothing is heard in the car. Broadcast
@@ -193,8 +192,7 @@ more than ten approximate ones.
     phone's assistant should be set to the same one);
   - `speakReply`: `true` to hear the assistant's answer in the car, `false` (default) to drop it.
 
-  An Android Auto session must be running. The engine used is the default one if it speaks the
-  language, else Pico TTS.
+  An Android Auto session must be running, and Google's voice installed: no other engine is used.
 - The same apps can learn whether an Android Auto session is running (#78): MG4Link broadcasts
   `com.allgo.app.androidauto.SESSION_STATE` on every change, to holders of
   `com.allgo.app.androidauto.permission.SESSION_STATE`, with `connected` (boolean) and `transport`
