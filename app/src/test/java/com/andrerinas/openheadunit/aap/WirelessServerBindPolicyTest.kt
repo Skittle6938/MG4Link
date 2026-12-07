@@ -50,4 +50,14 @@ class WirelessServerBindPolicyTest {
         assertFalse(WirelessServerBindPolicy.needsRebind("192.168.43.1", null))
         assertFalse(WirelessServerBindPolicy.needsRebind(null, ""))
     }
+
+    @Test
+    fun `the hotspot address is bound only while the hotspot holds it (#98)`() {
+        val hotspotOff = setOf("127.0.0.1", "192.168.225.47")
+        val hotspotOn = hotspotOff + "192.168.33.1"
+        assertFalse(WirelessServerBindPolicy.canBindNow("192.168.33.1", hotspotOff))
+        assertTrue(WirelessServerBindPolicy.canBindNow("192.168.33.1", hotspotOn))
+        assertTrue(WirelessServerBindPolicy.canBindNow(null, hotspotOff))
+        assertTrue(WirelessServerBindPolicy.canBindNow("", emptySet()))
+    }
 }

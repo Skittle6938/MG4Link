@@ -24,4 +24,15 @@ object WirelessServerBindPolicy {
         val desired = bindHostForAdvertisedIp(desiredHost) ?: return false
         return currentBoundHost != desired
     }
+
+    /**
+     * Whether [host] can be bound now: the wildcard always can, a SoftAP address only while an
+     * interface holds it. The car's hotspot is switched off when the phone leaves, and a bind to
+     * its address then fails with EADDRNOTAVAIL; retrying it only used up the rebuild budget, so
+     * the server was still in its cooldown when the hotspot came back with the phone (#98).
+     */
+    fun canBindNow(host: String?, localAddresses: Collection<String>): Boolean {
+        val wanted = bindHostForAdvertisedIp(host) ?: return true
+        return wanted in localAddresses
+    }
 }

@@ -2905,6 +2905,19 @@ class AapService : Service(), UsbReceiver.Listener {
      * @param bindHost SoftAP / P2P IPv4 to bind (DiPlay), or null for `0.0.0.0`. When Native AA
      *   credentials publish a host IP, [onNativeCredentials] rebinds here before the BT poke.
      */
+    /** IPv4 addresses the head unit's interfaces hold now (the hotspot's while it is up). */
+    private fun localIpv4Addresses(): Set<String> = try {
+        java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<java.net.Inet4Address>()
+            .mapNotNull { it.hostAddress }
+            .toSet()
+    } catch (e: Exception) {
+        // Unknown: let the bind itself say whether the address is there.
+        AppLog.d("AapService: interface addresses unreadable: ${e.message}")
+        setOf(wirelessBindHost ?: "")
+    }
+
     private fun startWirelessServer(bindHost: String? = wirelessBindHost) {
         val desiredHost = WirelessServerBindPolicy.bindHostForAdvertisedIp(bindHost)
         wirelessBindHost = desiredHost
@@ -2925,6 +2938,14 @@ class AapService : Service(), UsbReceiver.Listener {
             }
             wirelessServer = null
         } else {
+            if (existing?.isListening != true &&
+                !WirelessServerBindPolicy.canBindNow(desiredHost, localIpv4Addresses())
+            ) {
+                // The hotspot is off (the phone left): its address is gone and a bind can only
+                // fail. Leave the rebuild budget for when the hotspot is back (#98).
+                AppLog.i("AapService: Wireless server waits for the hotspot - $desiredHost is not up.")
+                return
+            }
             val action = WirelessServerRestartPolicy.decide(
                 assigned = existing != null,
                 alive = existing?.isAlive == true,
@@ -2983,8 +3004,17 @@ class AapService : Service(), UsbReceiver.Listener {
         // DiPlay order: SoftAP IPv4 listener first, then publish credentials over BT. Binding
         // wildcard :5288 while advertising ap0's address left phones joined with no TCP accept.
         val softApHost = WirelessServerBindPolicy.bindHostForAdvertisedIp(ip)
+        if (softApHost != null && !listening) {
+            // The hotspot has just come up: whatever failed before it did is no reason to wait.
+            // A cooldown left by binds tried while it was off kept the port closed when the phone
+            // came back, and the phone gave up (#98).
+            lastWirelessRebuildAtMs = 0L
+            wirelessRebuildsInWindow = 0
+            wirelessRebuildWindowStartedAtMs = 0L
+        }
         if (softApHost != null &&
-            (WirelessServerBindPolicy.needsRebind(wirelessServer?.boundHost, softApHost) || (wirelessServer?.boundPort ?: wirelessPort) != wirelessPort)
+            (!listening || WirelessServerBindPolicy.needsRebind(wirelessServer?.boundHost, softApHost) ||
+                (wirelessServer?.boundPort ?: wirelessPort) != wirelessPort)
         ) {
             AppLog.i(
                 "AapService: SoftAP rebind needed — moving listener " +

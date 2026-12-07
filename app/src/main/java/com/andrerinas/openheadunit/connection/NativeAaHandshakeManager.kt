@@ -160,6 +160,10 @@ class NativeAaHandshakeManager(
     // Set by closeAaListeners() so the AA accept loops can tell "we closed this on purpose
     // after a successful handoff" apart from a real socket error, for logging only.
     @Volatile private var aaListenersClosedForSession = false
+    // The AA listener stopped reopening (the Bluetooth stack kept closing it). isActive() must then
+    // read false, so the next poke or Bluetooth return re-arms it: with the car kept on (climate
+    // kept on while the driver is away) there is no next start to do it (#98).
+    @Volatile private var aaListenerGaveUp = false
     // Whether the "already have a hands-free link, not poking" line has been said at info level for
     // the current run of skips. Cleared as soon as a poke does go ahead, so a later skip says so
     // again rather than hiding behind a line from minutes earlier.
@@ -290,7 +294,7 @@ class NativeAaHandshakeManager(
     // not just whether the manager was start()ed. See the "Re-arm on Bluetooth reconnect" fix
     // this restores the invariant for: isActive() must mean "genuinely able to accept," not
     // "believed to be running."
-    fun isActive(): Boolean = isRunning && !aaListenersClosedForSession
+    fun isActive(): Boolean = isRunning && !aaListenersClosedForSession && !aaListenerGaveUp
 
     fun isHandshakeInFlight(): Boolean =
         NativeHandoffPolicy.isHandshaking(handshakeStartedAt, SystemClock.elapsedRealtime())
@@ -347,6 +351,7 @@ class NativeAaHandshakeManager(
 
         isRunning = true
         aaListenersClosedForSession = false
+        aaListenerGaveUp = false
         // Local Bluetooth radio name; logged on every accept so a dual-radio head unit's logs
         // show which radio the phone actually reached (compare with the HU name in the phone's
         // log). Uses adapter.name, not adapter.address: getAddress() returns the fixed masked
@@ -393,7 +398,8 @@ class NativeAaHandshakeManager(
                         AppLog.e("NativeAA: AA Server socket error: ${e.message}", e)
                         context.onNativeAaServerFailed()
                         if (++reopenings > AA_LISTENER_MAX_REOPENINGS) {
-                            AppLog.w("NativeAA: AA listener closed $reopenings times in a row - giving up until the next start")
+                            AppLog.w("NativeAA: AA listener closed $reopenings times in a row - giving up until the phone is poked or comes back")
+                            aaListenerGaveUp = true
                             return@launch
                         }
                         delay(AA_LISTENER_REOPEN_DELAY_MS)
