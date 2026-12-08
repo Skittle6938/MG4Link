@@ -225,25 +225,37 @@ object TripRecorder {
     /** Trips copied to a USB stick, checked, then removed from the car; null with no stick or on failure. */
     fun moveToUsb(context: Context): UsbMove? {
         val target = usbFolder(context) ?: return null
-        var moved = 0
-        for (file in savedTrips(context)) {
-            val copy = File(target, file.name)
-            // The bytes must be on the stick, not only in the car's write cache, before the trip is
-            // deleted: a stick pulled out or a car switched off before the flush left corrupt copies.
-            val ok = runCatching {
-                val bytes = file.readBytes()
-                java.io.FileOutputStream(copy).use { out -> out.write(bytes); out.fd.sync() }
-                copy.readBytes().contentEquals(bytes)
-            }
-                .onFailure { AppLog.w("$TAG trip copy failed: ${it.message}") }
-                .getOrDefault(false)
-            if (!ok) return null
-            file.delete()
-            moved++
-        }
+        val moved = moveAll(savedTrips(context), target) ?: return null
         AppLog.i("$TAG $moved trips moved to ${target.path}")
         return UsbMove(moved, target.path)
     }
+
+    /**
+     * Copies each trip into [target] and deletes it from the car once [copy] says the copy holds
+     * it; stops at the first that fails, with null. The number moved otherwise.
+     */
+    internal fun moveAll(trips: List<File>, target: File, copy: (File, File) -> Boolean = ::copySynced): Int? {
+        var moved = 0
+        for (file in trips) {
+            if (!copy(file, File(target, file.name))) return null
+            file.delete()
+            moved++
+        }
+        return moved
+    }
+
+    /**
+     * True once [to] holds [from]'s bytes on the stick itself: synced, not only in the car's write
+     * cache, then read back. A stick pulled out or a car switched off before the flush left corrupt
+     * copies and no trip on the car.
+     */
+    internal fun copySynced(from: File, to: File): Boolean = runCatching {
+        val bytes = from.readBytes()
+        java.io.FileOutputStream(to).use { out -> out.write(bytes); out.fd.sync() }
+        to.readBytes().contentEquals(bytes)
+    }
+        .onFailure { AppLog.w("$TAG trip copy failed: ${it.message}") }
+        .getOrDefault(false)
 
     /**
      * Where the car lets MG4Link write on the stick: its root as the system apps see it, or else the
