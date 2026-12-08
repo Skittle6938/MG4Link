@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
  * ([BatteryCapacityResolver]).
  */
 object Mg4EnergyProvider {
-    private const val TAG = "DiAuto-MG4"
+    private const val TAG = "MG4Link"
     private const val POLL_MS = 5_000L
     private const val METER_MS = 1_000L
     private const val DASH_CHECK_MS = 60_000L

@@ -12,7 +12,7 @@ import java.util.Locale
  * MG4 Dash's is the one used when it has one; MG4Link measures too, for the comparison.
  */
 object SohHistory {
-    private const val TAG = "DiAuto-MG4"
+    private const val TAG = "MG4Link"
     private const val MAX_LINES = 12
 
     /** One line per sample: date, odometer (when known), kWh, drop, state of health. */

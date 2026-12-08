@@ -15,7 +15,7 @@ import kotlin.math.abs
  * the two apps showed two states of health for one car (#94). Charging and gaps are left out.
  */
 object BatteryCapacityMeter {
-    private const val TAG = "DiAuto-MG4"
+    private const val TAG = "MG4Link"
     private const val PREFS = "battery_capacity_meter"
     const val MIN_DROP = 15f
     private const val MONTH_MS = 30L * 24 * 3600_000L

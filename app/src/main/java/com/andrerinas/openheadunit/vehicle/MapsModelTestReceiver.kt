@@ -22,7 +22,7 @@ class MapsModelTestReceiver : BroadcastReceiver() {
         if (intent.hasExtra("temp")) t = t.copy(tempC = intent.getFloatExtra("temp", 999f).takeIf { it in -40f..60f })
         if (intent.hasExtra("climate")) t = t.copy(climateOn = when (intent.getIntExtra("climate", -1)) { 0 -> false; 1 -> true; else -> null })
         Mg4MapsEnergyModel.test = t
-        AppLog.i("DiAuto-MG4 Maps model test values: $t")
+        AppLog.i("MG4Link Maps model test values: $t")
         Mg4EnergyReporter.resend()
     }
 }

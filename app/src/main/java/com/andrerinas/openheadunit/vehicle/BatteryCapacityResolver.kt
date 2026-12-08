@@ -17,7 +17,7 @@ import kotlin.math.abs
  * when it has one, so both apps show the same figure, else DiAuto's own ([BatteryCapacityMeter]).
  */
 object BatteryCapacityResolver {
-    private const val TAG = "DiAuto-MG4"
+    private const val TAG = "MG4Link"
     private const val CAR_RETRY_MS = 60_000L
 
     enum class Source { MANUAL, CAR, MEASURED, DEFAULT }

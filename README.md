@@ -148,7 +148,7 @@ forecast. Heating and air conditioning are fine, they are recorded.
 **How to share it**
 
 1. Plug in a USB stick and tap *Settings → Car → Copy to USB*. The files go to the
-   `DiAuto-MG4-trips` folder of the stick and are then removed from the car.
+   `MG4Link-trips` folder of the stick and are then removed from the car.
 2. Attach them in a comment on [issue #14](https://github.com/Skittle6938/MG4Link/issues/14), with:
 
 ```text

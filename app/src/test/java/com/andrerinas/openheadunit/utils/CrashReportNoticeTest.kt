@@ -17,7 +17,7 @@ import org.robolectric.annotation.ConscryptMode
 class CrashReportNoticeTest {
 
     private fun report(time: String, version: String = "2.2.8-beta28") =
-        "DiAuto-MG4 crash report\ntime    : $time\nthread  : main\nversion : $version\n\n-- Stack trace --\njava.lang.IllegalStateException: boom"
+        "MG4Link crash report\ntime    : $time\nthread  : main\nversion : $version\n\n-- Stack trace --\njava.lang.IllegalStateException: boom"
 
     @Test fun `a report is told from another by its time`() {
         assertEquals("2026-12-04 18:36:06.564", CrashReportNotice.id(report("2026-12-04 18:36:06.564")))

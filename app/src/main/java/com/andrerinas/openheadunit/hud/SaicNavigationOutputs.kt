@@ -91,7 +91,7 @@ internal object SaicCallPlan {
  * the service reconnects.
  */
 internal object SaicNavigationOutputs {
-    private const val TAG = "DiAuto-SAIC"
+    private const val TAG = "MG4Link-SAIC"
     private const val PACKAGE = "com.saicmotor.adapterservice"
     private const val CLASS = "com.saicmotor.adapterservice.services.MapService"
     private const val DESCRIPTOR = "com.saicmotor.adapterservice.IMapService"

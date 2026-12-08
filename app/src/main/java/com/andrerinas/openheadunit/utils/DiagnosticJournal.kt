@@ -43,7 +43,7 @@ internal object DiagnosticJournal {
                     }
                 }
             }
-        }, "DiAuto-diagnostic-journal").apply { isDaemon = true; start() }
+        }, "MG4Link-diagnostic-journal").apply { isDaemon = true; start() }
     }
 
     fun record(priority: Int, message: String) {

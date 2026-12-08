@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Some AA/Maps builds start 25 instead of 23 — both must be served.
  */
 object Mg4EnergyReporter {
-    private const val TAG = "DiAuto-MG4"
+    private const val TAG = "MG4Link"
     private const val INTERVAL_MS = 30_000L
 
     /** Outside temperature last put in DiAuto's model (see [Mg4MapsEnergyModel.heldTemp]). */

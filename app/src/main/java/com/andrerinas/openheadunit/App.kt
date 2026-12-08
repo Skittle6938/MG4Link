@@ -29,7 +29,7 @@ open class App : Application() {
         instance = this
         runCatching { com.andrerinas.openheadunit.utils.Settings(this).retireVideoTestOptions() }
 
-        com.evsuite.hardware.diag.CrashLogger.install(this, "DiAuto-MG4")
+        com.evsuite.hardware.diag.CrashLogger.install(this, "MG4Link")
 
 
 
