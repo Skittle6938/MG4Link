@@ -10,7 +10,6 @@ import com.andrerinas.openheadunit.aap.protocol.AudioConfigs
 import com.andrerinas.openheadunit.aap.protocol.Channel
 import com.andrerinas.openheadunit.aap.protocol.proto.Control
 import com.andrerinas.openheadunit.aap.protocol.proto.Media
-import com.google.protobuf.UnknownFieldSet
 import com.andrerinas.openheadunit.aap.protocol.proto.Sensors
 import com.andrerinas.openheadunit.decoder.VideoDecoder
 import com.andrerinas.openheadunit.utils.AppLog
@@ -64,22 +63,9 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                     // Fuel types are field 3 and connectors field 4 (field 2 is location_characterization):
                     // up to beta18 they went one field too low, so Maps read a leaded petrol and
                     // biodiesel car and kept offering petrol stations.
-                    // Control.java is pre-generated without these fields, hence the unknown fields.
-                    sources.mergeUnknownFields(
-                        UnknownFieldSet.newBuilder()
-                            .addField(
-                                3,
-                                UnknownFieldSet.Field.newBuilder().addVarint(10L).build(), // ELECTRIC
-                            )
-                            .addField(
-                                4,
-                                UnknownFieldSet.Field.newBuilder()
-                                    .addVarint(2L) // MENNEKES / Type 2
-                                    .addVarint(5L) // COMBO_2 / CCS2
-                                    .build(),
-                            )
-                            .build(),
-                    )
+                    sources.addSupportedFuelTypes(10) // ELECTRIC
+                    sources.addSupportedEvConnectorTypes(2) // MENNEKES / Type 2
+                    sources.addSupportedEvConnectorTypes(5) // COMBO_2 / CCS2
 
                     val announceEv = settings.batteryForGoogleMaps &&
                         Mg4EnergyProvider.available(context)

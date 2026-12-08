@@ -81,8 +81,10 @@ class ServiceDiscoveryResponseTest {
     @Test
     fun `the car is electric with Type 2 and CCS2 sockets, and gives its sensors`() {
         val sensors = discovery().service(Channel.ID_SEN).sensorSourceService
-        assertEquals(listOf(10L), sensors.unknownFields.getField(3).varintList) // ELECTRIC
-        assertEquals(listOf(2L, 5L), sensors.unknownFields.getField(4).varintList) // Type 2, CCS2
+        // Read back on the wire, by the Android Auto protocol's field numbers, not by our .proto's names.
+        val wire = com.google.protobuf.UnknownFieldSet.parseFrom(sensors.toByteArray())
+        assertEquals(listOf(10L), wire.getField(3).varintList) // ELECTRIC
+        assertEquals(listOf(2L, 5L), wire.getField(4).varintList) // Type 2, CCS2
         val types = sensors.sensorsList.map { it.type }
         assertTrue(types.containsAll(listOf(Sensors.SensorType.DRIVING_STATUS, Sensors.SensorType.LOCATION, Sensors.SensorType.NIGHT)))
     }

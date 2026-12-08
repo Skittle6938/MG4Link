@@ -280,3 +280,68 @@ kotlin {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
+
+// The Android Auto protocol classes are generated from src/main/proto at each build, by the same
+// protoc version that wrote the classes once kept in the repository (3.25, as the runtime above).
+val protocTool: Configuration by configurations.creating { isTransitive = false }
+
+dependencies {
+    protocTool("com.google.protobuf:protoc:3.25.1:${protocClassifier()}@exe")
+}
+
+fun protocClassifier(): String {
+    val os = System.getProperty("os.name").lowercase()
+    val system = when {
+        os.contains("win") -> "windows"
+        os.contains("mac") -> "osx"
+        else -> "linux"
+    }
+    val arm = System.getProperty("os.arch").lowercase().let { it == "aarch64" || it == "arm64" }
+    return system + if (arm) "-aarch_64" else "-x86_64"
+}
+
+abstract class GenerateProtoJava : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val protoDir: DirectoryProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val protoc: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:javax.inject.Inject
+    abstract val exec: org.gradle.process.ExecOperations
+
+    @TaskAction
+    fun generate() {
+        val out = outputDir.get().asFile.apply { deleteRecursively(); mkdirs() }
+        // Maven's protoc is not executable once downloaded on Linux and macOS: run a copy that is.
+        val exe = File(temporaryDir, "protoc.exe").apply {
+            protoc.singleFile.copyTo(this, overwrite = true)
+            setExecutable(true)
+        }
+        val dir = protoDir.get().asFile
+        val files = dir.listFiles { f -> f.extension == "proto" }.orEmpty().map { it.name }.sorted()
+        // One file at a time: input.proto and media.proto both declare MsgType in the same package.
+        files.forEach { file ->
+            exec.exec {
+                workingDir = dir
+                commandLine(exe.absolutePath, "--java_out=${out.absolutePath}", file)
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val generate = tasks.register<GenerateProtoJava>(
+            "generate${variant.name.replaceFirstChar { it.uppercase() }}ProtoJava") {
+            protoDir.set(layout.projectDirectory.dir("src/main/proto"))
+            protoc.from(protocTool)
+        }
+        variant.sources.java?.addGeneratedSourceDirectory(generate, GenerateProtoJava::outputDir)
+    }
+}

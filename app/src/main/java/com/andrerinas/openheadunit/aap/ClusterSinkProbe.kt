@@ -34,7 +34,7 @@ object ClusterSinkProbe {
     fun owns(channel: Int) = channel == CHANNEL || channel == INPUT_CHANNEL
     private const val MAIN_VIDEO_CHANNEL = 2
 
-    // MediaSinkService fields this pre-generated Control.java lacks, sent as unknown fields:
+    // MediaSinkService fields control.proto does not declare, sent as unknown fields:
     // 6 display_id, 7 display_type (0 main, 1 cluster, 2 auxiliary).
     private const val FIELD_DISPLAY_ID = 6
     private const val FIELD_DISPLAY_TYPE = 7
@@ -112,7 +112,7 @@ object ClusterSinkProbe {
     /** Called when the session that declared it ends (the tile's reason goes with it, MG4Dash #164). */
     @Volatile var onEnded: (() -> Unit)? = null
 
-    // VideoConfiguration fields this pre-generated Control.java lacks: 7 viewing_distance (mm),
+    // VideoConfiguration fields control.proto does not declare: 7 viewing_distance (mm),
     // 9 real_density, 11 ui_config.
     private fun videoExtras(layout: ClusterGeometry.Layout, theme: Long, density: Int): UnknownFieldSet {
         fun varint(v: Long) = UnknownFieldSet.Field.newBuilder().addVarint(v).build()
