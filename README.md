@@ -222,6 +222,7 @@ more than ten approximate ones.
 - Night mode follows the car's lights and sunset to sunrise, or the sun only.
 - Updates from this repository, from the app (*Settings → About*, betas optional). The update window
   shows how much data will be downloaded, and advises using a Wi-Fi network or USB if you can.
+  A downloaded update is installed only if it is signed with the same key as the installed app.
 
 <p align="center"><img src="docs/screenshots/settings_display.png" width="800" alt="Settings, Display tab"></p>
 
@@ -318,8 +319,15 @@ $env:MG4_PLATFORM_KEYS_DIR = "C:\path\to\platform-keys"  # platform.pk8 + platfo
 powershell -File scripts\build_mg4.ps1
 ```
 
-A phone / tablet build with a demo battery: `powershell -File scripts\build_phone.ps1`. In Android
-Studio, open the project and pick **carDebug** or **phoneDebug**. Tests: `gradlew testCarDebugUnitTest`.
+A phone / tablet build, without the car's data: `powershell -File scripts\build_phone.ps1`. In
+Android Studio, open the project and pick **carDebug** or **phoneDebug**.
+
+The Android Auto protocol classes are generated from `app/src/main/proto` at each build; Gradle
+downloads `protoc` itself.
+
+Tests: `gradlew testCarDebugUnitTest :evhardware:testDebugUnitTest`. Besides the usual examples,
+property tests check each past bug's rule on thousands of random inputs (fixed seed, so a failure
+replays).
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version and
 [docs/MG4_TESTING.md](docs/MG4_TESTING.md) for the in-car checklist.
