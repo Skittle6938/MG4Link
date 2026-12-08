@@ -105,22 +105,6 @@ class PlaybackFocusPolicyTest {
         assertFalse(PlaybackFocusPolicy.countsAsSelfDefeating(isMediaChannel = true, msSinceAcquire = -1L))
     }
 
-    // --- mode round-tripping through settings ---
-
-    @Test
-    fun `modes round-trip through their stored value and unknown values fall back to auto`() {
-        for (mode in Mode.values()) {
-            assertEquals(mode, Mode.fromInt(mode.value))
-        }
-        assertEquals(Mode.AUTO, Mode.fromInt(-1))
-        assertEquals(Mode.AUTO, Mode.fromInt(99))
-    }
-
-    @Test
-    fun `auto is the stored default so an unset preference behaves like 3 point 1 point 1 plus detection`() {
-        assertEquals(0, Mode.AUTO.value)
-    }
-
     @Test
     fun `guidance asks for focus even once the music latch is armed`() {
         val speech = PlaybackFocusPolicy.speechMode(Mode.AUTO, isSpeech = true)

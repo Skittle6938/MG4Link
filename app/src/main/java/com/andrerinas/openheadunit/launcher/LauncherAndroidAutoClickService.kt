@@ -8,7 +8,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.andrerinas.openheadunit.main.MainActivity
 import com.andrerinas.openheadunit.utils.AppLog
-import com.andrerinas.openheadunit.utils.Settings
 
 /**
  * Watches OEM launcher Android Auto tiles across SAIC MG4 launcher variants.
@@ -30,13 +29,6 @@ class LauncherAndroidAutoClickService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg !in LAUNCHER_PACKAGES) return
-
-        val settings = try {
-            Settings(this)
-        } catch (_: Exception) {
-            return
-        }
-        if (!settings.openOnLauncherAndroidAutoClick) return
 
         val source = event.source ?: return
         try {

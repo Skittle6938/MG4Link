@@ -198,9 +198,7 @@ internal class AapControlMedia(
             // said: an answer, if allowed, takes the assistant focus when it starts playing.
             sendMicResponse(Common.MessageStatus.STATUS_SUCCESS_VALUE)
             val generation = micGeneration.incrementAndGet()
-            val rate = com.andrerinas.openheadunit.App.instance?.let {
-                com.andrerinas.openheadunit.utils.Settings(it).micSampleRate } ?: 16_000
-            if (AssistantCommand.feedMic(rate, { micGeneration.get() == generation }) { buf, len ->
+            if (AssistantCommand.feedMic(MicRecorder.SAMPLE_RATE, { micGeneration.get() == generation }) { buf, len ->
                     aapTransport.onMicDataAvailable(buf, len) }) return 0
         }
         aapAudio.requestAssistantFocus()

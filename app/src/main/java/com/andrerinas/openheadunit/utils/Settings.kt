@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
 import com.andrerinas.openheadunit.BuildConfig
-import com.andrerinas.openheadunit.aap.MediaKeyRoutingPolicy
 import com.andrerinas.openheadunit.aap.VideoFaultInjector
 import com.andrerinas.openheadunit.decoder.DeviceMemoryProfile
 import com.andrerinas.openheadunit.aap.PlaybackFocusPolicy
@@ -112,12 +111,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("hud_mirroring", false)
         set(value) { prefs.edit().putBoolean("hud_mirroring", value).apply() }
 
-    var micSampleRate: Int
-        get() = prefs.getInt("mic-sample-rate", 16000)
-        set(sampleRate) {
-            prefs.edit().putInt("mic-sample-rate", sampleRate).apply()
-        }
-
     var nightMode: NightMode
         // A value kept from a mode that no longer exists reads as AUTO.
         get() = NightMode.fromInt(prefs.getInt("night-mode", 0)) ?: NightMode.AUTO
@@ -195,12 +188,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getInt(KEY_DPI_PIXEL_DENSITY, 0) // Default 0 for Auto → AllGo densities per res
         set(value) {
             prefs.edit().putInt(KEY_DPI_PIXEL_DENSITY, value).apply()
-        }
-
-    var staticBSSID: String?
-        get() = try { prefs.getString("static-bssid", "0") } catch (e: Exception) { "0" } // Default 0 for Auto
-        set(value) {
-            prefs.edit().putString("static-bssid", value).apply()
         }
 
     /** Switch the car's Wi-Fi client on during a USB session, so it joins known networks. */
@@ -567,30 +554,6 @@ class Settings(private val context: Context, private val store: SharedPreference
                 .apply()
         }
 
-    var rightHandDrive: Boolean
-        get() = prefs.getBoolean("right-hand-drive", false)
-        set(value) { prefs.edit().putBoolean("right-hand-drive", value).apply() }
-
-    // Vehicle info settings (sent to phone during Android Auto handshake)
-    var vehicleDisplayName: String
-        // Cosmetic: the phone shows this in its connection history and on the Android Auto
-        // welcome screen. It is not the reported manufacturer, which stays "Google" unless
-        // the user picks a real car brand — see the car step in OnboardingActivity.
-        get() = prefs.getString("vehicle-display-name", "MG4")!!
-        set(value) { prefs.edit().putString("vehicle-display-name", value).apply() }
-
-    var vehicleMake: String
-        get() = prefs.getString("vehicle-make", "MG")!!
-        set(value) { prefs.edit().putString("vehicle-make", value).apply() }
-
-    var vehicleModel: String
-        get() = prefs.getString("vehicle-model", "MG4")!!
-        set(value) { prefs.edit().putString("vehicle-model", value).apply() }
-
-    var vehicleYear: String
-        get() = prefs.getString("vehicle-year", "2023")!!
-        set(value) { prefs.edit().putString("vehicle-year", value).apply() }
-
     var vehicleId: String
         get() = prefs.getString("vehicle-id", "mg4-eh32-001")!!
         set(value) { prefs.edit().putString("vehicle-id", value).apply() }
@@ -598,6 +561,14 @@ class Settings(private val context: Context, private val store: SharedPreference
     var headUnitMake: String
         get() = prefs.getString("head-unit-make", "SAIC")!!
         set(value) { prefs.edit().putString("head-unit-make", value).apply() }
+
+    /**
+     * Steering wheel on the right. No screen sets it any more, but versions up to 2.1 did: kept so
+     * a right-hand-drive car set then is still announced as one (layout, roundabouts).
+     */
+    var rightHandDrive: Boolean
+        get() = prefs.getBoolean("right-hand-drive", false)
+        set(value) { prefs.edit().putBoolean("right-hand-drive", value).apply() }
 
     /** Announce MG4 SoC via Android Auto VehicleEnergyModel for Google Maps. */
     var batteryForGoogleMaps: Boolean
@@ -618,24 +589,6 @@ class Settings(private val context: Context, private val store: SharedPreference
     var batteryPreheatMinutes: Int
         get() = prefs.getInt("battery-preheat-minutes", 30).coerceIn(5, 60)
         set(value) { prefs.edit().putInt("battery-preheat-minutes", value.coerceIn(5, 60)).apply() }
-
-    /**
-     * When true, [com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider] uses the demo
-     * SoC/range/capacity fields below instead of EVHardware (for desk / non-MG4 testing).
-     */
-    var batteryDemoMode: Boolean
-        get() = prefs.getBoolean("battery-demo-mode", false)
-        set(value) { prefs.edit().putBoolean("battery-demo-mode", value).apply() }
-
-    /** Demo battery state of charge, 1–100. */
-    var batteryDemoPercent: Int
-        get() = prefs.getInt("battery-demo-percent", 72).coerceIn(1, 100)
-        set(value) { prefs.edit().putInt("battery-demo-percent", value.coerceIn(1, 100)).apply() }
-
-    /** Demo remaining range in kilometres. */
-    var batteryDemoRangeKm: Int
-        get() = prefs.getInt("battery-demo-range-km", 280).coerceAtLeast(1)
-        set(value) { prefs.edit().putInt("battery-demo-range-km", value.coerceAtLeast(1)).apply() }
 
     /**
      * User-declared net (usable) pack capacity when new, in kWh.
@@ -732,16 +685,9 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("pending-renderer-confirm", false)
         set(value) { prefs.edit().putBoolean("pending-renderer-confirm", value).apply() }
 
-    // How the user primarily connects. Drives which options are surfaced in the Basic tab
-    // (e.g. cable users do not see the Wireless Connection group there). UNSET shows everything.
-    var primaryConnection: ConnectionKind
-        get() = ConnectionKind.fromInt(prefs.getInt("primary-connection", ConnectionKind.ALL.value))
-        set(value) { prefs.edit().putInt("primary-connection", value.value).apply() }
-
     /**
      * The connection types the user actually uses (multi-select). Drives which settings are shown.
-     * Empty = nothing chosen yet, so everything is shown. Migrated once from the legacy
-     * single-choice [primaryConnection].
+     * Empty = nothing chosen yet, so everything is shown.
      *
      * v2 defaults to USB+WiFi (was WiFi-only via the old NATIVE_AA silent default).
      */
@@ -768,30 +714,12 @@ class Settings(private val context: Context, private val store: SharedPreference
             prefs.edit().putStringSet(KEY_CONNECTION_MODES, value.map { it.key }.toSet()).apply()
         }
 
-    private fun migrateLegacyConnectionModes(): Set<ConnectionMode> = when (primaryConnection) {
-        ConnectionKind.USB_CABLE, ConnectionKind.USB_WIRELESS_ADAPTER -> setOf(ConnectionMode.USB)
-        ConnectionKind.WIFI -> setOf(ConnectionMode.WIFI)
-        // Former silent default; DiAuto-MG4 ships USB+WiFi in Advanced → Connection mode.
-        ConnectionKind.NATIVE_AA -> setOf(ConnectionMode.USB, ConnectionMode.WIFI)
-        ConnectionKind.SELF_MODE -> setOf(ConnectionMode.SELF)
-        ConnectionKind.ALL -> setOf(ConnectionMode.USB, ConnectionMode.WIFI)
-        ConnectionKind.UNSET -> emptySet()
-    }
-
     /** Whether USB-related settings should be shown (empty selection shows everything). */
     fun showsUsb(): Boolean = connectionModes.isEmpty() || ConnectionMode.USB in connectionModes
     /** Whether WiFi/wireless settings should be shown (empty selection shows everything). */
     fun showsWifi(): Boolean = connectionModes.isEmpty() || ConnectionMode.WIFI in connectionModes
     /** The external-GPS choice only applies when a phone is connected; false only for Self-only. */
     fun showsExternalGps(): Boolean = showsUsb() || showsWifi()
-
-    var autoConnectLastSession: Boolean
-        get() = prefs.getBoolean("auto-connect-last-session", true)
-        set(value) { prefs.edit().putBoolean("auto-connect-last-session", value).apply() }
-
-    var autoConnectSingleUsbDevice: Boolean
-        get() = prefs.getBoolean("auto-connect-single-usb", false)
-        set(value) { prefs.edit().putBoolean("auto-connect-single-usb", value).apply() }
 
     var lastConnectionType: String
         get() = prefs.getString("last-connection-type", "")!!
@@ -829,17 +757,12 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean(KEY_MUSIC_VIA_BLUETOOTH, false)
         set(value) { prefs.edit().putBoolean(KEY_MUSIC_VIA_BLUETOOTH, value).apply() }
 
-    /**
-     * When hybrid ([musicViaBluetooth]) is on and AA connects, ask SAIC media to select
-     * Bluetooth Music (`requestBtAudioFocus` then `play`) — same as the home music card.
-     * Default off; test toggle for MG4 / SAIC.
-     */
-    var forceBtMusicOnConnect: Boolean
-        get() = prefs.getBoolean(KEY_FORCE_BT_MUSIC_ON_CONNECT, false)
-        set(value) { prefs.edit().putBoolean(KEY_FORCE_BT_MUSIC_ON_CONNECT, value).apply() }
-
+    // Whether AA playback takes system audio focus, so another local player (typically the car
+    // radio) pauses while it runs. AUTO skips it when a Bluetooth media link is up, because the
+    // A2DP sink answers our focus grab by pausing the phone that is feeding us. See
+    // PlaybackFocusPolicy for the whole story. Music over Bluetooth never takes it.
     fun effectivePlaybackFocusMode(context: Context): PlaybackFocusPolicy.Mode =
-        if (musicViaBluetooth) PlaybackFocusPolicy.Mode.NEVER else playbackFocusMode
+        if (musicViaBluetooth) PlaybackFocusPolicy.Mode.NEVER else PlaybackFocusPolicy.Mode.AUTO
 
     @Suppress("DEPRECATION")
     val displayRefreshRate: Float
@@ -847,34 +770,10 @@ class Settings(private val context: Context, private val store: SharedPreference
             .defaultDisplay.refreshRate
 
 
-    // Whether AA playback takes system audio focus, so another local player (typically the car
-    // radio) pauses while it runs. AUTO skips it when a Bluetooth media link is up, because the
-    // A2DP sink answers our focus grab by pausing the phone that is feeding us. See
-    // PlaybackFocusPolicy for the whole story; ALWAYS and NEVER are the manual overrides.
-    var playbackFocusMode: PlaybackFocusPolicy.Mode
-        get() = PlaybackFocusPolicy.Mode.fromInt(
-            prefs.getInt("playback-focus-mode", PlaybackFocusPolicy.Mode.AUTO.value)
-        )
-        set(value) { prefs.edit().putInt("playback-focus-mode", value.value).apply() }
-
-    // Whether the physical media buttons reach Android Auto, or are left to the Bluetooth side that
-    // may already act on the same press — two consumers of one button skip two tracks. See
-    // MediaKeyRoutingPolicy. ALWAYS is the stored zero value so an unset preference keeps the
-    // behaviour every existing install has.
-    var mediaKeyRouting: MediaKeyRoutingPolicy.Mode
-        get() = MediaKeyRoutingPolicy.Mode.fromInt(
-            prefs.getInt("media-key-routing", MediaKeyRoutingPolicy.Mode.ALWAYS.value)
-        )
-        set(value) { prefs.edit().putInt("media-key-routing", value.value).apply() }
-
     /** Voice / nav / media on separate Android streams — helps calls not share MUSIC with radio. */
     var separateAudioStreams: Boolean
         get() = prefs.getBoolean("separate-audio-streams-v3", true)
         set(value) { prefs.edit().putBoolean("separate-audio-streams-v3", value).apply() }
-
-    var micInputSource: Int
-        get() = prefs.getInt("mic-input-source", 0) // Default: DEFAULT
-        set(value) { prefs.edit().putInt("mic-input-source", value).apply() }
 
     var audioLatencyMultiplier: Int
         get() = prefs.getInt("audio-latency-multiplier", 8)
@@ -925,22 +824,10 @@ class Settings(private val context: Context, private val store: SharedPreference
     val useAacAudioChoice: Boolean?
         get() = if (prefs.contains(KEY_USE_AAC_AUDIO)) prefs.getBoolean(KEY_USE_AAC_AUDIO, true) else null
 
-    var micEchoCanceler: Boolean
-        get() = prefs.getBoolean("mic-echo-canceler", false)
-        set(value) { prefs.edit().putBoolean("mic-echo-canceler", value).apply() }
-
     // Attach dummy Equalizer effect to the AudioTrack session to force HW DSP hardware routing
     var attachHwDspEqualizer: Boolean
         get() = prefs.getBoolean("attach_hw_dsp_equalizer", false)
         set(value) { prefs.edit().putBoolean("attach_hw_dsp_equalizer", value).apply() }
-
-    var micNoiseSuppressor: Boolean
-        get() = prefs.getBoolean("mic-noise-suppressor", false)
-        set(value) { prefs.edit().putBoolean("mic-noise-suppressor", value).apply() }
-
-    var micAutoGainControl: Boolean
-        get() = prefs.getBoolean("mic-auto-gain-control", false)
-        set(value) { prefs.edit().putBoolean("mic-auto-gain-control", value).apply() }
 
     var autoStartOnUsb: Boolean
         get() = prefs.getBoolean("auto-start-on-usb", false)
@@ -983,36 +870,6 @@ class Settings(private val context: Context, private val store: SharedPreference
     var nativeAaServerFailures: Int
         get() = prefs.getInt("native-aa-server-failures", 0)
         set(value) { prefs.edit().putInt("native-aa-server-failures", value).apply() }
-
-    /** Open the app's own screen at car start (off: connect in the background, show the projection once connected). */
-    var showAppOnCarStart: Boolean
-        get() = prefs.getBoolean("show-app-on-car-start", false)
-        set(value) { prefs.edit().putBoolean("show-app-on-car-start", value).apply() }
-
-    var autoStartOnScreenOn: Boolean
-        get() = prefs.getBoolean("auto-start-on-screen-on", false)
-        set(value) { prefs.edit().putBoolean("auto-start-on-screen-on", value).apply() }
-
-    var listenForUsbDevices: Boolean
-        get() = prefs.getBoolean("listen-for-usb-devices", true)
-        set(value) { prefs.edit().putBoolean("listen-for-usb-devices", value).apply() }
-
-    /**
-     * When true, force-stop the OEM AllGo / SAIC Android Auto packages while DiAuto is running so
-     * wired USB goes to DiAuto first. Runtime only — never disables those packages permanently.
-     */
-    var blockOemAndroidAutoWhileRunning: Boolean
-        get() = prefs.getBoolean("block-oem-android-auto-while-running", false)
-        set(value) { prefs.edit().putBoolean("block-oem-android-auto-while-running", value).apply() }
-
-    var reopenOnReconnection: Boolean
-        get() = prefs.getBoolean("reopen-on-reconnection", true)
-        set(value) { prefs.edit().putBoolean("reopen-on-reconnection", value).apply() }
-
-    /** When true, inactive OEM launcher Android Auto tile tap opens DiAuto. */
-    var openOnLauncherAndroidAutoClick: Boolean
-        get() = prefs.getBoolean("open-on-launcher-aa-click", true)
-        set(value) { prefs.edit().putBoolean("open-on-launcher-aa-click", value).apply() }
 
     /** The phones DiAuto connects, in the driver's order of priority (first = preferred). */
     var autoStartBluetoothDeviceMacs: Set<String>
@@ -1065,9 +922,7 @@ class Settings(private val context: Context, private val store: SharedPreference
         prefs.edit().clear().commit()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             syncAutoStartOnBootToDeviceStorage(context, false)
-            syncAutoStartOnScreenOnToDeviceStorage(context, false)
             syncAutoStartOnUsbToDeviceStorage(context, false)
-            syncListenForUsbDevicesToDeviceStorage(context, true)
             syncAutoStartBtMacToDeviceStorage(context, "")
         }
     }
@@ -1087,31 +942,6 @@ class Settings(private val context: Context, private val store: SharedPreference
                 get() = values().map { it.resName }.toTypedArray()
             val allResolutions: Array<Resolution>
                 get() = values()
-        }
-    }
-
-    enum class ConnectionKind(val value: Int) {
-        UNSET(-1),
-        USB_CABLE(0),
-        USB_WIRELESS_ADAPTER(1),
-        WIFI(2),
-        NATIVE_AA(3),
-        SELF_MODE(4),
-        ALL(5);
-
-        val isWireless: Boolean
-            get() = this == USB_WIRELESS_ADAPTER || this == WIFI || this == NATIVE_AA
-
-        /** Whether USB-only settings should be hidden for this connection choice. */
-        fun hidesUsb(): Boolean = this == WIFI || this == NATIVE_AA || this == SELF_MODE
-
-        /** Whether WiFi/Bluetooth settings should be hidden for this connection choice.
-         * (Bluetooth is used to bridge WiFi, so it counts as WiFi scope.) */
-        fun hidesWifi(): Boolean = this == USB_CABLE || this == USB_WIRELESS_ADAPTER || this == SELF_MODE
-
-        companion object {
-            private val map = values().associateBy(ConnectionKind::value)
-            fun fromInt(value: Int) = map[value] ?: UNSET
         }
     }
 
@@ -1175,7 +1005,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         const val KEY_STRETCH_TO_FILL = "stretch-to-fill-v2"
         // Was auto-enable-hotspot (default OFF). v2 resets upgrades to ON.
         const val KEY_AUTO_ENABLE_HOTSPOT = "auto-enable-hotspot-v2"
-        const val KEY_FORCE_BT_MUSIC_ON_CONNECT = "force-bt-music-on-connect"
         const val KEY_MEDIA_AUDIO_BUFFER_MS = "media-audio-buffer-ms"
         /** Bumped key so upgrades pick AAC default on for Wi‑Fi audio trials. */
         const val KEY_USE_AAC_AUDIO = "use-aac-audio-v2"
@@ -1246,36 +1075,8 @@ class Settings(private val context: Context, private val store: SharedPreference
         }
 
 
-        private const val KEY_AUTO_START_ON_SCREEN_ON = "auto-start-on-screen-on"
-
-        /**
-         * Reads auto-start-on-screen-on from device-protected storage (API 24+),
-         * falling back to regular prefs on older devices.
-         * Safe to call during locked boot when credential storage is unavailable.
-         */
-        fun isAutoStartOnScreenOnEnabled(context: Context): Boolean {
-            val prefs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val deviceContext = context.createDeviceProtectedStorageContext()
-                deviceContext.getSharedPreferences(DEVICE_PREFS_NAME, Context.MODE_PRIVATE)
-            } else {
-                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            }
-            return prefs.getBoolean(KEY_AUTO_START_ON_SCREEN_ON, false)
-        }
-
-        fun syncAutoStartOnScreenOnToDeviceStorage(context: Context, enabled: Boolean) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val deviceContext = context.createDeviceProtectedStorageContext()
-                deviceContext.getSharedPreferences(DEVICE_PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean(KEY_AUTO_START_ON_SCREEN_ON, enabled)
-                    .apply()
-            }
-        }
-
         private const val KEY_AUTO_START_ON_USB = "auto-start-on-usb"
         const val KEY_SCREEN_ORIENTATION = "screen-orientation"
-        private const val KEY_LISTEN_FOR_USB_DEVICES = "listen-for-usb-devices"
         private const val KEY_AUTO_START_BT_MAC = "auto-start-bt-mac"
         private const val KEY_AUTO_START_BT_MACS = "auto-start-bt-macs"
 
@@ -1300,26 +1101,6 @@ class Settings(private val context: Context, private val store: SharedPreference
                 deviceContext.getSharedPreferences(DEVICE_PREFS_NAME, Context.MODE_PRIVATE)
                     .edit()
                     .putBoolean(KEY_AUTO_START_ON_USB, enabled)
-                    .apply()
-            }
-        }
-
-        fun isListenForUsbDevicesEnabled(context: Context): Boolean {
-            val prefs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val deviceContext = context.createDeviceProtectedStorageContext()
-                deviceContext.getSharedPreferences(DEVICE_PREFS_NAME, Context.MODE_PRIVATE)
-            } else {
-                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            }
-            return prefs.getBoolean(KEY_LISTEN_FOR_USB_DEVICES, true) // Default is TRUE
-        }
-
-        fun syncListenForUsbDevicesToDeviceStorage(context: Context, enabled: Boolean) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val deviceContext = context.createDeviceProtectedStorageContext()
-                deviceContext.getSharedPreferences(DEVICE_PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean(KEY_LISTEN_FOR_USB_DEVICES, enabled)
                     .apply()
             }
         }
@@ -1391,17 +1172,6 @@ class Settings(private val context: Context, private val store: SharedPreference
             }
         }
 
-        val MicSampleRates = listOf(8000, 16000, 24000, 32000, 44100, 48000) // Changed to List
-
-        fun getNextMicSampleRate(currentRate: Int): Int {
-            val currentIndex = MicSampleRates.indexOf(currentRate)
-            return if (currentIndex != -1 && currentIndex < MicSampleRates.size - 1) {
-                MicSampleRates[currentIndex + 1]
-            } else {
-                MicSampleRates.first() // Loop back to first if at end or not found
-            }
-        }
-
         // NightMode is now an enum, so we can iterate its values directly
     }
 
@@ -1456,40 +1226,6 @@ class Settings(private val context: Context, private val store: SharedPreference
         // Default on; key renamed so existing installs pick up the new default too.
         get() = prefs.getBoolean(KEY_AUTO_ENABLE_HOTSPOT, true)
         set(value) { prefs.edit().putBoolean(KEY_AUTO_ENABLE_HOTSPOT, value).apply() }
-
-    var bluetoothManagerServiceName: String
-        get() = prefs.getString("bluetooth-manager-service-name", "bluetooth_manager")!!
-        set(value) = prefs.edit().putString("bluetooth-manager-service-name", value).apply()
-
-
-    // Whether the Native AA handshake opens with a WifiVersionRequest (Type 4), as real head units
-    // and the OEM ZLink app do, instead of going straight to WifiStartRequest.
-    //
-    // Off by default, deliberately: this is the only change on this route that alters what a unit
-    // with a working setup puts on the wire, and the version it announces is a guess — no capture
-    // of a real head unit's Type 4 has been decoded. A phone under test answered that guess with
-    // status=-8 and completed the handshake anyway, so the exchange is survivable on at least one
-    // Gearhead, but "survivable on one" is not a default. Left as an opt-in until a reporter whose
-    // unit broke on Android Auto 17.4 confirms it helps, since fixing that is the only reason to
-    // send it at all.
-    var nativeWifiVersionExchange: Boolean
-        get() = prefs.getBoolean("native-wifi-version-exchange", false)
-        set(value) = prefs.edit().putBoolean("native-wifi-version-exchange", value).apply()
-
-    // Manual fallback for dual-radio head units whose second radio isn't discoverable via
-    // ServiceManager.listServices() at all. Empty = disabled (rely on automatic discovery only).
-    var manualSecondaryBluetoothServiceName: String
-        get() = prefs.getString("manual-secondary-bt-service-name", "")!!
-        set(value) = prefs.edit().putString("manual-secondary-bt-service-name", value).apply()
-
-    // Which interface hosts the head unit's access point. Empty = work it out from the interface
-    // list. Worth having because every other implementation of this protocol either creates the AP
-    // itself or is told the name: aa-proxy-rs has an `iface` setting, the Pi dongles pin wlan0 in
-    // hostapd.conf, and ZLink carries an ap_NIC_name field. We are the only one reading an AP we
-    // did not create, so we are the only one that has to guess.
-    var hotspotInterface: String
-        get() = prefs.getString("hotspot-interface", "")!!
-        set(value) = prefs.edit().putString("hotspot-interface", value).apply()
 
     // Fallback for the head unit's own access point when SoftApCredentialsProvider cannot read
     // the live SoftAP config (locked-down / non-privileged installs). On the platform-signed MG4

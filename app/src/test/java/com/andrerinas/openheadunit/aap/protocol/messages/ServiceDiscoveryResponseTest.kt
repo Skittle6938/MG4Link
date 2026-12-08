@@ -136,9 +136,12 @@ class ServiceDiscoveryResponseTest {
     }
 
     @Test
-    fun `an MG with the steering wheel on the left, or on the right when set`() {
+    fun `an MG4 with the steering wheel on the left, or on the right when set`() {
         val response = discovery()
         assertEquals("MG", response.make)
+        assertEquals("MG4", response.model)
+        assertEquals("2023", response.year)
+        assertEquals("MG4", response.displayName)
         assertEquals(Control.DriverPosition.DRIVER_POSITION_LEFT, response.driverPosition)
         settings.rightHandDrive = true
         assertEquals(Control.DriverPosition.DRIVER_POSITION_RIGHT, discovery().driverPosition)

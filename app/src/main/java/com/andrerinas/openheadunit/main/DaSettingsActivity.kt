@@ -583,7 +583,7 @@ class DaSettingsActivity : BaseActivity() {
         // Each choice is saved at once; the reset button puts everything back on automatic.
         val battery = com.andrerinas.openheadunit.vehicle.BatteryCapacityResolver.current(this)
         // One choice for all: the version gives Maps its capacity, charging curve and consumption model.
-        com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.takeIf { !it.demo }?.let { snap ->
+        com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.let { snap ->
             rowText(getString(R.string.battery_live_from_car), "", value(
                 "${snap.batteryPercent.roundToInt()} % · " + getString(R.string.battery_value_km, snap.rangeKm) + " · " +
                     getString(R.string.battery_live_energy_value, snap.currentWh / 1000.0, snap.capacityWh / 1000.0) +

@@ -45,7 +45,7 @@ import com.andrerinas.openheadunit.aap.protocol.proto.MediaPlayback
  * @param audioDecoder Decodes PCM audio received from the phone.
  * @param videoDecoder Decodes H.264/H.265 video received from the phone.
  * @param audioManager Used to request and release audio focus.
- * @param settings User preferences (SSL mode, key mappings, microphone sample rate, …).
+ * @param settings User preferences (SSL mode, key mappings, …).
  * @param notification Background notification handle; updated as connection state changes.
  * @param context Application context; used for broadcasts and system services.
  * @param onAaMediaMetadata Optional callback when the phone sends media metadata (now-playing).
@@ -76,7 +76,7 @@ class AapTransport(
     internal var advertisedVideoResolutions: List<VideoResolution> = emptyList()
     private var sendThread: HandlerThread? = null
     private var pollThread: HandlerThread? = null
-    private val micRecorder: MicRecorder = MicRecorder(settings.micSampleRate, context)
+    private val micRecorder: MicRecorder = MicRecorder(context)
     private val sessionIds = SparseIntArray(4)
     private val startedSensors = HashSet<Int>(4)
     private val droppedSensorEvents = HashMap<Int, Int>(4)

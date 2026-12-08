@@ -16,21 +16,16 @@ package com.andrerinas.openheadunit.aap
  */
 object PlaybackFocusPolicy {
 
-    /** User override for the automatic behaviour. Stored as an ordinal in settings. */
-    enum class Mode(val value: Int) {
+    /** AUTO normally; NEVER for music over Bluetooth; ALWAYS for its speech channels. */
+    enum class Mode {
         /** Take focus only when nothing suggests it will silence the phone we are projecting. */
-        AUTO(0),
+        AUTO,
 
-        /** Always take focus. For units where the Bluetooth probe answers wrongly. */
-        ALWAYS(1),
+        /** Always take focus. */
+        ALWAYS,
 
         /** Never take focus. */
-        NEVER(2);
-
-        companion object {
-            private val map = values().associateBy(Mode::value)
-            fun fromInt(value: Int): Mode = map[value] ?: AUTO
-        }
+        NEVER,
     }
 
     /**
@@ -45,7 +40,7 @@ object PlaybackFocusPolicy {
     /**
      * Guidance, assistant and notification audio ask with MAY_DUCK or a short transient, which
      * neither stops an A2DP stream for good nor is what the latch measures; without focus the car
-     * radio simply covers them. So they always ask, unless the driver chose NEVER.
+     * radio simply covers them. So they always ask, unless the mode is NEVER.
      */
     fun speechMode(mode: Mode, isSpeech: Boolean): Mode =
         if (isSpeech && mode == Mode.AUTO) Mode.ALWAYS else mode

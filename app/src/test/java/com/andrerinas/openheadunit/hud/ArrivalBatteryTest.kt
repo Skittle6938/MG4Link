@@ -86,7 +86,6 @@ class ArrivalBatteryTest {
         assertNull(ArrivalBattery.percent(1_000, car))
         ArrivalBattery.onCar(trip, 900, nowMs = 1_000)
         assertEquals(23, ArrivalBattery.percent(1_000, car))
-        assertNull(ArrivalBattery.percent(1_000, car.copy(demo = true)))
         assertNull(ArrivalBattery.percent(1_000, null))
         // The model is no longer used 90 s after the energy reporter last gave it.
         ArrivalBattery.onRemaining(225_000, 11_940, nowMs = 91_001)

@@ -268,21 +268,6 @@ class SoftApNetworkPolicyTest {
     }
 
     @Test
-    fun `a named hotspot waits until its own address exists without automatic fallback`() {
-        val fallback = listOf(iface("eth0"), iface("wlan0"))
-        assertNull(SoftApNetworkPolicy.pickApInterface(fallback, namedInterface = "ap0"))
-        assertNull(SoftApNetworkPolicy.pickApInterface(fallback + iface("ap0", up = false), namedInterface = "ap0"))
-        assertNull(SoftApNetworkPolicy.pickApInterface(fallback + iface("ap0", ipv4 = null), namedInterface = "ap0"))
-        assertEquals("ap0", SoftApNetworkPolicy.pickApInterface(fallback + iface("ap0"), namedInterface = " AP0 ")?.name)
-    }
-
-    @Test
-    fun `explicit interface overrides remain usable for unusual vendor hotspot layouts`() {
-        assertEquals("eth0", SoftApNetworkPolicy.pickApInterface(listOf(iface("eth0")), namedInterface = "eth0")?.name)
-        assertNull(SoftApNetworkPolicy.pickApInterface(listOf(iface("lo", loopback = true)), namedInterface = "lo"))
-    }
-
-    @Test
     fun `an excluded preferred interface does not shadow a usable unpreferred one`() {
         val picked = SoftApNetworkPolicy.pickApInterface(
             listOf(iface("ap0", up = false), iface("wlan0"))

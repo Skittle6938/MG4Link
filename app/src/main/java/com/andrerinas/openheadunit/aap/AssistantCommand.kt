@@ -155,7 +155,7 @@ object AssistantCommand {
             }
             synthesizing = false
             if (spoken == null) { finish("no synthesized speech"); return@Thread }
-            pcm = normalize(SpeechSynthesis.Wav.toMono16(spoken.pcm, settingsMicRate(app)))
+            pcm = normalize(SpeechSynthesis.Wav.toMono16(spoken.pcm, com.andrerinas.openheadunit.decoder.MicRecorder.SAMPLE_RATE))
             AppLog.i("AssistantCommand: \"${spoken.text}\" (${spoken.language}, answer ${if (command.speakReply) "played" else "dropped"}) - opening the assistant")
             // From the key on: the phone asks for audio focus as it opens the assistant, before its mic.
             listening = true
@@ -167,9 +167,6 @@ object AssistantCommand {
         }, "AssistantCommand").start()
         return true
     }
-
-    private fun settingsMicRate(context: Context): Int =
-        com.andrerinas.openheadunit.utils.Settings(context).micSampleRate.takeIf { it > 0 } ?: 16_000
 
     /**
      * Feeds the synthesized sentence to the phone in place of the car's microphone, at real-time

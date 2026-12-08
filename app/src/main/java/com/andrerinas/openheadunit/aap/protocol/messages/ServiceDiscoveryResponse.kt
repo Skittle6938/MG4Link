@@ -28,6 +28,10 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
         .mediaSinkService.videoConfigsList.map { it.codecResolution }
 
     companion object {
+        private const val VEHICLE_MAKE = "MG"
+        private const val VEHICLE_MODEL = "MG4"
+        private const val VEHICLE_YEAR = "2023"
+
         private fun makeProto(context: Context): Control.ServiceDiscoveryResponse {
             val settings = App.provide(context).settings
             // Initialize HeadUnitScreenConfig with actual physical screen dimensions
@@ -91,7 +95,7 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                     } else if (settings.batteryForGoogleMaps) {
                         AppLog.i(
                             "[ServiceDiscovery] EV energy not announced " +
-                                "(demo=${settings.batteryDemoMode}, available=${Mg4EnergyProvider.available(context)})",
+                                "(available=${Mg4EnergyProvider.available(context)})",
                         )
                     }
                 }.build()
@@ -336,10 +340,11 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                 settings.extraMapLayout,
                 density = com.andrerinas.openheadunit.aap.ClusterSinkProbe.density(settings.extraMapDpi))
 
+            // The car as the phone sees it: an MG4 (2023).
             return Control.ServiceDiscoveryResponse.newBuilder().apply {
-                make = settings.vehicleMake
-                model = settings.vehicleModel
-                year = settings.vehicleYear
+                make = VEHICLE_MAKE
+                model = VEHICLE_MODEL
+                year = VEHICLE_YEAR
                 vehicleId = settings.vehicleId
                 headUnitModel = settings.headUnitModel
                 headUnitMake = settings.headUnitMake
@@ -348,14 +353,15 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                 driverPosition = if (settings.rightHandDrive) Control.DriverPosition.DRIVER_POSITION_RIGHT else Control.DriverPosition.DRIVER_POSITION_LEFT
                 canPlayNativeMediaDuringVr = false
                 hideProjectedClock = false
-                setDisplayName(settings.vehicleDisplayName)
+                // Cosmetic: shown in the phone's connection history and Android Auto welcome screen.
+                setDisplayName(VEHICLE_MODEL)
 
                 setHeadunitInfo(com.andrerinas.openheadunit.aap.protocol.proto.Common.HeadUnitInfo.newBuilder().apply {
                     setHeadUnitMake(settings.headUnitMake)
                     setHeadUnitModel(settings.headUnitModel)
-                    setMake(settings.vehicleMake)
-                    setModel(settings.vehicleModel)
-                    setYear(settings.vehicleYear)
+                    setMake(VEHICLE_MAKE)
+                    setModel(VEHICLE_MODEL)
+                    setYear(VEHICLE_YEAR)
                     setVehicleId(settings.vehicleId)
                     setHeadUnitSoftwareBuild("1")
                     setHeadUnitSoftwareVersion("0.1.0")

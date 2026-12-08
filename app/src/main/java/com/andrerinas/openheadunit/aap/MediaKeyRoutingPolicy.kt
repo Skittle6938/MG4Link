@@ -25,31 +25,16 @@ package com.andrerinas.openheadunit.aap
  */
 object MediaKeyRoutingPolicy {
 
-    /** User choice for who owns the media buttons. Stored as an ordinal in settings. */
-    enum class Mode(val value: Int) {
-        /**
-         * Always forward. The value of an unset preference, so a head unit whose Bluetooth side
-         * does nothing with these buttons keeps working with no setting touched.
-         */
-        ALWAYS(0),
+    /** Who owns the media buttons: AUTO with music over Bluetooth, ALWAYS otherwise. */
+    enum class Mode {
+        /** Always forward. */
+        ALWAYS,
 
         /**
          * Forward unless this head unit has a Bluetooth media link of its own, in which case that
          * link is very likely the phone we project and is already performing the action.
          */
-        AUTO(1),
-
-        /**
-         * Never forward. For the case [AUTO] cannot see: the phone's Bluetooth link is to the car's
-         * own system rather than to this head unit, so our adapter reports nothing while the factory
-         * radio still acts on every press.
-         */
-        NEVER(2);
-
-        companion object {
-            private val map = values().associateBy(Mode::value)
-            fun fromInt(value: Int): Mode = map[value] ?: ALWAYS
-        }
+        AUTO,
     }
 
     /**
@@ -70,7 +55,6 @@ object MediaKeyRoutingPolicy {
 
         return when (mode) {
             Mode.ALWAYS -> true
-            Mode.NEVER -> false
             Mode.AUTO -> btMediaLinkActive != true
         }
     }

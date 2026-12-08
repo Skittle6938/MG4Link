@@ -125,7 +125,7 @@ object Mg4EnergyReporter {
         val meters = com.andrerinas.openheadunit.hud.ArrivalBattery.remaining(now) ?: return
         if (now - arrivalRefreshedAt < ARRIVAL_REFRESH_MS) return
         arrivalRefreshedAt = now
-        val snap = Mg4EnergyProvider.snapshot()?.takeIf { !it.demo } ?: return
+        val snap = Mg4EnergyProvider.snapshot() ?: return
         val model = lastModel?.takeIf { now - lastModelAt <= 2 * INTERVAL_MS }
             ?: buildModel(variant(snap), null).also { lastModel = it; lastModelAt = now }
         val reserveWh = DriveStart.reserveWh(now, meters / 1000f)
@@ -176,13 +176,13 @@ object Mg4EnergyReporter {
         // The version from the net figure, not from snap.capacityWh (net x SoH): a 64 kWh pack at
         // 88 % SoH (54 kWh) is nearer the 51 kWh pack's 49 kWh and was sent as one (#22).
         val variant = variant(snap)
-        val outsideTemp = if (snap.demo) null else readOutsideTemp()
+        val outsideTemp = readOutsideTemp()
         // MG4Link's own consumption model, always sent since 2.2.8 (it was an option, on by default).
-        val model = if (snap.demo) null else buildModel(variant, outsideTemp)
+        val model = buildModel(variant, outsideTemp)
         lastModel = model
         lastModelAt = SystemClock.elapsedRealtime()
         // With the consumption model, the energy the start of a drive costs is set aside (#14).
-        val reserveWh = if (model != null) DriveStart.reserveWh(SystemClock.elapsedRealtime()) else 0
+        val reserveWh = DriveStart.reserveWh(SystemClock.elapsedRealtime())
         val sentWh = StartReserve.sentWh(snap.currentWh, reserveWh)
         val encoded = VehicleEnergyModelEncoder.Snapshot(
             capacityWh = snap.capacityWh,
@@ -217,12 +217,12 @@ object Mg4EnergyReporter {
                     "(sent ${sentWh}Wh, start reserve ${reserveWh}Wh at ${DriveStart.describe()}) " +
                     "range=${snap.rangeKm}km battery=${"%.1f".format(snap.batteryPercent)}% " +
                     "variant=${variant.key} maxDc=${variant.maxDcW / 1000}kW outside=${outsideTemp ?: "-"} types=$types" +
-                    (model?.let { m ->
+                    model.let { m ->
                         " model A=%.0fN C=%.3f (sent to Maps from the battery side: A=%.0fN C=%.3f) temp=%s climate=%s aux=%s".format(m.a, m.c,
                             m.a / Mg4MapsEnergyModel.DRIVETRAIN, m.c / Mg4MapsEnergyModel.DRIVETRAIN, m.tempC ?: "-", m.climateOn ?: "-",
                             m.aux.joinToString(",") { "${it.first.toInt()}:${it.second}" }) +
                             (if (Mg4MapsEnergyModel.test.active) " TEST ${Mg4MapsEnergyModel.test}" else "")
-                    } ?: ""),
+                    },
             )
         } else {
             AppLog.i("$TAG vem tx dropped (sensors $types not started or transport not alive)")

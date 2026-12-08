@@ -6,7 +6,7 @@ import org.junit.Test
 import kotlin.math.roundToInt
 
 /**
- * Pure mapping used by demo mode (Settings → Wh / meters). Kept separate from
+ * Pure mapping from a battery percentage and range to Wh / meters. Kept separate from
  * [Mg4EnergyProvider] so it runs on the JVM without Android / EVHardware.
  */
 class DemoEnergySnapshotTest {

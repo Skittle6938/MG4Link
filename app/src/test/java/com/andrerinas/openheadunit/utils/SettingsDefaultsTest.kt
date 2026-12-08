@@ -47,11 +47,6 @@ class SettingsDefaultsTest {
     }
 
     @Test
-    fun `the mic records from the default source`() {
-        assertEquals(0, settings.micInputSource)
-    }
-
-    @Test
     fun `Android Auto takes the screen when the phone connects by default`() {
         assertTrue(settings.openProjectionOnConnect)
     }
@@ -70,8 +65,8 @@ class SettingsDefaultsTest {
 
     @Test
     fun `a value set is read back`() {
-        settings.micInputSource = 1
-        assertEquals(1, Settings(context).micInputSource)
+        settings.audioLatencyMultiplier = 1
+        assertEquals(1, Settings(context).audioLatencyMultiplier)
     }
 
     /** #86: 100 dpi on the cluster, small enough to leave Maps room for its arrival bar; 160 in a tile. */

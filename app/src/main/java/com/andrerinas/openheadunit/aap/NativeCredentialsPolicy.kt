@@ -32,9 +32,8 @@ enum class SoftApState {
  * `WIFI_INVALID_BSSID` and a type 6 `status=-3` on every attempt, with no fallback to matching on
  * the name. Measured 2026-08-05, phone-to-phone.
  *
- * So a missing BSSID is a failure everywhere it has been looked at, and the static BSSID setting is
- * the fix rather than a workaround. What this policy still buys is the *shape* of the failure: one
- * explained refusal instead of a silent abort.
+ * So a missing BSSID is a failure everywhere it has been looked at. What this policy still buys is
+ * the *shape* of the failure: one explained refusal instead of a silent abort.
  */
 object NativeCredentialsPolicy {
 
@@ -50,18 +49,14 @@ object NativeCredentialsPolicy {
      * exclusions alone cannot fix that class of thing — the list has needed extending three times —
      * because it is a guess about which unknown interfaces are not access points.
      *
-     * Two exemptions, and only two:
-     *
-     * - [SoftApState.UNKNOWN] never refuses. `getWifiApState()` is not public API and is blocked
-     *   outright on some devices, and a question we could not ask is not a question answered no.
-     * - [interfaceNamedByUser] never refuses. Naming the interface is a specific claim about which
-     *   network is up, and it is the escape hatch for a vendor that starts hostapd outside the
-     *   framework — where the state read is silent while the access point is plainly there.
+     * One exemption: [SoftApState.UNKNOWN] never refuses. `getWifiApState()` is not public API and
+     * is blocked outright on some devices, and a question we could not ask is not a question
+     * answered no.
      *
      * A hand-typed *SSID* is deliberately not an exemption, though it was once: it names a network,
      * not an interface, and it is required on any device that refuses the config-read API — so
      * exempting it disabled this check on exactly the hardware that needed it.
      */
-    fun shouldPublishCredentials(apState: SoftApState, interfaceNamedByUser: Boolean): Boolean =
-        apState != SoftApState.NOT_ENABLED || interfaceNamedByUser
+    fun shouldPublishCredentials(apState: SoftApState): Boolean =
+        apState != SoftApState.NOT_ENABLED
 }

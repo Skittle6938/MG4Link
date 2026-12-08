@@ -158,7 +158,7 @@ internal object ArrivalBattery {
         car: Mg4EnergyProvider.EnergySnapshot? = Mg4EnergyProvider.snapshot(),
     ): Int? {
         val meters = remaining(nowMs) ?: return null
-        val energy = car?.takeIf { !it.demo } ?: return null
+        val energy = car ?: return null
         val given = inputs?.takeIf { nowMs - inputsAtMs <= INPUTS_FRESH_MS } ?: return null
         return estimate(energy.currentWh, energy.capacityWh, given.reserveWh, given.model, meters, remainingSeconds(nowMs))
     }

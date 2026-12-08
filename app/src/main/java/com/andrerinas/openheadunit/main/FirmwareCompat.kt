@@ -22,12 +22,11 @@ object FirmwareCompat {
 
     /**
      * Whether wireless Android Auto can work on this car: not on the firmwares above, nor with an
-     * external Bluetooth module (unless a Bluetooth service was set by hand, see NativeAaHandshakeManager).
+     * external Bluetooth module.
      */
     fun wirelessPossible(context: Context): Boolean {
         if (!wirelessWorks(com.evsuite.hardware.FirmwareInfo.getDetectedString())) return false
-        return com.andrerinas.openheadunit.utils.BluetoothHelper.externalBtEvidence == null ||
-            com.andrerinas.openheadunit.connection.NativeAaHandshakeManager.externalBtOverridden(context)
+        return com.andrerinas.openheadunit.utils.BluetoothHelper.externalBtEvidence == null
     }
 
     /** The warning for [firmware] (ro.build.mt2712.version), or null when it is not a known bad one. */

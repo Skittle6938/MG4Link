@@ -542,9 +542,7 @@ class CommManager(
         if (isMedia) {
             // Music over Bluetooth: the car's Bluetooth side already sends the phone the same
             // pause or play (AVRCP), so a second toggle over Android Auto undid it ~2 s later.
-            val routing = settings.mediaKeyRouting.let {
-                if (settings.musicViaBluetooth && it == MediaKeyRoutingPolicy.Mode.ALWAYS) MediaKeyRoutingPolicy.Mode.AUTO else it
-            }
+            val routing = if (settings.musicViaBluetooth) MediaKeyRoutingPolicy.Mode.AUTO else MediaKeyRoutingPolicy.Mode.ALWAYS
             if (!MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLinkForKeys())) {
                 AppLog.v("CommManager: Not sending media key $logicalCode to Android Auto " +
                         "(routing=$routing, src=$source)")

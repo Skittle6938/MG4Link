@@ -67,8 +67,8 @@ open class App : Application() {
             Settings.syncAutoStartOnUsbToDeviceStorage(this, settings.autoStartOnUsb)
             Settings.syncAutoStartBtMacsToDeviceStorage(this, settings.autoStartBluetoothDeviceMacs)
 
-            // Enable OEM launcher Android Auto tile → DiAuto shortcut when configured.
-            LauncherAaClickHelper.syncFromSettings(this)
+            // Enable OEM launcher Android Auto tile → DiAuto shortcut.
+            LauncherAaClickHelper.enableService(this)
 
             // The app's own screens follow the car's day or night.
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)

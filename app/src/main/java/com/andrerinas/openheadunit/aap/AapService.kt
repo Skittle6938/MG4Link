@@ -708,14 +708,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
                     AppLog.i("WakeDetect: SCREEN_ON (screen was off for ${offSec}s)")
 
-                    val settings = App.provide(this@AapService).settings
-
-                    // "Start on screen on" — triggers on every SCREEN_ON, designed for
-                    // head units that never truly power off (quick boot / always-on).
-                    if (settings.autoStartOnScreenOn) {
-                        AppLog.i("WakeDetect: start-on-screen-on enabled, triggering auto-start")
-                        onScreenOnAutoStart()
-                    } else if (offDuration > HIBERNATE_WAKE_THRESHOLD_MS) {
+                    if (offDuration > HIBERNATE_WAKE_THRESHOLD_MS) {
                         // Hibernate wake detection — only for longer sleeps
                         AppLog.i("WakeDetect: hibernate wake detected (off for ${offSec}s > ${HIBERNATE_WAKE_THRESHOLD_MS / 1000}s threshold)")
                         onHibernateWake("SCREEN_ON after ${offSec}s sleep")
@@ -803,60 +796,6 @@ class AapService : Service(), UsbReceiver.Listener {
         }
     }
 
-    /**
-     * Called on every SCREEN_ON when "Start on screen on" is enabled.
-     * Designed for head units that never truly power off — screen on = car turned on.
-     *
-     * If the connection is still active (e.g. brief screen toggle), returns to the
-     * projection activity. Otherwise launches the main UI and checks USB.
-     */
-    private fun onScreenOnAutoStart() {
-        // Debounce: don't re-trigger within 5 seconds
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastWakeHandledTimestamp < 5_000) {
-            AppLog.i("WakeDetect: screen-on auto-start already handled recently, skipping")
-            return
-        }
-        lastWakeHandledTimestamp = now
-
-        // Acquire wake lock to resist power saving cleanup on Quick Boot devices
-        acquireBootWakeLock()
-
-        if (commManager.isConnected) {
-            // Connection still alive — return to projection screen
-            if (App.isPiPActive) {
-                AppLog.i("WakeDetect: connection active, but PiP is active. Skipping return to full screen.")
-                return
-            }
-            AppLog.i("WakeDetect: connection active, returning to projection")
-            try {
-                val projectionIntent = AapProjectionActivity.intent(this).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                }
-                startActivity(projectionIntent)
-            } catch (e: Exception) {
-                AppLog.e("WakeDetect: failed to launch projection: ${e.message}")
-            }
-            return
-        }
-
-        if (commManager.connectionState.value is CommManager.ConnectionState.Connecting ||
-            isSwitchingToAccessory.get()) {
-            AppLog.i("WakeDetect: already connecting, skipping screen-on auto-start")
-            return
-        }
-
-        // Not connected — launch UI (which triggers auto-connect via HomeFragment)
-        AppLog.i("WakeDetect: launching UI on screen on")
-        launchUiOnCarStart("screen on")
-
-        val settings = App.provide(this).settings
-        if (settings.autoStartOnUsb) {
-            AppLog.i("WakeDetect: checking USB devices on screen on")
-            checkAlreadyConnectedUsb(force = true)
-        }
-    }
-
     override fun onBind(intent: Intent): IBinder? = null
 
     // -------------------------------------------------------------------------
@@ -918,7 +857,6 @@ class AapService : Service(), UsbReceiver.Listener {
 
         AppLog.init(settings, this)
         syncLogBackendState()
-        com.andrerinas.openheadunit.utils.OemAndroidAutoBlocker.blockIfEnabled(this, "service-start")
         com.andrerinas.openheadunit.utils.AllgoPackage.removeOldPackage(this)
 
         nativeAaHandshakeManager = NativeAaHandshakeManager(this, serviceScope)
@@ -1122,7 +1060,6 @@ class AapService : Service(), UsbReceiver.Listener {
             updateMediaSessionState(isPlaying)
         }
 
-        maybeSwitchCarToBtMusic()
         // Wi‑Fi music: the car's media source is taken when the phone starts playing, not here —
         // a connection alone (or a probe that never becomes a session) must not stop the radio.
         commManager.onMediaPlaybackStarted = {
@@ -1141,26 +1078,6 @@ class AapService : Service(), UsbReceiver.Listener {
         nightModeManager?.start()
 
         serviceScope.launch { commManager.startHandshake() }
-    }
-
-    /**
-     * Optional hybrid test: SAIC launcher path (`requestBtAudioFocus` then `play`) so the car
-     * amp is on Bluetooth Music while AA video stays on Wi‑Fi. Requires hybrid
-     * ([Settings.musicViaBluetooth]) and [Settings.forceBtMusicOnConnect].
-     */
-    private fun maybeSwitchCarToBtMusic() {
-        if (!settings.musicViaBluetooth || !settings.forceBtMusicOnConnect) return
-        serviceScope.launch(Dispatchers.IO) {
-            SaicMediaPlayer.connectBluetooth(this@AapService)
-            repeat(12) { attempt ->
-                if (SaicMediaPlayer.switchToBluetooth()) {
-                    AppLog.i("AapService: car media source switched to BT Music (attempt ${attempt + 1})")
-                    return@launch
-                }
-                delay(250)
-            }
-            AppLog.w("AapService: could not switch car to BT Music (SAIC BT music service not ready)")
-        }
     }
 
     /**
@@ -1774,15 +1691,14 @@ class AapService : Service(), UsbReceiver.Listener {
         // Skip if the user voluntarily exited AA — the dongle is likely still connected with
         // stale data, and reconnecting immediately just causes handshake failures. The next
         // USB attach event will re-trigger the flow cleanly.
-        if (lastType == Settings.CONNECTION_TYPE_USB &&
-            (settings.autoConnectLastSession || settings.autoConnectSingleUsbDevice)) {
-            if (state.isUserExit && !(settings.autoStartOnUsb && settings.reopenOnReconnection)) {
+        if (lastType == Settings.CONNECTION_TYPE_USB) {
+            if (state.isUserExit && !settings.autoStartOnUsb) {
                 AppLog.i("AapService: USB disconnect after user Exit. Skipping auto-reconnect (waiting for dongle re-enumeration).")
                 userExitedAA = true
                 return
             }
-            if (state.isUserExit && settings.autoStartOnUsb && settings.reopenOnReconnection) {
-                AppLog.i("AapService: USB disconnect after user Exit with reopenOnReconnection enabled. Will reconnect on next USB attach.")
+            if (state.isUserExit) {
+                AppLog.i("AapService: USB disconnect after user Exit with auto-start on USB. Will reconnect on next USB attach.")
                 return
             }
             if (!noteAutomaticReconnect("USB reconnect")) return
@@ -1978,8 +1894,7 @@ class AapService : Service(), UsbReceiver.Listener {
         // credentials to, so holding the hotspot open would only churn the WiFi stack for nothing.
         val externalBt = NativeAaHandshakeManager.externalBtDiagnostic()
         if (externalBt != null) AppLog.e(externalBt)
-        val blockedByExternalBt =
-            externalBt != null && !NativeAaHandshakeManager.externalBtOverridden(this)
+        val blockedByExternalBt = externalBt != null
         if (!blockedByExternalBt) {
             // Read this device's own access point. The AP itself is the car's; the provider only
             // resolves and watches it.
@@ -2327,7 +2242,6 @@ class AapService : Service(), UsbReceiver.Listener {
             AppLog.i("Ignoring non-Android USB device attached in service (VID: ${device.vendorId}): ${device.deviceName}")
             return
         }
-        com.andrerinas.openheadunit.utils.OemAndroidAutoBlocker.blockIfEnabled(this, "service-usb-attach")
         userExitedAA = false
         if (UsbDeviceCompat.isInAccessoryMode(device)) {
             // Device already in AOA mode (re-enumerated after UsbAttachedActivity switched it).
@@ -2538,19 +2452,14 @@ class AapService : Service(), UsbReceiver.Listener {
      * Scans currently connected USB devices and connects to any that are already in
      * Android Open Accessory (AOA) mode, or attempts to switch a known device into AOA mode.
      *
-     * @param force When `true`, bypasses the [autoConnectLastSession] guard. Use `true` when
-     *              called in response to an actual USB attach event or from [UsbAttachedActivity],
-     *              because the user has explicitly plugged in a device. Use `false` (default)
-     *              for the startup scan in [onCreate].
+     * @param force When `true`, also switches a single Google device not yet in accessory mode.
+     *              Use `true` when called in response to an actual USB attach event or from
+     *              [UsbAttachedActivity], because the user has explicitly plugged in a device.
+     *              Use `false` (default) for the startup scan in [onCreate].
      * @param afterWirelessPreempt Internal: second pass after [preemptWirelessForUsb].
      */
     private fun checkAlreadyConnectedUsb(force: Boolean = false, afterWirelessPreempt: Boolean = false) {
         val settings = App.provide(this).settings
-        val lastSession = settings.autoConnectLastSession
-        val singleUsb = settings.autoConnectSingleUsbDevice
-        val usbAutoStart = settings.autoStartOnUsb
-
-        if (!force && !lastSession && !singleUsb && !usbAutoStart) return
         if (isSwitchingToAccessory.get()) return
 
         // USB projection already running — leave it alone.
@@ -2609,33 +2518,31 @@ class AapService : Service(), UsbReceiver.Listener {
             }
         }
 
-        // Last-session mode: reconnect to a known/allowed device
-        if (lastSession) {
-            for (device in deviceList) {
-                val deviceCompat = UsbDeviceCompat(device)
-                if (settings.isConnectingDevice(deviceCompat)) {
-                    if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(deviceCompat.uniqueName)) continue
-                    if (usbManager.hasPermission(device)) {
-                        AppLog.i("Found known USB device with permission: ${deviceCompat.uniqueName}. Switching to accessory mode.")
-                        isSwitchingToAccessory.set(true)
-                        val usbMode = UsbAccessoryMode(usbManager)
-                        serviceScope.launch(Dispatchers.IO) {
-                            try {
-                                if (usbMode.connectAndSwitch(device, settings.useLibusb)) {
-                                    AppLog.i("Successfully requested switch to accessory mode for ${deviceCompat.uniqueName}")
-                                } else {
-                                    AppLog.w("connectAndSwitch failed for ${deviceCompat.uniqueName}")
-                                }
-                            } finally {
-                                isSwitchingToAccessory.set(false)
+        // Reconnect to a known/allowed device
+        for (device in deviceList) {
+            val deviceCompat = UsbDeviceCompat(device)
+            if (settings.isConnectingDevice(deviceCompat)) {
+                if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(deviceCompat.uniqueName)) continue
+                if (usbManager.hasPermission(device)) {
+                    AppLog.i("Found known USB device with permission: ${deviceCompat.uniqueName}. Switching to accessory mode.")
+                    isSwitchingToAccessory.set(true)
+                    val usbMode = UsbAccessoryMode(usbManager)
+                    serviceScope.launch(Dispatchers.IO) {
+                        try {
+                            if (usbMode.connectAndSwitch(device, settings.useLibusb)) {
+                                AppLog.i("Successfully requested switch to accessory mode for ${deviceCompat.uniqueName}")
+                            } else {
+                                AppLog.w("connectAndSwitch failed for ${deviceCompat.uniqueName}")
                             }
+                        } finally {
+                            isSwitchingToAccessory.set(false)
                         }
-                        return
-                    } else {
-                        AppLog.i("Found known USB device but no permission: ${deviceCompat.uniqueName}, requesting...")
-                        requestUsbPermission(device)
-                        return
                     }
+                    return
+                } else {
+                    AppLog.i("Found known USB device but no permission: ${deviceCompat.uniqueName}, requesting...")
+                    requestUsbPermission(device)
+                    return
                 }
             }
         }
@@ -2645,28 +2552,6 @@ class AapService : Service(), UsbReceiver.Listener {
             val nonAccessoryDevices = deviceList.filter { !UsbDeviceCompat.isInAccessoryMode(it) }
             if (nonAccessoryDevices.size == 1) {
                 performSingleUsbConnect(nonAccessoryDevices[0])
-                return
-            }
-        }
-
-        // Single-USB mode: connect if there's exactly one candidate device.
-        // If the user has marked specific devices as "Allowed" in the USB list,
-        // only count those — so non-AA peripherals (dashcams, USB audio, etc.)
-        // don't prevent auto-connect. Falls back to counting all devices when
-        // no devices have been explicitly allowed (fresh install).
-        if (singleUsb) {
-            val nonAccessoryDevices = deviceList.filter { !UsbDeviceCompat.isInAccessoryMode(it) }
-            val allowed = settings.allowedDevices
-            val candidates = if (allowed.isNotEmpty()) {
-                nonAccessoryDevices.filter { allowed.contains(UsbDeviceCompat(it).uniqueName) }
-            } else {
-                nonAccessoryDevices
-            }
-            if (allowed.isNotEmpty() && candidates.size != nonAccessoryDevices.size) {
-                AppLog.i("Single USB auto-connect: ${nonAccessoryDevices.size} USB device(s) present, ${candidates.size} allowed")
-            }
-            if (candidates.size == 1) {
-                performSingleUsbConnect(candidates[0])
                 return
             }
         }
@@ -3325,13 +3210,13 @@ class AapService : Service(), UsbReceiver.Listener {
      * 4. Tap-to-open notification (last resort): user taps notification to open.
      */
     /**
-     * Launches MainActivity when reopenOnReconnection is enabled and no activity is currently
+     * Launches MainActivity when auto-start on USB is enabled and no activity is currently
      * visible. Uses the same overlay trampoline technique as boot auto-start to bypass OEM
      * background activity start restrictions.
      */
     private fun launchMainActivityIfNeeded(source: String) {
         val settings = App.provide(this).settings
-        if (!settings.autoStartOnUsb || !settings.reopenOnReconnection) return
+        if (!settings.autoStartOnUsb) return
 
         AppLog.i("Reopen on reconnection: launching MainActivity ($source)")
         launchMainActivityOnBoot()
@@ -3342,14 +3227,10 @@ class AapService : Service(), UsbReceiver.Listener {
      * launcher. Like the stock Android Auto, it now stays in the background: the Bluetooth
      * auto-start connects the phone, and the projection comes forward only once the phone has
      * started Android Auto, which follows the phone's own "Start Android Auto automatically"
-     * setting. [Settings.showAppOnCarStart] brings the old behaviour back.
+     * setting.
      */
     private fun launchUiOnCarStart(reason: String) {
-        if (!App.provide(this).settings.showAppOnCarStart) {
-            AppLog.i("AapService: car start ($reason) — staying in the background, the projection opens once the phone connects")
-            return
-        }
-        launchMainActivityOnBoot()
+        AppLog.i("AapService: car start ($reason) — staying in the background, the projection opens once the phone connects")
     }
 
     private fun launchMainActivityOnBoot() {

@@ -22,27 +22,18 @@ class NativeCredentialsPolicyTest {
         // Measured on a Unisoc unit: with the real AP down, the cellular bridge seth_lte0 was the
         // only interface up with a private address, so the right network name went out paired with
         // an address no phone could reach — and the log said SUCCESS.
-        assertFalse(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.NOT_ENABLED, false))
-    }
-
-    @Test
-    fun `naming the interface overrides the state read`() {
-        // The escape hatch for a vendor that starts hostapd outside the framework, where the state
-        // read is silent while the access point is plainly there.
-        assertTrue(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.NOT_ENABLED, true))
+        assertFalse(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.NOT_ENABLED))
     }
 
     @Test
     fun `not being able to ask is never treated as an answer`() {
         // getWifiApState is not public API and is blocked outright on some devices. Refusing there
         // would break the route on every one of them.
-        assertTrue(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.UNKNOWN, false))
-        assertTrue(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.UNKNOWN, true))
+        assertTrue(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.UNKNOWN))
     }
 
     @Test
-    fun `a running access point publishes however the interface was chosen`() {
-        assertTrue(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.ENABLED, false))
-        assertTrue(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.ENABLED, true))
+    fun `a running access point publishes`() {
+        assertTrue(NativeCredentialsPolicy.shouldPublishCredentials(SoftApState.ENABLED))
     }
 }

@@ -16,7 +16,6 @@ import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.connection.UsbBounceGuard
 import com.andrerinas.openheadunit.main.MainActivity
-import com.andrerinas.openheadunit.utils.OemAndroidAutoBlocker
 import com.andrerinas.openheadunit.utils.Settings
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -115,8 +114,6 @@ class DirectBootTest {
             app.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE)
         }
         assertFalse(Settings.isAutoStartOnBootEnabled(app))
-        // Blocking the car's own Android Auto needs a setting: skipped, not a crash (beta29).
-        OemAndroidAutoBlocker.blockIfEnabled(app, "test")
     }
 
     @Test

@@ -134,11 +134,10 @@ class MainActivity : BaseActivity() {
         val appSettings = Settings(this)
         requestedOrientation = appSettings.screenOrientation.androidOrientation
 
-        // Sync UsbAttachedActivity component state with the listen for USB devices setting.
-        // This covers first install, app updates (manifest may reset component state),
-        // and ensures the USB system modal only appears when the user has opted in to listen for ALL USB devices.
+        // Keep UsbAttachedActivity enabled: first install and app updates (the manifest may
+        // reset the component state) both pass here.
         lifecycleScope.launch(Dispatchers.IO) {
-            Settings.setUsbAttachedActivityEnabled(applicationContext, appSettings.listenForUsbDevices)
+            Settings.setUsbAttachedActivityEnabled(applicationContext, true)
         }
 
         // Start main service immediately to handle connections and wireless server

@@ -267,7 +267,7 @@ class SoftApCredentialsProvider(
 
             while (isActive && isRunning && SystemClock.elapsedRealtime() < deadline) {
                 val chosen = pickApInterface()
-                val apName = chosen?.iface?.name ?: "the access point"
+                val apName = chosen?.name ?: "the access point"
                 when (if (chosen == null) SoftApCredentialsAttempt.NO_AP_YET else publish(chosen, generation)) {
                     SoftApCredentialsAttempt.PUBLISHED -> return@launch
 
@@ -352,19 +352,15 @@ class SoftApCredentialsProvider(
         )
     }
 
-    /** The interface we settled on, and whether the user named it rather than us guessing. */
-    private data class ChosenInterface(val iface: ApInterfaceCandidate, val namedByUser: Boolean)
-
     /**
      * The interface our access point is running on, if it is up.
      *
      * Every reference implementation of this protocol — aa-proxy-rs, the Raspberry Pi dongles, the
      * OEM ZLink app — either creates the access point itself or reads the interface name from
      * configuration; none of them infer it. We are the only one reading an access point we did not
-     * create, on hardware we do not control, which is why [Settings.hotspotInterface] comes first
-     * and the heuristic is the fallback.
+     * create, on hardware we do not control, so a heuristic picks it.
      */
-    private fun pickApInterface(): ChosenInterface? {
+    private fun pickApInterface(): ApInterfaceCandidate? {
         val candidates = try {
             NetworkInterface.getNetworkInterfaces().toList().map { nif ->
                 ApInterfaceCandidate(
@@ -382,29 +378,12 @@ class SoftApCredentialsProvider(
             return null
         }
 
-        val named = settings.hotspotInterface.trim()
-        if (named.isNotEmpty()) {
-            val match = candidates.firstOrNull { it.name.equals(named, ignoreCase = true) }
-            val picked = SoftApNetworkPolicy.pickApInterface(candidates, namedInterface = named)
-            when {
-                match == null ->
-                    AppLog.w("SoftApCredentials: Waiting for interface '$named'. Present: ${candidates.joinToString { it.name }}.")
-                picked == null ->
-                    AppLog.w("SoftApCredentials: Waiting for interface '$named' to be up with a private IPv4 address.")
-                else -> {
-                    AppLog.i("SoftApCredentials: Using '${picked.name}' (${picked.siteLocalIpv4}) as named in settings.")
-                    return ChosenInterface(picked, namedByUser = true)
-                }
-            }
-            return null
-        }
-
         val stationIpv4 = NetworkAddresses.stationIpv4(context)
         val eligible = SoftApNetworkPolicy.eligible(candidates, stationIpv4)
         val picked = SoftApNetworkPolicy.pickApInterface(candidates, stationIpv4) ?: run {
             // Rejecting everything is the correct answer when no hotspot is up, but saying nothing
-            // for the whole 30s budget reads as a hang. Name what was there so the reader can pick
-            // one for the override if the access point is on an interface we did not recognise.
+            // for the whole 30s budget reads as a hang. Name what was there, in case the access
+            // point is on an interface we did not recognise.
             if (!reportedNoInterface) {
                 reportedNoInterface = true
                 AppLog.i(
@@ -421,15 +400,14 @@ class SoftApCredentialsProvider(
             AppLog.w(
                 "SoftApCredentials: More than one interface could be the access point — " +
                     eligible.joinToString { "${it.name} (${it.siteLocalIpv4})" } +
-                    " — choosing ${picked.name} by name. Set the hotspot interface by hand if that is wrong."
+                    " — choosing ${picked.name} by name."
             )
         }
-        return ChosenInterface(picked, namedByUser = false)
+        return picked
     }
 
-    /** Resolves the rest of the credentials for [chosen] and hands them over. */
-    private suspend fun publish(chosen: ChosenInterface, generation: Long): SoftApCredentialsAttempt {
-        val iface = chosen.iface
+    /** Resolves the rest of the credentials for [iface] and hands them over. */
+    private suspend fun publish(iface: ApInterfaceCandidate, generation: Long): SoftApCredentialsAttempt {
         val ip = iface.siteLocalIpv4 ?: return SoftApCredentialsAttempt.NO_AP_YET
 
         // Always try the live SoftAP configuration when the platform allows it (DiPlay): a
@@ -482,8 +460,8 @@ class SoftApCredentialsProvider(
         }
 
         val apState = SoftApStateReader.read(context)
-        AppLog.i("SoftApCredentials: SoftApState=$apState namedByUser=${chosen.namedByUser}")
-        if (!NativeCredentialsPolicy.shouldPublishCredentials(apState, chosen.namedByUser)) {
+        AppLog.i("SoftApCredentials: SoftApState=$apState")
+        if (!NativeCredentialsPolicy.shouldPublishCredentials(apState)) {
             AppLog.w(
                 "SoftApCredentials: the system reports no access point running, so ${iface.name} " +
                     "($ip) is some other network — a modem bridge or a wired link will look just " +
@@ -498,19 +476,17 @@ class SoftApCredentialsProvider(
 
         // Android Auto requires a BSSID in Type 3 (Paul / Pixel 8 Pro: empty BSSID → status=-3).
         // DiPlay can omit it on CarPlay; AA cannot. Prefer real ap0 MAC from sysfs / hardware /
-        // IPv6 EUI-64; static override first. SoftAP IPv4 bind stays DiPlay-style separately.
+        // IPv6 EUI-64. SoftAP IPv4 bind stays DiPlay-style separately.
         val shellMac = InterfaceMacReader.read(iface.name)
         val hardwareAddress = hardwareAddressOf(iface.name)
         val ipv6DerivedMac = P2pInterfaceBssid.read(iface.name)
         val bssidSource = when {
-            SoftApBssidPolicy.isUsable(settings.staticBSSID) -> "static"
             SoftApBssidPolicy.isUsable(shellMac) -> "sysfs"
             SoftApBssidPolicy.isUsable(hardwareAddress) -> "hardware"
             SoftApBssidPolicy.isUsable(ipv6DerivedMac) -> "ipv6-eui64"
             else -> "none"
         }
         val bssid = SoftApBssidPolicy.choose(
-            staticOverride = settings.staticBSSID,
             shellMac = shellMac,
             hardwareAddress = hardwareAddress,
             ipv6DerivedMac = ipv6DerivedMac,
@@ -522,7 +498,7 @@ class SoftApCredentialsProvider(
         if (bssid.isEmpty()) {
             AppLog.w(
                 "SoftApCredentials: No SoftAP BSSID for ${iface.name}. " +
-                    "Android Auto usually refuses join (status=-3); set static BSSID in Advanced settings."
+                    "Android Auto usually refuses join (status=-3)."
             )
         }
 

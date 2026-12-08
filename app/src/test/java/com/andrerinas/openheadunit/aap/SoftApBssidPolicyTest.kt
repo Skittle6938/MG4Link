@@ -8,20 +8,19 @@ import org.junit.Test
 class SoftApBssidPolicyTest {
     @Test fun `recovers hotspot address when Android masks every MAC API`() {
         assertEquals("4E:12:34:56:78:9A", SoftApBssidPolicy.choose(
-            "0", null, "02:00:00:00:00:00", "4e:12:34:56:78:9a"))
+            "0", "02:00:00:00:00:00", "4e:12:34:56:78:9a"))
         assertEquals("AA:BB:CC:DD:EE:FF", SoftApBssidPolicy.choose(
-            "AA:BB:CC:DD:EE:FF", null, null, "4e:12:34:56:78:9a"))
-        assertEquals("", SoftApBssidPolicy.choose(null, null, null, "02:00:00:00:00:00"))
+            "AA:BB:CC:DD:EE:FF", null, "4e:12:34:56:78:9a"))
+        assertEquals("", SoftApBssidPolicy.choose(null, null, "02:00:00:00:00:00"))
     }
 
 
     @Test
-    fun `the user's own setting wins, and is normalised to upper case`() {
+    fun `the first usable rung wins, and is normalised to upper case`() {
         assertEquals(
             "AA:BB:CC:DD:EE:FF",
             SoftApBssidPolicy.choose(
-                staticOverride = " aa:bb:cc:dd:ee:ff ",
-                shellMac = "11:22:33:44:55:66",
+                shellMac = " aa:bb:cc:dd:ee:ff ",
                 hardwareAddress = "77:88:99:aa:bb:cc"
             )
         )
@@ -32,17 +31,16 @@ class SoftApBssidPolicyTest {
         assertEquals(
             "11:22:33:44:55:66",
             SoftApBssidPolicy.choose(
-                staticOverride = "02:00:00:00:00:00",
-                shellMac = "11:22:33:44:55:66",
-                hardwareAddress = null
+                shellMac = "02:00:00:00:00:00",
+                hardwareAddress = "11:22:33:44:55:66"
             )
         )
         assertEquals(
             "77:88:99:AA:BB:CC",
             SoftApBssidPolicy.choose(
-                staticOverride = "",
                 shellMac = "00:00:00:00:00:00",
-                hardwareAddress = "77:88:99:aa:bb:cc"
+                hardwareAddress = null,
+                ipv6DerivedMac = "77:88:99:aa:bb:cc"
             )
         )
     }
@@ -51,7 +49,7 @@ class SoftApBssidPolicyTest {
     fun `all rungs failing yields the empty string, not a placeholder`() {
         // Sending a placeholder is worse than sending nothing: the phone rejects it, and the
         // hotspot route is allowed to omit the field entirely.
-        assertEquals("", SoftApBssidPolicy.choose(null, null, null))
+        assertEquals("", SoftApBssidPolicy.choose(null, null))
         assertEquals("", SoftApBssidPolicy.choose("", "  ", "02:00:00:00:00:00"))
     }
 
@@ -60,18 +58,18 @@ class SoftApBssidPolicyTest {
         // Android's own soft AP routinely uses one. Rejecting everything starting with 02: would
         // throw away the BSSID this whole chain exists to find.
         assertTrue(SoftApBssidPolicy.isUsable("02:1A:2B:3C:4D:5E"))
-        assertEquals("02:1A:2B:3C:4D:5E", SoftApBssidPolicy.choose("02:1a:2b:3c:4d:5e", null, null))
+        assertEquals("02:1A:2B:3C:4D:5E", SoftApBssidPolicy.choose("02:1a:2b:3c:4d:5e", null))
     }
 
     @Test
-    fun `the settings default of "0" is not an address`() {
-        // staticBSSID stores "0" when unset. It is not MAC-shaped, so a placeholder blacklist let
-        // it through, and being first in the chain it beat the real interface MAC and went out as
-        // BSSID=0 — which the phone rejected on every retry.
+    fun `"0" is not an address`() {
+        // A former static BSSID setting stored "0" when unset. It is not MAC-shaped, so a
+        // placeholder blacklist let it through, and being first in the chain it beat the real
+        // interface MAC and went out as BSSID=0 — which the phone rejected on every retry.
         assertFalse(SoftApBssidPolicy.isUsable("0"))
         assertEquals(
             "11:22:33:44:55:66",
-            SoftApBssidPolicy.choose(staticOverride = "0", shellMac = "11:22:33:44:55:66", hardwareAddress = null)
+            SoftApBssidPolicy.choose(shellMac = "0", hardwareAddress = "11:22:33:44:55:66")
         )
     }
 
@@ -90,7 +88,7 @@ class SoftApBssidPolicyTest {
         assertTrue(SoftApBssidPolicy.isUsable("aa-bb-cc-dd-ee-ff"))
         assertEquals(
             "AA:BB:CC:DD:EE:FF",
-            SoftApBssidPolicy.choose(staticOverride = "aa-bb-cc-dd-ee-ff", shellMac = null, hardwareAddress = null)
+            SoftApBssidPolicy.choose(shellMac = "aa-bb-cc-dd-ee-ff", hardwareAddress = null)
         )
         // A dash-written placeholder is still a placeholder.
         assertFalse(SoftApBssidPolicy.isUsable("02-00-00-00-00-00"))

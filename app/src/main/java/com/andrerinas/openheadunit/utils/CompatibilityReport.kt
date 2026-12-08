@@ -42,10 +42,10 @@ object CompatibilityReport {
         lines += "Video: ${resolution(settings.resolutionId)}@${settings.fpsLimit} " +
             "codec=Auto view=${settings.viewMode} dpi=${settings.dpiPixelDensity}"
         lines += "Link: ${settings.lastConnectionType.ifBlank { "-" }} " +
-            "primary=${settings.primaryConnection}"
+            "primary=ALL"
         lines += "Audio: ${if (settings.musicViaBluetooth) "music over Bluetooth" else "music over AA"} " +
             "aac=${settings.useAacAudio} buffer=${settings.mediaAudioBufferMillis}ms " +
-            "latency=${settings.audioLatencyMultiplier} focus=${settings.playbackFocusMode}"
+            "latency=${settings.audioLatencyMultiplier} focus=AUTO"
         lines += "Screen: ${screen(context)}"
         lines += "Bluetooth: ${bluetooth(context)}, native AA BT failures=${settings.nativeAaServerFailures}"
         lines += "Hotspot: ${hotspot(context)}"

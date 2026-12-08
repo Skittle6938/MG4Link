@@ -35,7 +35,6 @@ object Mg4EnergyProvider {
         val rangeMeters: Int,
         val batteryPercent: Double,
         val rangeKm: Int,
-        val demo: Boolean = false,
     )
 
     @Volatile private var app: Context? = null
@@ -51,13 +50,9 @@ object Mg4EnergyProvider {
         Thread(r, "diauto-mg4-energy").apply { isDaemon = true }
     }
 
-    fun available(context: Context): Boolean {
-        val settings = App.provide(context).settings
-        if (settings.batteryDemoMode) return true
-        return carHardwarePresent()
-    }
+    fun available(context: Context): Boolean = carHardwarePresent()
 
-    /** True when car telemetry may be read — independent of demo mode / firmware gate. */
+    /** True when car telemetry may be read — independent of the firmware gate. */
     fun carHardwarePresent(): Boolean = true
 
     @Synchronized
@@ -68,48 +63,33 @@ object Mg4EnergyProvider {
             return
         }
         started = true
-        val settings = App.provide(context.applicationContext).settings
-        // Demo: publish immediately on the caller thread so Service Discovery can see a snapshot.
-        if (settings.batteryDemoMode) {
-            initialized = true
-            publishFromPercent(
-                settings = settings,
-                percent = settings.batteryDemoPercent.toDouble().coerceIn(1.0, 100.0),
-                rangeKm = settings.batteryDemoRangeKm.coerceAtLeast(1),
-                demo = true,
-            )
-        }
         executor.execute {
-            if (!settings.batteryDemoMode) {
-                try {
-                    EVHardware.init(context.applicationContext)
-                    initialized = true
-                    AppLog.i(
-                        "$TAG energy start firmware=${FirmwareInfo.getDetectedString()} " +
-                            "gen=${FirmwareInfo.getGeneration()} " +
-                            "cpm=${EVHardware.isCarPropertyManagerReady()}",
-                    )
-                    EVHardware.whenCarPropertyManagerReady {
-                        AppLog.i("$TAG CarPropertyManager ready — refreshing SoC/range")
-                        refresh()
-                    }
-                    EVHardware.whenSaicHubReady {
-                        AppLog.i("$TAG SaicHub ready — refreshing SoC/range")
-                        refresh()
-                    }
-                    primeFirstReading()
-                } catch (error: Throwable) {
-                    AppLog.e("$TAG EVHardware init failed; EV energy disabled: ${error.message}")
+            try {
+                EVHardware.init(context.applicationContext)
+                initialized = true
+                AppLog.i(
+                    "$TAG energy start firmware=${FirmwareInfo.getDetectedString()} " +
+                        "gen=${FirmwareInfo.getGeneration()} " +
+                        "cpm=${EVHardware.isCarPropertyManagerReady()}",
+                )
+                EVHardware.whenCarPropertyManagerReady {
+                    AppLog.i("$TAG CarPropertyManager ready — refreshing SoC/range")
+                    refresh()
                 }
-            } else {
-                poll()
+                EVHardware.whenSaicHubReady {
+                    AppLog.i("$TAG SaicHub ready — refreshing SoC/range")
+                    refresh()
+                }
+                primeFirstReading()
+            } catch (error: Throwable) {
+                AppLog.e("$TAG EVHardware init failed; EV energy disabled: ${error.message}")
             }
             if (pollFuture == null) {
                 pollFuture = executor.scheduleWithFixedDelay(
                     ::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS,
                 )
             }
-            if (meterFuture == null && !settings.batteryDemoMode) {
+            if (meterFuture == null) {
                 meterFuture = executor.scheduleWithFixedDelay(
                     ::readMeter, METER_MS, METER_MS, TimeUnit.MILLISECONDS,
                 )
@@ -134,7 +114,7 @@ object Mg4EnergyProvider {
         latest?.takeIf { SystemClock.elapsedRealtime() - latestMillis <= STALE_MS }
 
     /**
-     * One-shot car SoC/range for the Charging info screen, ignoring demo mode.
+     * One-shot car SoC/range for the Charging info screen.
      * Capacity Wh uses [netCapacityKwh] × [sohPercent] (pending UI values OK).
      */
     fun readCarSnapshot(
@@ -160,7 +140,6 @@ object Mg4EnergyProvider {
                 rangeMeters = (rangeKm * 1000).coerceAtLeast(1),
                 batteryPercent = percent,
                 rangeKm = rangeKm,
-                demo = false,
             )
         }.getOrNull()
     }
@@ -216,16 +195,6 @@ object Mg4EnergyProvider {
         val settings = App.provide(ctx).settings
         if (!settings.batteryForGoogleMaps) return
 
-        if (settings.batteryDemoMode) {
-            publishFromPercent(
-                settings = settings,
-                percent = settings.batteryDemoPercent.toDouble().coerceIn(1.0, 100.0),
-                rangeKm = settings.batteryDemoRangeKm.coerceAtLeast(1),
-                demo = true,
-            )
-            return
-        }
-
         if (!initialized) return
 
         val percent = EVHardware.getBatterySocPercent()?.toDouble() ?: return
@@ -234,7 +203,7 @@ object Mg4EnergyProvider {
             ?: latest?.rangeKm?.takeIf { it > 0 }
             ?: return
 
-        publishFromPercent(settings, percent, rangeKm, demo = false)
+        publishFromPercent(settings, percent, rangeKm)
     }
 
     /**
@@ -245,7 +214,6 @@ object Mg4EnergyProvider {
         settings: Settings,
         percent: Double,
         rangeKm: Int,
-        demo: Boolean,
     ) {
         val capacityKwh = (app?.let { BatteryCapacityResolver.current(it).effectiveKwh }
             ?: settings.batteryEffectiveNetCapacityKwh).toDouble().coerceIn(1.0, 200.0)
@@ -255,7 +223,6 @@ object Mg4EnergyProvider {
             currentWh = (capacityKwh * fraction * 1000).roundToInt().coerceAtLeast(1),
             rangeKm = rangeKm,
             batteryPercent = percent,
-            demo = demo,
         )
     }
 
@@ -264,7 +231,6 @@ object Mg4EnergyProvider {
         currentWh: Int,
         rangeKm: Int,
         batteryPercent: Double,
-        demo: Boolean,
     ) {
         latest = EnergySnapshot(
             capacityWh = capacityWh,
@@ -272,13 +238,11 @@ object Mg4EnergyProvider {
             rangeMeters = (rangeKm * 1000).coerceAtLeast(1),
             batteryPercent = batteryPercent,
             rangeKm = rangeKm,
-            demo = demo,
         )
         latestMillis = SystemClock.elapsedRealtime()
-        val mode = if (demo) "demo" else "car"
         AppLog.i(
             "$TAG battery ${batteryPercent.roundToInt()}% range ${rangeKm}km " +
-                "netCap=${capacityWh}Wh ($mode)",
+                "netCap=${capacityWh}Wh (car)",
         )
     }
 }

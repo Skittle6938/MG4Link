@@ -76,18 +76,8 @@ object SoftApNetworkPolicy {
      */
     fun pickApInterface(
         candidates: List<ApInterfaceCandidate>,
-        stationIpv4: String? = null,
-        namedInterface: String = ""
+        stationIpv4: String? = null
     ): ApInterfaceCandidate? {
-        val named = namedInterface.trim()
-        if (named.isNotEmpty()) {
-            // Wait for the named AP instead of silently substituting an upstream interface
-            // while it is absent, down, or waiting for its IPv4 address.
-            return candidates.firstOrNull {
-                it.name.equals(named, ignoreCase = true) && it.isUp && !it.isLoopback &&
-                    it.siteLocalIpv4 != null
-            }
-        }
         // DiPlay ManualHotspotManager: prefer ap*/softap, then 192.168/16 among equals.
         return eligible(candidates, stationIpv4).minWithOrNull(
             compareBy<ApInterfaceCandidate> { rank(it.name) }

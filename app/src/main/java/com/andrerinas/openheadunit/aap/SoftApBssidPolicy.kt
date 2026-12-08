@@ -21,12 +21,12 @@ object SoftApBssidPolicy {
     private val MAC_SHAPE = Regex("^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$")
 
     /**
-     * The first usable address of [staticOverride], [shellMac] and [hardwareAddress], normalised to
+     * The first usable address of [shellMac], [hardwareAddress] and [ipv6DerivedMac], normalised to
      * colon-separated upper case, or "" if none yields one. What to do about "" differs by
      * transport — see [NativeCredentialsPolicy].
      */
-    fun choose(staticOverride: String?, shellMac: String?, hardwareAddress: String?, ipv6DerivedMac: String? = null): String =
-        listOf(staticOverride, shellMac, hardwareAddress, ipv6DerivedMac)
+    fun choose(shellMac: String?, hardwareAddress: String?, ipv6DerivedMac: String? = null): String =
+        listOf(shellMac, hardwareAddress, ipv6DerivedMac)
             .firstOrNull { isUsable(it) }
             ?.let { normalise(it) }
             ?: ""
@@ -34,11 +34,10 @@ object SoftApBssidPolicy {
     /**
      * Whether [mac] is a real address.
      *
-     * [BUG_FIX] Checks the shape, not a list of known non-addresses. The setting this reads first
-     * stores the string "0" when it is unset, which is not MAC-shaped but passed the old
-     * placeholder check, won the chain over the real interface MAC, and was published verbatim —
-     * the phone then rejected the credentials on every retry. A free-text field can produce any
-     * number of such values, so validate what an address looks like instead.
+     * [BUG_FIX] Checks the shape, not a list of known non-addresses. A former static BSSID setting
+     * stored the string "0" when unset, which is not MAC-shaped but passed the old placeholder
+     * check, won the chain over the real interface MAC, and was published verbatim — the phone
+     * then rejected the credentials on every retry. So validate what an address looks like.
      */
     fun isUsable(mac: String?): Boolean {
         val trimmed = mac?.trim().orEmpty()

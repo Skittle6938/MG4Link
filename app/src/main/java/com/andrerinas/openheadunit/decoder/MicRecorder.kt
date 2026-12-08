@@ -1,35 +1,20 @@
 package com.andrerinas.openheadunit.decoder
 
 import android.Manifest
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.media.AudioDeviceInfo
 import android.media.AudioFormat
-import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.media.audiofx.AcousticEchoCanceler
-import android.media.audiofx.AutomaticGainControl
-import android.media.audiofx.NoiseSuppressor
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.utils.AppLog
-import com.andrerinas.openheadunit.utils.Settings
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
-class MicRecorder(private val micSampleRate: Int, private val context: Context) {
+/** Records the car's microphone at [SAMPLE_RATE], mono 16-bit, from the default source. */
+class MicRecorder(private val context: Context) {
 
+    private val micSampleRate = SAMPLE_RATE
     private var audioRecord: AudioRecord? = null
-    private var aec: AcousticEchoCanceler? = null
-    private var ns: NoiseSuppressor? = null
-    private var agc: AutomaticGainControl? = null
-    private val settings = Settings(context)
 
     private val micBufferSize: Int
     private var micAudioBuf: ByteArray
@@ -56,14 +41,9 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
     private var threadMicAudio: Thread? = null
     var listener: Listener? = null
 
-    // Tracks whether this instance started Bluetooth SCO so we can clean it up
-    private var bluetoothScoStarted = false
-    private var scoReceiver: BroadcastReceiver? = null
-
     companion object {
-        // Sentinel value stored in settings to indicate Bluetooth SCO mode
-        const val SOURCE_BLUETOOTH_SCO = 100
-        private const val SCO_CONNECT_TIMEOUT_MS = 2_000L
+        /** The rate announced to the phone for the microphone channel. */
+        const val SAMPLE_RATE = 16_000
         private const val SILENCE_CHECK_MS = 1_500L
         @Volatile private var lastSilenceWarningMs = 0L
         @Volatile private var lastLockedWarningMs = 0L
@@ -159,50 +139,6 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
             }
         }
         audioRecord = null
-        
-        try {
-            aec?.release()
-            ns?.release()
-            agc?.release()
-        } catch (e: Exception) {
-            AppLog.e("MicRecorder: Error releasing AudioFX", e)
-        }
-        aec = null
-        ns = null
-        agc = null
-
-        if (bluetoothScoStarted) {
-            cleanupSco()
-        }
-    }
-
-    private fun cleanupSco() {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        try {
-            scoReceiver?.let { context.unregisterReceiver(it) }
-        } catch (e: Exception) {}
-        scoReceiver = null
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val device = audioManager.communicationDevice
-            if (device != null) {
-                AppLog.i("MicRecorder: Clearing communication device: ${device.productName}")
-            }
-            audioManager.clearCommunicationDevice()
-        } else {
-            audioManager.stopBluetoothSco()
-            @Suppress("DEPRECATION")
-            audioManager.isBluetoothScoOn = false
-        }
-
-        try {
-            audioManager.mode = AudioManager.MODE_NORMAL
-        } catch (e: Exception) {
-            AppLog.e("MicRecorder: Failed to restore audio mode to MODE_NORMAL", e)
-        }
-
-        bluetoothScoStarted = false
-        AppLog.i("MicRecorder: Bluetooth SCO stopped and audio settings restored")
     }
 
     private fun micAudioRead(aud_buf: ByteArray, max_len: Int): Int {
@@ -220,17 +156,6 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
         noteLevel(aud_buf, len)
         currentListener.onMicDataAvailable(aud_buf, len)
         return len
-    }
-
-    private fun getAudioSource(index: Int): Int {
-        return when (index) {
-            0 -> MediaRecorder.AudioSource.DEFAULT
-            1 -> MediaRecorder.AudioSource.MIC
-            2 -> MediaRecorder.AudioSource.VOICE_RECOGNITION
-            3 -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
-            4, SOURCE_BLUETOOTH_SCO -> SOURCE_BLUETOOTH_SCO
-            else -> MediaRecorder.AudioSource.DEFAULT
-        }
     }
 
     /**
@@ -256,12 +181,8 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
         }
 
         CarVoicePath.enable(context, com.andrerinas.openheadunit.App.provide(context).commManager.isWirelessSession)
-        val configuredSource = getAudioSource(settings.micInputSource)
-        val ok = if (configuredSource == SOURCE_BLUETOOTH_SCO) {
-            startScoAndRecord()
-        } else {
-            startRecording(configuredSource)
-        }
+        val configuredSource = MediaRecorder.AudioSource.DEFAULT
+        val ok = startRecording(configuredSource)
 
         return if (ok && audioRecord?.state == AudioRecord.STATE_INITIALIZED) {
             AppLog.i("MicRecorder: start OK (source=${getAudioSourceName(configuredSource)})")
@@ -273,107 +194,6 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
             CarVoicePath.disable(context)
             -7
         }
-    }
-
-    /** @return true when an AudioRecord was started successfully. */
-    private fun startScoAndRecord(): Boolean {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-
-        val hasBluetoothPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
-                PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hasBluetoothPermission) {
-            AppLog.i("MicRecorder: API 31+. Using setCommunicationDevice for Bluetooth routing.")
-            val devices = audioManager.availableCommunicationDevices
-            val bluetoothDevice = devices.find {
-                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                    it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
-            }
-            if (bluetoothDevice != null) {
-                val success = audioManager.setCommunicationDevice(bluetoothDevice)
-                AppLog.i(
-                    "MicRecorder: setCommunicationDevice result: $success for device: " +
-                        "${bluetoothDevice.productName} (${bluetoothDevice.type})",
-                )
-                if (success) {
-                    try {
-                        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-                    } catch (e: Exception) {
-                        AppLog.e("MicRecorder: Failed to set MODE_IN_COMMUNICATION", e)
-                    }
-                    bluetoothScoStarted = true
-                    if (startRecording(MediaRecorder.AudioSource.VOICE_COMMUNICATION)) return true
-                    cleanupSco()
-                }
-            } else {
-                AppLog.w("MicRecorder: No Bluetooth SCO/BLE headset — falling back to local mic.")
-            }
-            return startRecording(MediaRecorder.AudioSource.VOICE_RECOGNITION) ||
-                startRecording(MediaRecorder.AudioSource.MIC)
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBluetoothPermission) {
-            AppLog.w("MicRecorder: Missing BLUETOOTH_CONNECT — falling back to local mic.")
-            return startRecording(MediaRecorder.AudioSource.VOICE_RECOGNITION) ||
-                startRecording(MediaRecorder.AudioSource.MIC)
-        }
-
-        // Legacy SCO: wait briefly for CONNECTED, then fall back to cabin mic.
-        val connected = AtomicBoolean(false)
-        val latch = CountDownLatch(1)
-        scoReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                val state = intent.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_STATE, -1)
-                if (AppLog.LOG_DEBUG) AppLog.d("MicRecorder: SCO State change: $state")
-                if (state == AudioManager.SCO_AUDIO_STATE_CONNECTED) {
-                    connected.set(true)
-                    latch.countDown()
-                } else if (state == AudioManager.SCO_AUDIO_STATE_DISCONNECTED && bluetoothScoStarted) {
-                    AppLog.w("MicRecorder: SCO Disconnected unexpectedly.")
-                    stop()
-                }
-            }
-        }
-
-        ContextCompat.registerReceiver(
-            context,
-            scoReceiver,
-            IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED),
-            ContextCompat.RECEIVER_EXPORTED,
-        )
-
-        AppLog.i("MicRecorder: Starting Bluetooth SCO...")
-        bluetoothScoStarted = true
-        audioManager.startBluetoothSco()
-        @Suppress("DEPRECATION")
-        audioManager.isBluetoothScoOn = true
-
-        val scoOk = try {
-            latch.await(SCO_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS) && connected.get()
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-            false
-        }
-
-        if (scoOk) {
-            AppLog.i("MicRecorder: SCO Connected. Starting AudioRecord.")
-            try {
-                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-            } catch (e: Exception) {
-                AppLog.e("MicRecorder: Failed to set MODE_IN_COMMUNICATION", e)
-            }
-            if (startRecording(MediaRecorder.AudioSource.MIC)) return true
-            cleanupSco()
-        } else {
-            AppLog.w("MicRecorder: SCO did not connect in ${SCO_CONNECT_TIMEOUT_MS}ms — local mic fallback.")
-            cleanupSco()
-        }
-        return startRecording(MediaRecorder.AudioSource.VOICE_RECOGNITION) ||
-            startRecording(MediaRecorder.AudioSource.MIC)
     }
 
     @SuppressLint("MissingPermission") // RECORD_AUDIO checked immediately above / in start()
@@ -406,37 +226,6 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
                 return false
             }
 
-            val audioSessionId = audioRecord?.audioSessionId ?: 0
-            if (audioSessionId != 0) {
-                try {
-                    if (settings.micNoiseSuppressor && NoiseSuppressor.isAvailable()) {
-                        ns = NoiseSuppressor.create(audioSessionId)
-                        ns?.enabled = true
-                        AppLog.i("MicRecorder: NoiseSuppressor: ${if (ns?.enabled == true) "ON" else "failed"}")
-                    } else if (settings.micNoiseSuppressor) {
-                        AppLog.i("MicRecorder: NoiseSuppressor: Unsupported on this device")
-                    }
-
-                    if (settings.micAutoGainControl && AutomaticGainControl.isAvailable()) {
-                        agc = AutomaticGainControl.create(audioSessionId)
-                        agc?.enabled = true
-                        AppLog.i("MicRecorder: AutomaticGainControl: ${if (agc?.enabled == true) "ON" else "failed"}")
-                    } else if (settings.micAutoGainControl) {
-                        AppLog.i("MicRecorder: AutomaticGainControl: Unsupported on this device")
-                    }
-
-                    if (settings.micEchoCanceler && AcousticEchoCanceler.isAvailable()) {
-                        aec = AcousticEchoCanceler.create(audioSessionId)
-                        aec?.enabled = true
-                        AppLog.i("MicRecorder: AcousticEchoCanceler: ${if (aec?.enabled == true) "ON" else "failed"}")
-                    } else if (settings.micEchoCanceler) {
-                        AppLog.i("MicRecorder: AcousticEchoCanceler: Unsupported on this device")
-                    }
-                } catch (e: Exception) {
-                    AppLog.e("MicRecorder: Error initializing AudioFX", e)
-                }
-            }
-
             audioRecord?.startRecording()
 
             threadMicAudioActive = true
@@ -467,7 +256,6 @@ class MicRecorder(private val micSampleRate: Int, private val context: Context) 
             MediaRecorder.AudioSource.VOICE_COMMUNICATION -> "VOICE_COMMUNICATION"
             MediaRecorder.AudioSource.REMOTE_SUBMIX -> "REMOTE_SUBMIX"
             MediaRecorder.AudioSource.UNPROCESSED -> "UNPROCESSED"
-            SOURCE_BLUETOOTH_SCO -> "BLUETOOTH_SCO"
             else -> "UNKNOWN ($source)"
         }
     }

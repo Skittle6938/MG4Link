@@ -95,7 +95,7 @@ class HomeFragment : Fragment() {
                 }
             }
         }
-        if (Settings.startsWithCar(requireContext()) || app.settings.autoStartOnScreenOn) {
+        if (Settings.startsWithCar(requireContext())) {
             ContextCompat.startForegroundService(requireContext(), Intent(requireContext(), AapService::class.java))
         }
     }

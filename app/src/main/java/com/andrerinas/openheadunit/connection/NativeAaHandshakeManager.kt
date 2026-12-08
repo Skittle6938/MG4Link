@@ -105,23 +105,10 @@ class NativeAaHandshakeManager(
                 "use USB, or one of the WiFi modes that does not need the Bluetooth handshake."
         }
 
-        /**
-         * Whether to run the Bluetooth route anyway on a unit [externalBtDiagnostic] flagged.
-         *
-         * A manually configured secondary Bluetooth service is the user telling us which radio to
-         * use, having found one automatic enumeration missed. That is exactly the case the
-         * detection cannot see, so it must not be the one case we refuse to try — the diagnostic
-         * still goes in the log either way.
-         */
-        fun externalBtOverridden(context: Context): Boolean =
-            com.andrerinas.openheadunit.App.provide(context)
-                .settings.manualSecondaryBluetoothServiceName.isNotEmpty()
-
         fun checkCompatibility(context: Context): Boolean {
             externalBtDiagnostic()?.let {
                 AppLog.w(it)
-                if (!externalBtOverridden(context)) return false
-                AppLog.w("NativeAA: continuing anyway — a secondary Bluetooth service is configured manually.")
+                return false
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_CONNECT) 
@@ -325,11 +312,8 @@ class NativeAaHandshakeManager(
         // see this as genuinely stopped. Nothing here is retryable, but a listener that was never
         // opened must not be reported as up.
         externalBtDiagnostic()?.let {
-            if (!externalBtOverridden(context)) {
-                AppLog.e(it)
-                return
-            }
-            AppLog.w("$it\nNativeAA: starting anyway — a secondary Bluetooth service is configured manually.")
+            AppLog.e(it)
+            return
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -448,27 +432,11 @@ class NativeAaHandshakeManager(
             BluetoothHelper.getAllBluetoothAdapterHandles(context)
         } catch (e: Exception) { emptyList() }
 
-        // Manual fallback: some ROMs' second radio isn't discoverable via
-        // ServiceManager.listServices() at all (blocked, or named without "bluetooth"), so
-        // automatic enumeration never finds it. Let the user force it by exact system service
-        // name instead.
-        val manualServiceName = settings.manualSecondaryBluetoothServiceName
-        val allHandles = if (manualServiceName.isNotEmpty() && handles.none { it.serviceName == manualServiceName }) {
-            val manualHandle = try { BluetoothHelper.getAdapterHandleForService(context, manualServiceName) } catch (e: Exception) { null }
-            if (manualHandle != null) {
-                AppLog.i("NativeAA: Manual secondary Bluetooth service '$manualServiceName' resolved successfully.")
-                handles + manualHandle
-            } else {
-                AppLog.w("NativeAA: Manual secondary Bluetooth service '$manualServiceName' could not be resolved to a working adapter.")
-                handles
-            }
-        } else handles
-
         val secondaryNames = filterSecondaryServiceNames(
-            settings.bluetoothManagerServiceName,
-            allHandles.map { it.serviceName }
+            "bluetooth_manager",
+            handles.map { it.serviceName }
         ).toSet()
-        val secondaries = allHandles.filter { it.serviceName in secondaryNames }
+        val secondaries = handles.filter { it.serviceName in secondaryNames }
         if (secondaries.isNotEmpty()) {
             AppLog.i("NativeAA: Opening AA listeners on ${secondaries.size} secondary Bluetooth radio(s) for dual-radio head units: ${secondaries.joinToString { it.serviceName }}")
             secondaries.forEach { launchExtraServers(it.serviceName, it.adapter) }
@@ -1092,7 +1060,8 @@ class NativeAaHandshakeManager(
         // whether this attempt counts against consecutiveHandshakeFailures.
         var spokeToPhone = false
         var abortedLocally = false
-        val session = WppHandshakeSession(settings.nativeWifiVersionExchange)
+        // No WifiVersionRequest (Type 4): the version it would announce is a guess.
+        val session = WppHandshakeSession(versionExchangeEnabled = false)
         // Everything the phone sends, in order. Replaces the single bounded read this used to do:
         // types 6 and 7 arrive *after* the credentials go out, so a one-shot read could never see
         // them, and the phone is free to interject a ping at any point in between.
@@ -1238,8 +1207,7 @@ class NativeAaHandshakeManager(
                         if (bssidOmitted) {
                             AppLog.e(
                                 "NativeAA: These credentials carried no BSSID, which this phone may " +
-                                    "have refused for that reason alone. Read the access point's MAC " +
-                                    "and set it as the static BSSID in Advanced settings."
+                                    "have refused for that reason alone."
                             )
                         }
                     }
@@ -1544,8 +1512,8 @@ class NativeAaHandshakeManager(
 
     /**
      * Declares our protocol version, opening the modern exchange. Real head units send this first
-     * — the OEM ZLink app does — while aa-proxy-rs's own dongle does not, which is why it sits
-     * behind [com.andrerinas.openheadunit.utils.Settings.nativeWifiVersionExchange].
+     * — the OEM ZLink app does — while aa-proxy-rs's own dongle does not, which is why the session
+     * is started without it.
      *
      * The version numbers are a guess and known to be one; see [WppHandshakeSession].
      */
