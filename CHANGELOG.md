@@ -1,3 +1,11 @@
+# MG4Link 2.3.1-beta1
+
+- **Voice commands for other apps (#100):** they work again. The sentence now starts after the assistant's listening beep, and only Google's voice is used: the assistant often didn't understand Pico TTS. MG4Link no longer ships Pico TTS (the APK goes from 15.7 to 10.9 MB) and removes the copy it installed. Install "Speech Recognition & Synthesis" from Aptoide: *Settings, Sound, Google voice* opens its page.
+- **Trips on the USB stick (#14):** a trip is now deleted from the car only once its copy is really written on the stick. Before, a stick pulled out too early could keep a corrupt copy and lose the trip. The folder is now called `MG4Link-trips`.
+- **Reconnection (#98):** after the car stayed on without the phone, Android Auto reconnects when the phone comes back.
+- **Keep climate on with MG4 Dash (#98):** Android Auto waits while MG4 Dash keeps the climate on with the driver away, and comes back when it ends.
+- **Full screen from other apps (#99):** an app's strip over the screen edge can switch Android Auto to full screen.
+
 # MG4Link 2.3.0
 
 Stable release gathering 2.2.8-beta1 to beta34.
