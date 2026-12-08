@@ -19,9 +19,9 @@ object VehicleSensors {
     const val RAW_PARK = 1
 
     /**
-     * SpeedData field 1: metres per second × 1000 (speed_e3 in the Android Auto protocol). The
-     * pre-generated class calls it speed_e6; sent as × 10^6 the phone read a speed 1000 times too
-     * high and Maps lost the position (#75).
+     * SpeedData field 1: metres per second × 1000 (speed_e3 in the Android Auto protocol). Once
+     * named speed_e6 and sent as × 10^6, the phone read a speed 1000 times too high and Maps lost
+     * the position (#75).
      */
     fun speedE3(kmh: Float): Int = (kmh.coerceIn(0f, 300f) / 3.6f * 1_000f).toInt()
 
@@ -39,7 +39,7 @@ object VehicleSensors {
         val builder = Sensors.SensorBatch.newBuilder()
         var any = false
         if (sendSpeed && speedKmh != null) {
-            builder.addSpeedData(Sensors.SensorBatch.SpeedData.newBuilder().setSpeedE6(speedE3(speedKmh)))
+            builder.addSpeedData(Sensors.SensorBatch.SpeedData.newBuilder().setSpeedE3(speedE3(speedKmh)))
             any = true
         }
         if (sendGear && gearRaw != null) {
