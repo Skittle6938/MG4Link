@@ -20,7 +20,7 @@ import java.util.Locale
  * is saved along the way so a car switched off loses nothing.
  */
 object TripRecorder {
-    private const val TAG = "DiAuto-MG4"
+    private const val TAG = "MG4Link"
     private const val DIR = "trips"
     private const val ACTIVE = "active.json"
     private const val SAVE_MS = 30_000L
@@ -30,7 +30,7 @@ object TripRecorder {
     private const val STARTED_KM = 1f
     private const val MAX_STEP_S = 5f
     private const val CLIMATE_MS = 5_000L
-    private const val USB_FOLDER = "DiAuto-MG4-trips"
+    private const val USB_FOLDER = "MG4Link-trips"
     private const val ODOMETER_START = "odometerStartKm"
 
     @Volatile private var log: TripLog? = null
@@ -228,7 +228,13 @@ object TripRecorder {
         var moved = 0
         for (file in savedTrips(context)) {
             val copy = File(target, file.name)
-            val ok = runCatching { file.copyTo(copy, overwrite = true).readBytes().contentEquals(file.readBytes()) }
+            // The bytes must be on the stick, not only in the car's write cache, before the trip is
+            // deleted: a stick pulled out or a car switched off before the flush left corrupt copies.
+            val ok = runCatching {
+                val bytes = file.readBytes()
+                java.io.FileOutputStream(copy).use { out -> out.write(bytes); out.fd.sync() }
+                copy.readBytes().contentEquals(bytes)
+            }
                 .onFailure { AppLog.w("$TAG trip copy failed: ${it.message}") }
                 .getOrDefault(false)
             if (!ok) return null
@@ -240,7 +246,7 @@ object TripRecorder {
     }
 
     /**
-     * Where the car lets DiAuto write on the stick: its root as the system apps see it, or else the
+     * Where the car lets MG4Link write on the stick: its root as the system apps see it, or else the
      * folder Android gives every app there, which is always writable.
      */
     private fun usbFolder(context: Context): File? {
