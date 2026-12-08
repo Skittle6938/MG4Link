@@ -374,7 +374,9 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
         /**
          * Which way the next roundabout turns, for the exit angle and number (#74): from the maneuver
          * type of newer phones, else from the older turn event, whose side is the side of the traffic
-         * (left: clockwise), else the steering side of the car, as for the cluster.
+         * (left: clockwise), else the steering side of the car, as for the cluster. A roundabout
+         * entered and left in two maneuvers (ROUNDABOUT_ENTER, ROUNDABOUT_EXIT) has no direction in
+         * its type: it goes by the same fallbacks, where it used to be unknown.
          */
         fun roundaboutDirection(
             type: NavigationStatus.NavigationManeuver.NavigationType?,
@@ -388,11 +390,19 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
             NavigationStatus.NavigationManeuver.NavigationType.ROUNDABOUT_ENTER_AND_EXIT_CCW,
             NavigationStatus.NavigationManeuver.NavigationType.ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE ->
                 NavigationUpdateIntent.ROUNDABOUT_COUNTER_CLOCKWISE
-            null -> when (legacyEvent) {
-                NavigationStatus.NextTurnDetail.NextEvent.ROUNDABOUT_ENTER,
-                NavigationStatus.NextTurnDetail.NextEvent.ROUNDABOUT_EXIT,
-                NavigationStatus.NextTurnDetail.NextEvent.ROUNDABOUT_ENTER_AND_EXIT -> {
-                    val clockwise = when (legacySide) {
+            null,
+            NavigationStatus.NavigationManeuver.NavigationType.ROUNDABOUT_ENTER,
+            NavigationStatus.NavigationManeuver.NavigationType.ROUNDABOUT_EXIT -> {
+                val legacyRoundabout = when (legacyEvent) {
+                    NavigationStatus.NextTurnDetail.NextEvent.ROUNDABOUT_ENTER,
+                    NavigationStatus.NextTurnDetail.NextEvent.ROUNDABOUT_EXIT,
+                    NavigationStatus.NextTurnDetail.NextEvent.ROUNDABOUT_ENTER_AND_EXIT -> true
+                    else -> false
+                }
+                if (type == null && !legacyRoundabout) NavigationUpdateIntent.ROUNDABOUT_UNKNOWN
+                else {
+                    // The older event's side says it only when that event is the roundabout too.
+                    val clockwise = when (legacySide.takeIf { legacyRoundabout }) {
                         NavigationStatus.NextTurnDetail.Side.LEFT -> true
                         NavigationStatus.NextTurnDetail.Side.RIGHT -> false
                         else -> rightHandDrive
@@ -400,7 +410,6 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
                     if (clockwise) NavigationUpdateIntent.ROUNDABOUT_CLOCKWISE
                     else NavigationUpdateIntent.ROUNDABOUT_COUNTER_CLOCKWISE
                 }
-                else -> NavigationUpdateIntent.ROUNDABOUT_UNKNOWN
             }
             else -> NavigationUpdateIntent.ROUNDABOUT_UNKNOWN
         }
