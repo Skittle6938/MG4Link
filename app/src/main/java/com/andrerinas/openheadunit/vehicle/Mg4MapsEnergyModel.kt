@@ -105,7 +105,9 @@ object Mg4MapsEnergyModel {
     @Volatile var test = TestOverrides()
 
     fun build(variant: Mg4Variant, tempC: Float?, climateOn: Boolean?, test: TestOverrides = this.test): Model {
-        val temp = test.tempC ?: tempC
+        // NaN is no temperature: every figure from the model would be NaN and the arrival estimate
+        // would throw. The car's readers keep it to -40 to 60 °C; the model no longer relies on it.
+        val temp = test.tempC?.takeUnless { it.isNaN() } ?: tempC?.takeUnless { it.isNaN() }
         val climate = test.climateOn ?: climateOn
         val aux = when {
             test.auxW != null -> AUX_W.map { it.first to test.auxW }
