@@ -20,6 +20,11 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Installs the downloaded APK with a PackageInstaller session, as MG4Dash does on the car.
@@ -77,9 +82,12 @@ final class OtaInstaller {
         return Process.myUid() == Process.SYSTEM_UID;
     }
 
+    @SuppressWarnings("deprecation")
     private static void validateApk(Context context, File apk) throws Exception {
         PackageManager pm = context.getPackageManager();
-        PackageInfo info = pm.getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+        // GET_SIGNATURES as well: Android 9, the car's, only reads an archive's certificates with it.
+        PackageInfo info = pm.getPackageArchiveInfo(apk.getAbsolutePath(),
+                PackageManager.GET_SIGNATURES | PackageManager.GET_SIGNING_CERTIFICATES);
         if (info == null || info.packageName == null) {
             throw new IllegalStateException("PackageManager cannot parse APK");
         }
@@ -87,12 +95,43 @@ final class OtaInstaller {
             throw new IllegalStateException("APK package mismatch: " + info.packageName);
         }
         long newCode = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
-        PackageInfo installed = pm.getPackageInfo(context.getPackageName(), 0);
+        PackageInfo installed = pm.getPackageInfo(context.getPackageName(),
+                PackageManager.GET_SIGNING_CERTIFICATES);
         long oldCode = Build.VERSION.SDK_INT >= 28 ? installed.getLongVersionCode() : installed.versionCode;
         if (newCode <= oldCode) {
             throw new IllegalStateException("APK versionCode " + newCode + " is not newer than " + oldCode);
         }
+        // The SHA-256 comes from the same release as the APK: it proves integrity, not who signed
+        // it. Android checks the signature again on install; this refuses a foreign APK before it
+        // reaches the installer or, for the system UID, pm.
+        if (!sameSigners(signers(info), signers(installed))) {
+            throw new SecurityException("APK is not signed by the installed app's certificate");
+        }
         Log.i(TAG, "APK ok versionName=" + info.versionName + " versionCode=" + newCode);
+    }
+
+    /** The certificates that signed the APK's contents; empty when unsigned or unreadable. */
+    @SuppressWarnings("deprecation")
+    private static List<byte[]> signers(PackageInfo info) {
+        android.content.pm.Signature[] certs = info.signingInfo != null
+                ? info.signingInfo.getApkContentsSigners() : info.signatures;
+        List<byte[]> out = new ArrayList<>();
+        if (certs != null) {
+            for (android.content.pm.Signature s : certs) out.add(s.toByteArray());
+        }
+        return out;
+    }
+
+    /** True when both hold the same, non-empty set of certificates, in any order. */
+    static boolean sameSigners(List<byte[]> a, List<byte[]> b) {
+        if (a.isEmpty() || b.isEmpty()) return false;
+        return keys(a).equals(keys(b));
+    }
+
+    private static Set<String> keys(List<byte[]> certs) {
+        Set<String> out = new HashSet<>();
+        for (byte[] c : certs) out.add(Arrays.toString(c));
+        return out;
     }
 
     private static void installWithSession(Context context, File apk) throws Exception {
