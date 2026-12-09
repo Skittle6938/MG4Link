@@ -836,7 +836,6 @@ class AapService : Service(), UsbReceiver.Listener {
         registerReceivers()
         com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onServiceStarted(this)
         // Pico TTS, installed by earlier versions, is gone: Google's voice says the commands (#100).
-        com.andrerinas.openheadunit.utils.GoogleVoice.removeOldPico(this)
 
         // Initialize MediaSession early and set it active immediately.
         // This ensures media button routing works even BEFORE an AA connection,

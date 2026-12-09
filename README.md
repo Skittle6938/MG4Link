@@ -178,9 +178,11 @@ more than ten approximate ones.
 <p align="center"><img src="docs/screenshots/settings_sound.png" width="800" alt="Settings, Sound tab"></p>
 
 ### Speech engine and voice commands for other apps
-- The MG4 has no speech engine. For voice commands, install **Google's voice** (Speech Services
-  by Google) from Aptoide: *Settings, Sound, Google voice* opens its page. MG4Link no longer
-  ships Pico TTS, which the phone's assistant often misheard (#100).
+- For commands sent by other apps, choose a speech engine in *Settings → Sound → Voice for app commands*.
+  **Google voice** (Speech Services by Google) is recommended. Use the copy already installed on your
+  head unit or install it through Aptoide or another compatible store. **Pico TTS** is optional.
+  Install it from the same settings screen or download the [standalone APK](https://github.com/Skittle6938/MG4Link/releases/tag/pico-tts-1.0).
+  Pico works for simple commands, but the phone's assistant can mishear destinations (#100).
 - Apps signed like MG4Link (platform key), such as MG4 Dash, can say a sentence to the phone's
   assistant (Gemini) over Android Auto, for example to start a navigation. MG4Link speaks it
   into the phone instead of the car's microphone, and nothing is heard in the car. Broadcast

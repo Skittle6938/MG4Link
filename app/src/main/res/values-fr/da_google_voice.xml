@@ -5,4 +5,12 @@
     <string name="dset_google_voice_install">Installer</string>
     <string name="dset_google_voice_installed">Installée</string>
     <string name="dset_google_voice_no_store">Aptoide n\'est pas installé sur la voiture.</string>
+    <string name="dset_assistant_voice">Voix des commandes des applis</string>
+    <string name="dset_assistant_voice_summary">Choisissez la voix qui prononce les commandes envoyées à l’assistant du téléphone par des applis comme MG4 Dash.</string>
+    <string name="dset_google_voice_recommended">Voix Google (recommandée)</string>
+    <string name="dset_google_voice_options">Installez la voix depuis Aptoide ou un autre store compatible. Si elle est déjà installée, vous pouvez l’utiliser directement.</string>
+    <string name="dset_pico_voice_summary">Moteur facultatif disponible sur GitHub. L’assistant peut mal comprendre certaines destinations.</string>
+    <string name="dset_pico_voice_downloading">Téléchargement de Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Pico TTS est installé.</string>
+    <string name="dset_pico_voice_failed">Impossible d’installer Pico TTS. Vous pouvez installer son APK depuis les versions GitHub de MG4Link avec une clé USB.</string>
 </resources>

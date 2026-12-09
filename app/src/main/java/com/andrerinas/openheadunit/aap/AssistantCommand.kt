@@ -16,8 +16,8 @@ import java.util.Locale
  *
  * Android Auto has no message that lets the head unit hand text to the phone. What it does let the
  * head unit do is press the voice key and supply the microphone: MG4Link opens a voice session and,
- * instead of the car's microphone, sends the sentence spoken by the car's speech engine (Google's,
- * which the user installs from Aptoide, see [SpeechSynthesis]). Nothing is played in the car while the phone's
+ * instead of the car's microphone, sends the sentence spoken by the selected [SpeechSynthesis] engine.
+ * Nothing is played in the car while the phone's
  * mic is open for it (not even the assistant's beeps) and no audio focus is asked of the car, so
  * the music or the radio carries on; the steering wheel's voice key is ignored. Unless the caller
  * allows it, the assistant's answer and the guidance's first words are dropped too.

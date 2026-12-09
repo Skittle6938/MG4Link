@@ -143,6 +143,7 @@ final class OtaReleaseFetcher {
         for (int i = 0; i < releases.length(); i++) {
             JSONObject candidate = releases.optJSONObject(i);
             if (candidate == null || candidate.optBoolean("draft", false)) continue;
+            if (candidate.optString("tag_name", "").startsWith("pico-tts-")) continue;
             boolean prerelease = candidate.optBoolean("prerelease", false);
             if (prerelease && !allowBetaUpdates) continue;
 

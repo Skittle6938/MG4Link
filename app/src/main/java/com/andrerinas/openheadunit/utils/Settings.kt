@@ -902,6 +902,10 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getInt("media-volume-offset", 0)
         set(value) { prefs.edit().putInt("media-volume-offset", value).apply() }
 
+    var assistantUsePico: Boolean
+        get() = prefs.getBoolean("assistant-use-pico", false)
+        set(value) { prefs.edit().putBoolean("assistant-use-pico", value).apply() }
+
     var assistantVolumeOffset: Int
         // v3: back to no boost by default. Prompts arrive near full scale, so any boost goes
         // through the limiter and degrades the voice; the car's volume makes it louder cleanly.

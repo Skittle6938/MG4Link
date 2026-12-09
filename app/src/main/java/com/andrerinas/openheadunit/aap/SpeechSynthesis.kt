@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.ota.PicoVoice
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.GoogleVoice
 import java.io.File
@@ -12,8 +14,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Speech through Android's TextToSpeech, with Google's engine only ([GoogleVoice], from Aptoide):
- * the phone's assistant often misheard other engines (Pico, #100).
+ * Speech through the chosen engine. Google is preferred for destination recognition (#100).
  */
 object SpeechSynthesis {
     /** Google's engine took more than 5 s to start right after it was installed (#100). */
@@ -39,13 +40,15 @@ object SpeechSynthesis {
                 tts.shutdown()
             }
         }
-        AppLog.w("SpeechSynthesis: the Google voice could not say it - install it from Aptoide (Settings, Sound)")
+        AppLog.w("SpeechSynthesis: the selected voice could not speak; check Settings, Sound")
         return null
     }
 
-    /** [preferred] (tests), else Google's engine when installed, whatever the default engine is. */
+    /** [preferred] overrides the app setting for tests. The system default is left alone. */
     private fun engines(context: Context, preferred: String?): List<String?> = when {
         preferred != null -> listOf(preferred)
+        App.provide(context).settings.assistantUsePico ->
+            if (PicoVoice.isInstalled(context)) listOf(PicoVoice.PACKAGE) else emptyList()
         GoogleVoice.isInstalled(context) -> listOf(GoogleVoice.PACKAGE)
         else -> emptyList()
     }

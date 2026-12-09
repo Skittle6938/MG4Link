@@ -13,8 +13,7 @@ import java.net.URL
 
 /**
  * Google's speech engine, the voice MG4Link uses to say other apps' commands to the phone's
- * assistant (#71, #100). The car has no speech engine and the Google one may not be shipped with
- * MG4Link: the user installs it from Aptoide, the car's app store.
+ * assistant (#71, #100). It is installed separately, for example from the car's app store.
  */
 object GoogleVoice {
     const val PACKAGE = "com.google.android.tts"
@@ -66,41 +65,6 @@ object GoogleVoice {
                 }
             }
         }, "GoogleVoiceStore").start()
-    }
-
-    /** Pico TTS, which MG4Link installed up to 2.3.0: the phone's assistant often misheard it (#100). */
-    const val OLD_PICO = "com.mg4link.picotts"
-    private const val SETTING_DEFAULT_ENGINE = "tts_default_synth"
-
-    /**
-     * Removes the Pico TTS earlier versions installed, and makes Google's voice the default engine
-     * when Pico was. Silent; does nothing without the permission (phone build).
-     */
-    fun removeOldPico(context: Context) {
-        val app = context.applicationContext
-        if (app.checkSelfPermission("android.permission.DELETE_PACKAGES") != PackageManager.PERMISSION_GRANTED) return
-        Thread({
-            try {
-                val resolver = app.contentResolver
-                if (android.provider.Settings.Secure.getString(resolver, SETTING_DEFAULT_ENGINE) == OLD_PICO) {
-                    android.provider.Settings.Secure.putString(resolver, SETTING_DEFAULT_ENGINE,
-                        if (isInstalled(app)) PACKAGE else "")
-                }
-                val installed = try {
-                    app.packageManager.getPackageInfo(OLD_PICO, 0); true
-                } catch (e: PackageManager.NameNotFoundException) {
-                    false
-                }
-                if (!installed) return@Thread
-                AppLog.i("GoogleVoice: removing Pico TTS installed by earlier versions")
-                val done = android.app.PendingIntent.getBroadcast(app, 0,
-                    Intent("com.allgo.app.androidauto.PICO_REMOVED").setPackage(app.packageName),
-                    android.app.PendingIntent.FLAG_IMMUTABLE)
-                app.packageManager.packageInstaller.uninstall(OLD_PICO, done.intentSender)
-            } catch (e: Throwable) {
-                AppLog.w("GoogleVoice: Pico removal failed: ${e.message}")
-            }
-        }, "PicoRemoval").start()
     }
 
     private fun lookUpUname(): String? = try {
