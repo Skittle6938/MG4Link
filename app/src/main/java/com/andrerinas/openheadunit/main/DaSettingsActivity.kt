@@ -1,8 +1,10 @@
 package com.andrerinas.openheadunit.main
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Environment
@@ -20,6 +22,7 @@ import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.app.BaseActivity
 import com.andrerinas.openheadunit.ota.OtaController
+import com.andrerinas.openheadunit.ota.PicoVoice
 import com.andrerinas.openheadunit.utils.AllgoPackage
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.BluetoothHelper
@@ -57,6 +60,13 @@ class DaSettingsActivity : BaseActivity() {
     }
 
     private var refreshOnReturn = false
+    private val picoInstalled = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.data?.schemeSpecificPart == PicoVoice.PACKAGE && Tab.values()[selectedTab] == Tab.SOUND) {
+                showTab(selectedTab)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,6 +97,8 @@ class DaSettingsActivity : BaseActivity() {
             }
         }
         showTab(selectedTab)
+        val picoFilter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
+        ContextCompat.registerReceiver(this, picoInstalled, picoFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onResume() {
@@ -106,6 +118,7 @@ class DaSettingsActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(picoInstalled)
         list.removeCallbacks(batteryRecheck)
         ota?.stop()
         ota = null
@@ -527,7 +540,10 @@ class DaSettingsActivity : BaseActivity() {
         }
         // The voice that says other apps' commands to the phone's assistant (#71, #100).
         val googleVoice = com.andrerinas.openheadunit.utils.GoogleVoice
-        row(R.string.dset_google_voice, R.string.dset_google_voice_summary,
+        row(R.string.dset_assistant_voice, R.string.dset_assistant_voice_summary,
+            choices(listOf(getString(R.string.dset_google_voice_recommended), getString(R.string.dset_pico_voice)),
+                if (settings.assistantUsePico) 1 else 0) { settings.assistantUsePico = it == 1 })
+        row(R.string.dset_google_voice, R.string.dset_google_voice_options,
             if (googleVoice.isInstalled(this)) value(getString(R.string.dset_google_voice_installed), null)
             else button(getString(R.string.dset_google_voice_install)) {
                 refreshOnReturn = true
@@ -535,6 +551,9 @@ class DaSettingsActivity : BaseActivity() {
                     Toast.makeText(this, R.string.dset_google_voice_no_store, Toast.LENGTH_LONG).show()
                 }
             })
+        row(R.string.dset_pico_voice, R.string.dset_pico_voice_summary,
+            if (PicoVoice.isInstalled(this)) value(getString(R.string.dset_google_voice_installed), null)
+            else button(getString(R.string.dset_google_voice_install)) { PicoVoice.install(this) })
         // The voice at the rate the car's own Android Auto asks the phone for (#85).
         val voiceRate = com.andrerinas.openheadunit.aap.GuidanceRate
         val refused = settings.guidanceHighQuality && settings.guidanceRefusals >= voiceRate.LIMIT

@@ -38,6 +38,7 @@ public final class OtaInstallResultReceiver extends BroadcastReceiver {
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
         Log.i(TAG, "install result status=" + status + " msg=" + message);
+        boolean picoInstall = PicoVoice.INSTALL_RESULT.equals(intent.getAction());
 
         switch (status) {
             case PackageInstaller.STATUS_PENDING_USER_ACTION:
@@ -46,16 +47,26 @@ public final class OtaInstallResultReceiver extends BroadcastReceiver {
                     confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     try {
                         context.startActivity(confirm);
+                        break;
                     } catch (Throwable t) {
                         Log.e(TAG, "confirm UI: " + t.getMessage());
                     }
                 }
+                if (picoInstall) PicoVoice.INSTANCE.finish(context, R.string.dset_pico_voice_failed);
                 break;
             case PackageInstaller.STATUS_SUCCESS:
+                if (picoInstall) {
+                    PicoVoice.INSTANCE.finish(context, R.string.dset_pico_voice_installed);
+                    break;
+                }
                 OtaCleanup.deleteAllOtaApks(context);
                 Toast.makeText(context, R.string.ota_install_success, Toast.LENGTH_LONG).show();
                 break;
             default:
+                if (picoInstall) {
+                    PicoVoice.INSTANCE.finish(context, R.string.dset_pico_voice_failed);
+                    break;
+                }
                 OtaPackageReplacedReceiver.clearUpdateFromScreen(context);
                 OtaController.onInstallFailed(message != null ? message : String.valueOf(status));
                 Toast.makeText(

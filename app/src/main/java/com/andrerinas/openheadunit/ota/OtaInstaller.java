@@ -60,7 +60,7 @@ final class OtaInstaller {
 
         OtaPackageReplacedReceiver.markUpdateFromScreen(context);
         try {
-            installWithSession(context, apk);
+            installWithSession(context, apk, context.getPackageName(), OtaInstallResultReceiver.ACTION_INSTALL_RESULT);
             Log.i(TAG, "PackageInstaller session committed, size=" + apk.length());
             return;
         } catch (Throwable t) {
@@ -134,11 +134,11 @@ final class OtaInstaller {
         return out;
     }
 
-    private static void installWithSession(Context context, File apk) throws Exception {
+    static void installWithSession(Context context, File apk, String packageName, String resultAction) throws Exception {
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params =
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(context.getPackageName());
+        params.setAppPackageName(packageName);
         params.setSize(apk.length());
         params.setInstallLocation(PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY);
         if (isSystemUid()) {
@@ -165,7 +165,7 @@ final class OtaInstaller {
                 session.fsync(out);
             }
             Intent callback = new Intent(context, OtaInstallResultReceiver.class);
-            callback.setAction(OtaInstallResultReceiver.ACTION_INSTALL_RESULT);
+            callback.setAction(resultAction);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 31) {
                 flags |= PendingIntent.FLAG_MUTABLE;
