@@ -93,6 +93,8 @@ object BatteryCapacityResolver {
         mg4Dash: Mg4DashBattery.Reading?,
         measuredKwh: Float? = null,
         carTypeCode: Int? = null,
+        sharedPack: Int? = null,
+        nmcSeen: Boolean = false,
     ): Resolved {
         val car = carKwh?.let(::carUsableKwh)
         val valid = { kwh: Float? -> kwh?.takeIf { it.isFinite() && it in 30f..100f } }
@@ -109,9 +111,12 @@ object BatteryCapacityResolver {
         }
         val (net, netSource) = when {
             manualNetKwh != null -> manualNetKwh.coerceIn(1f, 200f) to Source.MANUAL
+            // The battery both apps agree on (chosen by hand, or told by the voltage): see SharedBattery.
+            sharedPack != null && PACKS.any { it.first == sharedPack } -> usableKwh(sharedPack) to Source.CAR
             car != null -> car to Source.CAR
-            typePack != null -> usableKwh(typePack) to Source.CAR
-            mg4Dash?.packChosen == true && mg4Dash.pack != null -> usableKwh(mg4Dash.pack) to Source.DEFAULT
+            typePack != null -> usableKwh(SharedBattery.interimPack(typePack, nmcSeen)) to Source.CAR
+            mg4Dash?.packChosen == true && mg4Dash.pack != null ->
+                usableKwh(SharedBattery.interimPack(mg4Dash.pack, nmcSeen)) to Source.DEFAULT
             else -> usableKwh(DEFAULT_PACK) to Source.DEFAULT
         }
         val (soh, sohSource) = when {
@@ -152,6 +157,8 @@ object BatteryCapacityResolver {
             measuredKwh = BatteryCapacityMeter.capacityKwh(context)
                 ?.takeIf { settledMeasurement(BatteryCapacityMeter.samples(context)) },
             carTypeCode = carBatteryType(),
+            sharedPack = SharedBattery.pack(context),
+            nmcSeen = SharedBattery.nmcSeen(context),
         ).also {
             val changed = it != lastLogged
             logChange(it)

@@ -765,6 +765,8 @@ class DaSettingsActivity : BaseActivity() {
                     settings.batteryNetCapacityKwh = variants[i - 1].usableKwh
                     settings.batteryCapacityManual = true
                 }
+                // Shared with MG4 Dash: a choice by hand goes to both apps.
+                runCatching { com.andrerinas.openheadunit.vehicle.SharedBattery.onChoice(this, variants.getOrNull(i - 1)) }
                 com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.refresh()
                 showTab(selectedTab)
             }
@@ -798,6 +800,7 @@ class DaSettingsActivity : BaseActivity() {
             .setNeutralButton(R.string.battery_auto) { _, _ ->
                 settings.batteryCapacityManual = false
                 settings.mg4Variant = com.andrerinas.openheadunit.vehicle.Mg4Variant.AUTO
+                runCatching { com.andrerinas.openheadunit.vehicle.SharedBattery.onChoice(this, null) }
                 com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.refresh()
                 showTab(selectedTab)
             }
@@ -949,6 +952,7 @@ class DaSettingsActivity : BaseActivity() {
         settings.batteryCapacityManual = false
         settings.batterySohManual = false
         settings.mg4Variant = com.andrerinas.openheadunit.vehicle.Mg4Variant.AUTO
+        runCatching { com.andrerinas.openheadunit.vehicle.SharedBattery.onChoice(this, null) }
         com.andrerinas.openheadunit.vehicle.BatteryCapacityMeter.clear(this)
         com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.refresh()
         showTab(selectedTab)

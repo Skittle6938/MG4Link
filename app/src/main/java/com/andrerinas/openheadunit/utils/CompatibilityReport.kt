@@ -51,6 +51,7 @@ object CompatibilityReport {
         lines += "Hotspot: ${hotspot(context)}"
         lines += "Session: AA ${if (com.allgo.app.androidauto.RelayState.isSessionUp()) "connected" else "not connected"}, " +
             "car source=${carSource(context)}"
+        lines += "Battery: ${runCatching { com.andrerinas.openheadunit.vehicle.SharedBattery.describe(context) }.getOrDefault("?")}"
         lines += "System: ${memory(context)}, up ${android.os.SystemClock.elapsedRealtime() / 60_000} min"
         val keys = SteeringKeyLog.recent()
         lines += "Wheel keys: ${if (keys.isEmpty()) "-" else keys.joinToString(" ")}"

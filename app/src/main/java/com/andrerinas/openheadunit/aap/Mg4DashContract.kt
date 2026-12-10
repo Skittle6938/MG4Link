@@ -35,6 +35,13 @@ object Mg4DashContract {
      */
     const val GLOBAL_CLIMATE_HOLD = "mg4dash_climate_hold"
 
+    // Both ways.
+    /**
+     * The car's battery both apps use: `<51|64|77>;<auto|manual>;<dash|link>`, `;old` at the end for
+     * a choice taken over from an older version. Written by either app (see vehicle/SharedBattery).
+     */
+    const val GLOBAL_BATTERY = "mg4_battery"
+
     /**
      * Whether Keep climate on holds Android Auto. Only in Park (or gear unknown): a value left at 1
      * by an MG4Dash that stopped can never keep Android Auto away while driving.
