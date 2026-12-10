@@ -228,7 +228,9 @@ object SharedBattery {
         val p = prefs(context)
         if (!countedThisStart) {
             countedThisStart = true
-            p.edit().putInt(KEY_STARTS, p.getInt(KEY_STARTS, 0) + 1).apply()
+            // Counted up to the threshold only: no write at every start after that.
+            val starts = p.getInt(KEY_STARTS, 0)
+            if (starts < STARTS_BEFORE_DETECTING) p.edit().putInt(KEY_STARTS, starts + 1).apply()
         }
         val done = p.getBoolean(KEY_DONE, false)
         if (done) return
