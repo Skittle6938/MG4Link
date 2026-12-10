@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_google_voice">Google 语音</string>
-    <string name="dset_google_voice_summary">MG4 Dash 等应用可以向手机助手发送语音命令。MG4Link 使用 Google 语音说出这些命令，需从 Aptoide 安装。</string>
     <string name="dset_google_voice_install">安装</string>
     <string name="dset_google_voice_installed">已安装</string>
     <string name="dset_google_voice_no_store">车上未安装 Aptoide。</string>

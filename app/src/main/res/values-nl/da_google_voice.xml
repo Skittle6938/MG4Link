@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_google_voice">Google-stem</string>
-    <string name="dset_google_voice_summary">Apps zoals MG4 Dash kunnen spraakopdrachten naar de assistent van de telefoon sturen. MG4Link spreekt ze uit met de Google-stem, te installeren via Aptoide.</string>
     <string name="dset_google_voice_install">Installeren</string>
     <string name="dset_google_voice_installed">Geïnstalleerd</string>
     <string name="dset_google_voice_no_store">Aptoide is niet geïnstalleerd in de auto.</string>
+    <string name="dset_assistant_voice">Stem voor app-opdrachten</string>
+    <string name="dset_assistant_voice_summary">Kies de stem die opdrachten uitspreekt die apps zoals MG4 Dash naar de assistent van de telefoon sturen.</string>
+    <string name="dset_google_voice_recommended">Google-stem (aanbevolen)</string>
+    <string name="dset_google_voice_options">Installeer via Aptoide of een andere compatibele winkel. Een bestaande installatie werkt ook.</string>
+    <string name="dset_pico_voice_summary">Optionele engine van GitHub. De assistent kan sommige bestemmingen verkeerd verstaan.</string>
+    <string name="dset_pico_voice_downloading">Pico TTS downloaden…</string>
+    <string name="dset_pico_voice_installed">Pico TTS is geïnstalleerd.</string>
+    <string name="dset_pico_voice_failed">Pico TTS kon niet worden geïnstalleerd. Je kunt de APK installeren vanaf de GitHub-releases van MG4Link met een usb-stick.</string>
 </resources>

@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_google_voice">Google sesi</string>
-    <string name="dset_google_voice_summary">MG4 Dash gibi uygulamalar telefonun asistanına sesli komut gönderebilir. MG4Link bunları Aptoide\'den yüklenen Google sesiyle söyler.</string>
     <string name="dset_google_voice_install">Yükle</string>
     <string name="dset_google_voice_installed">Yüklü</string>
     <string name="dset_google_voice_no_store">Aptoide araçta yüklü değil.</string>
+    <string name="dset_assistant_voice">Uygulama komutları için ses</string>
+    <string name="dset_assistant_voice_summary">MG4 Dash gibi uygulamaların telefonun asistanına gönderdiği komutları söyleyen sesi seçin.</string>
+    <string name="dset_google_voice_recommended">Google sesi (önerilen)</string>
+    <string name="dset_google_voice_options">Aptoide\'den veya uyumlu başka bir mağazadan yükleyin. Zaten yüklüyse doğrudan kullanılabilir.</string>
+    <string name="dset_pico_voice_summary">GitHub\'dan isteğe bağlı motor. Asistan bazı varış noktalarını yanlış anlayabilir.</string>
+    <string name="dset_pico_voice_downloading">Pico TTS indiriliyor…</string>
+    <string name="dset_pico_voice_installed">Pico TTS yüklendi.</string>
+    <string name="dset_pico_voice_failed">Pico TTS yüklenemedi. APK\'sını MG4Link\'in GitHub sürümlerinden bir USB bellekle yükleyebilirsiniz.</string>
 </resources>

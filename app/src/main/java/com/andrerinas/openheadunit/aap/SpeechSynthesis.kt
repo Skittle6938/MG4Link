@@ -45,13 +45,21 @@ object SpeechSynthesis {
     }
 
     /** [preferred] overrides the app setting for tests. The system default is left alone. */
-    private fun engines(context: Context, preferred: String?): List<String?> = when {
-        preferred != null -> listOf(preferred)
-        App.provide(context).settings.assistantUsePico ->
-            if (PicoVoice.isInstalled(context)) listOf(PicoVoice.PACKAGE) else emptyList()
-        GoogleVoice.isInstalled(context) -> listOf(GoogleVoice.PACKAGE)
-        else -> emptyList()
+    private fun engines(context: Context, preferred: String?): List<String?> {
+        if (preferred != null) return listOf(preferred)
+        return engineOrder(
+            usePico = App.provide(context).settings.assistantUsePico,
+            pico = PicoVoice.PACKAGE.takeIf { PicoVoice.isInstalled(context) },
+            google = GoogleVoice.PACKAGE.takeIf { GoogleVoice.isInstalled(context) })
     }
+
+    /**
+     * The installed engines to try, in order: the chosen one first, then the other one, so a car
+     * that only has one of the two keeps its voice commands. [pico] and [google] are null when not
+     * installed.
+     */
+    internal fun engineOrder(usePico: Boolean, pico: String?, google: String?): List<String> =
+        if (usePico) listOfNotNull(pico, google) else listOfNotNull(google, pico)
 
     private fun open(context: Context, engine: String?): TextToSpeech? {
         val ready = CountDownLatch(1)

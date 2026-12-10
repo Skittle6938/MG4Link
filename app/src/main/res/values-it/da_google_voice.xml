@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_google_voice">Voce Google</string>
-    <string name="dset_google_voice_summary">App come MG4 Dash possono inviare comandi vocali all\'assistente del telefono. MG4Link li pronuncia con la voce Google, da installare da Aptoide.</string>
     <string name="dset_google_voice_install">Installa</string>
     <string name="dset_google_voice_installed">Installata</string>
     <string name="dset_google_voice_no_store">Aptoide non è installato sull\'auto.</string>
+    <string name="dset_assistant_voice">Voce per i comandi delle app</string>
+    <string name="dset_assistant_voice_summary">Scegli la voce che pronuncia i comandi inviati all\'assistente del telefono da app come MG4 Dash.</string>
+    <string name="dset_google_voice_recommended">Voce Google (consigliata)</string>
+    <string name="dset_google_voice_options">Installala da Aptoide o da un altro store compatibile. Se è già installata, puoi usarla direttamente.</string>
+    <string name="dset_pico_voice_summary">Motore facoltativo da GitHub. L\'assistente può capire male alcune destinazioni.</string>
+    <string name="dset_pico_voice_downloading">Download di Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Pico TTS installato.</string>
+    <string name="dset_pico_voice_failed">Impossibile installare Pico TTS. Puoi installare il suo APK dalle release GitHub di MG4Link con una chiavetta USB.</string>
 </resources>

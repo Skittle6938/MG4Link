@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_google_voice">Hlas Google</string>
-    <string name="dset_google_voice_summary">Aplikace jako MG4 Dash mohou posílat hlasové příkazy asistentovi telefonu. MG4Link je vyslovuje hlasem Google, který se instaluje z Aptoide.</string>
     <string name="dset_google_voice_install">Instalovat</string>
     <string name="dset_google_voice_installed">Nainstalováno</string>
     <string name="dset_google_voice_no_store">Aptoide není v autě nainstalováno.</string>
+    <string name="dset_assistant_voice">Hlas pro příkazy aplikací</string>
+    <string name="dset_assistant_voice_summary">Vyberte hlas, který vyslovuje příkazy posílané asistentovi telefonu aplikacemi jako MG4 Dash.</string>
+    <string name="dset_google_voice_recommended">Hlas Google (doporučeno)</string>
+    <string name="dset_google_voice_options">Nainstalujte jej z Aptoide nebo jiného kompatibilního obchodu. Pokud je už nainstalován, lze jej rovnou použít.</string>
+    <string name="dset_pico_voice_summary">Volitelný modul z GitHubu. Asistent může některým cílům špatně rozumět.</string>
+    <string name="dset_pico_voice_downloading">Stahování Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Pico TTS je nainstalováno.</string>
+    <string name="dset_pico_voice_failed">Pico TTS se nepodařilo nainstalovat. Jeho APK můžete nainstalovat z vydání MG4Link na GitHubu pomocí USB disku.</string>
 </resources>
