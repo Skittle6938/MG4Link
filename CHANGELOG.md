@@ -1,3 +1,11 @@
+# MG4Link 2.3.1-beta2
+
+- **Voice for app commands (#100):** choose it in *Settings, Sound, Voice*: Google's voice (recommended) or Pico TTS. Pico TTS is now a separate optional app: its *Install* button downloads it from MG4Link's GitHub releases (5 MB). Google's voice still comes from Aptoide or another store, and a copy already on the car works too. When the chosen voice is not installed, MG4Link uses the other one.
+- **Battery told by its voltage, shared with MG4 Dash:** MG4Link now recognises the 51, 64 or 77 kWh battery from the pack voltage at rest, with the same rule as MG4 Dash, once per car. The two apps share it: a battery chosen by hand in one is taken over by the other. Sharing needs MG4 Dash 1.9.2-beta2 or later.
+- **Updates (#61):** an update is installed only when it is signed with the same certificate as the installed MG4Link.
+- **Roundabouts when driving on the left (#74):** a roundabout the phone announces in two steps (enter, then exit) now gets its direction too, so MG4 Dash's navigation card draws the exit on the correct side.
+- **Clean-up:** 29 settings no screen could change since 2.2 are gone, with code that was never reached. Nothing should look different: please report anything that does.
+
 # MG4Link 2.3.1-beta1
 
 - **Voice commands for other apps (#100):** they work again. The sentence now starts after the assistant's listening beep, and only Google's voice is used: the assistant often didn't understand Pico TTS. MG4Link no longer ships Pico TTS (the APK goes from 15.7 to 10.9 MB) and removes the copy it installed. Install "Speech Recognition & Synthesis" from Aptoide: *Settings, Sound, Google voice* opens its page.
