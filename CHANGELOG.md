@@ -1,3 +1,15 @@
+# MG4Link 2.3.1-beta3
+
+- **Google Maps' battery forecast in hot weather (#14):** Maps was far too pessimistic above 25 °C. The energy set aside at the start for cooling is lower, tyres roll a little easier when warm, and the A/C only counts while it is really on (its state is now read from the car; before, it answered on no MG4).
+- **Start reserve after a short stop (#14):** the energy set aside when the car is switched on now follows how long the car was on in the last 30 minutes. After 30 minutes of driving nothing is set aside again, after 15 minutes half, and a short stop gives back only a little. A restart of the head unit on the road no longer counts as a new start.
+- **Heating without a heat pump (#14):** Standard and Comfort heat with a resistance, so they set 1.5 times more aside to heat the cabin at the start. Other versions are unchanged.
+- **Temperatures at the start:** when the car had not answered yet as MG4Link started, the reserve was worked out without the outside temperature. It is now asked again until the car answers.
+- **Guidance for other apps (#104):** the `NAVIGATION_UPDATE` broadcast is now sent with a permission MG4Link really declares, so platform-signed apps other than MG4 Dash can receive it. The name is the one in the README.
+- **Voice commands from other apps (#100):** when the voice engine refuses the first command because it was not running yet, MG4Link asks it once more before giving up, and the log says at which step it failed.
+- **Follow-up of the energy estimate:** the figures, decisions and trips behind the forecast are in `docs/ENERGY_ESTIMATE.md`.
+
+This beta also brings everything from 2.3.1-beta2, which was online only for a few minutes: the choice of voice for app commands with Pico TTS as an optional app (#100), the battery recognised by its voltage and shared with MG4 Dash, the signature check of updates (#61), roundabouts when driving on the left (#74) and the clean-up of unused settings.
+
 # MG4Link 2.3.1-beta2
 
 - **Voice for app commands (#100):** choose it in *Settings, Sound, Voice*: Google's voice (recommended) or Pico TTS. Pico TTS is now a separate optional app: its *Install* button downloads it from MG4Link's GitHub releases (5 MB). Google's voice still comes from Aptoide or another store, and a copy already on the car works too. When the chosen voice is not installed, MG4Link uses the other one.
