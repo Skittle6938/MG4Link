@@ -13,12 +13,15 @@ import kotlin.math.roundToInt
  * [BASE_WH], plus the cabin (only while the climate is on, read live) and the battery (pack under [PACK_COLD_C]),
  * capped at [MAX_WH]. It fades with what the drive has already done: [FADE_KM] or [FADE_MIN],
  * whichever comes first, so guidance started in a warm car, or later on, sets nothing aside.
- * Theoretical figures except the 0.9 kWh at 13 °C, to be checked this winter.
+ * Theoretical figures except the 0.9 kWh at 13 °C, to be checked this winter, and the cooling: on
+ * a 125 km drive at 29 to 35 °C with the A/C on (#14, 2026-12-09) the car was at most 0.26 kWh
+ * above the steady model, after 5 km, where 50 Wh per degree set 750 Wh aside; 15 Wh per degree
+ * sets 435 Wh aside there.
  */
 object StartReserve {
     const val BASE_WH = 300
     const val HEAT_WH_PER_C = 75f
-    const val COOL_WH_PER_C = 50f
+    const val COOL_WH_PER_C = 15f
     const val PACK_WH_PER_C = 100f
     const val PACK_COLD_C = 5f
     const val DEFAULT_SET_C = 21f

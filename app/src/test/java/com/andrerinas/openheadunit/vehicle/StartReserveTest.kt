@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.vehicle
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StartReserveTest {
@@ -17,7 +18,17 @@ class StartReserveTest {
 
     @Test
     fun `cooling costs less per degree than heating`() {
-        assertEquals(1_000, StartReserve.fullWh(climateOn = true, setC = 21f, cabinC = 35f, outsideC = 30f, packC = 30f))
+        assertEquals(510, StartReserve.fullWh(climateOn = true, setC = 21f, cabinC = 35f, outsideC = 30f, packC = 30f))
+    }
+
+    @Test
+    fun `a hot start covers what the road showed and stays under one point of a 51 kWh pack`() {
+        // #14, 2026-12-09: 125 km at 29 to 35 °C with the A/C on, cabin and setpoint not readable.
+        // The car was at most 0.26 kWh above the steady model, after 5 km; 47.25 kWh were sent.
+        val reserve = StartReserve.fullWh(climateOn = true, setC = null, cabinC = null, outsideC = 30f, packC = null)
+        assertEquals(435, reserve)
+        assertTrue(reserve >= 260)
+        assertTrue(reserve * 100.0 / 47_250 < 1.0)
     }
 
     @Test
