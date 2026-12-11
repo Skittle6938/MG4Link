@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Random
+import kotlin.math.roundToInt
 
 /**
  * #14 as properties: Maps arrived 3 to 4 points above its forecast until a start reserve was taken
@@ -67,6 +68,47 @@ class StartReservePropertyTest {
             assertTrue(StartReserve.remainingWh(full, km + later.first, min + later.second) <= left)
             if (km <= 0f && min <= 0f) assertEquals(full, left)
             if (km >= StartReserve.FADE_KM || min >= StartReserve.FADE_MIN) assertEquals(0, left)
+        }
+    }
+
+    @Test fun `a share set aside is spent like the whole - never more left than from a cold start, never coming back`() {
+        val gen = { r: Random ->
+            Triple(r.intIn(0..StartReserve.MAX_WH) to r.floatIn(0f, 1f), r.floatIn(-5f, 40f) to r.floatIn(-5f, 40f), r.floatIn(0f, 10f) to r.floatIn(0f, 10f))
+        }
+        forAll(gen, cases = 5_000) { (reserve, at, later) ->
+            val (full, share) = reserve
+            val (km, min) = at
+            val left = StartReserve.remainingWh(full, km, min, share)
+            assertTrue(left in 0..full)
+            assertTrue(left <= StartReserve.remainingWh(full, km, min))
+            assertTrue(StartReserve.remainingWh(full, km + later.first, min + later.second, share) <= left)
+            if (km <= 0f && min <= 0f) assertEquals((full * share).roundToInt(), left)
+            // Spent at the pace of the whole: gone once the share of the 15 km or 15 min is done.
+            if (km >= share * StartReserve.FADE_KM + 0.01f || min >= share * StartReserve.FADE_MIN + 0.01f) assertEquals(0, left)
+        }
+    }
+
+    private data class Back(val left: Float, val offMin: Float, val onMin: Float, val longer: Float, val moreOn: Float, val moreLeft: Float)
+
+    @Test fun `switched on again, the share is never above the time off in the last half hour nor above what the stop gives back`() {
+        val gen = { r: Random ->
+            Back(r.floatIn(0f, 1f), r.floatIn(0f, 45f), r.floatIn(0f, 30f), r.floatIn(0f, 30f), r.floatIn(0f, 30f), r.floatIn(0f, 1f))
+        }
+        forAll(gen, cases = 5_000) { c ->
+            val share = StartReserve.shareAfterStop(c.left, c.offMin, c.onMin)
+            val byTimeOff = 1f - c.onMin / StartReserve.COLD_AGAIN_MIN
+            val byStop = c.left + c.offMin / StartReserve.COLD_AGAIN_MIN
+            assertTrue(share in 0f..1f)
+            // The lower of the two, and nothing else.
+            assertEquals(minOf(byTimeOff, byStop, 1f), share, 0.0001f)
+            // Never below what was left, unless the car was on for too long lately for that.
+            assertTrue(share >= minOf(c.left, byTimeOff) - 0.0001f)
+            // A longer stop and more left never set less aside; more time on never sets more.
+            assertTrue(StartReserve.shareAfterStop(c.left, c.offMin + c.longer, c.onMin) >= share)
+            assertTrue(StartReserve.shareAfterStop(c.left + c.moreLeft, c.offMin, c.onMin) >= share)
+            assertTrue(StartReserve.shareAfterStop(c.left, c.offMin, c.onMin + c.moreOn) <= share)
+            // Off for half an hour, the car is cold again: nothing was on in it, and the whole comes back.
+            assertEquals(1f, StartReserve.shareAfterStop(c.left, StartReserve.COLD_AGAIN_MIN + c.longer, 0f), 0f)
         }
     }
 

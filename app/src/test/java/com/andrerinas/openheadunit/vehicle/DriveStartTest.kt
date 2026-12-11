@@ -155,16 +155,92 @@ class DriveStartTest {
     }
 
     @Test
-    fun `readings up to half an hour apart are one drive, further apart a new one`() {
+    fun `readings up to half an hour apart are one drive with its temperatures, further apart a new one`() {
         car.outside = 5f; car.climate = true
         start.onReading(t0)
-        val sameDrive = t0 + DriveStartTracker.GAP_MS
-        start.onReading(sameDrive)
-        assertEquals(0, start.reserveWh(sameDrive, routeKm = null))
+        readings(1, 20 * 60)
+        assertEquals(0, start.reserveWh(at(20 * 60), routeKm = null))
 
+        // Off for half an hour: as cold as before the drive, and the whole reserve again at its temperatures.
+        car.outside = 9f
+        val sameDrive = at(20 * 60) + DriveStartTracker.GAP_MS
+        start.onReading(sameDrive)
+        assertEquals(5f, start.outsideC)
+        assertEquals(1500, start.reserveWh(sameDrive, routeKm = null))
+
+        // 300 Wh + 75 Wh for each of the 12 degrees to 21 °C.
         val newDrive = sameDrive + DriveStartTracker.GAP_MS + 1
         start.onReading(newDrive)
-        assertEquals(1500, start.reserveWh(newDrive, routeKm = null))
+        assertEquals(9f, start.outsideC)
+        assertEquals(1200, start.reserveWh(newDrive, routeKm = null))
+        assertEquals(30 * 60_000L, DriveStartTracker.GAP_MS)
+    }
+
+    @Test
+    fun `a head unit that sleeps with the car - the readings stop and come back, and the share follows the stop`() {
+        car.outside = 5f; car.climate = true
+        start.onReading(t0)
+        readings(1, 15 * 60)
+
+        // 15 minutes without a reading, the app still in memory: on for 15 of the last 30 minutes.
+        val back = at(15 * 60) + 15 * 60_000L
+        start.onReading(back)
+        assertEquals(750, start.reserveWh(back, routeKm = null))
+        // The cabin is no longer a parked car's: it is not asked again as at the drive's start.
+        val asked = car.cabinAsked
+        start.onReading(back + 1_000)
+        assertEquals(asked, car.cabinAsked)
+    }
+
+    @Test
+    fun `a minute and a half without a reading is not a stop, a second more is one`() {
+        car.outside = 5f; car.climate = true
+        start.onReading(t0)
+        readings(1, 5 * 60)
+        val late = at(5 * 60) + DriveStartTracker.RESTART_MS
+        start.onReading(late)
+        // 6 and a half of the 15 minutes are gone.
+        assertEquals(850, start.reserveWh(late, routeKm = null))
+        assertEquals(90_000L, DriveStartTracker.RESTART_MS)
+
+        val otherCar = FakeStartCar().apply { outside = 5f; climate = true }
+        val other = DriveStartTracker(otherCar)
+        other.onReading(t0)
+        readings(1, 5 * 60, other)
+        val stopped = at(5 * 60) + DriveStartTracker.RESTART_MS + 1_000
+        other.onReading(stopped)
+        // Two thirds were left, and 91 s off give 91/1800 back.
+        assertEquals(1076, other.reserveWh(stopped, routeKm = null))
+    }
+
+    @Test
+    fun `of more than eight trips in the half hour the oldest are forgotten, and more is set aside`() {
+        car.outside = 5f; car.climate = true
+        var s = 0
+        start.onReading(at(s))
+        repeat(10) {
+            // 30 s on, 100 s off.
+            readings(s + 1, s + 30)
+            s += 130
+            start.onReading(at(s))
+        }
+        // 10 trips of 30 s in the last 22 minutes, of which the last 8 count: on for 4 minutes, not 5.
+        assertEquals(1300, start.reserveWh(at(s), routeKm = null))
+        assertEquals(8, DriveStartTracker.MAX_EARLIER)
+    }
+
+    @Test
+    fun `the start says what share of the reserve it set aside`() {
+        assertEquals("climate=off ac=- set=- cabin=- outside=- pack=- share=-", start.describe())
+        car.outside = 5f; car.climate = true
+        start.onReading(t0)
+        start.reserveWh(t0, routeKm = null)
+        assertEquals("climate=on ac=- set=- cabin=- outside=5.0 pack=- share=100%", start.describe())
+
+        readings(1, 15 * 60)
+        val back = at(15 * 60) + 15 * 60_000L
+        start.onReading(back)
+        assertEquals("climate=on ac=- set=- cabin=- outside=5.0 pack=- share=50%", start.describe())
     }
 
     @Test
