@@ -58,9 +58,9 @@ message SensorBatch
     }
     message FuelData
     {
-        required int32 fuellevel = 1;
-        optional int32 range = 2;
-        optional bool lowfuel = 3;
+        required int32 fuellevel = 1; // per cent (the battery for an electric car)
+        optional int32 range = 2; // kilometres
+        optional bool lowfuel = 3; // the car's low-fuel warning
     }
     message DeadReckoningData
     {
@@ -205,7 +205,7 @@ message SensorBatch
     repeated SpeedData speed_data = 3; // Working - Aka data is received, but has no effect
     repeated RpmData rpm = 4; //Sensor not yet supported
     repeated OdometerData odometer_data = 5; //Sensor not yet supported
-    repeated FuelData fuel_data = 6; //Sensor not yet supported
+    repeated FuelData fuel_data = 6; // Battery level and range, read by apps through the Car App Library
     repeated ParkingBrakeData parkingbrake_data = 7; // Working
     repeated GearData gear_data = 8; //Working but need to do the enum definition, and has no effect
     repeated DiagnosticsData diagnostics_data = 9; //Sensor not yet supported

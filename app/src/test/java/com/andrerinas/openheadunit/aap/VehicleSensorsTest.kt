@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.aap
 
 import com.andrerinas.openheadunit.aap.protocol.proto.Sensors
+import com.google.protobuf.UnknownFieldSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -44,5 +45,38 @@ class VehicleSensorsTest {
         assertFalse(VehicleSensors.plan(0f, 0f, 1, 1).gear)
         assertTrue(VehicleSensors.plan(0f, 0f, 3, 1).gear)
         assertNull(VehicleSensors.batch(null, null, sendSpeed = true, sendGear = true))
+    }
+
+    /**
+     * The standard fuel sensor, which apps read through the Car App Library. Units as in Google's
+     * receiver library (fuelRemainingPercent, rangeKm) and the Desktop Head Unit's commands.
+     */
+    @Test fun `the battery goes in per cent and the range in kilometres, with no low-fuel warning`() {
+        val batch = VehicleSensors.energyBatch(VehicleSensors.energy(42.6, 124)!!)
+        // Read back on the wire, by the Android Auto protocol's field numbers, not by our .proto's names.
+        val wire = UnknownFieldSet.parseFrom(batch.toByteArray())
+        assertEquals(setOf(6), wire.asMap().keys)
+        val fuel = UnknownFieldSet.parseFrom(wire.getField(6).lengthDelimitedList.single())
+        assertEquals(listOf(43L), fuel.getField(1).varintList)
+        assertEquals(listOf(124L), fuel.getField(2).varintList)
+        assertFalse(fuel.hasField(3))
+    }
+
+    @Test fun `the level is rounded and kept between 0 and 100, a reading that is no figure gives nothing`() {
+        assertEquals(VehicleSensors.Energy(100, 350), VehicleSensors.energy(100.4, 350))
+        assertEquals(VehicleSensors.Energy(100, 350), VehicleSensors.energy(103.0, 350))
+        assertEquals(VehicleSensors.Energy(50, 1), VehicleSensors.energy(49.5, 1))
+        assertEquals(VehicleSensors.Energy(49, 1), VehicleSensors.energy(49.4, 1))
+        assertEquals(VehicleSensors.Energy(0, 0), VehicleSensors.energy(-2.0, -5))
+        assertNull(VehicleSensors.energy(Double.NaN, 100))
+    }
+
+    @Test fun `a new battery figure goes at once, the same one every half minute`() {
+        val energy = VehicleSensors.Energy(43, 124)
+        assertTrue(VehicleSensors.energyDue(energy, null, 0))
+        assertFalse(VehicleSensors.energyDue(energy, energy, 29_999))
+        assertTrue(VehicleSensors.energyDue(energy, energy, 30_000))
+        assertTrue(VehicleSensors.energyDue(energy, energy.copy(percent = 44), 1_000))
+        assertTrue(VehicleSensors.energyDue(energy, energy.copy(rangeKm = 125), 1_000))
     }
 }

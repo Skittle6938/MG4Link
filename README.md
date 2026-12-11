@@ -108,6 +108,11 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   of the car: rolling and air resistance, outside temperature and climate power, refreshed every
   30 s. Google's servers then work out each part of the route with the expected speed, traffic and
   climb. The figures are estimates.
+- **Other Android Auto apps:** the battery level (%) and the car's own range (km) are also offered
+  on Android Auto's standard fuel sensor, the one behind the Car App Library's car hardware API
+  (`CarInfo`, energy level, which an app reads with Android Auto's `CAR_FUEL` permission). They
+  are the car's real figures, sent when the phone asks for that sensor. Which apps read them is up
+  to each app: none has been checked yet.
 - **Help tune the forecasts (off by default):** record a trip and share it, see
   [Share your trips](#share-your-trips-to-improve-the-forecasts).
 - **Battery preheating before a charging stop** (off by default): when the next stop on the Maps

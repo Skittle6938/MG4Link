@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.aap
 
 import com.andrerinas.openheadunit.aap.protocol.Channel
 import com.andrerinas.openheadunit.aap.protocol.proto.Sensors
+import kotlin.math.roundToInt
 
 /**
  * The car's speed, gear and parking brake for the phone (#75), as car-built Android Auto head units
@@ -10,6 +11,9 @@ import com.andrerinas.openheadunit.aap.protocol.proto.Sensors
  *
  * Speed comes from the car's speed property (km/h). The gear is 1 P, 2 R, 3 N, 4 D on every SWI
  * firmware (measured on SWI69). The MG4 holds the parking brake on in P, so P stands for it too.
+ *
+ * The battery level and the car's own range go on the standard fuel sensor, the one Android Auto
+ * apps other than Google Maps read through the Car App Library (CarInfo's EnergyLevel).
  */
 object VehicleSensors {
     /** The last speed and gear read for the phone, for the position log line. */
@@ -60,4 +64,30 @@ object VehicleSensors {
 
     fun message(batch: Sensors.SensorBatch) =
         AapMessage(Channel.ID_SEN, Sensors.SensorsMsgType.SENSOR_EVENT_VALUE, batch)
+
+    /** The battery in per cent and the range the car shows, in kilometres. */
+    data class Energy(val percent: Int, val rangeKm: Int)
+
+    /** Sent again this often with nothing new, in case the phone missed one. */
+    const val ENERGY_RESEND_MS = 30_000L
+
+    /** What the fuel sensor takes from a battery reading; null when the reading is no figure. */
+    fun energy(batteryPercent: Double, rangeKm: Int): Energy? =
+        if (batteryPercent.isNaN()) null
+        else Energy(batteryPercent.roundToInt().coerceIn(0, 100), rangeKm.coerceAtLeast(0))
+
+    /** A new figure goes at once, the same one every [ENERGY_RESEND_MS]. */
+    fun energyDue(energy: Energy, last: Energy?, sinceLastMs: Long): Boolean =
+        energy != last || sinceLastMs >= ENERGY_RESEND_MS
+
+    /**
+     * FuelData as the Android Auto protocol has it: field 1 the level in per cent, field 2 the range
+     * in kilometres. Those are the units of Google's receiver library, which the car's own Android
+     * Auto is built on (fuelRemainingPercent and rangeKm, written to the wire as they are), and of
+     * the Desktop Head Unit's `fuel` and `range` commands. Field 3, the low-fuel warning, is left
+     * out: no signal read from the car says when it shows its own.
+     */
+    fun energyBatch(energy: Energy): Sensors.SensorBatch = Sensors.SensorBatch.newBuilder()
+        .addFuelData(Sensors.SensorBatch.FuelData.newBuilder().setFuellevel(energy.percent).setRange(energy.rangeKm))
+        .build()
 }

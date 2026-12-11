@@ -48,8 +48,12 @@ EVHardware is vendored at `evhardware/` (no git submodule).
    That is Google Maps behaviour, not a missing DiAuto sensor: if the head-unit AA Maps
    already shows the EV plan, the energy model is reaching the phone.
 7. If VEM is not requested: confirm Service Discovery logged  
-   `Announcing EV energy sensors (23/25/26) + ELECTRIC fuel type`  
+   `Announcing EV energy sensors (23/25/26) and the battery level (6)`  
    then reconnect after battery settings / first SoC log.
+8. Battery level for other Android Auto apps (standard fuel sensor 6, read through the Car App
+   Library): if the phone asks for it, the log has
+   `phone requested the battery level sensor (type=6)` then
+   `battery level tx XX% range YYkm`. Without the first line, the phone did not ask.
 
 ## Regression
 

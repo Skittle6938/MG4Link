@@ -3,7 +3,9 @@ package com.andrerinas.openheadunit.vehicle
 import android.os.SystemClock
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapTransport
+import com.andrerinas.openheadunit.aap.VehicleSensors
 import com.andrerinas.openheadunit.aap.protocol.messages.RawVehicleEnergyModelEvent
+import com.andrerinas.openheadunit.aap.protocol.messages.SensorEvent
 import com.andrerinas.openheadunit.aap.protocol.messages.VehicleEnergyModelEvent
 import com.andrerinas.openheadunit.utils.AppLog
 import java.util.concurrent.ConcurrentHashMap
@@ -16,6 +18,9 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Sends VehicleEnergyModel on sensor 23 and/or 25 while the phone has requested them.
  * Some AA/Maps builds start 25 instead of 23 — both must be served.
+ *
+ * Also sends the battery level and the car's range on the standard fuel sensor (6) once the phone
+ * has asked for it: the real figures, without the start reserve taken off for Maps.
  */
 object Mg4EnergyReporter {
     private const val TAG = "MG4Link"
@@ -31,6 +36,13 @@ object Mg4EnergyReporter {
     private var arrivalRefreshedAt = 0L
     private var arrivalLogged: Int? = null
 
+    private const val FUEL_SENSOR = 6
+
+    /** The standard fuel sensor: asked for by the phone, and what it was last sent (executor thread). */
+    @Volatile private var levelRequested = false
+    private var levelSent: VehicleSensors.Energy? = null
+    private var levelSentAt = 0L
+
     private val requestedTypes = ConcurrentHashMap.newKeySet<Int>()
     private val vemEverSent = AtomicBoolean(false)
     private val transportRef = AtomicReference<AapTransport?>(null)
@@ -44,6 +56,12 @@ object Mg4EnergyReporter {
 
     @Synchronized
     fun bind(transport: AapTransport) {
+        // A new session's phone asks for the battery level sensor again: until it does, nothing is
+        // sent, even when the session before was never unbound (see unbind).
+        if (transportRef.get() !== transport) {
+            levelRequested = false
+            executor.execute { levelSent = null; levelSentAt = 0L }
+        }
         transportRef.set(transport)
         MapsModelTrip.reset()
         // App.onCreate starts the provider only if the profile was already unlocked; a process born
@@ -71,6 +89,8 @@ object Mg4EnergyReporter {
         transportRef.set(null)
         requestedTypes.clear()
         vemEverSent.set(false)
+        levelRequested = false
+        executor.execute { levelSent = null; levelSentAt = 0L }
         tickFuture?.cancel(false)
         tickFuture = null
     }
@@ -81,6 +101,29 @@ object Mg4EnergyReporter {
             AppLog.i("$TAG phone requested VEM sensor type=$type (active=$requestedTypes)")
             guarded("sensor start") { sendNow(force = true) }
         }
+        if (type == FUEL_SENSOR) {
+            levelRequested = true
+            AppLog.i("$TAG phone requested the battery level sensor (type=$FUEL_SENSOR)")
+            executor.execute { guarded("battery level") { sendLevel(force = true) } }
+        }
+    }
+
+    /**
+     * The battery level and range for the apps that read the car through Android Auto's Car App
+     * Library: at once when they change, else every [VehicleSensors.ENERGY_RESEND_MS].
+     */
+    private fun sendLevel(force: Boolean) {
+        if (!levelRequested) return
+        val transport = transportRef.get() ?: return
+        val snap = Mg4EnergyProvider.snapshot() ?: return
+        val energy = VehicleSensors.energy(snap.batteryPercent, snap.rangeKm) ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (!force && !VehicleSensors.energyDue(energy, levelSent, now - levelSentAt)) return
+        if (!transport.send(SensorEvent(FUEL_SENSOR, VehicleSensors.energyBatch(energy)))) return
+        // One line per new figure, not per repeat.
+        if (energy != levelSent) AppLog.i("$TAG battery level tx ${energy.percent}% range ${energy.rangeKm}km (fuel sensor, for other apps)")
+        levelSent = energy
+        levelSentAt = now
     }
 
     /** For the debug overlay: the last model sent against the battery's real power. */
@@ -110,6 +153,7 @@ object Mg4EnergyReporter {
     private fun tick() {
         sampleDebugTrip()
         guarded("arrival") { refreshArrival() }
+        guarded("battery level") { sendLevel(force = false) }
         if (requestedTypes.isEmpty()) return
         val due = SystemClock.elapsedRealtime() - lastSentElapsed >= INTERVAL_MS
         if (due || !vemEverSent.get()) sendNow(force = !vemEverSent.get())

@@ -89,6 +89,22 @@ class ServiceDiscoveryResponseTest {
         assertTrue(types.containsAll(listOf(Sensors.SensorType.DRIVING_STATUS, Sensors.SensorType.LOCATION, Sensors.SensorType.NIGHT)))
     }
 
+    /** The standard fuel sensor (6), read by apps through the Car App Library, goes with the battery for Maps. */
+    @Test
+    fun `the battery level other apps read is offered with the battery for Maps, not without it`() {
+        fun numbers(): List<Long> {
+            val sensors = discovery().service(Channel.ID_SEN).sensorSourceService
+            // Read back on the wire: sensors are field 1, each one's type its field 1.
+            return com.google.protobuf.UnknownFieldSet.parseFrom(sensors.toByteArray()).getField(1).lengthDelimitedList
+                .map { com.google.protobuf.UnknownFieldSet.parseFrom(it).getField(1).varintList.single() }
+        }
+        settings.batteryForGoogleMaps = true
+        assertTrue(numbers().containsAll(listOf(6L, 23L, 25L, 26L)))
+        assertEquals(1, numbers().count { it == 6L })
+        settings.batteryForGoogleMaps = false
+        assertFalse(numbers().any { it in listOf(6L, 23L, 25L, 26L) })
+    }
+
     /** #85: as the car's own Android Auto, and 16 kHz once the phone refused it twice. */
     @Test
     fun `the guidance voice is asked at 48 kHz mono, 16 kHz when refused or switched off`() {
