@@ -21,7 +21,9 @@ This file tracks, over time, how MG4Link feeds Google Maps' "battery at arrival"
 | Air C | 0.445 at 20 °C | Cd 0.287 × 2.36 m², follows the air density |
 | Battery to wheels | 0.88 | A and C are sent divided by 0.88 |
 | Electronics | 400 W | climate off |
-| A/C rows when hot | 800 / 1200 W | only while the A/C itself is on |
+| Heating, no heat pump (Standard, Comfort) | 2500 / 1800 / 900 W at −10 / 0 / 10 °C | electronics included |
+| Heating, heat pump (other versions) | 1800 / 1100 / 600 W at −10 / 0 / 10 °C | the same divided by an estimated COP of 1.5 / 2 / 2.5 |
+| A/C when hot | 800 / 1200 W at 30 / 35 °C | same for all; only while the A/C itself is on |
 
 ### Start reserve (`StartReserve`, `DriveStart`)
 
@@ -131,6 +133,7 @@ Only trips of 30 km or more count. Forecast ÷ real: the battery drop announced 
 - A/C state read as "on": not yet seen in a car's log.
 - A phone that connects late after the start: the drive begins at the first reading of the car. Lead: count from the head unit's boot.
 - Reserve figures are theoretical except 0.9 kWh at 13 °C: to be checked this winter.
+- The start reserve uses the same 75 Wh/°C of heating for every version: no difference yet between cars with and without a heat pump.
 - Sustained 130 km/h and trips of 150 km or more: no trip file yet.
 - Idea kept aside: an advanced setting of a few percent for users who want to tune it.
 
