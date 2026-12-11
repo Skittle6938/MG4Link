@@ -46,8 +46,9 @@
         android:name="android.hardware.bluetooth"
         android:required="false" />
 
+    <!-- Apps signed like MG4Link (platform key) follow the guidance: the name the broadcast is sent with (#104). -->
     <permission
-        android:name="com.andrerinas.openheadunit.permission.NAVIGATION_UPDATE"
+        android:name="com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE"
         android:protectionLevel="signature" />
 
     <!-- Apps signed like MG4Link (platform key) reserve a strip at the side of Android Auto (#69). -->
