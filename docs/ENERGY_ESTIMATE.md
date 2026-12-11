@@ -29,7 +29,7 @@ This file tracks, over time, how MG4Link feeds Google Maps' "battery at arrival"
 
 Energy taken off field 1.3 when the car is switched on: bringing the cabin and the battery to temperature costs about the same whatever the trip.
 
-- Whole reserve: 300 Wh + cabin while the climate is on (heating 75 Wh/°C; cooling 15 Wh/°C, A/C on only) + battery under 5 °C (100 Wh/°C), capped at 3500 Wh. Where the cabin and pack temperatures cannot be read, the outside temperature stands in for both, with a 21 °C setpoint.
+- Whole reserve: 300 Wh + cabin while the climate is on (heating 75 Wh/°C with a heat pump, 112.5 Wh/°C without one, Standard and Comfort; cooling 15 Wh/°C, A/C on only) + battery under 5 °C (100 Wh/°C), capped at 3500 Wh. Where the cabin and pack temperatures cannot be read, the outside temperature stands in for both, with a 21 °C setpoint.
 - It is spent over 15 km or 15 minutes, whichever comes first.
 - With guidance on, only the part the route spends is set aside (distance ÷ 15 km), and less under 5 km: (d/15) × (d/5)².
 - Switched on again within 30 minutes: share = min(1 − minutes on in the last 30 ÷ 30, share left at the stop + minutes off ÷ 30).
@@ -102,6 +102,7 @@ Maps against ABRP, 13 °C, leaving at 89 %, a 51 kWh car:
 | 11 Dec | Temperatures still empty at the start are asked again | main |
 | 11 Dec | Drive kept across restarts, written on the shutdown signal, nothing during 15 s boots | main |
 | 11 Dec | Reserve by the time on in the last 30 minutes, with the cap | main (b5e3bb95) |
+| 11 Dec | Heating part of the reserve × 1.5 without a heat pump (Standard, Comfort), unchanged for the others | main |
 
 ## 4. Measures
 
@@ -132,8 +133,7 @@ Only trips of 30 km or more count. Forecast ÷ real: the battery drop announced 
 - 3 to 5 points left on the motorway in hot weather: waiting for more warm trips on #14.
 - A/C state read as "on": not yet seen in a car's log.
 - A phone that connects late after the start: the drive begins at the first reading of the car. Lead: count from the head unit's boot.
-- Reserve figures are theoretical except 0.9 kWh at 13 °C: to be checked this winter.
-- The start reserve uses the same 75 Wh/°C of heating for every version: no difference yet between cars with and without a heat pump.
+- Reserve figures are theoretical except 0.9 kWh at 13 °C, which was measured on a car without a heat pump and is now 1.2 kWh there: to be checked this winter.
 - Sustained 130 km/h and trips of 150 km or more: no trip file yet.
 - Idea kept aside: an advanced setting of a few percent for users who want to tune it.
 

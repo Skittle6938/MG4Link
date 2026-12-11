@@ -77,6 +77,9 @@ open class DriveStartTracker(
         fun save(text: String)
     }
 
+    /** False for a version that heats with a resistance: its cabin costs more to heat ([StartReserve.NO_HEAT_PUMP_FACTOR]). */
+    @Volatile var heatPump = true
+
     /** Set once the app knows where; without it a drive lasts as long as the app does. */
     @Volatile var store: Store? = null
 
@@ -236,7 +239,7 @@ open class DriveStartTracker(
         car.climateOn()?.let { climateOn = it }
         set()?.let { setC = it }
         car.acOn()?.let { acOn = it }
-        val full = StartReserve.fullWh(climateOn, setC, cabinC, outsideC, packC, acOn)
+        val full = StartReserve.fullWh(climateOn, setC, cabinC, outsideC, packC, acOn, heatPump)
         val odometer = car.odometerKm()
         val km = if (odometer != null && now.odometerKm != null) odometer - now.odometerKm else 0f
         val minutes = (nowMs - now.startMs) / 60_000f

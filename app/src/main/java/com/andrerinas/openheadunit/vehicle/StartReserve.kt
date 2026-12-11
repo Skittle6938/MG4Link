@@ -24,6 +24,12 @@ import kotlin.math.roundToInt
 object StartReserve {
     const val BASE_WH = 300
     const val HEAT_WH_PER_C = 75f
+
+    /**
+     * Heating without a heat pump (Standard, Comfort) costs this much more: about what the climate
+     * rows of [Mg4MapsEnergyModel] have between the two, 1.4 to 1.6 from -10 to 10 °C.
+     */
+    const val NO_HEAT_PUMP_FACTOR = 1.5f
     const val COOL_WH_PER_C = 15f
     const val PACK_WH_PER_C = 100f
     const val PACK_COLD_C = 5f
@@ -36,14 +42,18 @@ object StartReserve {
      * The whole reserve, from the temperatures when the car was switched on. [cabinC] stands in
      * for nothing: without it the outside temperature is used, and without a setpoint 21 °C.
      * [acOn] false is the fan alone, which cools nothing; null (unreadable) is taken as on.
+     * [heatPump] false heats with a resistance, [NO_HEAT_PUMP_FACTOR] times the energy.
      */
-    fun fullWh(climateOn: Boolean, setC: Float?, cabinC: Float?, outsideC: Float?, packC: Float?, acOn: Boolean? = null): Int {
+    fun fullWh(
+        climateOn: Boolean, setC: Float?, cabinC: Float?, outsideC: Float?, packC: Float?, acOn: Boolean? = null,
+        heatPump: Boolean = true,
+    ): Int {
         var wh = BASE_WH.toFloat()
         val cabin = cabinC ?: outsideC
         if (climateOn && cabin != null) {
             val diff = (setC ?: DEFAULT_SET_C) - cabin
             wh += when {
-                diff > 0f -> HEAT_WH_PER_C * diff
+                diff > 0f -> HEAT_WH_PER_C * diff * if (heatPump) 1f else NO_HEAT_PUMP_FACTOR
                 acOn == false -> 0f
                 else -> COOL_WH_PER_C * -diff
             }

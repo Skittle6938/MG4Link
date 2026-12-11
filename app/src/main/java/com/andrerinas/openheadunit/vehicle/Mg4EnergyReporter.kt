@@ -128,6 +128,7 @@ object Mg4EnergyReporter {
         val snap = Mg4EnergyProvider.snapshot() ?: return
         val model = lastModel?.takeIf { now - lastModelAt <= 2 * INTERVAL_MS }
             ?: buildModel(variant(snap), null).also { lastModel = it; lastModelAt = now }
+        DriveStart.heatPump = Mg4MapsEnergyModel.hasHeatPump(variant(snap))
         val reserveWh = DriveStart.reserveWh(now, meters / 1000f)
         com.andrerinas.openheadunit.hud.ArrivalBattery.onCar(model, reserveWh, now)
         // Figures only, never the place: logs are posted on GitHub.
@@ -183,6 +184,7 @@ object Mg4EnergyReporter {
         lastModel = model
         lastModelAt = SystemClock.elapsedRealtime()
         // With the consumption model, the energy the start of a drive costs is set aside (#14).
+        DriveStart.heatPump = Mg4MapsEnergyModel.hasHeatPump(variant)
         val reserveWh = DriveStart.reserveWh(SystemClock.elapsedRealtime())
         val sentWh = StartReserve.sentWh(snap.currentWh, reserveWh)
         val encoded = VehicleEnergyModelEncoder.Snapshot(

@@ -66,6 +66,16 @@ class StartReserveTest {
     }
 
     @Test
+    fun `without a heat pump the cabin costs half as much again to heat, nothing more to cool`() {
+        // 5 °C to 21 °C: 16 degrees at 75 Wh with a heat pump, at 112.5 Wh with a resistance; the cold pack apart.
+        assertEquals(1500, StartReserve.fullWh(true, null, null, 5f, null))
+        assertEquals(2100, StartReserve.fullWh(true, null, null, 5f, null, heatPump = false))
+        assertEquals(300, StartReserve.fullWh(false, null, null, 5f, null, heatPump = false))
+        assertEquals(StartReserve.fullWh(true, null, null, 30f, null), StartReserve.fullWh(true, null, null, 30f, null, heatPump = false))
+        assertEquals(1.5f, StartReserve.NO_HEAT_PUMP_FACTOR, 0f)
+    }
+
+    @Test
     fun `switched on with a share of the reserve, that share is spent at the pace of the whole`() {
         // Half of 900 Wh set aside: gone in half the distance or half the time.
         assertEquals(450, StartReserve.remainingWh(900, 0f, 0f, share = 0.5f))

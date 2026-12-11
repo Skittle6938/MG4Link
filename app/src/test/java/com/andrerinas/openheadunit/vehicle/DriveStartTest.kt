@@ -230,6 +230,15 @@ class DriveStartTest {
     }
 
     @Test
+    fun `a version without a heat pump sets more aside to heat`() {
+        car.outside = 5f; car.climate = true
+        start.onReading(t0)
+        assertEquals(1500, start.reserveWh(t0, routeKm = null))
+        start.heatPump = false
+        assertEquals(2100, start.reserveWh(t0, routeKm = null))
+    }
+
+    @Test
     fun `the start says what share of the reserve it set aside`() {
         assertEquals("climate=off ac=- set=- cabin=- outside=- pack=- share=-", start.describe())
         car.outside = 5f; car.climate = true
