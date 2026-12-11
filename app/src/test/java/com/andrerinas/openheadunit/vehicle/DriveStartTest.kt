@@ -8,6 +8,28 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/** A car that says what the test tells it to, and counts how often it is asked. */
+internal class FakeStartCar : DriveStartTracker.Car {
+    var odometer: Float? = null
+    var cabin: Float? = null
+    var outside: Float? = null
+    var pack: Float? = null
+    var set: Float? = null
+    var climate: Boolean? = null
+    var ac: Boolean? = null
+    var cabinAsked = 0
+    var outsideAsked = 0
+    var packAsked = 0
+
+    override fun odometerKm() = odometer
+    override fun cabinC() = cabin.also { cabinAsked++ }
+    override fun outsideC() = outside.also { outsideAsked++ }
+    override fun packC() = pack.also { packAsked++ }
+    override fun setC() = set
+    override fun climateOn() = climate
+    override fun acOn() = ac
+}
+
 /**
  * The start of a drive as the car gives it, one reading per second. On an SWI69 car (2026-12-11),
  * the app restarted by an update read the car 2 s later, before its climate service answered: the
@@ -15,29 +37,7 @@ import org.junit.Test
  */
 class DriveStartTest {
 
-    /** A car that says what the test tells it to, and counts how often it is asked. */
-    private class FakeCar : DriveStartTracker.Car {
-        var odometer: Float? = null
-        var cabin: Float? = null
-        var outside: Float? = null
-        var pack: Float? = null
-        var set: Float? = null
-        var climate: Boolean? = null
-        var ac: Boolean? = null
-        var cabinAsked = 0
-        var outsideAsked = 0
-        var packAsked = 0
-
-        override fun odometerKm() = odometer
-        override fun cabinC() = cabin.also { cabinAsked++ }
-        override fun outsideC() = outside.also { outsideAsked++ }
-        override fun packC() = pack.also { packAsked++ }
-        override fun setC() = set
-        override fun climateOn() = climate
-        override fun acOn() = ac
-    }
-
-    private val car = FakeCar()
+    private val car = FakeStartCar()
     private val start = DriveStartTracker(car)
 
     /** The first reading: any time since boot will do. */
@@ -109,7 +109,7 @@ class DriveStartTest {
         assertEquals(1500, StartReserve.fullWh(start.climateOn, start.setC, start.cabinC, start.outsideC, start.packC, start.acOn))
 
         // Within the minute it is the start's.
-        val soonCar = FakeCar().apply { outside = 5f; climate = true }
+        val soonCar = FakeStartCar().apply { outside = 5f; climate = true }
         val soon = DriveStartTracker(soonCar)
         soon.onReading(t0)
         readings(1, 59, soon)
@@ -155,7 +155,7 @@ class DriveStartTest {
     }
 
     @Test
-    fun `readings up to 20 minutes apart are one drive, further apart a new one`() {
+    fun `readings up to half an hour apart are one drive, further apart a new one`() {
         car.outside = 5f; car.climate = true
         start.onReading(t0)
         val sameDrive = t0 + DriveStartTracker.GAP_MS
@@ -173,9 +173,9 @@ class DriveStartTest {
         start.onReading(t0)
         readings(1, 10)
 
-        // Half an hour off, and the car does not answer at once when it wakes up.
+        // 45 minutes off, and the car does not answer at once when it wakes up.
         car.outside = null; car.pack = null; car.cabin = null
-        val wake = at(10) + 30 * 60_000L
+        val wake = at(10) + 45 * 60_000L
         start.onReading(wake)
         assertNull(start.outsideC)
         assertNull(start.packC)
@@ -222,7 +222,7 @@ class DriveStartTest {
         val climate: Boolean, val ac: Boolean?, val laterS: Int,
     )
 
-    private fun FakeCar.give(c: Late) {
+    private fun FakeStartCar.give(c: Late) {
         outside = c.outside; pack = c.pack; cabin = c.cabin; set = c.set; climate = c.climate; ac = c.ac
     }
 
@@ -245,9 +245,9 @@ class DriveStartTest {
     @Test
     fun `answered late or at once, the reserve is the same from the answer on`() {
         forAll(::lateCase, cases = 300) { c ->
-            val lateCar = FakeCar().apply { odometer = 30_000f }
+            val lateCar = FakeStartCar().apply { odometer = 30_000f }
             val late = DriveStartTracker(lateCar)
-            val atOnceCar = FakeCar().apply { odometer = 30_000f; give(c) }
+            val atOnceCar = FakeStartCar().apply { odometer = 30_000f; give(c) }
             val atOnce = DriveStartTracker(atOnceCar)
             val last = c.answersAtS + c.laterS
             for (s in 0..last) {
@@ -264,7 +264,7 @@ class DriveStartTest {
     @Test
     fun `the first outside temperature given while the reserve lasts is the drive's, whatever follows`() {
         forAll({ r -> Triple(r.intIn(0..15 * 60), r.floatIn(-40f, 60f), r.orNull { r.floatIn(-40f, 60f) }) }, cases = 300) { (answersAtS, first, then) ->
-            val car = FakeCar()
+            val car = FakeStartCar()
             val start = DriveStartTracker(car)
             for (s in 0..answersAtS + 30) {
                 if (s == answersAtS) car.outside = first

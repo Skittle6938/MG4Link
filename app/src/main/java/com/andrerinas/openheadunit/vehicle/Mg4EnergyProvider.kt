@@ -7,6 +7,7 @@ import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
 import com.evsuite.hardware.EVHardware
 import com.evsuite.hardware.FirmwareInfo
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -64,6 +65,8 @@ object Mg4EnergyProvider {
         }
         started = true
         executor.execute {
+            // Where the drive is kept, so that the app restarted on the road does not take it for a new one.
+            runCatching { DriveStart.store = DriveStartFile(File(context.applicationContext.filesDir, "drive_start")) }
             try {
                 EVHardware.init(context.applicationContext)
                 initialized = true

@@ -1,10 +1,12 @@
 package com.andrerinas.openheadunit.vehicle
 
+import com.andrerinas.openheadunit.utils.AppLog
 import com.evsuite.hardware.EVHardware
 import com.evsuite.hardware.saic.SaicClimate
+import java.io.File
 
 /** The app's own drive starts, read from the car. */
-object DriveStart : DriveStartTracker(RealCar)
+object DriveStart : DriveStartTracker(RealCar, log = { AppLog.i("MG4Link drive start: $it") })
 
 /**
  * When the car was switched on, and its temperatures then, for [StartReserve]. Fed every second
@@ -19,9 +21,22 @@ object DriveStart : DriveStartTracker(RealCar)
  * [StartReserve.BASE_WH] whatever the weather (seen on an SWI69 car, 2026-12-11). So what the car
  * has not given yet is asked again at each reading: the outside and pack temperatures for as long
  * as the reserve lasts ([RETRY_MS]), the cabin's during [CABIN_RETRY_MS] only, before the climate
- * has changed it. Apart from [DriveStart] so that tests can stand in for the car.
+ * has changed it.
+ *
+ * A drive outlives the app: restarted on the road (an update, a crash, the head unit rebooting),
+ * or started again after a short stop, the app would otherwise take it for a new one and set a
+ * whole reserve aside again. What it takes to go on is kept in a [Store] with the time the car was
+ * last seen, written when a drive starts and then every [SAVE_EVERY_MS] at most, so that the stop
+ * is known to that nearly. Those times are the wall clock's, the only one that outlives a reboot;
+ * when it went back, it says nothing about the stop and the drive is a new one.
+ *
+ * Apart from [DriveStart] so that tests can stand in for the car, the clock and the storage.
  */
-open class DriveStartTracker(private val car: Car) {
+open class DriveStartTracker(
+    private val car: Car,
+    private val wallClock: () -> Long = System::currentTimeMillis,
+    private val log: (String) -> Unit = {},
+) {
 
     /** What is asked of the car; null when it does not answer. */
     interface Car {
@@ -34,6 +49,17 @@ open class DriveStartTracker(private val car: Car) {
         fun acOn(): Boolean?
     }
 
+    /** Where a drive is kept while the app is not running: one short text, given back as it was. */
+    interface Store {
+        fun load(): String?
+        fun save(text: String)
+    }
+
+    /** Set once the app knows where; without it a drive lasts as long as the app does. */
+    @Volatile var store: Store? = null
+
+    @Volatile private var started = false
+    /** Time since boot, like the readings; before the boot for a drive that a reboot interrupted. */
     @Volatile private var startAtMs = 0L
     @Volatile private var lastSeenMs = 0L
     @Volatile private var startOdometerKm: Float? = null
@@ -45,9 +71,16 @@ open class DriveStartTracker(private val car: Car) {
     /** The A/C itself; null while unreadable. */
     @Volatile var acOn: Boolean? = null; private set
 
+    private var unsaved = true
+    private var savedAtMs = 0L
+
     @Synchronized
     fun onReading(nowMs: Long) {
-        if (startAtMs == 0L || nowMs - lastSeenMs > GAP_MS) {
+        val firstReading = !started
+        if (firstReading) resume(nowMs)
+        val unseenMs = nowMs - lastSeenMs
+        if (!started || unseenMs > GAP_MS) {
+            log(if (started) "new drive, the car was last seen ${unseenMs / 60_000} min ago" else "new drive, none to go on with")
             // A new drive keeps nothing of the one before: what the car does not give is missing.
             startOdometerKm = car.odometerKm()
             cabinC = cabin()
@@ -57,16 +90,22 @@ open class DriveStartTracker(private val car: Car) {
             climateOn = car.climateOn() == true
             acOn = car.acOn()
             startAtMs = nowMs
+            started = true
+            unsaved = true
         } else {
             val sinceStartMs = nowMs - startAtMs
-            if (startOdometerKm == null) startOdometerKm = car.odometerKm()
-            if (cabinC == null && sinceStartMs <= CABIN_RETRY_MS) cabinC = cabin()
+            if (firstReading) {
+                log("the drive goes on: started ${sinceStartMs / 60_000} min ago, the car last seen ${unseenMs / 1_000} s ago")
+            }
+            if (startOdometerKm == null) startOdometerKm = car.odometerKm()?.also { unsaved = true }
+            if (cabinC == null && sinceStartMs <= CABIN_RETRY_MS) cabinC = cabin()?.also { unsaved = true }
             if (sinceStartMs <= RETRY_MS) {
-                if (outsideC == null) outsideC = outside()
-                if (packC == null) packC = pack()
+                if (outsideC == null) outsideC = outside()?.also { unsaved = true }
+                if (packC == null) packC = pack()?.also { unsaved = true }
             }
         }
         lastSeenMs = nowMs
+        if (unsaved || nowMs - savedAtMs >= SAVE_EVERY_MS) save(nowMs)
     }
 
     /**
@@ -74,7 +113,7 @@ open class DriveStartTracker(private val car: Car) {
      * destination's for Maps, the next stop's for MG4Link's own battery at arrival (#92).
      */
     fun reserveWh(nowMs: Long, routeKm: Float? = RouteLeft.km(nowMs)): Int {
-        if (startAtMs == 0L) return 0
+        if (!started) return 0
         // The climate as it is now, the temperatures as they were at the start.
         car.climateOn()?.let { climateOn = it }
         set()?.let { setC = it }
@@ -93,20 +132,109 @@ open class DriveStartTracker(private val car: Car) {
             "set=${setC ?: "-"} cabin=${cabinC ?: "-"} outside=${outsideC ?: "-"} pack=${packC ?: "-"}"
 
     // A reading out of its range is as good as none, and asked again like one.
-    private fun cabin(): Float? = car.cabinC()?.takeIf { it in -40f..80f }
-    private fun outside(): Float? = car.outsideC()?.takeIf { it in -40f..60f }
-    private fun pack(): Float? = car.packC()?.takeIf { it in -40f..80f }
+    private fun cabin(): Float? = car.cabinC()?.takeIf { it in CABIN_C }
+    private fun outside(): Float? = car.outsideC()?.takeIf { it in OUTSIDE_C }
+    private fun pack(): Float? = car.packC()?.takeIf { it in PACK_C }
     private fun set(): Float? = car.setC()?.takeIf { it in 10f..35f }
 
+    /**
+     * The drive kept before this run of the app, placed in this run's time since boot: its start
+     * as long before the car was last seen as it was then. Whether it goes on is for the caller,
+     * by the same gap as between two readings.
+     */
+    private fun resume(nowMs: Long) {
+        val kept = store?.load()?.let { Kept.parse(it) } ?: return
+        val unseenMs = wallClock() - kept.seenWallMs
+        if (unseenMs < -CLOCK_SLACK_MS) {
+            log("the clock went back ${-unseenMs / 60_000} min since the car was last seen: it cannot tell for how long")
+            return
+        }
+        lastSeenMs = nowMs - unseenMs.coerceAtLeast(0L)
+        startAtMs = lastSeenMs - (kept.seenWallMs - kept.startWallMs)
+        startOdometerKm = kept.odometerKm
+        cabinC = kept.cabinC
+        outsideC = kept.outsideC
+        packC = kept.packC
+        started = true
+        // The car is seen again: say so at once, not at the next periodic save.
+        unsaved = true
+    }
+
+    private fun save(nowMs: Long) {
+        val to = store ?: return
+        val wallNow = wallClock()
+        // The start as the clock reads now: one that was set right meanwhile moves both times alike.
+        to.save(Kept(wallNow, wallNow - (nowMs - startAtMs), startOdometerKm, cabinC, outsideC, packC).format())
+        savedAtMs = nowMs
+        unsaved = false
+    }
+
+    /** A drive as it is kept: when the car was last seen and when it started, and what it read then. */
+    internal data class Kept(
+        val seenWallMs: Long,
+        val startWallMs: Long,
+        val odometerKm: Float?,
+        val cabinC: Float?,
+        val outsideC: Float?,
+        val packC: Float?,
+    ) {
+        fun format(): String =
+            "$VERSION $seenWallMs $startWallMs ${odometerKm ?: NONE} ${cabinC ?: NONE} ${outsideC ?: NONE} ${packC ?: NONE}"
+
+        companion object {
+            private const val VERSION = "1"
+            private const val NONE = "-"
+
+            /** Null for anything but a text of [format]: a damaged file is no drive, never a wrong one. */
+            fun parse(text: String): Kept? {
+                val parts = text.trim().split(' ')
+                if (parts.size != 7 || parts[0] != VERSION) return null
+                val seen = parts[1].toLongOrNull() ?: return null
+                val start = parts[2].toLongOrNull() ?: return null
+                if (start > seen) return null
+                val read = parts.drop(3).map { if (it == NONE) null else it.toFloatOrNull() ?: return null }
+                return Kept(
+                    seen, start,
+                    read[0]?.takeIf { it.isFinite() && it >= 0f },
+                    read[1]?.takeIf { it in CABIN_C },
+                    read[2]?.takeIf { it in OUTSIDE_C },
+                    read[3]?.takeIf { it in PACK_C },
+                )
+            }
+        }
+    }
+
     companion object {
-        /** Without a reading for longer than this, the car was off. */
-        const val GAP_MS = 20 * 60_000L
+        /**
+         * Without a reading for longer than this, the car was off; a shorter stop is the same drive
+         * and sets nothing new aside. Half an hour since 2026-12-11, 20 minutes before.
+         */
+        const val GAP_MS = 30 * 60_000L
 
         /** How long the cabin temperature is asked again: until the climate has changed it. */
         const val CABIN_RETRY_MS = 60_000L
 
         /** How long the outside and pack temperatures are asked again: as long as the reserve lasts. */
         val RETRY_MS = (StartReserve.FADE_MIN * 60_000f).toLong()
+
+        /** The drive is written again this often at most: the storage is flash, and the stop need not be known closer. */
+        const val SAVE_EVERY_MS = 2 * 60_000L
+
+        /** A clock this much behind the last time the car was seen was only set right; further back, it is not to be trusted. */
+        const val CLOCK_SLACK_MS = 2 * 60_000L
+
+        private val CABIN_C = -40f..80f
+        private val OUTSIDE_C = -40f..60f
+        private val PACK_C = -40f..80f
+    }
+}
+
+/** A drive kept in one small file; a failure there only costs the memory of the drive. */
+class DriveStartFile(private val file: File) : DriveStartTracker.Store {
+    override fun load(): String? = runCatching { if (file.isFile) file.readText() else null }.getOrNull()
+
+    override fun save(text: String) {
+        runCatching { file.writeText(text) }
     }
 }
 
