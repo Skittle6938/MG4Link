@@ -21,6 +21,13 @@ object SpeechSynthesis {
     private const val INIT_TIMEOUT_S = 15L
     private const val SYNTH_TIMEOUT_S = 10L
 
+    /**
+     * An engine that was not running can refuse its first call and answer the same one seconds
+     * later (#100): each engine gets a second try after this pause before the next one is tried.
+     */
+    private const val TRIES = 2
+    private const val RETRY_PAUSE_MS = 1_500L
+
     class Spoken(val text: String, val language: String, val pcm: Wav.Pcm)
 
     /**
@@ -29,18 +36,43 @@ object SpeechSynthesis {
      */
     fun synthesize(context: Context, language: String, preferredEngine: String? = null, sentenceFor: (String) -> String?): Spoken? {
         for (engine in engines(context, preferredEngine)) {
-            val tts = open(context, engine) ?: continue
-            try {
-                val lang = listOf(language, "en").distinct().firstOrNull { available(tts, it) } ?: continue
-                val text = sentenceFor(lang) ?: return null
-                val pcm = toPcm(context, tts, text) ?: continue
-                AppLog.i("SpeechSynthesis: ${engine ?: "default engine"} said it in $lang (${pcm.rate} Hz)")
-                return Spoken(text, lang, pcm)
-            } finally {
-                tts.shutdown()
+            var nothingToSay = false
+            val spoken = retrying(TRIES, { Thread.sleep(RETRY_PAUSE_MS) }) { attempt ->
+                if (nothingToSay) return@retrying null
+                val name = engine ?: "default engine"
+                val tts = open(context, engine)
+                    ?: return@retrying failed(name, attempt, "it did not start")
+                try {
+                    val lang = listOf(language, "en").distinct().firstOrNull { available(tts, it) }
+                        ?: return@retrying failed(name, attempt, "it has neither $language nor en")
+                    val text = sentenceFor(lang) ?: run { nothingToSay = true; return@retrying null }
+                    val pcm = toPcm(context, tts, text)
+                        ?: return@retrying failed(name, attempt, "it gave no sound for the sentence")
+                    AppLog.i("SpeechSynthesis: $name said it in $lang (${pcm.rate} Hz)" + if (attempt > 1) " at try $attempt" else "")
+                    Spoken(text, lang, pcm)
+                } finally {
+                    tts.shutdown()
+                }
             }
+            if (spoken != null) return spoken
+            if (nothingToSay) return null
         }
         AppLog.w("SpeechSynthesis: the selected voice could not speak; check Settings, Sound")
+        return null
+    }
+
+    /** Says in the log at which step an engine failed, so that a report tells it (#100). */
+    private fun failed(engine: String, attempt: Int, why: String): Spoken? {
+        AppLog.w("SpeechSynthesis: $engine, try $attempt of $TRIES: $why")
+        return null
+    }
+
+    /** The first result [attempt] gives in [tries] tries (numbered from 1), with [pause] between two. */
+    internal fun <T : Any> retrying(tries: Int, pause: () -> Unit, attempt: (Int) -> T?): T? {
+        for (n in 1..tries) {
+            attempt(n)?.let { return it }
+            if (n < tries) pause()
+        }
         return null
     }
 
