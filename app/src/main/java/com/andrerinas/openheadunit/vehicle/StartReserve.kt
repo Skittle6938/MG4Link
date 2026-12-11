@@ -10,11 +10,11 @@ import kotlin.math.roundToInt
  * points more at arrival than ABRP whatever the distance (83/80, 66/62, 6/3): 0.9 kWh then.
  *
  * Worked out from the temperatures when the car is switched on, not when guidance starts:
- * [BASE_WH], plus the cabin (only while the climate is on, read live) and the battery (pack under [PACK_COLD_C]),
- * capped at [MAX_WH]. It fades with what the drive has already done: [FADE_KM] or [FADE_MIN],
+ * [BASE_WH], plus the cabin (only while the climate is on, and to cool it the A/C too, read live)
+ * and the battery (pack under [PACK_COLD_C]), capped at [MAX_WH]. It fades with what the drive has already done: [FADE_KM] or [FADE_MIN],
  * whichever comes first, so guidance started in a warm car, or later on, sets nothing aside.
  * Theoretical figures except the 0.9 kWh at 13 °C, to be checked this winter, and the cooling: on
- * a 125 km drive at 29 to 35 °C with the A/C on (#14, 2026-12-09) the car was at most 0.26 kWh
+ * a 125 km drive at 29 to 35 °C with the climate on (#14, 2026-12-09) the car was at most 0.26 kWh
  * above the steady model, after 5 km, where 50 Wh per degree set 750 Wh aside; 15 Wh per degree
  * sets 435 Wh aside there.
  */
@@ -32,13 +32,18 @@ object StartReserve {
     /**
      * The whole reserve, from the temperatures when the car was switched on. [cabinC] stands in
      * for nothing: without it the outside temperature is used, and without a setpoint 21 °C.
+     * [acOn] false is the fan alone, which cools nothing; null (unreadable) is taken as on.
      */
-    fun fullWh(climateOn: Boolean, setC: Float?, cabinC: Float?, outsideC: Float?, packC: Float?): Int {
+    fun fullWh(climateOn: Boolean, setC: Float?, cabinC: Float?, outsideC: Float?, packC: Float?, acOn: Boolean? = null): Int {
         var wh = BASE_WH.toFloat()
         val cabin = cabinC ?: outsideC
         if (climateOn && cabin != null) {
             val diff = (setC ?: DEFAULT_SET_C) - cabin
-            wh += if (diff > 0f) HEAT_WH_PER_C * diff else COOL_WH_PER_C * -diff
+            wh += when {
+                diff > 0f -> HEAT_WH_PER_C * diff
+                acOn == false -> 0f
+                else -> COOL_WH_PER_C * -diff
+            }
         }
         val pack = packC ?: outsideC
         if (pack != null && pack < PACK_COLD_C) wh += PACK_WH_PER_C * (PACK_COLD_C - pack)

@@ -16,8 +16,10 @@ import java.util.Random
  */
 class StartReservePropertyTest {
 
-    private data class Start(val climateOn: Boolean, val setC: Float?, val cabinC: Float?, val outsideC: Float?, val packC: Float?) {
-        fun fullWh() = StartReserve.fullWh(climateOn, setC, cabinC, outsideC, packC)
+    private data class Start(
+        val climateOn: Boolean, val setC: Float?, val cabinC: Float?, val outsideC: Float?, val packC: Float?, val acOn: Boolean?,
+    ) {
+        fun fullWh() = StartReserve.fullWh(climateOn, setC, cabinC, outsideC, packC, acOn)
     }
 
     /** Temperatures as DriveStart lets them through. */
@@ -27,6 +29,7 @@ class StartReservePropertyTest {
         r.orNull { r.floatIn(-40f, 80f) },
         r.orNull { r.floatIn(-40f, 60f) },
         r.orNull { r.floatIn(-40f, 80f) },
+        r.orNull { r.nextBoolean() },
     )
 
     @Test fun `the whole reserve is between 0 and its cap, and a colder pack never sets less aside`() {
@@ -42,6 +45,16 @@ class StartReservePropertyTest {
             val set = s.setC ?: StartReserve.DEFAULT_SET_C
             val away = if (s.cabinC!! < set) s.cabinC - further else s.cabinC + further
             assertTrue(s.copy(cabinC = away).fullWh() >= s.fullWh())
+        }
+    }
+
+    @Test fun `the air conditioning switched off never sets more aside, and changes nothing while the cabin is heated`() {
+        forAll({ r -> start(r) }, cases = 5_000) { s ->
+            val off = s.copy(acOn = false).fullWh()
+            assertTrue(off <= s.copy(acOn = true).fullWh())
+            assertEquals(s.copy(acOn = true).fullWh(), s.copy(acOn = null).fullWh())
+            val cabin = s.cabinC ?: s.outsideC
+            if (!s.climateOn || cabin == null || cabin <= (s.setC ?: StartReserve.DEFAULT_SET_C)) assertEquals(s.copy(acOn = true).fullWh(), off)
         }
     }
 

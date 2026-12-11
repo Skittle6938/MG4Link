@@ -6,9 +6,9 @@ import com.evsuite.hardware.saic.SaicClimate
 /**
  * When the car was switched on, and its temperatures then, for [StartReserve]. Fed every second
  * while the car is on (whether or not Android Auto is connected); a gap longer than [GAP_MS] means
- * the car was off, and the next reading starts a new drive. The climate and its setpoint are read
- * live for as long as the reserve lasts: switched on or off during the first 15 km or 15 minutes,
- * the reserve follows.
+ * the car was off, and the next reading starts a new drive. The climate, its A/C and its setpoint
+ * are read live for as long as the reserve lasts: switched on or off during the first 15 km or
+ * 15 minutes, the reserve follows.
  */
 object DriveStart {
     private const val GAP_MS = 20 * 60_000L
@@ -21,6 +21,8 @@ object DriveStart {
     @Volatile var packC: Float? = null; private set
     @Volatile var setC: Float? = null; private set
     @Volatile var climateOn = false; private set
+    /** The A/C itself; null while unreadable. */
+    @Volatile var acOn: Boolean? = null; private set
 
     @Synchronized
     fun onReading(nowMs: Long) {
@@ -32,6 +34,7 @@ object DriveStart {
             packC = read { EVHardware.getBatteryTemperatureCelsius() }?.takeIf { it in -40f..80f }
             setC = read { EVHardware.getTemperatureSetCelsius() }?.takeIf { it in 10f..35f }
             climateOn = read { SaicClimate.powerOn() } == true
+            acOn = read { SaicClimate.acOn() }
         }
         if (startOdometerKm == null) startOdometerKm = read { EVHardware.getOdometerKm() }
         lastSeenMs = nowMs
@@ -46,7 +49,8 @@ object DriveStart {
         // The climate as it is now, the temperatures as they were at the start.
         read { SaicClimate.powerOn() }?.let { climateOn = it }
         read { EVHardware.getTemperatureSetCelsius() }?.takeIf { it in 10f..35f }?.let { setC = it }
-        val full = StartReserve.fullWh(climateOn, setC, cabinC, outsideC, packC)
+        read { SaicClimate.acOn() }?.let { acOn = it }
+        val full = StartReserve.fullWh(climateOn, setC, cabinC, outsideC, packC, acOn)
         val odometer = read { EVHardware.getOdometerKm() }
         val start = startOdometerKm
         val km = if (odometer != null && start != null) odometer - start else 0f
@@ -56,7 +60,8 @@ object DriveStart {
     }
 
     fun describe(): String =
-        "climate=${if (climateOn) "on" else "off"} set=${setC ?: "-"} cabin=${cabinC ?: "-"} outside=${outsideC ?: "-"} pack=${packC ?: "-"}"
+        "climate=${if (climateOn) "on" else "off"} ac=${acOn?.let { if (it) "on" else "off" } ?: "-"} " +
+            "set=${setC ?: "-"} cabin=${cabinC ?: "-"} outside=${outsideC ?: "-"} pack=${packC ?: "-"}"
 
     private inline fun <T> read(block: () -> T?): T? = runCatching(block).getOrNull()
 }

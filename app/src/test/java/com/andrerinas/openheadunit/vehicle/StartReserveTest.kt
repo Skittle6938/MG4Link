@@ -23,12 +23,19 @@ class StartReserveTest {
 
     @Test
     fun `a hot start covers what the road showed and stays under one point of a 51 kWh pack`() {
-        // #14, 2026-12-09: 125 km at 29 to 35 °C with the A/C on, cabin and setpoint not readable.
+        // #14, 2026-12-09: 125 km at 29 to 35 °C with the climate on, cabin and setpoint not readable.
         // The car was at most 0.26 kWh above the steady model, after 5 km; 47.25 kWh were sent.
         val reserve = StartReserve.fullWh(climateOn = true, setC = null, cabinC = null, outsideC = 30f, packC = null)
         assertEquals(435, reserve)
         assertTrue(reserve >= 260)
         assertTrue(reserve * 100.0 / 47_250 < 1.0)
+    }
+
+    @Test
+    fun `with the air conditioning off the fan cools nothing, heating does not need it`() {
+        assertEquals(300, StartReserve.fullWh(climateOn = true, setC = null, cabinC = null, outsideC = 30f, packC = null, acOn = false))
+        assertEquals(435, StartReserve.fullWh(climateOn = true, setC = null, cabinC = null, outsideC = 30f, packC = null, acOn = true))
+        assertEquals(900, StartReserve.fullWh(climateOn = true, setC = 21f, cabinC = 13f, outsideC = 13f, packC = 15f, acOn = false))
     }
 
     @Test

@@ -23,6 +23,11 @@ import kotlin.math.max
  * 2.2.8: A and C raised 5 % (0.0097 to 0.0102, 0.424 to 0.445). Six trips by another MG4 since
  * 2.2.7-beta19 had Maps a little optimistic (forecast ÷ real 0.96 on average, 0.89 in rain and
  * wind); a slightly pessimistic forecast is better than an optimistic one (#14).
+ * 2.3.1-beta3: above 20 °C, A falls 0.8 % per °C up to 35 °C, the temperature coefficient of the
+ * tyre rolling resistance standard (ISO 28580), and the A/C rows of the climate table only count
+ * while the A/C itself is on, not for the fan alone. On the first hot trip recorded (#14: 125 km
+ * at 29 to 35 °C in a 51 kWh car) the battery gave 15 % less than the model, 138 Wh/km around
+ * 100 km/h for 169; the trip does not say whether its A/C was cooling.
  */
 object Mg4MapsEnergyModel {
 
@@ -73,9 +78,28 @@ object Mg4MapsEnergyModel {
     fun coldFactor(tempC: Float): Float =
         if (tempC >= 20f) 1f else max(0.55f, 0.72f + 0.0187f * (tempC - 5f)).coerceAtMost(1f)
 
-    /** Rolling resistance, N, with the cold surcharge; 20 °C when the temperature is unknown. */
-    fun a(variant: Mg4Variant, tempC: Float?): Float =
-        massKg(variant) * G * ROLLING / coldFactor(tempC ?: 20f)
+    /** Share of the rolling resistance that warm tyres lose per °C above [NEUTRAL_C] (ISO 28580). */
+    const val WARM_ROLLING_PER_C = 0.008f
+
+    /** Above this, the rolling resistance no longer falls. */
+    const val WARM_MAX_C = 35f
+
+    /** Where neither the cold surcharge nor the warm relief applies, and where the A/C rows start. */
+    private const val NEUTRAL_C = 20f
+
+    /** What is left of the rolling resistance on warm tyres: 1 up to 20 °C, 0.92 at 30 °C, 0.88 from 35 °C. */
+    fun warmFactor(tempC: Float): Float =
+        1f - WARM_ROLLING_PER_C * (tempC.coerceIn(NEUTRAL_C, WARM_MAX_C) - NEUTRAL_C)
+
+    /** Rolling resistance, N, with the cold surcharge and the warm relief; 20 °C when the temperature is unknown. */
+    fun a(variant: Mg4Variant, tempC: Float?): Float {
+        val t = tempC ?: NEUTRAL_C
+        return massKg(variant) * G * ROLLING / coldFactor(t) * warmFactor(t)
+    }
+
+    /** The table with the A/C off: nothing cools, so the rows above 20 °C keep the electronics only. */
+    private fun withoutCooling(rows: List<Pair<Float, Int>>): List<Pair<Float, Int>> =
+        rows.map { (t, w) -> if (t > NEUTRAL_C) t to ELECTRONICS_W else t to w }
 
     data class Model(
         val a: Float,
@@ -86,6 +110,8 @@ object Mg4MapsEnergyModel {
         val climateOn: Boolean?,
         /** (outside °C, W) rows for Maps' auxiliary power table. */
         val aux: List<Pair<Float, Int>>,
+        /** A/C switched on; null = unreadable, taken as on. */
+        val acOn: Boolean? = null,
     )
 
     /**
@@ -98,24 +124,30 @@ object Mg4MapsEnergyModel {
         val cScale: Float = 1f,
         val tempC: Float? = null,
         val climateOn: Boolean? = null,
+        val acOn: Boolean? = null,
     ) {
         val active: Boolean get() = this != TestOverrides()
     }
 
     @Volatile var test = TestOverrides()
 
-    fun build(variant: Mg4Variant, tempC: Float?, climateOn: Boolean?, test: TestOverrides = this.test): Model {
+    fun build(
+        variant: Mg4Variant, tempC: Float?, climateOn: Boolean?, test: TestOverrides = this.test, acOn: Boolean? = null,
+    ): Model {
         // NaN is no temperature: every figure from the model would be NaN and the arrival estimate
         // would throw. The car's readers keep it to -40 to 60 °C; the model no longer relies on it.
         val temp = test.tempC?.takeUnless { it.isNaN() } ?: tempC?.takeUnless { it.isNaN() }
         val climate = test.climateOn ?: climateOn
+        // Heating does not need the A/C; cooling does. Unreadable is taken as on, as before.
+        val ac = test.acOn ?: acOn
+        val rows = if (hasHeatPump(variant)) AUX_HEAT_PUMP_W else AUX_W
         val aux = when {
             test.auxW != null -> AUX_W.map { it.first to test.auxW }
             climate == false -> AUX_W.map { it.first to ELECTRONICS_W }
-            hasHeatPump(variant) -> AUX_HEAT_PUMP_W
-            else -> AUX_W
+            ac == false -> withoutCooling(rows)
+            else -> rows
         }
-        return Model(a(variant, temp) * test.aScale, c(temp) * test.cScale, temp, climate, aux)
+        return Model(a(variant, temp) * test.aScale, c(temp) * test.cScale, temp, climate, aux, ac)
     }
 
     /** The temperature to send: [held] until [live] has moved [TEMP_HYSTERESIS_C] away from it. */

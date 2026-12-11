@@ -153,7 +153,8 @@ object TripRecorder {
                 cabinTempC = runCatching { EVHardware.getCabinTemperatureCelsius() }.getOrNull()?.takeIf { it in -40f..80f },
                 setTempC = runCatching { EVHardware.getTemperatureSetCelsius() }.getOrNull()?.takeIf { it in 10f..35f },
                 fanStep = runCatching { EVHardware.getFanSpeed() }.getOrNull()?.takeIf { it in 0..20 },
-                acOn = runCatching { EVHardware.getAcOn() }.getOrNull(),
+                // The car's own climate service first: the generic property answers on no MG4 seen so far (#14).
+                acOn = runCatching { SaicClimate.acOn() }.getOrNull() ?: runCatching { EVHardware.getAcOn() }.getOrNull(),
                 regenLevel = runCatching { EVHardware.getRegenLevel()?.value }.getOrNull(),
                 driveMode = runCatching { EVHardware.getDriveMode()?.value }.getOrNull(),
             )
@@ -175,7 +176,7 @@ object TripRecorder {
     private fun model(trip: TripLog): TripLog.Model? {
         if (!trip.header.optBoolean("mapsModel")) return null
         val variant = Mg4Variant.entries.firstOrNull { it.label == trip.header.optString("version") } ?: return null
-        val model = Mg4MapsEnergyModel.build(variant, tempC, climateOn)
+        val model = Mg4MapsEnergyModel.build(variant, tempC, climateOn, acOn = slow?.acOn)
         return TripLog.Model(model.a, model.c, MapsModelTrip.auxWatts(model)) { MapsModelTrip.modelWatts(model, it) }
     }
 

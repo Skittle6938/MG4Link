@@ -137,7 +137,7 @@ object Mg4EnergyReporter {
             val seconds = com.andrerinas.openheadunit.hud.ArrivalBattery.remainingSeconds(now)
             AppLog.i("$TAG arrival $percent% at the next stop: ${meters / 1000} km in ${seconds?.div(60) ?: "?"} min, " +
                 "battery ${"%.1f".format(snap.batteryPercent)}% ${snap.currentWh}/${snap.capacityWh}Wh, reserve ${reserveWh}Wh, " +
-                "model A=%.0fN C=%.3f temp=%s climate=%s".format(model.a, model.c, model.tempC ?: "-", model.climateOn ?: "-"))
+                "model A=%.0fN C=%.3f temp=%s climate=%s ac=%s".format(model.a, model.c, model.tempC ?: "-", model.climateOn ?: "-", model.acOn ?: "-"))
         }
     }
 
@@ -156,7 +156,8 @@ object Mg4EnergyReporter {
         val live = (outsideTemp ?: readOutsideTemp())?.takeIf { it in -40f..60f }
         heldTemp = Mg4MapsEnergyModel.heldTemp(heldTemp, live)
         val climate = runCatching { com.evsuite.hardware.saic.SaicClimate.powerOn() }.getOrNull()
-        return Mg4MapsEnergyModel.build(variant, heldTemp, climate)
+        val ac = runCatching { com.evsuite.hardware.saic.SaicClimate.acOn() }.getOrNull()
+        return Mg4MapsEnergyModel.build(variant, heldTemp, climate, acOn = ac)
     }
 
     private fun sendNow(force: Boolean) {
