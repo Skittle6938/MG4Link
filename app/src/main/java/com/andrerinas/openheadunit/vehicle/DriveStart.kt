@@ -26,7 +26,8 @@ object DriveStart : DriveStartTracker(RealCar, log = { AppLog.i("MG4Link drive s
  * A drive outlives the app: restarted on the road (an update, a crash, the head unit rebooting),
  * or started again after a short stop, the app would otherwise take it for a new one and set a
  * whole reserve aside again. What it takes to go on is kept in a [Store] with the time the car was
- * last seen, written when a drive starts and then every [SAVE_EVERY_MS] at most, so that the stop
+ * last seen, written when a drive starts, when the car goes off ([carGoingOff], so that the stop is
+ * timed from there) and every [SAVE_EVERY_MS] at most in between: cut off without a word, the stop
  * is known to that nearly. Those times are the wall clock's, the only one that outlives a reboot;
  * when it went back, it says nothing about the stop and the drive is a new one.
  *
@@ -71,7 +72,7 @@ open class DriveStartTracker(
     /** The A/C itself; null while unreadable. */
     @Volatile var acOn: Boolean? = null; private set
 
-    private var unsaved = true
+    @Volatile private var unsaved = true
     private var savedAtMs = 0L
 
     @Synchronized
@@ -106,6 +107,17 @@ open class DriveStartTracker(
         }
         lastSeenMs = nowMs
         if (unsaved || nowMs - savedAtMs >= SAVE_EVERY_MS) save(nowMs)
+    }
+
+    /**
+     * The head unit shuts down with the car: the drive is written again at the next reading, within
+     * a second, so that the stop counts from here and not from the last periodic write. On an SWI69
+     * car the shutdown signal ended each of the 8 drives in its logs, 6 to 12 s before the app's last
+     * line (2026-12-09 to 11). It also ends the head unit's short wake-ups while the car is parked
+     * (18 there, 15 s long), but those are over before the first reading: nothing is written then.
+     */
+    fun carGoingOff() {
+        unsaved = true
     }
 
     /**

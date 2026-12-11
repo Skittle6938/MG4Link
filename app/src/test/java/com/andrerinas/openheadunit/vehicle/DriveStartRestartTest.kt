@@ -123,6 +123,36 @@ class DriveStartRestartTest {
     }
 
     @Test
+    fun `the car going off is written at once - a stop of 29 minutes is then the same drive`() {
+        val drive = coldDrive(minutes = 11).apply { runs(30) }
+        // The head unit shuts down with the car: one more reading, and it is off.
+        drive.carGoingOff()
+        drive.runs(1)
+
+        world.trueMs += 29 * 60_000L
+        world.reboot()
+        car.outside = 4f
+        val after = app().apply { reads() }
+
+        assertEquals(5f, after.outsideC)
+        assertEquals("the drive goes on: started 40 min ago, the car last seen 1740 s ago", logs.last())
+    }
+
+    @Test
+    fun `cut off without a word, the stop counts from the last write - 29 minutes can be a new drive`() {
+        coldDrive(minutes = 11).apply { runs(30) }
+
+        // Last written a minute and a half before: the 29 minutes off count as 30 and a half.
+        world.trueMs += 29 * 60_000L
+        world.reboot()
+        car.outside = 4f
+        val after = app().apply { reads() }
+
+        assertEquals(4f, after.outsideC)
+        assertEquals("new drive, the car was last seen 30 min ago", logs.last())
+    }
+
+    @Test
     fun `after 45 minutes off it is a new drive, with the temperatures of now`() {
         coldDrive(minutes = 10)
 

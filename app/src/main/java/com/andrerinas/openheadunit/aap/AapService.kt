@@ -729,6 +729,8 @@ class AapService : Service(), UsbReceiver.Listener {
                 }
                 Intent.ACTION_SHUTDOWN -> {
                     AppLog.i("WakeDetect: SHUTDOWN (system shutting down, not hibernating)")
+                    // The stop is timed from here for the start reserve of the next drive.
+                    com.andrerinas.openheadunit.vehicle.DriveStart.carGoingOff()
                     tearDownBeforeShutdown { goAsync() }
                 }
                 else -> {
