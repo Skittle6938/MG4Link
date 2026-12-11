@@ -214,8 +214,9 @@ more than ten approximate ones.
   the surface as it is, nothing is cut or stretched. A new size takes one reconnection of a few
   seconds. Otherwise MG4Link shows the main picture there whenever its own projection screen is
   not in front. The calls are described in `aap/ProjectionTileService.kt`.
-- The same apps can follow the guidance: MG4Link broadcasts `com.andrerinas.headunitrevived.NAVIGATION_UPDATE`
-  (permission `com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE`) about every second, with
+- Any app installed on the head unit can follow the guidance, whatever its signing key: MG4Link
+  broadcasts `com.andrerinas.headunitrevived.NAVIGATION_UPDATE` about every second to the apps that
+  declare `<uses-permission android:name="com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE" />`, with
   the extras listed in `contract/…/HeadUnitIntent.kt`. `arrival_battery_percent` is the battery left at
   the next stop as MG4Link estimates it, the extra map's figure, or -1 without one (#92): the
   consumption model sent to Google Maps at the trip's average speed, so it can differ a little from

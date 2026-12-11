@@ -21,11 +21,11 @@ class NavigationUpdateManifestTest {
         return (0 until nodes.length).map { nodes.item(it) as Element }
     }
 
-    @Test fun `the permission the broadcast is sent with is declared, with signature protection`() {
+    @Test fun `the permission the broadcast is sent with is declared, open to any app that asks for it`() {
         val permission = permissions("src/main/AndroidManifest.xml")
             .firstOrNull { it.getAttribute("android:name") == NavigationUpdateIntent.BROADCAST_PERMISSION }
         assertNotNull("${NavigationUpdateIntent.BROADCAST_PERMISSION} is declared by no app", permission)
-        assertEquals("signature", permission!!.getAttribute("android:protectionLevel"))
+        assertEquals("normal", permission!!.getAttribute("android:protectionLevel"))
     }
 
     @Test fun `the debug build takes that same declaration away for its own`() {

@@ -71,5 +71,5 @@ com.allgo.app.androidauto.permission.SESSION_STATE
 com.allgo.app.androidauto.permission.ASSISTANT_COMMAND
 # signature: platform-signed apps show the Android Auto picture in a home-screen tile (#82).
 com.allgo.app.androidauto.permission.PROJECTION_TILE
-# signature: platform-signed apps follow the guidance broadcast; renamed to the name it is sent with (#104).
+# normal: any installed app that declares it follows the guidance broadcast, read-only (#104).
 com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE
