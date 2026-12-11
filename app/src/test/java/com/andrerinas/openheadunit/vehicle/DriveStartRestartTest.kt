@@ -18,7 +18,9 @@ import java.util.Random
  * A drive across what interrupts the app: restarted on the road, the head unit rebooting, a short
  * stop with the head unit off. Each was a new start for an app that only had its memory, and since
  * the temperatures are asked again (DriveStartTest) a whole reserve would be set aside again in a
- * warm car. The drive is kept with the time the car was last seen, to within two minutes.
+ * warm car. The drive is kept with the time the car was last seen, to within two minutes, once
+ * the car has been seen for a minute: a parked car's head unit that boots for a few seconds keeps
+ * nothing.
  */
 class DriveStartRestartTest {
 
@@ -88,7 +90,7 @@ class DriveStartRestartTest {
         // Half of the 15 km are done since the start: half is left, as for the app that never stopped.
         assertEquals(750, after.reserve())
         assertEquals(before.reserve(), after.reserve())
-        assertEquals("the drive goes on: started 5 min ago, the car last seen 80 s ago", logs.last())
+        assertEquals("the drive goes on: started 5 min ago, the car last seen 20 s ago", logs.last())
     }
 
     @Test
@@ -124,10 +126,11 @@ class DriveStartRestartTest {
 
     @Test
     fun `the car going off is written at once - a stop of 29 minutes is then the same drive`() {
-        val drive = coldDrive(minutes = 11).apply { runs(30) }
+        val drive = coldDrive(minutes = 11).apply { runs(90) }
         // The head unit shuts down with the car: one more reading, and it is off.
         drive.carGoingOff()
         drive.runs(1)
+        assertEquals("the head unit shuts down: the drive is written with the car seen until now", logs.last())
 
         world.trueMs += 29 * 60_000L
         world.reboot()
@@ -135,12 +138,12 @@ class DriveStartRestartTest {
         val after = app().apply { reads() }
 
         assertEquals(5f, after.outsideC)
-        assertEquals("the drive goes on: started 40 min ago, the car last seen 1740 s ago", logs.last())
+        assertEquals("the drive goes on: started 41 min ago, the car last seen 1740 s ago", logs.last())
     }
 
     @Test
     fun `cut off without a word, the stop counts from the last write - 29 minutes can be a new drive`() {
-        coldDrive(minutes = 11).apply { runs(30) }
+        coldDrive(minutes = 11).apply { runs(90) }
 
         // Last written a minute and a half before: the 29 minutes off count as 30 and a half.
         world.trueMs += 29 * 60_000L
@@ -164,12 +167,13 @@ class DriveStartRestartTest {
         assertEquals(6f, after.outsideC)
         // 300 Wh + 75 Wh for each of the 15 degrees to 21 °C.
         assertEquals(1425, after.reserve())
-        assertEquals("new drive, the car was last seen 45 min ago", logs.last())
+        // Last written a minute before the stop.
+        assertEquals("new drive, the car was last seen 46 min ago", logs.last())
     }
 
     @Test
     fun `restarted before the car answered, the app still asks`() {
-        val before = app().apply { reads(); runs(5) }
+        val before = app().apply { reads(); runs(70) }
         assertNull(before.outsideC)
 
         world.trueMs += 3_000
@@ -178,8 +182,71 @@ class DriveStartRestartTest {
         car.outside = 5f; car.climate = true
         after.runs(1)
         assertEquals(5f, after.outsideC)
-        // 9 s of the 15 min are gone since the start, which the restart did not move.
-        assertEquals(1485, after.reserve())
+        // 74 s of the 15 min are gone since the start, which the restart did not move.
+        assertEquals(1377, after.reserve())
+    }
+
+    @Test
+    fun `restarted in its first minute, the app starts the drive again and still asks`() {
+        app().apply { reads(); runs(5) }
+        assertEquals(0, kept.saves)
+
+        world.trueMs += 3_000
+        val after = app().apply { reads() }
+        assertEquals("new drive, none to go on with", logs.last())
+        assertNull(after.outsideC)
+        car.outside = 5f; car.climate = true
+        after.runs(1)
+        assertEquals(5f, after.outsideC)
+        // The start moved by the 8 s before the restart: nothing next to the 15 minutes.
+        assertEquals(1498, after.reserve())
+    }
+
+    @Test
+    fun `a head unit up for a moment while the car is parked leaves the kept drive as it was`() {
+        val drive = coldDrive(minutes = 10)
+        drive.carGoingOff()
+        drive.runs(1)
+        val asLeft = kept.text
+        val writes = kept.saves
+
+        // 40 minutes later it boots, reads the car for 13 s and shuts down, as it does now and then.
+        world.trueMs += 40 * 60_000L
+        world.reboot()
+        app().apply { reads(); runs(2); carGoingOff(); runs(11) }
+        assertEquals(asLeft, kept.text)
+        assertEquals(writes, kept.saves)
+
+        // The real start 10 minutes after that is a new drive, with its whole reserve.
+        world.trueMs += 10 * 60_000L
+        world.reboot()
+        car.outside = 6f
+        val after = app().apply { reads() }
+        assertEquals(6f, after.outsideC)
+        assertEquals(1425, after.reserve())
+        assertEquals("new drive, the car was last seen 50 min ago", logs.last())
+    }
+
+    @Test
+    fun `such moments after a stop do not make the stop look shorter`() {
+        val drive = coldDrive(minutes = 10)
+        drive.carGoingOff()
+        drive.runs(1)
+
+        // Four of them in the nine minutes after the stop, as on an SWI69 car.
+        val momentMs = 2 * 60_000L + 13_000L
+        repeat(4) {
+            world.trueMs += 2 * 60_000L
+            world.reboot()
+            app().apply { reads(); runs(2); carGoingOff(); runs(11) }
+        }
+        // 31 minutes after the stop, 22 after the last of them: a new drive.
+        world.trueMs += 31 * 60_000L - 4 * momentMs
+        world.reboot()
+        car.outside = 6f
+        val after = app().apply { reads() }
+        assertEquals(6f, after.outsideC)
+        assertEquals("new drive, the car was last seen 31 min ago", logs.last())
     }
 
     @Test
@@ -194,22 +261,22 @@ class DriveStartRestartTest {
         assertEquals(6f, after.outsideC)
         assertEquals(1425, after.reserve())
         assertEquals("new drive, none to go on with", logs.last())
-        assertTrue(logs.any { it.startsWith("the clock went back 8 min") })
+        assertTrue(logs.any { it.startsWith("the clock went back 9 min") })
     }
 
     @Test
     fun `a clock a minute behind was only set right - the drive goes on`() {
         coldDrive(minutes = 5)
 
-        // Last written 4 min after the start; 80 s later the clock reads 10 s before that.
+        // Last written 5 min after the start; 20 s later the clock reads 70 s before that.
         world.trueMs += 20_000
         world.clockAheadMs = -90_000L
         car.outside = 6f
         val after = app().apply { reads() }
 
         assertEquals(5f, after.outsideC)
-        // The 4 minutes that were written are gone for sure: 1100 of the 1500 Wh are left.
-        assertEquals(1100, after.reserve())
+        // The 5 minutes that were written are gone for sure: 1000 of the 1500 Wh are left.
+        assertEquals(1000, after.reserve())
     }
 
     @Test
@@ -226,18 +293,21 @@ class DriveStartRestartTest {
     }
 
     @Test
-    fun `the drive is written when it starts and then every two minutes, not at each reading`() {
+    fun `the drive is first written after a minute and then every two minutes, not at each reading`() {
         car.outside = 5f
-        val drive = app().apply { reads() }
+        val drive = app().apply { reads(); runs(59) }
+        assertEquals(0, kept.saves)
+        drive.runs(1)
         assertEquals(1, kept.saves)
-        drive.runs(60 * 60)
-        assertEquals(1 + 30, kept.saves)
+        drive.runs(59 * 60)
+        assertEquals(1 + 29, kept.saves)
+        assertEquals(60_000L, DriveStartTracker.SETTLE_MS)
         assertEquals(2 * 60_000L, DriveStartTracker.SAVE_EVERY_MS)
     }
 
     @Test
     fun `a reading that comes late is written at once`() {
-        val drive = app().apply { reads(); runs(14) }
+        val drive = app().apply { reads(); runs(70) }
         assertEquals(1, kept.saves)
         car.outside = 5f
         drive.runs(1)
@@ -358,6 +428,8 @@ class DriveStartRestartTest {
 
             // In between, it depends on when the drive was last written: up to two minutes before the stop.
             when {
+                // Seen for less than a minute, nothing was kept: a new drive whatever the stop.
+                c.droveS * 1_000L < DriveStartTracker.SETTLE_MS -> assertEquals(9f, second.outsideC)
                 c.stopMs <= DriveStartTracker.GAP_MS - DriveStartTracker.SAVE_EVERY_MS -> assertEquals(5f, second.outsideC)
                 c.stopMs > DriveStartTracker.GAP_MS -> assertEquals(9f, second.outsideC)
             }
@@ -370,7 +442,8 @@ class DriveStartRestartTest {
     )
 
     private fun interruption(r: Random) = Interruption(
-        droveS = r.intIn(0..20 * 60),
+        // A minute at least: before that, nothing is kept.
+        droveS = r.intIn(60..20 * 60),
         kmDriven = r.floatIn(0f, 20f),
         offMs = r.longIn(0L..25 * 60_000L),
         rebooted = r.nextBoolean(),
@@ -380,6 +453,45 @@ class DriveStartRestartTest {
         climate = r.nextBoolean(),
         ac = r.orNull { r.nextBoolean() },
     )
+
+    private data class Moment(val keptBefore: Boolean, val offMs: Long, val seenS: Int, val offAtS: Int?)
+
+    @Test
+    fun `seen for less than a minute, the app writes nothing whatever was kept and whenever it goes off`() {
+        forAll({ r ->
+            Moment(r.nextBoolean(), r.longIn(0L..3 * 3_600_000L), r.intIn(0..59), r.orNull { r.intIn(0..59) })
+        }, cases = 300) { c ->
+            val car = FakeStartCar().apply { outside = 5f }
+            val world = World()
+            val kept = Memory()
+            fun app() = DriveStartTracker(car, wallClock = { world.wallMs }).also { it.store = kept }
+
+            if (c.keptBefore) {
+                val drive = app()
+                drive.onReading(world.sinceBootMs)
+                repeat(5 * 60) {
+                    world.trueMs += 1_000
+                    drive.onReading(world.sinceBootMs)
+                }
+            }
+            val asLeft = kept.text
+            val writes = kept.saves
+
+            world.trueMs += c.offMs
+            world.reboot()
+            val moment = app()
+            if (c.offAtS == 0) moment.carGoingOff()
+            moment.onReading(world.sinceBootMs)
+            for (s in 1..c.seenS) {
+                if (c.offAtS == s) moment.carGoingOff()
+                world.trueMs += 1_000
+                moment.onReading(world.sinceBootMs)
+            }
+
+            assertEquals(asLeft, kept.text)
+            assertEquals(writes, kept.saves)
+        }
+    }
 
     @Test
     fun `interrupted at any moment for up to 25 minutes, the reserve is what it would have been`() {

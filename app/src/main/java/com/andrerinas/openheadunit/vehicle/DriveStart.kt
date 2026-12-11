@@ -10,10 +10,12 @@ object DriveStart : DriveStartTracker(RealCar, log = { AppLog.i("MG4Link drive s
 
 /**
  * When the car was switched on, and its temperatures then, for [StartReserve]. Fed every second
- * while the car is on (whether or not Android Auto is connected); a gap longer than [GAP_MS] means
- * the car was off, and the next reading starts a new drive. The climate, its A/C and its setpoint
- * are read live for as long as the reserve lasts: switched on or off during the first 15 km or
- * 15 minutes, the reserve follows.
+ * once [Mg4EnergyProvider] reads the car: from the app's start, or after a boot of the head unit
+ * from the first phone connection (the app is then born before the profile unlocks), and from
+ * there on with or without Android Auto. A gap longer than [GAP_MS] means the car was off, and the
+ * next reading starts a new drive. The climate, its A/C and its setpoint are read live for as long
+ * as the reserve lasts: switched on or off during the first 15 km or 15 minutes, the reserve
+ * follows.
  *
  * The first reading can come before the car answers: when the app has just started (after an
  * update, or with the head unit), its link to the car's services is made a few seconds later. Read
@@ -26,10 +28,16 @@ object DriveStart : DriveStartTracker(RealCar, log = { AppLog.i("MG4Link drive s
  * A drive outlives the app: restarted on the road (an update, a crash, the head unit rebooting),
  * or started again after a short stop, the app would otherwise take it for a new one and set a
  * whole reserve aside again. What it takes to go on is kept in a [Store] with the time the car was
- * last seen, written when a drive starts, when the car goes off ([carGoingOff], so that the stop is
- * timed from there) and every [SAVE_EVERY_MS] at most in between: cut off without a word, the stop
- * is known to that nearly. Those times are the wall clock's, the only one that outlives a reboot;
- * when it went back, it says nothing about the stop and the drive is a new one.
+ * last seen, written when the car goes off ([carGoingOff], so that the stop is timed from there)
+ * and every [SAVE_EVERY_MS] at most before that: cut off without a word, the stop is known to that
+ * nearly. Those times are the wall clock's, the only one that outlives a reboot; when it went back,
+ * it says nothing about the stop and the drive is a new one.
+ *
+ * Nothing is written before the car has been seen for [SETTLE_MS]. A parked car's head unit boots
+ * for a moment now and then: 21 times on 2026-12-10 on an SWI69 car, some 15 s each, often 4 in a
+ * row in the minutes after a stop. No phone connected in those, so the car was not read; but read
+ * then (a phone left plugged in), it would be taken for seen: the stop would look shorter, or a
+ * drive would start that the real start then goes on with, its reserve spent.
  *
  * Apart from [DriveStart] so that tests can stand in for the car, the clock and the storage.
  */
@@ -72,13 +80,19 @@ open class DriveStartTracker(
     /** The A/C itself; null while unreadable. */
     @Volatile var acOn: Boolean? = null; private set
 
-    @Volatile private var unsaved = true
+    /** This run's first reading: nothing is written before [SETTLE_MS] from there. */
+    private var seenSinceMs = 0L
+    @Volatile private var goingOff = false
+    private var unsaved = true
     private var savedAtMs = 0L
 
     @Synchronized
     fun onReading(nowMs: Long) {
         val firstReading = !started
-        if (firstReading) resume(nowMs)
+        if (firstReading) {
+            seenSinceMs = nowMs
+            resume(nowMs)
+        }
         val unseenMs = nowMs - lastSeenMs
         if (!started || unseenMs > GAP_MS) {
             log(if (started) "new drive, the car was last seen ${unseenMs / 60_000} min ago" else "new drive, none to go on with")
@@ -106,6 +120,13 @@ open class DriveStartTracker(
             }
         }
         lastSeenMs = nowMs
+        // Up for a moment only, the head unit leaves what was kept as it was.
+        if (nowMs - seenSinceMs < SETTLE_MS) return
+        if (goingOff) {
+            goingOff = false
+            unsaved = true
+            log("the head unit shuts down: the drive is written with the car seen until now")
+        }
         if (unsaved || nowMs - savedAtMs >= SAVE_EVERY_MS) save(nowMs)
     }
 
@@ -113,11 +134,10 @@ open class DriveStartTracker(
      * The head unit shuts down with the car: the drive is written again at the next reading, within
      * a second, so that the stop counts from here and not from the last periodic write. On an SWI69
      * car the shutdown signal ended each of the 8 drives in its logs, 6 to 12 s before the app's last
-     * line (2026-12-09 to 11). It also ends the head unit's short wake-ups while the car is parked
-     * (18 there, 15 s long), but those are over before the first reading: nothing is written then.
+     * line (2026-12-09 to 11). Cut off without it, the periodic write stands.
      */
     fun carGoingOff() {
-        unsaved = true
+        goingOff = true
     }
 
     /**
@@ -168,7 +188,7 @@ open class DriveStartTracker(
         outsideC = kept.outsideC
         packC = kept.packC
         started = true
-        // The car is seen again: say so at once, not at the next periodic save.
+        // The car is seen again: written as soon as that has lasted, not at the next periodic save.
         unsaved = true
     }
 
@@ -231,6 +251,9 @@ open class DriveStartTracker(
 
         /** The drive is written again this often at most: the storage is flash, and the stop need not be known closer. */
         const val SAVE_EVERY_MS = 2 * 60_000L
+
+        /** How long a run of the app must have seen the car before it writes anything: longer than a parked head unit stays up. */
+        const val SETTLE_MS = 60_000L
 
         /** A clock this much behind the last time the car was seen was only set right; further back, it is not to be trusted. */
         const val CLOCK_SLACK_MS = 2 * 60_000L
