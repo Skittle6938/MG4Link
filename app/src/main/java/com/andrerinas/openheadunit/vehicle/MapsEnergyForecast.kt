@@ -58,18 +58,22 @@ object MapsEnergyForecast {
         val f = message.forecast
         if (!f.hasEnergyAtNextStop() && f.stopDetailsCount == 0) return null
         return Forecast(
-            nextStop = if (f.hasEnergyAtNextStop()) atDistance(f.energyAtNextStop) else null,
+            nextStop = if (f.hasEnergyAtNextStop()) arrival(f.energyAtNextStop) else null,
             toEmpty = if (f.hasDistanceToEmpty()) atDistance(f.distanceToEmpty) else null,
             nextCharging = if (f.hasNextChargingStop()) charging(f.nextChargingStop) else null,
             stops = f.stopDetailsList.map { s ->
                 Stop(
-                    if (s.hasExpectedArrivalEnergy()) atDistance(s.expectedArrivalEnergy) else null,
+                    if (s.hasExpectedArrivalEnergy()) arrival(s.expectedArrivalEnergy) else null,
                     if (s.hasChargingInfo()) charging(s.chargingInfo) else null,
                 )
             },
             atMs = nowMs,
         )
     }
+
+    /** An arrival with no energy in it is no forecast: shown as 0 %, it would read as an empty battery. */
+    private fun arrival(e: NavigationStatus.EnergyAtDistance): AtDistance? =
+        if (e.hasArrivalBatteryEnergyWh()) atDistance(e) else null
 
     private fun atDistance(e: NavigationStatus.EnergyAtDistance) = AtDistance(
         meters = if (e.hasDistanceMeters()) e.distanceMeters else 0,

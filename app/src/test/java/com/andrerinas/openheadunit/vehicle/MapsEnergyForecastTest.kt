@@ -73,6 +73,15 @@ class MapsEnergyForecastTest {
         assertNull(MapsEnergyForecast.current(1_000))
     }
 
+    @Test fun `an arrival without energy is no forecast, not an empty battery`() {
+        val atStop = NavigationStatus.EnergyAtDistance.newBuilder().setDistanceMeters(12_000).setTimeToArrivalSeconds(600)
+        val message = NavigationStatus.VehicleEnergyForecast.newBuilder().setForecast(
+            NavigationStatus.EnergyForecast.newBuilder().setEnergyAtNextStop(atStop).setForecastQuality(1)
+        ).build()
+        val forecast = MapsEnergyForecast.from(message, 0L)!!
+        assertNull(forecast.nextStop)
+    }
+
     @Test fun `the log line holds figures only`() {
         val f = MapsEnergyForecast.from(parse(real), 1_000)!!
         assertEquals("next stop 19 km, 20 % (charge), destination 210 km, 31 %, range 56 km, 2 charge(s): " +

@@ -213,9 +213,9 @@ class AapNavigation(
             }
             else -> {
                 if (AppLog.LOG_DEBUG) AppLog.d("Nav: passthrough type ${message.type}")
-                // Kinds only sent to head units that ask for a newer protocol version (0x8009 route):
-                // logged raw until they are decoded, cut short.
-                AppLog.i("Nav: unknown message 0x${message.type.toString(16)} " + hexPreview(message))
+                // Kinds only sent to head units that ask for a newer protocol version: the 0x8009
+                // route holds positions, so only the kind and the size are logged, never the content.
+                AppLog.i("Nav: unknown message 0x${message.type.toString(16)} size ${(message.size - message.dataOffset).coerceAtLeast(0)}")
                 // A message kind this app does not know at all (#86): all its fields are unknown ones.
                 runCatching { message.parse(com.google.protobuf.Empty.newBuilder()).buildPartial() }.getOrNull()?.let {
                     NavFieldProbe.check("type ${message.type}", it, helper.nowElapsedRealtimeMs())

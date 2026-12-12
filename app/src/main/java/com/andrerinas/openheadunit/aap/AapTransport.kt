@@ -636,8 +636,10 @@ class AapTransport(
             val testVersion = runCatching {
                 android.provider.Settings.Global.getString(context.contentResolver, Messages.TEST_VERSION_KEY)
             }.getOrNull()
-            val askedVersion = Messages.parseVersion(testVersion)?.let { "${it.first}.${it.second}" } ?: Messages.DEFAULT_VERSION
-            AppLog.i("Handshake: asking for protocol version $askedVersion" + if (testVersion != null) " (test override '$testVersion')" else "")
+            val askedVersion = Messages.versionToAsk(testVersion)
+            AppLog.i("Handshake: asking for protocol version $askedVersion" +
+                (if (testVersion != null) " (test override '$testVersion')" else "") +
+                (if (Messages.legacyFallback) " (the phone refused ${Messages.DEFAULT_VERSION} earlier)" else ""))
             Messages.askedVersion = Messages.parseVersion(askedVersion)!!
             val version = Messages.versionRequest(askedVersion)
             var ret = -1
@@ -706,6 +708,14 @@ class AapTransport(
                 SystemClock.sleep(200)
             }
 
+            val versionStatus = if (received) Messages.versionResponseStatus(buffer, ret) else null
+            if (Messages.shouldFallBack(askedVersion, versionStatus, received, peerSentBytes)) {
+                // A phone that does not take the newer version: the next connection asks the old one.
+                Messages.legacyFallback = true
+                AppLog.w("Handshake: the phone refused protocol $askedVersion (status=$versionStatus, " +
+                    "response=$received); next connections ask for ${Messages.LEGACY_VERSION}")
+                return false
+            }
             if (!received) {
                 AppLog.e("Handshake: Version request/response failed after $attempt attempt(s). last ret: $ret")
                 if (!peerSentBytes && !transportError) {

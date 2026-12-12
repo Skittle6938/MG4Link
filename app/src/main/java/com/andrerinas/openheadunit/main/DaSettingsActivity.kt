@@ -985,7 +985,8 @@ class DaSettingsActivity : BaseActivity() {
             .setView(box)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val typed = input.text.toString().trim().toIntOrNull()
-                save(if (typed == null) 0 else typed.coerceIn(range))
+                // Empty or 0 means Automatic; any other number is brought into the range.
+                save(if (typed == null || typed == 0) 0 else typed.coerceIn(range))
             }
             .setNeutralButton(R.string.dset_auto) { _, _ -> save(0) }
             .setNegativeButton(R.string.cancel, null)

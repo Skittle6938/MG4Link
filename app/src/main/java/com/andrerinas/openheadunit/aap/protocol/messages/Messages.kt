@@ -17,6 +17,38 @@ object Messages {
     /** Name of the Settings.Global key that overrides [DEFAULT_VERSION], for tests on the car. */
     const val TEST_VERSION_KEY = "mg4link_test_protocol_version"
 
+    /** The version asked when a phone refused [DEFAULT_VERSION]: the one MG4Link asked before. */
+    const val LEGACY_VERSION = "1.7"
+
+    /**
+     * Set when a phone refused the default version in this run of the app: the following
+     * connections ask for [LEGACY_VERSION]. It clears at the next start of the app.
+     */
+    @Volatile var legacyFallback = false
+
+    /** The version to ask for: the adb test override first, then the default unless a phone refused it. */
+    fun versionToAsk(testOverride: String?): String =
+        parseVersion(testOverride)?.let { "${it.first}.${it.second}" }
+            ?: if (legacyFallback) LEGACY_VERSION else DEFAULT_VERSION
+
+    /**
+     * The status of a version response read into [buffer] ([length] bytes, header included):
+     * 0 when the phone accepts the version, another value when it refuses it, null when too short.
+     */
+    fun versionResponseStatus(buffer: ByteArray, length: Int): Int? =
+        if (length < 12) null else ((buffer[10].toInt() and 0xFF) shl 8) or (buffer[11].toInt() and 0xFF)
+
+    /**
+     * True when the next connections should ask for [LEGACY_VERSION]: a version above it was asked
+     * and the phone refused it, or answered without ever sending a version response.
+     */
+    fun shouldFallBack(asked: String, status: Int?, received: Boolean, peerSentBytes: Boolean): Boolean {
+        val (major, minor) = parseVersion(asked) ?: return false
+        val (legacyMajor, legacyMinor) = parseVersion(LEGACY_VERSION)!!
+        if (major < legacyMajor || (major == legacyMajor && minor <= legacyMinor)) return false
+        return if (received) status != null && status != 0 else peerSentBytes
+    }
+
     /** The version asked of the phone in the current (or last) session, major to minor. */
     @Volatile var askedVersion: Pair<Int, Int> = 7 to 0
 

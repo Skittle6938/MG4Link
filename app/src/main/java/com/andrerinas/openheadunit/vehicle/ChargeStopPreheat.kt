@@ -72,7 +72,7 @@ object ChargeStopPreheatPolicy {
     /**
      * Whether the next stop is a charging stop, from Maps' forecast when it sent one: a charge it
      * plans there. Maps plans none at the destination, so a destination that is a charger counts
-     * too (the driver picked it, Marc 12 Dec 2026): its name, or a service area reached under
+     * too (the driver picked it): its name, or a service area reached under
      * [SERVICE_AREA_BELOW_PERCENT] as in [isChargingStop] (#87). Without a forecast (a protocol of
      * 5.0 or less, another navigation app), [isChargingStop] guesses for any stop, and a stop before
      * the destination ([stopsAhead] of 2 or more) counts.
