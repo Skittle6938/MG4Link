@@ -1,3 +1,11 @@
+# MG4Link 2.3.1-beta6
+
+Test version for 2.3.1. Changes since beta5:
+
+- Settings windows (battery margins, capacity, battery health, ABRP): the value you type is now readable (white instead of black on dark blue), and titles, fields and buttons are much bigger.
+- Sound: the voice for app commands has its own section at the bottom of the tab, shown with Advanced options only. A new Off choice ignores the commands sent by other apps and hides the Google voice and Pico TTS rows. Most drivers don't need it.
+- Google Maps: with Settings for each phone on, the minimum battery at chargers and the battery aimed for at the destination are kept for each phone. Choose the phone at the top of the Google Maps tab.
+
 # MG4Link 2.3.1-beta5
 
 Fixes on top of [2.3.1-beta4](https://github.com/Skittle6938/MG4Link/releases/tag/v2.3.1-beta4), found by two reviews of it:
