@@ -94,6 +94,8 @@ class ChargeStopPreheatPolicyTest {
         assertTrue(ChargeStopPreheatPolicy.nextStopCharges(forecast(true, false), null, null, 2))
         // A stop before the destination with no charge planned: a coffee stop, even a service area at 20 %.
         assertFalse(ChargeStopPreheatPolicy.nextStopCharges(forecast(false, true, false), "Aire de Rosny Nord", 20, 3))
+        // A charger the driver added by hand as a stop: Maps plans no charge there, its name counts.
+        assertTrue(ChargeStopPreheatPolicy.nextStopCharges(forecast(false, true, false), "IONITY Rosny", 50, 3))
         // The destination: Maps plans no charge there, a charger picked as the destination still
         // counts, by its network's name or a service area reached low (#87).
         assertTrue(ChargeStopPreheatPolicy.nextStopCharges(forecast(false), "IONITY Rosny", 50, 1))

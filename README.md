@@ -123,7 +123,7 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
 - **Help tune the forecasts (off by default):** record a trip and share it, see
   [Share your trips](#share-your-trips-to-improve-the-forecasts).
 - **Battery preheating before a charging stop** (off by default): when the next stop on the Maps
-  route is a charger (a charging stop Maps added, or a charger as your final destination),
+  route is a charger (a charging stop Maps added, a charger you added, or your destination),
   MG4Link turns battery heating on a set time before you arrive (30 min by default, 5 to 60 min)
   and turns it off again if the route changes. It uses the battery
   heating switch exactly as the car's own apps do, on every MG4 firmware MG4Link recognises.

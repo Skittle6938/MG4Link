@@ -71,14 +71,16 @@ object ChargeStopPreheatPolicy {
 
     /**
      * Whether the next stop is a charging stop, from Maps' forecast when it sent one: a charge it
-     * plans there. Maps plans none at the destination, so a destination that is a charger counts
-     * too (the driver picked it): its name, or a service area reached under
-     * [SERVICE_AREA_BELOW_PERCENT] as in [isChargingStop] (#87). Without a forecast (a protocol of
+     * plans there. A stop named as a charger counts too, as the driver added it by hand and Maps
+     * plans no charge there; and Maps plans none at the destination, so a destination that is a
+     * service area reached under [SERVICE_AREA_BELOW_PERCENT] counts as in [isChargingStop] (#87).
+     * Without a forecast (a protocol of
      * 5.0 or less, another navigation app), [isChargingStop] guesses for any stop, and a stop before
      * the destination ([stopsAhead] of 2 or more) counts.
      */
     fun nextStopCharges(forecast: MapsEnergyForecast.Forecast?, stop: String?, arrivalPercent: Int?, stopsAhead: Int): Boolean =
-        if (forecast != null) forecast.chargeAtNextStop || forecast.nextStopIsDestination && isChargingStop(stop, arrivalPercent)
+        if (forecast != null) forecast.chargeAtNextStop || isCharger(stop) ||
+            forecast.nextStopIsDestination && isChargingStop(stop, arrivalPercent)
         else isChargingStop(stop, arrivalPercent) || stopsAhead >= 2
 
     enum class Action { NONE, TURN_ON, TURN_OFF, RELEASE }
@@ -150,8 +152,15 @@ object ChargeStopPreheater {
         // Maps says where it plans a charge when it sends its forecast: no guessing then.
         val forecast = MapsEnergyForecast.current()
         val charger = ChargeStopPreheatPolicy.nextStopCharges(forecast, nextStop, arrival, stopsAhead)
-        // Only with the option on, once per stop: how chargers are named is still being learned.
-        val summary = "\"${nextStop?.take(40) ?: "-"}\" of $stopsAhead, ${secondsToStop?.div(60) ?: "?"} min, " +
+        // Only with the option on, once per stop. The stop's name and address stay out of the log
+        // (logs are shared in issues): only what was recognised in it.
+        val named = when {
+            ChargeStopPreheatPolicy.isCharger(nextStop) -> "charger name"
+            ChargeStopPreheatPolicy.isServiceArea(nextStop) -> "service area name"
+            nextStop.isNullOrBlank() -> "no name"
+            else -> "other name"
+        }
+        val summary = "$named, $stopsAhead stop(s) left, ${secondsToStop?.div(60) ?: "?"} min, " +
             "arrival ${arrival ?: "?"} %, charger=$charger (" +
             (forecast?.let { "Maps: charge here ${it.chargeAtNextStop}, ${it.chargingStops} on the route" } ?: "no Maps forecast") + ")"
         if (navigating && summary != lastLoggedStop) {
