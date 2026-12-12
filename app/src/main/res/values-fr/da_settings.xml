@@ -36,6 +36,10 @@
     <string name="dset_buffer">Réserve audio de la musique</string>
     <string name="dset_buffer_summary">Plus grande : moins de coupures, surtout en sans fil, mais la pause répond un peu plus lentement.</string>
     <string name="dset_maps_range">Autonomie dans Google Maps</string>
+    <string name="dset_min_charger_arrival">Batterie minimale aux bornes</string>
+    <string name="dset_min_charger_arrival_summary">Maps prévoit ses recharges pour arriver à chaque borne avec au moins ce niveau.</string>
+    <string name="dset_destination_arrival">Batterie visée à destination</string>
+    <string name="dset_destination_arrival_summary">Charge prévue par Maps à l’arrivée, dès le prochain trajet.</string>
     <string name="dset_maps_range_summary">Envoie la charge et l’autonomie de la voiture à Maps.</string>
     <string name="dset_wheel_keys">Boutons du volant</string>
     <string name="dset_wheel_keys_summary">Derniers codes reçus, pour vérifier qu’ils arrivent.</string>

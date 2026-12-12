@@ -36,6 +36,10 @@
     <string name="dset_buffer">Wi‑Fi hangpuffer</string>
     <string name="dset_buffer_summary">Nagyobb: kevesebb kimaradás, kicsit lassabb szüneteltetés.</string>
     <string name="dset_maps_range">Hatótáv a Google Maps-ben</string>
+    <string name="dset_min_charger_arrival">Minimális akku a töltőknél</string>
+    <string name="dset_min_charger_arrival_summary">A Maps úgy tervezi a töltéseket, hogy legalább ezzel a szinttel érjen minden töltőhöz.</string>
+    <string name="dset_destination_arrival">Akku a célnál</string>
+    <string name="dset_destination_arrival_summary">A Maps által érkezéskor tervezett töltöttség, a következő útvonaltól.</string>
     <string name="dset_maps_range_summary">Elküldi az autó töltöttségét és hatótávját a Maps-nek.</string>
     <string name="dset_wheel_keys">Kormánygombok</string>
     <string name="dset_wheel_keys_summary">Utoljára fogadott kódok, hogy ellenőrizhesd, megérkeznek-e.</string>

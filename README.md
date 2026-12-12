@@ -65,7 +65,8 @@ stick and how to regain access to developer mode afterward.
   is linked over Bluetooth, the first of the list goes wireless. A phone on USB always comes first.
 - Two drivers, two phones: turn on *Settings → Connection → Settings for each phone*. Each phone then
   keeps its own wireless Android Auto, *Start with the car* and display settings, the extra map and
-  where it shows included. Choose whose settings you change at the top of *Connection* and *Display*.
+  where it shows included. Choose whose settings you change at the top of *Connection*, *Display* and
+  *Google Maps*.
 - Calls go through the car's hands-free. On SWI69, the car's call window no longer covers Android
   Auto (SWI68 is still being looked at).
 - MG4Link installs as an **update of the car's original Android Auto app** (AllGo). The car's
@@ -113,14 +114,21 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   (`CarInfo`, energy level, which an app reads with Android Auto's `CAR_FUEL` permission). They
   are the car's real figures, sent when the phone asks for that sensor. Which apps read them is up
   to each app: none has been checked yet.
+- **Your own charging margins:** in *Settings → Google Maps*, type the minimum battery you want
+  when arriving at each charger (5 to 60 %) and the battery you want left at your destination (5 to
+  90 %). Maps plans its charging stops with them instead of Google's defaults: on a test route, a
+  30 % minimum moved the arrival at the second charger from 13 % to 30 %, and 40 % at the
+  destination gave 41 % instead of 31 %. The charger minimum applies at once to the route under way,
+  the destination target from the next route. *Automatic* leaves Google's own choice.
 - **Help tune the forecasts (off by default):** record a trip and share it, see
   [Share your trips](#share-your-trips-to-improve-the-forecasts).
 - **Battery preheating before a charging stop** (off by default): when the next stop on the Maps
-  route is a charger, MG4Link turns battery heating on a set time before you arrive (30 min by
-  default, 5 to 60 min) and turns it off again if the route changes. It uses the battery
+  route is a charger (a charging stop Maps added, or a charger as your final destination),
+  MG4Link turns battery heating on a set time before you arrive (30 min by default, 5 to 60 min)
+  and turns it off again if the route changes. It uses the battery
   heating switch exactly as the car's own apps do, on every MG4 firmware MG4Link recognises.
 
-<p align="center"><img src="docs/screenshots/settings_car.png" width="800" alt="Settings, Car tab"></p>
+<p align="center"><img src="docs/screenshots/settings_maps.png" width="800" alt="Settings, Google Maps tab"></p>
 
 ### Share your trips to improve the forecasts
 
@@ -137,7 +145,7 @@ and driving style change consumption a lot.
 
 **How to record trips**
 
-1. Update MG4Link, then turn on *Settings → Car → Record trips for Maps*.
+1. Update MG4Link, then turn on *Settings → Google Maps → Record trips for Maps*.
 2. Drive as usual, with Google Maps guiding you. MG4Link records each drive by itself, with the
    battery forecasts Maps sends along the way, and keeps the ones that can check them. There is
    nothing to start, stop or type.
@@ -149,7 +157,7 @@ conditioning are fine, they are recorded.
 
 **How to share it**
 
-1. Plug in a USB stick and tap *Settings → Car → Copy to USB*. The files go to the
+1. Plug in a USB stick and tap *Settings → Google Maps → Copy to USB*. The files go to the
    `MG4Link-trips` folder of the stick and are then removed from the car.
 2. Attach them in a comment on [issue #14](https://github.com/Skittle6938/MG4Link/issues/14), with:
 
@@ -219,7 +227,7 @@ your comment.
   Maps' own figure.
 
 ### Simple screens, in your language
-- A home screen and settings in five tabs (Connection, Display, Sound, Car, About) with large
+- A home screen and settings in six tabs (Connection, Display, Sound, Car, Google Maps, About) with large
   buttons, in the car's language (22 languages).
 - A short **tutorial** at first start shows the gestures and the main features. It can be skipped,
   and shown again from *Settings → About*.

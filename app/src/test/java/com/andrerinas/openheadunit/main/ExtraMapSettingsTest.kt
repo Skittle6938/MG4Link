@@ -18,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
-/** #86: the extra map's size in dpi, in the Display tab with the advanced options on. */
+/** #86: the extra map's size in dpi, in the Google Maps tab with the advanced options on. */
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "en-w1920dp-h720dp-land-night-mdpi")
@@ -39,14 +39,14 @@ class ExtraMapSettingsTest {
         controller = null
     }
 
-    /** The Display tab with its advanced options open, after [prepare] set the settings. */
-    private fun displayTab(prepare: (Settings) -> Unit): DaSettingsActivity {
+    /** The Google Maps tab with its advanced options open, after [prepare] set the settings. */
+    private fun mapsTab(prepare: (Settings) -> Unit): DaSettingsActivity {
         // No phone session left over from another test: the settings shown are the car's.
         com.andrerinas.openheadunit.utils.PhoneProfiles.sessionEnded(app)
         app.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
         app.getSharedPreferences("phone_profiles", Context.MODE_PRIVATE).edit().clear().commit()
         prepare(Settings(app))
-        val activity = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 1))
+        val activity = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 4))
             .setup().also { controller = it }.get()
         shadowOf(Looper.getMainLooper()).idle()
         // The switch under the tabs shows the advanced options on every page.
@@ -79,7 +79,7 @@ class ExtraMapSettingsTest {
     }
 
     @Test fun `the cluster map's size is in dpi, 100 by default`() {
-        val activity = displayTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_CLUSTER }
+        val activity = mapsTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_CLUSTER }
         val size = value(activity, R.string.dset_cluster_map_size)!!
         assertEquals("100 dpi  ›", size.text.toString())
         size.performClick()
@@ -88,7 +88,7 @@ class ExtraMapSettingsTest {
     }
 
     @Test fun `a density picked for the cluster is kept for the cluster only`() {
-        val activity = displayTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_CLUSTER }
+        val activity = mapsTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_CLUSTER }
         value(activity, R.string.dset_cluster_map_size)!!.performClick()
         pickFromList("120 dpi (standard)")
         assertEquals(120, Settings(app).clusterMapDpi)
@@ -97,17 +97,17 @@ class ExtraMapSettingsTest {
     }
 
     @Test fun `in an app's tile the size starts at 160 dpi`() {
-        val activity = displayTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_DASH }
+        val activity = mapsTab { it.extraMap = true; it.mapTarget = Settings.MAP_TARGET_DASH }
         assertEquals("160 dpi  ›", value(activity, R.string.dset_cluster_map_size)!!.text.toString())
     }
 
     @Test fun `without the extra map, its size row does not show`() {
-        val activity = displayTab { it.extraMap = false }
+        val activity = mapsTab { it.extraMap = false }
         assertNull(value(activity, R.string.dset_cluster_map_size))
     }
 
     @Test fun `with settings for each phone, the page shows and changes the chosen phone's own`() {
-        val activity = displayTab {
+        val activity = mapsTab {
             it.extraMap = true
             it.mapTarget = Settings.MAP_TARGET_CLUSTER
             it.phoneProfiles = true

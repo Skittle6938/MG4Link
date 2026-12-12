@@ -36,6 +36,10 @@
     <string name="dset_buffer">Bộ đệm âm thanh Wi‑Fi</string>
     <string name="dset_buffer_summary">Lớn hơn: ít bị ngắt hơn, tạm dừng chậm hơn một chút.</string>
     <string name="dset_maps_range">Quãng đường trong Google Maps</string>
+    <string name="dset_min_charger_arrival">Pin tối thiểu tại trạm sạc</string>
+    <string name="dset_min_charger_arrival_summary">Maps lên kế hoạch sạc để đến mỗi trạm với ít nhất mức này.</string>
+    <string name="dset_destination_arrival">Pin tại điểm đến</string>
+    <string name="dset_destination_arrival_summary">Mức pin Maps dự kiến khi đến nơi, từ lộ trình tiếp theo.</string>
     <string name="dset_maps_range_summary">Gửi mức sạc và quãng đường còn lại của xe tới Maps.</string>
     <string name="dset_wheel_keys">Nút trên vô lăng</string>
     <string name="dset_wheel_keys_summary">Mã nhận được gần nhất, để kiểm tra chúng có đến không.</string>

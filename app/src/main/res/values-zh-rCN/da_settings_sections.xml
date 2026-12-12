@@ -3,6 +3,7 @@
     <string name="dset_section_android_auto">Android Auto</string>
     <string name="dset_section_extra_map">附加地图</string>
     <string name="dset_section_cluster">仪表盘</string>
+    <string name="dset_section_maps_battery">电池与充电</string>
     <string name="dset_section_maps">Google 地图</string>
     <string name="dset_section_abrp">ABRP</string>
     <string name="dset_section_battery">电池</string>

@@ -36,6 +36,10 @@
     <string name="dset_buffer">Vyrovnávací paměť hudby</string>
     <string name="dset_buffer_summary">Větší hodnota: méně výpadků, zejména přes Wi-Fi, ale pomalejší reakce na pozastavení přehrávání.</string>
     <string name="dset_maps_range">Dojezd v Mapách Google</string>
+    <string name="dset_min_charger_arrival">Minimální baterie u nabíječek</string>
+    <string name="dset_min_charger_arrival_summary">Maps plánuje nabíjení tak, aby k nabíječce dorazilo alespoň s touto úrovní.</string>
+    <string name="dset_destination_arrival">Baterie v cíli</string>
+    <string name="dset_destination_arrival_summary">Stav nabití, který Maps plánuje při příjezdu, od příští trasy.</string>
     <string name="dset_maps_range_summary">Odesílá stav nabití a dojezd vozu do Map Google.</string>
     <string name="dset_wheel_keys">Tlačítka na volantu</string>
     <string name="dset_wheel_keys_summary">Naposledy přijaté kódy pro ověření funkčnosti tlačítek.</string>

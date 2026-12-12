@@ -36,6 +36,10 @@
     <string name="dset_buffer">Wi‑Fi აუდიო ბუფერი</string>
     <string name="dset_buffer_summary">უფრო დიდი: ნაკლები წყვეტა, პაუზა ცოტა ნელა.</string>
     <string name="dset_maps_range">სავალი მანძილი Google Maps-ში</string>
+    <string name="dset_min_charger_arrival">მინიმალური ბატარეა დამტენებთან</string>
+    <string name="dset_min_charger_arrival_summary">Maps გეგმავს დატენვას ისე, რომ ყველა დამტენთან მიხვიდეთ ამ დონით მაინც.</string>
+    <string name="dset_destination_arrival">ბატარეა დანიშნულების ადგილზე</string>
+    <string name="dset_destination_arrival_summary">Maps-ის მიერ დაგეგმილი დატენვა ჩასვლისას, შემდეგი მარშრუტიდან.</string>
     <string name="dset_maps_range_summary">მანქანის დამუხტვასა და სავალ მანძილს Maps-ს უგზავნის.</string>
     <string name="dset_wheel_keys">საჭის ღილაკები</string>
     <string name="dset_wheel_keys_summary">ბოლოს მიღებული კოდები, რათა შეამოწმოთ, აღწევს თუ არა.</string>

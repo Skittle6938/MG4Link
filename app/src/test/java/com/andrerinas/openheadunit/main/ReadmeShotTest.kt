@@ -22,7 +22,7 @@ import java.io.File
 class ReadmeShotTest {
     @Test
     fun settingsTabs() {
-        listOf("connection", "display", "sound", "car", "about").forEachIndexed { tab, name ->
+        listOf("connection", "display", "sound", "car", "maps", "about").forEachIndexed { tab, name ->
             val intent = DaSettingsActivity.intent(org.robolectric.RuntimeEnvironment.getApplication())
                 .putExtra(DaSettingsActivity.EXTRA_TAB, tab)
             val controller = Robolectric.buildActivity(DaSettingsActivity::class.java, intent).setup()

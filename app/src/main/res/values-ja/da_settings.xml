@@ -36,6 +36,10 @@
     <string name="dset_buffer">Wi‑Fi オーディオバッファ</string>
     <string name="dset_buffer_summary">大きいほど途切れにくくなりますが、一時停止が少し遅くなります。</string>
     <string name="dset_maps_range">Google Maps の航続距離</string>
+    <string name="dset_min_charger_arrival">充電スポットでの最低バッテリー</string>
+    <string name="dset_min_charger_arrival_summary">Maps は各充電スポットに少なくともこの残量で着くように充電を計画します。</string>
+    <string name="dset_destination_arrival">目的地でのバッテリー</string>
+    <string name="dset_destination_arrival_summary">到着時に Maps が予定する残量。次のルートから反映。</string>
     <string name="dset_maps_range_summary">車の充電量と航続距離を Maps に送信します。</string>
     <string name="dset_wheel_keys">ステアリングのボタン</string>
     <string name="dset_wheel_keys_summary">最後に受信したコードです。届いているかの確認に使えます。</string>

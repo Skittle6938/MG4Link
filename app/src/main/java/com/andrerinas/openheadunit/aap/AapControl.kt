@@ -290,6 +290,14 @@ internal class AapControlSensor(
         aapTransport.send(msg)
         aapTransport.startSensor(request.type.number)
         com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.onSensorStart(request.type.number)
+        if (request.type == Sensors.SensorType.RAW_EV_TRIP_SETTINGS) {
+            val s = com.andrerinas.openheadunit.aap.protocol.messages.EvTripSettingsEvent.saved(
+                com.andrerinas.openheadunit.App.provide(context).settings)
+            if (s.minChargerArrivalPercent > 0 || s.destinationArrivalPercent > 0) {
+                aapTransport.send(com.andrerinas.openheadunit.aap.protocol.messages.EvTripSettingsEvent(s))
+                AppLog.i("EvTripSettings: sent $s")
+            }
+        }
 
         if (request.type == Sensors.SensorType.NIGHT) {
             AppLog.i("Night sensor requested. Triggering immediate update.")

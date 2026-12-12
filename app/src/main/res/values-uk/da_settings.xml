@@ -36,6 +36,10 @@
     <string name="dset_buffer">Аудіобуфер Wi‑Fi</string>
     <string name="dset_buffer_summary">Більший: менше переривань, але пауза трохи повільніша.</string>
     <string name="dset_maps_range">Запас ходу в Google Maps</string>
+    <string name="dset_min_charger_arrival">Мінімальний заряд на зарядках</string>
+    <string name="dset_min_charger_arrival_summary">Maps планує зарядки так, щоб приїжджати на кожну станцію принаймні з цим рівнем.</string>
+    <string name="dset_destination_arrival">Заряд у пункті призначення</string>
+    <string name="dset_destination_arrival_summary">Заряд, який Maps планує після прибуття, з наступного маршруту.</string>
     <string name="dset_maps_range_summary">Передає заряд і запас ходу автомобіля в Maps.</string>
     <string name="dset_wheel_keys">Кнопки на кермі</string>
     <string name="dset_wheel_keys_summary">Останні отримані коди — щоб перевірити, що вони надходять.</string>

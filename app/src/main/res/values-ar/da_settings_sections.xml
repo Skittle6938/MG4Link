@@ -3,6 +3,7 @@
     <string name="dset_section_android_auto">Android Auto</string>
     <string name="dset_section_extra_map">الخريطة الإضافية</string>
     <string name="dset_section_cluster">لوحة العدادات</string>
+    <string name="dset_section_maps_battery">البطارية والشحن</string>
     <string name="dset_section_maps">خرائط Google</string>
     <string name="dset_section_abrp">ABRP</string>
     <string name="dset_section_battery">البطارية</string>

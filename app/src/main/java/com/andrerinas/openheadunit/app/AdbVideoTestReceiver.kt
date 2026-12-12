@@ -21,6 +21,13 @@ import com.andrerinas.openheadunit.utils.Settings
 class AdbVideoTestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val settings = Settings(context)
+        // Opens MG4Link's settings for screenshots (--ei openSettingsTab N); the screen is not
+        // exported and the projection only opens it with a two-finger tap.
+        if (intent.hasExtra("openSettingsTab")) {
+            context.startActivity(com.andrerinas.openheadunit.main.DaSettingsActivity
+                .intent(context, intent.getIntExtra("openSettingsTab", 0))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         if (intent.hasExtra("resolutionId")) {
             val id = intent.getIntExtra("resolutionId", settings.resolutionId)
             if (Settings.Resolution.values().any { it.id == id }) settings.resolutionId = id
@@ -92,6 +99,21 @@ class AdbVideoTestReceiver : BroadcastReceiver() {
             }
         }
         if (intent.getBooleanExtra("carIntentWhere", false)) AppLog.i("CarIntent: ${probe.describe()}")
+        // EV trip settings for Maps (test): --ei evTripMinCharger 30 [--ei evTripDestination 20]
+        // sends sensor 26 now; 0 leaves Maps' default. Lost at the next connection.
+        if (intent.hasExtra("evTripMinCharger") || intent.hasExtra("evTripDestination")) {
+            val tripSettings = com.andrerinas.openheadunit.aap.protocol.messages.EvTripSettingsEvent.Settings(
+                minChargerArrivalPercent = intent.getIntExtra("evTripMinCharger", 0),
+                destinationArrivalPercent = intent.getIntExtra("evTripDestination", 0))
+            val app = com.andrerinas.openheadunit.App.instance
+            val comm = app?.let { com.andrerinas.openheadunit.App.provide(it).commManager }
+            if (comm == null || !comm.isConnected) {
+                AppLog.i("EvTripSettings: not sent (not connected)")
+            } else {
+                comm.send(com.andrerinas.openheadunit.aap.protocol.messages.EvTripSettingsEvent(tripSettings))
+                AppLog.i("EvTripSettings: sent $tripSettings")
+            }
+        }
         clusterTest(context, intent, settings)
         AppLog.i("ADB video test: resolutionId=${settings.resolutionId} lowLatency=${settings.debugVideoLowLatency}")
     }

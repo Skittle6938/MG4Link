@@ -36,6 +36,10 @@
     <string name="dset_buffer">Audiopuffer der Musik</string>
     <string name="dset_buffer_summary">Größer: weniger Aussetzer, vor allem über WLAN, aber Pause reagiert etwas langsamer.</string>
     <string name="dset_maps_range">Reichweite in Google Maps</string>
+    <string name="dset_min_charger_arrival">Mindestladung an Ladesäulen</string>
+    <string name="dset_min_charger_arrival_summary">Maps plant die Ladestopps so, dass jede Ladesäule mit mindestens diesem Stand erreicht wird.</string>
+    <string name="dset_destination_arrival">Ladung am Ziel</string>
+    <string name="dset_destination_arrival_summary">Von Maps geplante Ladung bei Ankunft, ab der nächsten Route.</string>
     <string name="dset_maps_range_summary">Sendet Ladestand und Reichweite des Autos an Maps.</string>
     <string name="dset_wheel_keys">Lenkradtasten</string>
     <string name="dset_wheel_keys_summary">Zuletzt empfangene Codes, um zu prüfen, ob sie ankommen.</string>

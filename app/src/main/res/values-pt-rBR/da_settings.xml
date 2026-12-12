@@ -36,6 +36,10 @@
     <string name="dset_buffer">Buffer de áudio Wi‑Fi</string>
     <string name="dset_buffer_summary">Maior: menos cortes, pausa um pouco mais lenta.</string>
     <string name="dset_maps_range">Autonomia no Google Maps</string>
+    <string name="dset_min_charger_arrival">Bateria mínima nos carregadores</string>
+    <string name="dset_min_charger_arrival_summary">O Maps planeja as recargas para chegar a cada carregador com pelo menos este nível.</string>
+    <string name="dset_destination_arrival">Bateria no destino</string>
+    <string name="dset_destination_arrival_summary">Carga prevista pelo Maps na chegada, a partir da próxima rota.</string>
     <string name="dset_maps_range_summary">Envia a carga e a autonomia do carro para o Maps.</string>
     <string name="dset_wheel_keys">Botões do volante</string>
     <string name="dset_wheel_keys_summary">Últimos códigos recebidos, para conferir se estão chegando.</string>

@@ -36,6 +36,10 @@
     <string name="dset_buffer">音乐音频缓冲</string>
     <string name="dset_buffer_summary">越大：断音越少（尤其是 Wi-Fi 连接时），但暂停响应稍慢。</string>
     <string name="dset_maps_range">Google Maps 中的续航</string>
+    <string name="dset_min_charger_arrival">充电站最低电量</string>
+    <string name="dset_min_charger_arrival_summary">Maps 会规划充电，使到达每个充电站时至少有此电量。</string>
+    <string name="dset_destination_arrival">目的地电量</string>
+    <string name="dset_destination_arrival_summary">Maps 计划的到达电量，从下一次路线起生效。</string>
     <string name="dset_maps_range_summary">将车辆的电量和续航发送到 Maps。</string>
     <string name="dset_wheel_keys">方向盘按键</string>
     <string name="dset_wheel_keys_summary">最近收到的按键代码，用于确认是否送达。</string>

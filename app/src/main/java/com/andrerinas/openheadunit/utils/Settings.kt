@@ -580,6 +580,19 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getString("mg4-variant", com.andrerinas.openheadunit.vehicle.Mg4Variant.AUTO)!!
         set(value) { prefs.edit().putString("mg4-variant", value).apply() }
 
+    /**
+     * Minimum battery % Maps plans to arrive with at each charging stop, sent as the EV trip
+     * settings sensor (26). 0 leaves Google's own default.
+     */
+    var evMinChargerArrivalPercent: Int
+        get() = prefs.getInt("ev-min-charger-arrival-percent", 0).let { if (it in EV_MIN_CHARGER_RANGE) it else 0 }
+        set(value) { prefs.edit().putInt("ev-min-charger-arrival-percent", if (value in EV_MIN_CHARGER_RANGE) value else 0).apply() }
+
+    /** Battery % Maps aims for at the final destination (sensor 26), for new routes; 0 = Google's default. */
+    var evDestinationArrivalPercent: Int
+        get() = prefs.getInt("ev-destination-arrival-percent", 0).let { if (it in EV_DESTINATION_RANGE) it else 0 }
+        set(value) { prefs.edit().putInt("ev-destination-arrival-percent", if (value in EV_DESTINATION_RANGE) value else 0).apply() }
+
     /** Switch battery heating on before a charging stop on the route (off by default). */
     var batteryPreheatBeforeCharger: Boolean
         get() = prefs.getBoolean("battery-preheat-before-charger", false)
@@ -974,6 +987,10 @@ class Settings(private val context: Context, private val store: SharedPreference
     }
 
     companion object {
+        /** Accepted minimum arrival battery % at charging stops, typed by hand; 0 = Google's default. */
+        val EV_MIN_CHARGER_RANGE = 5..60
+        /** Accepted battery % aimed for at the destination, typed by hand; 0 = Google's default. */
+        val EV_DESTINATION_RANGE = 5..90
         const val MAP_TARGET_CLUSTER = 0
         const val MAP_TARGET_DASH = 1
         const val MAP_THEME_AUTO = 0

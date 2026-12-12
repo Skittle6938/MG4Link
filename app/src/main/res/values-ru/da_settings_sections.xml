@@ -3,6 +3,7 @@
     <string name="dset_section_android_auto">Android Auto</string>
     <string name="dset_section_extra_map">Дополнительная карта</string>
     <string name="dset_section_cluster">Приборная панель</string>
+    <string name="dset_section_maps_battery">Батарея и зарядка</string>
     <string name="dset_section_maps">Google Карты</string>
     <string name="dset_section_abrp">ABRP</string>
     <string name="dset_section_battery">Батарея</string>

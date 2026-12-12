@@ -36,6 +36,10 @@
     <string name="dset_buffer">Wi‑Fi 音訊緩衝</string>
     <string name="dset_buffer_summary">越大：斷音越少，但暫停反應稍慢。</string>
     <string name="dset_maps_range">Google Maps 中的續航里程</string>
+    <string name="dset_min_charger_arrival">充電站最低電量</string>
+    <string name="dset_min_charger_arrival_summary">Maps 會規劃充電，讓抵達每個充電站時至少有此電量。</string>
+    <string name="dset_destination_arrival">目的地電量</string>
+    <string name="dset_destination_arrival_summary">Maps 規劃的抵達電量，從下一次路線起生效。</string>
     <string name="dset_maps_range_summary">將車輛的電量和續航里程傳送到 Maps。</string>
     <string name="dset_wheel_keys">方向盤按鍵</string>
     <string name="dset_wheel_keys_summary">最近收到的按鍵代碼，用來確認是否送達。</string>

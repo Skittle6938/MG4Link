@@ -36,6 +36,10 @@
     <string name="dset_buffer">Wi‑Fi ses arabelleği</string>
     <string name="dset_buffer_summary">Daha büyük: daha az kesinti, duraklatma biraz daha yavaş.</string>
     <string name="dset_maps_range">Google Maps’te menzil</string>
+    <string name="dset_min_charger_arrival">Şarj istasyonlarında minimum batarya</string>
+    <string name="dset_min_charger_arrival_summary">Maps şarj duraklarını her istasyona en az bu seviyeyle varacak şekilde planlar.</string>
+    <string name="dset_destination_arrival">Varışta batarya</string>
+    <string name="dset_destination_arrival_summary">Maps\'in varışta planladığı şarj, bir sonraki rotadan itibaren.</string>
     <string name="dset_maps_range_summary">Aracın şarj durumunu ve menzilini Maps’e gönderir.</string>
     <string name="dset_wheel_keys">Direksiyon tuşları</string>
     <string name="dset_wheel_keys_summary">Son alınan kodlar, ulaşıp ulaşmadıklarını kontrol etmek için.</string>

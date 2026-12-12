@@ -36,6 +36,10 @@
     <string name="dset_buffer">Bufor audio Wi‑Fi</string>
     <string name="dset_buffer_summary">Większy: mniej przerw, pauza nieco wolniejsza.</string>
     <string name="dset_maps_range">Zasięg w Google Maps</string>
+    <string name="dset_min_charger_arrival">Minimalna bateria przy ładowarkach</string>
+    <string name="dset_min_charger_arrival_summary">Maps planuje ładowania tak, aby dojechać do każdej ładowarki z co najmniej tym poziomem.</string>
+    <string name="dset_destination_arrival">Bateria w celu</string>
+    <string name="dset_destination_arrival_summary">Poziom naładowania planowany przez Maps po przyjeździe, od następnej trasy.</string>
     <string name="dset_maps_range_summary">Wysyła poziom naładowania i zasięg samochodu do Maps.</string>
     <string name="dset_wheel_keys">Przyciski na kierownicy</string>
     <string name="dset_wheel_keys_summary">Ostatnio odebrane kody, aby sprawdzić, czy docierają.</string>

@@ -36,6 +36,10 @@
     <string name="dset_buffer">Wi‑Fi-audiobuffer</string>
     <string name="dset_buffer_summary">Groter: minder haperingen, pauzeren iets trager.</string>
     <string name="dset_maps_range">Actieradius in Google Maps</string>
+    <string name="dset_min_charger_arrival">Minimale accu bij laadpalen</string>
+    <string name="dset_min_charger_arrival_summary">Maps plant de laadstops zo dat je elke laadpaal met minstens dit niveau bereikt.</string>
+    <string name="dset_destination_arrival">Accu op bestemming</string>
+    <string name="dset_destination_arrival_summary">Lading die Maps bij aankomst plant, vanaf de volgende route.</string>
     <string name="dset_maps_range_summary">Stuurt de lading en actieradius van de auto naar Maps.</string>
     <string name="dset_wheel_keys">Stuurwielknoppen</string>
     <string name="dset_wheel_keys_summary">Laatst ontvangen codes, om te controleren of ze aankomen.</string>

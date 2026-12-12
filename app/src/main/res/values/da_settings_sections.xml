@@ -3,6 +3,7 @@
     <string name="dset_section_android_auto">Android Auto</string>
     <string name="dset_section_extra_map">Extra map</string>
     <string name="dset_section_cluster">Instrument cluster</string>
+    <string name="dset_section_maps_battery">Battery and charging</string>
     <string name="dset_section_maps">Google Maps</string>
     <string name="dset_section_abrp">ABRP</string>
     <string name="dset_section_battery">Battery</string>

@@ -36,6 +36,10 @@
     <string name="dset_buffer">Music audio buffer</string>
     <string name="dset_buffer_summary">Larger: fewer dropouts, mostly over Wi-Fi, but pause answers a little slower.</string>
     <string name="dset_maps_range">Range in Google Maps</string>
+    <string name="dset_min_charger_arrival">Minimum battery at chargers</string>
+    <string name="dset_min_charger_arrival_summary">Maps plans its charging stops to arrive at each charger with at least this much.</string>
+    <string name="dset_destination_arrival">Battery at destination</string>
+    <string name="dset_destination_arrival_summary">Charge Maps plans for arriving, from the next route on.</string>
     <string name="dset_maps_range_summary">Sends the car’s charge and range to Maps.</string>
     <string name="dset_wheel_keys">Steering wheel buttons</string>
     <string name="dset_wheel_keys_summary">Last codes received, to check they arrive.</string>

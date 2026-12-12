@@ -36,6 +36,10 @@
     <string name="dset_buffer">المخزن المؤقت لصوت الموسيقى</string>
     <string name="dset_buffer_summary">أكبر: انقطاعات أقل، خاصة عبر Wi-Fi، لكن الإيقاف المؤقت يستجيب أبطأ قليلًا.</string>
     <string name="dset_maps_range">المدى في Google Maps</string>
+    <string name="dset_min_charger_arrival">الحد الأدنى للبطارية عند الشواحن</string>
+    <string name="dset_min_charger_arrival_summary">تخطط Maps لمحطات الشحن للوصول إلى كل شاحن بهذا المستوى على الأقل.</string>
+    <string name="dset_destination_arrival">البطارية عند الوجهة</string>
+    <string name="dset_destination_arrival_summary">الشحن الذي تخطط له Maps عند الوصول، بدءًا من المسار التالي.</string>
     <string name="dset_maps_range_summary">يرسل مستوى شحن السيارة ومداها إلى Maps.</string>
     <string name="dset_wheel_keys">أزرار عجلة القيادة</string>
     <string name="dset_wheel_keys_summary">آخر الرموز المستلمة، للتحقق من وصولها.</string>
