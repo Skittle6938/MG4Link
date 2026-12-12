@@ -91,6 +91,7 @@ class ProjectionActivityRequest: Intent(action) {
  * @param totalTimeSeconds Remaining time to destination (seconds), [EXTRA_TOTAL_TIME_SECONDS], or null.
  * @param estimatedArrival ETA string from the nav app (`estimated_time_at_arrival`), [EXTRA_ESTIMATED_ARRIVAL], or null.
  * @param arrivalBatteryPercent Battery % at that same destination as MG4Link estimates it, [EXTRA_ARRIVAL_BATTERY_PERCENT], or null.
+ * @param routeStops The stops Google Maps plans to the destination, as JSON, [EXTRA_ROUTE_STOPS], or null.
  */
 class NavigationUpdateIntent(
     distanceMeters: Int?,
@@ -106,6 +107,7 @@ class NavigationUpdateIntent(
     estimatedArrival: String? = null,
     roundaboutDirection: Int = ROUNDABOUT_UNKNOWN,
     arrivalBatteryPercent: Int? = null,
+    routeStops: String? = null,
 ) : Intent(action) {
     init {
         putExtra(EXTRA_DISTANCE_METERS, distanceMeters?.takeIf { it >= 0 } ?: -1)
@@ -121,6 +123,7 @@ class NavigationUpdateIntent(
         putExtra(EXTRA_ESTIMATED_ARRIVAL, estimatedArrival?.ifBlank { null } ?: "")
         putExtra(EXTRA_ROUNDABOUT_DIRECTION, roundaboutDirection)
         putExtra(EXTRA_ARRIVAL_BATTERY_PERCENT, arrivalBatteryPercent?.takeIf { it in 0..100 } ?: -1)
+        putExtra(EXTRA_ROUTE_STOPS, routeStops ?: "")
     }
 
     companion object {
@@ -197,6 +200,18 @@ class NavigationUpdateIntent(
          * same figure as its extra map's drop, which can differ a little from Maps' own (#92).
          */
         const val EXTRA_ARRIVAL_BATTERY_PERCENT = "arrival_battery_percent"
+
+        /**
+         * The stops Google Maps plans from here to the destination, from its battery forecast (sent
+         * about once a minute while guiding), as a JSON object, or empty when there is none fresh:
+         * `{"v":1,"stops":[…]}`, in order, the destination last. Each stop has
+         * `leg_meters` and `leg_seconds` (from the stop before, or from here for the first; seconds
+         * may be absent), `arrival_percent` (battery on arrival, may be absent), `destination`
+         * (true for the last), `name` and `address` (Maps' two lines for the stop, may be absent), and for a charge Maps
+         * plans, `charge`: `departure_percent` (battery to leave with), `charge_seconds` and
+         * `max_power_kw` (each may be absent). Percentages are 0…100 of the battery's capacity.
+         */
+        const val EXTRA_ROUTE_STOPS = "route_stops"
 
         /**
          * Signature-level permission required to receive or send [NavigationUpdateIntent] broadcasts.

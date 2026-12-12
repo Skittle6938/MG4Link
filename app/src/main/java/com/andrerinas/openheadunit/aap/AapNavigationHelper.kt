@@ -58,6 +58,7 @@ class AapNavigationHelper(
         val totalTimeSeconds: Long?,
         val estimatedArrival: String?,
         val arrivalBatteryPercent: Int?,
+        val routeStops: String? = null,
     )
 
     fun nowElapsedRealtimeMs(): Long = SystemClock.elapsedRealtime()
@@ -79,6 +80,7 @@ class AapNavigationHelper(
             estimatedArrival = prepared.estimatedArrival,
             roundaboutDirection = prepared.roundaboutDirection,
             arrivalBatteryPercent = prepared.arrivalBatteryPercent,
+            routeStops = prepared.routeStops,
         )
         context.applicationContext.sendBroadcast(intent,
             if (com.andrerinas.openheadunit.BuildConfig.DEBUG)
@@ -191,6 +193,8 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
             estimatedArrival = estimatedArrival,
             // The battery at that same stop, as the extra map's drop shows it (#92).
             arrivalBatteryPercent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(),
+            // Maps' planned stops with their times and batteries, for MG4Dash's guidance.
+            routeStops = com.andrerinas.openheadunit.hud.RouteStops.current(state?.destinationsList?.map { it.address }),
         )
     }
 
