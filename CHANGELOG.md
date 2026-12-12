@@ -1,3 +1,10 @@
+# MG4Link 2.3.1-beta7
+
+Test version for 2.3.1. Changes since beta6:
+
+- Logs: a voice command sent by another app (MG4 Dash sending a destination) no longer writes the destination into the logs.
+- Trips on the USB stick: a trip copied in the same hour as an earlier one no longer replaces it, and pulling the stick out during the copy leaves the trips on the car.
+
 # MG4Link 2.3.1-beta6
 
 Test version for 2.3.1. Changes since beta5:
