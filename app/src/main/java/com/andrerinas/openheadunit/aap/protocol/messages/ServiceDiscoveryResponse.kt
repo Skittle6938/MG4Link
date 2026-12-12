@@ -328,6 +328,9 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                 services, settings.clusterSinkProbe || settings.extraMapDeclared, android.os.SystemClock.elapsedRealtime(),
                 settings.extraMapLayout,
                 density = com.andrerinas.openheadunit.aap.ClusterSinkProbe.density(settings.extraMapDpi))
+            // Car intents (destination from the car), only for a test on the car.
+            com.andrerinas.openheadunit.aap.CarIntentProbe.declare(
+                services, com.andrerinas.openheadunit.aap.CarIntentProbe.enabled(context))
 
             // The car as the phone sees it: an MG4 (2023).
             return Control.ServiceDiscoveryResponse.newBuilder().apply {

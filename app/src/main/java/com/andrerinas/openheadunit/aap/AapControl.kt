@@ -577,6 +577,7 @@ internal class AapControlGateway(
         if (channel == Channel.ID_SEN) {
             aapTransport.send(DrivingStatusEvent(Sensors.SensorBatch.DrivingStatusData.Status.UNRESTRICTED))
         }
+        if (channel == CarIntentProbe.CHANNEL && CarIntentProbe.declared) CarIntentProbe.onChannelOpened()
         return 0
     }
 }

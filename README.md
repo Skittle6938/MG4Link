@@ -135,20 +135,17 @@ pessimistic, and correct the model for everyone. Some trips we have seen are alr
 or two; others are not, and we don't know enough yet. A forecast can't be exact: traffic, wind, rain
 and driving style change consumption a lot.
 
-**How to record a trip**
+**How to record trips**
 
 1. Update MG4Link, then turn on *Settings → Car → Record trips for Maps*.
-2. With Android Auto connected, start navigation to your destination in Google Maps.
-3. Tap **Record this trip** (two fingers from the left edge to open the menu, or the home screen, or
-   *Settings → Car*).
-4. In the big counter, set **the battery % Google Maps predicts at your destination** (if Maps says
-   you will arrive with 27 %, set 27), then tap **GO**. Do it before you leave, or let a passenger do it.
-5. Drive as usual to that destination. The recording stops by itself after 5 minutes parked, when you
-   start charging or switch the car off; you can also stop it with the same button.
+2. Drive as usual, with Google Maps guiding you. MG4Link records each drive by itself, with the
+   battery forecasts Maps sends along the way, and keeps the ones that can check them. There is
+   nothing to start, stop or type.
 
-**Which trips are useful:** at least 10 km and 8 % of battery used (shorter ones aren't kept), the
-longer the better; no charging stop on the way; the same destination and route as when Maps made its
-forecast. Heating and air conditioning are fine, they are recorded.
+**Which trips are kept:** guided by Google Maps to the place where you stop, at least 10 km and 8 %
+of battery from Maps' first forecast, no charging on the way. A drive ends after 5 minutes parked,
+when you start charging or when you switch the car off. The longer the better. Heating and air
+conditioning are fine, they are recorded.
 
 **How to share it**
 
@@ -158,18 +155,17 @@ forecast. Heating and air conditioning are fine, they are recorded.
 
 ```text
 MG4 version and battery:
-Same route as forecast at the start (yes / no):
 Mostly motorway, road or town:
 Passengers or heavy load:
 Anything unusual (traffic, wind, rain, long stop):
 ```
 
-**What a recording contains:** the forecast you entered, the start and arrival battery %, distance,
-time, speeds, battery power, climate and temperatures, climbs and descents, tyre pressures when the
-car reports them, the MG4 version, firmware, MG4Link version, and the date and hour. It holds **no
-position, route, destination or phone name**. Please don't add your address or number plate to your
-comment. If you aren't sure of the figure you entered, leave that trip out: one exact trip is worth
-more than ten approximate ones.
+**What a recording contains:** the battery forecasts Google Maps sent along the way (energy at the
+next stop and at the destination, distances, planned charges), the start and arrival battery %,
+distance, time, speeds, battery power, climate and temperatures, climbs and descents, tyre pressures
+when the car reports them, the MG4 version, firmware, MG4Link version, and the date and hour. It holds
+**no position, route, destination or phone name**. Please don't add your address or number plate to
+your comment.
 
 ### Sound
 - Navigation prompts and the assistant get their own channel, so they are heard over the radio or

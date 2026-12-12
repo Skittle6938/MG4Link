@@ -69,6 +69,18 @@ object ChargeStopPreheatPolicy {
     fun isChargingStop(stop: String?, arrivalPercent: Int?): Boolean =
         isCharger(stop) || isServiceArea(stop) && arrivalPercent != null && arrivalPercent < SERVICE_AREA_BELOW_PERCENT
 
+    /**
+     * Whether the next stop is a charging stop, from Maps' forecast when it sent one: a charge it
+     * plans there. Maps plans none at the destination, so a destination that is a charger counts
+     * too (the driver picked it, Marc 12 Dec 2026): its name, or a service area reached under
+     * [SERVICE_AREA_BELOW_PERCENT] as in [isChargingStop] (#87). Without a forecast (a protocol of
+     * 5.0 or less, another navigation app), [isChargingStop] guesses for any stop, and a stop before
+     * the destination ([stopsAhead] of 2 or more) counts.
+     */
+    fun nextStopCharges(forecast: MapsEnergyForecast.Forecast?, stop: String?, arrivalPercent: Int?, stopsAhead: Int): Boolean =
+        if (forecast != null) forecast.chargeAtNextStop || forecast.nextStopIsDestination && isChargingStop(stop, arrivalPercent)
+        else isChargingStop(stop, arrivalPercent) || stopsAhead >= 2
+
     enum class Action { NONE, TURN_ON, TURN_OFF, RELEASE }
 
     /**
@@ -135,10 +147,13 @@ object ChargeStopPreheater {
         // The battery at the next stop as the extra map and MG4Dash show it (#86, #92); it needs the
         // car's energy, read while the battery goes to Maps (on by default).
         val arrival = com.andrerinas.openheadunit.hud.ArrivalBattery.percent()
-        val charger = ChargeStopPreheatPolicy.isChargingStop(nextStop, arrival) || stopsAhead >= 2
+        // Maps says where it plans a charge when it sends its forecast: no guessing then.
+        val forecast = MapsEnergyForecast.current()
+        val charger = ChargeStopPreheatPolicy.nextStopCharges(forecast, nextStop, arrival, stopsAhead)
         // Only with the option on, once per stop: how chargers are named is still being learned.
         val summary = "\"${nextStop?.take(40) ?: "-"}\" of $stopsAhead, ${secondsToStop?.div(60) ?: "?"} min, " +
-            "arrival ${arrival ?: "?"} %, charger=$charger"
+            "arrival ${arrival ?: "?"} %, charger=$charger (" +
+            (forecast?.let { "Maps: charge here ${it.chargeAtNextStop}, ${it.chargingStops} on the route" } ?: "no Maps forecast") + ")"
         if (navigating && summary != lastLoggedStop) {
             lastLoggedStop = summary
             AppLog.i("$TAG: next stop $summary")

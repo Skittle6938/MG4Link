@@ -621,11 +621,11 @@ class DaSettingsActivity : BaseActivity() {
         if (settings.batteryForGoogleMaps) {
             row(R.string.trip_option, R.string.trip_option_summary, yesNo(settings.tripRecording) {
                 settings.tripRecording = it
+                // The drive under way is kept if it can already check Maps' forecast.
+                if (!it) com.andrerinas.openheadunit.vehicle.TripRecorder.finish(this, "option_off")
                 showTab(selectedTab)
             })
             if (settings.tripRecording) {
-                rowText(getString(R.string.trip_start), getString(R.string.trip_button_summary),
-                    button(getString(TripDialogs.buttonLabel(this))) { TripDialogs.toggle(this) { showTab(selectedTab) } })
                 val saved = com.andrerinas.openheadunit.vehicle.TripRecorder.savedCount(this)
                 rowText(getString(R.string.trip_files), getString(R.string.trip_files_summary, saved),
                     button(getString(R.string.trip_copy)) { copyTripsToUsb() })

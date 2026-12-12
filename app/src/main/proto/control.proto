@@ -216,6 +216,11 @@ message Service
         optional string car_wifi_bssid = 1;
     }
 
+    // The car asks the phone to start something (Android Auto 18.1, read 12 Dec 2026): no settings.
+    message CarIntentService
+    {
+    }
+
     required uint32 id = 1;
     optional SensorSourceService sensor_source_service = 2;
     optional MediaSinkService media_sink_service = 3;
@@ -227,6 +232,16 @@ message Service
     optional VendorExtensionService vendor_extension_service = 12;
     optional GenericNotificationService generic_notification_service = 13;
     optional WifiProjectionService wifi_projection_service = 14;
+    optional CarIntentService car_intent_service = 18;
+}
+
+// Sent by the car on the CarIntentService channel. Android Auto 18.1 handles type 1 (navigate) only,
+// with the destination as a URI in metadata, and opens it only when Google's server flag
+// AdasRouteInfoFeature__car_intent_enabled is on for the phone.
+message CarIntent
+{
+    optional int32 type = 1;
+    optional string metadata = 2;
 }
 
 message ServiceDiscoveryRequest

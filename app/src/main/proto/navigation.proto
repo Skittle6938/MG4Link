@@ -11,6 +11,8 @@ enum MsgType {
     NEXTTURNDISTANCEANDTIME = 0x8005;
     INSTRUMENT_CLUSTER_NAVIGATION_STATE = 0x8006;
     INSTRUMENT_CLUSTER_NAVIGATION_CURRENT_POSITION = 0x8007;
+    // Only sent to head units that ask the phone for a protocol version above 5.0.
+    INSTRUMENT_CLUSTER_VEHICLE_ENERGY_FORECAST = 0x8008;
 }
 
 message NavigationStatusStart
@@ -241,4 +243,49 @@ message NavigationDistance
         FEET = 6;
         YARDS = 7;
     }
+}
+
+// Google Maps' battery forecast for the route under guidance, about once a minute. Energies are
+// in the Wh of the energy model the head unit sends (sensor 23); an energy of 0 is left out.
+message VehicleEnergyForecast
+{
+    optional EnergyForecast forecast = 1;
+}
+
+message EnergyForecast
+{
+    optional EnergyAtDistance energy_at_next_stop = 1;
+    optional EnergyAtDistance distance_to_empty = 2;
+    optional int32 forecast_quality = 3;
+    optional ChargingStationDetails next_charging_stop = 4;
+    // One per stop left, the destination last: distance from the stop before, time from the
+    // arrival there (its charging time included).
+    repeated StopDetails stop_details = 5;
+    repeated DataAuthorization data_authorizations = 6;
+}
+
+message EnergyAtDistance
+{
+    optional int32 distance_meters = 1;
+    optional int32 arrival_battery_energy_wh = 2;
+    optional int32 time_to_arrival_seconds = 4;
+}
+
+message ChargingStationDetails
+{
+    optional int32 min_departure_energy_wh = 1;
+    optional int32 max_rated_power_watts = 2;
+    optional int32 estimated_charging_time_seconds = 3;
+}
+
+message StopDetails
+{
+    optional EnergyAtDistance expected_arrival_energy = 1;
+    // Absent: the stop is not a charge.
+    optional ChargingStationDetails charging_info = 2;
+}
+
+message DataAuthorization
+{
+    optional string id = 1;
 }

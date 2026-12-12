@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.hud
 
+import com.andrerinas.openheadunit.vehicle.MapsEnergyForecast
 import com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider
 import com.andrerinas.openheadunit.vehicle.Mg4MapsEnergyModel
 import com.andrerinas.openheadunit.vehicle.Mg4Variant
@@ -90,6 +91,33 @@ class ArrivalBatteryTest {
         // The model is no longer used 90 s after the energy reporter last gave it.
         ArrivalBattery.onRemaining(225_000, 11_940, nowMs = 91_001)
         assertNull(ArrivalBattery.percent(91_001, car))
+    }
+
+    @Test fun `Maps' own figure comes first while its forecast is fresh, the model after`() {
+        val car = Mg4EnergyProvider.EnergySnapshot(
+            capacityWh = 45_664, currentWh = 12_055, rangeMeters = 67_000, batteryPercent = 26.4, rangeKm = 67)
+        ArrivalBattery.onRemaining(19_599, 1_490, nowMs = 1_000)
+        ArrivalBattery.onCar(trip, 0, nowMs = 1_000)
+        val model = ArrivalBattery.percent(1_000, car)
+        val forecast = com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus.VehicleEnergyForecast.newBuilder()
+            .setForecast(com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus.EnergyForecast.newBuilder()
+                .setEnergyAtNextStop(com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus.EnergyAtDistance.newBuilder()
+                    .setDistanceMeters(19_599).setArrivalBatteryEnergyWh(9_306).setTimeToArrivalSeconds(1_490)))
+            .build()
+        MapsEnergyForecast.onMessage(forecast, 1_000)
+        try {
+            assertEquals(20, ArrivalBattery.percent(1_000, car))
+            assertEquals(20, ArrivalBattery.mapsPercent(1_000, car.capacityWh))
+            // Guidance ended: no figure, whatever Maps sent.
+            ArrivalBattery.onRemaining(null, null, nowMs = 2_000)
+            assertNull(ArrivalBattery.percent(2_000, car))
+            // An old forecast gives way to the model.
+            ArrivalBattery.onRemaining(19_599, 1_490, nowMs = 1_000 + MapsEnergyForecast.FRESH_MS + 1)
+            ArrivalBattery.onCar(trip, 0, nowMs = 1_000 + MapsEnergyForecast.FRESH_MS + 1)
+            assertEquals(model, ArrivalBattery.percent(1_000 + MapsEnergyForecast.FRESH_MS + 1, car))
+        } finally {
+            MapsEnergyForecast.clear()
+        }
     }
 
     @Test fun `a remaining distance and time are kept for 30 s, then forgotten`() {

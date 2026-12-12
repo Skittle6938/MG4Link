@@ -170,7 +170,8 @@ object Mg4EnergyProvider {
                 // A battery chosen by hand in MG4 Dash meanwhile becomes this app's choice too.
                 runCatching { SharedBattery.sync(ctx) }
             }
-            val recording = TripRecorder.isActive(ctx)
+            // Every drive while the option is on; Maps' forecasts need its range from MG4Link.
+            val recording = App.provide(ctx).settings.let { it.tripRecording && it.batteryForGoogleMaps }
             val r = EVHardware.getCapacityReading()
             // Also when MG4 Dash measures (its value is the one used): both are in the log, to compare.
             BatteryCapacityMeter.reading(ctx, r.powerW, r.percent, r.precisePercent, r.plugged, now)

@@ -40,6 +40,25 @@ class AapNavigation(
         AppLog.i("NavDiag $kind: $text")
     }
 
+    private val fragments = NavFragments()
+
+    /**
+     * A message of this channel cut in fragments: kept until its last piece, then processed whole.
+     * Every piece is taken here, so a continuation never reaches the control path by the chance of
+     * its first two bytes. True when the piece was taken.
+     */
+    fun processFragment(message: AapMessage): Boolean {
+        if (message.channel != Channel.ID_NAV) return false
+        val flags = message.flags.toInt() and 0xFF
+        if (!fragments.isFragment(flags)) return false
+        val first = flags and NavFragments.FIRST != 0
+        val (type, payload) = fragments.onFragment(flags, message.type, message.data,
+            if (first) message.dataOffset else 0, message.size) ?: return true
+        if (AppLog.LOG_DEBUG) AppLog.d("Nav: 0x${type.toString(16)} put back together, ${payload.size} bytes")
+        process(whole(type, payload))
+        return true
+    }
+
     fun process(message: AapMessage): Boolean {
         if (message.channel != Channel.ID_NAV) return false
 
@@ -48,12 +67,15 @@ class AapNavigation(
                 if (AppLog.LOG_DEBUG) AppLog.d("Nav: Instrument cluster start")
                 NavFieldProbe.reset()
                 clearAccumulatedData()
+                // Maps' forecast is the route's: it is kept through a reroute, not a new guidance.
+                com.andrerinas.openheadunit.vehicle.MapsEnergyForecast.clear()
                 scheduleDebouncedBroadcast(NAV_EVENT_TYPE_START)
                 true
             }
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_STOP_VALUE -> {
                 if (AppLog.LOG_DEBUG) AppLog.d("Nav: Instrument cluster stop")
                 clearAccumulatedData()
+                com.andrerinas.openheadunit.vehicle.MapsEnergyForecast.clear()
                 scheduleDebouncedBroadcast(NAV_EVENT_TYPE_STOP)
                 true
             }
@@ -132,6 +154,7 @@ class AapNavigation(
                     )
                     // How many stops the phone names, never where: log files are posted on GitHub.
                     logOnChange("destinations", "${state.destinationsCount}")
+                    CarIntentProbe.onNavigationState(state.destinationsList.map { it.address })
                     snapshot.navigationState = AapNavigationHelper.TimedMessage(state, helper.nowElapsedRealtimeMs())
                     val firstStepRoad = state.stepsList.firstOrNull()
                         ?.takeIf { it.hasRoad() && it.road.hasName() }
@@ -174,8 +197,25 @@ class AapNavigation(
                     true
                 }
             }
+            NavigationStatus.MsgType.INSTRUMENT_CLUSTER_VEHICLE_ENERGY_FORECAST_VALUE -> {
+                // Maps' own battery forecast (only above protocol 5.0): the battery at the next stop,
+                // the charges it plans. Logged as figures by the energy reporter.
+                // One line a minute, to the Wh: what a bench of the model fields reads (docs/ENERGY_ESTIMATE.md).
+                AppLog.i("Nav: Maps forecast 0x8008 " + hexPreview(message))
+                try {
+                    val forecast = message.parse(NavigationStatus.VehicleEnergyForecast.newBuilder()).buildPartial()
+                    com.andrerinas.openheadunit.vehicle.MapsEnergyForecast.onMessage(forecast, helper.nowElapsedRealtimeMs())
+                    scheduleDebouncedBroadcast(NAV_EVENT_TYPE_CURRENT_POSITION)
+                } catch (e: Exception) {
+                    AppLog.e("Nav: failed to parse the energy forecast: " + hexPreview(message), e)
+                }
+                true
+            }
             else -> {
                 if (AppLog.LOG_DEBUG) AppLog.d("Nav: passthrough type ${message.type}")
+                // Kinds only sent to head units that ask for a newer protocol version (0x8009 route):
+                // logged raw until they are decoded, cut short.
+                AppLog.i("Nav: unknown message 0x${message.type.toString(16)} " + hexPreview(message))
                 // A message kind this app does not know at all (#86): all its fields are unknown ones.
                 runCatching { message.parse(com.google.protobuf.Empty.newBuilder()).buildPartial() }.getOrNull()?.let {
                     NavFieldProbe.check("type ${message.type}", it, helper.nowElapsedRealtimeMs())
@@ -253,6 +293,22 @@ class AapNavigation(
     }
 
     companion object {
+        /** The payload of a message, as hex: the start of it only for large ones. */
+        internal fun hexPreview(message: AapMessage): String {
+            val length = (message.size - message.dataOffset).coerceAtLeast(0)
+            val shown = minOf(length, if (message.type == 0x8008) 2048 else 256)
+            return "size $length: " + message.data.copyOfRange(message.dataOffset, message.dataOffset + shown)
+                .joinToString("") { "%02x".format(it) } + if (shown < length) " (cut)" else ""
+        }
+
+        /** A whole message of this channel rebuilt from a type and its payload. */
+        internal fun whole(type: Int, payload: ByteArray): AapMessage {
+            val data = ByteArray(2 + payload.size)
+            data[0] = (type shr 8).toByte()
+            data[1] = (type and 0xFF).toByte()
+            System.arraycopy(payload, 0, data, 2, payload.size)
+            return AapMessage(Channel.ID_NAV, 0x0B.toByte(), type, 2, data.size, data)
+        }
         private const val BROADCAST_DEBOUNCE_MS = 1000L
         private const val NAV_EVENT_TYPE_TURN = 0
         private const val NAV_EVENT_TYPE_START = 1

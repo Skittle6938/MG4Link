@@ -1,6 +1,6 @@
 # Energy estimate sent to Google Maps: follow-up
 
-Last update: 11 December 2026. Main issue: #14 (also #19 model, #20 chargers, #92 battery at arrival).
+Last update: 12 December 2026. Main issue: #14 (also #19 model, #20 chargers, #92 battery at arrival).
 
 This file tracks, over time, how MG4Link feeds Google Maps' "battery at arrival" forecast: what is sent, the current figures, every decision and the trips they rest on. Update it with each change to the model or to the start reserve.
 
@@ -8,6 +8,7 @@ This file tracks, over time, how MG4Link feeds Google Maps' "battery at arrival"
 
 - MG4Link does not work out the energy of a route. It describes the car to Maps (the vehicle energy model, sensor 23) and Google's servers compute the forecast stretch by stretch, with the speed they expect there (traffic included) and the climb.
 - On the phone, Maps reads only the energy left (field 1.3) and the capacity (1.4). The rest goes to Google: air density, temperature, A (rolling), C (air), auxiliary power table, charging curve. There is no "losses" field.
+- Maps sends back the forecast it works out (navigation message 0x8008: energy at each stop, range, the charges it plans) about once a minute while guiding, but only to a head unit that asks for protocol 5.1 or later. MG4Link asks for 7.0. With it, MG4Link shows Maps' own arrival figure, records trips by itself and can measure what Maps does with each field (section 5).
 - **Calibration rule**: the only truth is the arrival announced by Maps against the real arrival, on several drivers and trips of 30 km or more. Never drop fields, never refit on the internal model alone (the mistake of 2.2.6).
 - A slightly pessimistic forecast is preferred to an optimistic one.
 
@@ -45,7 +46,7 @@ One small file (`files/drive_start`): when the car was last seen, whether the he
 
 ### Battery at arrival shown by MG4Link (#92)
 
-(energy left − start reserve − (A + C·v²)/0.88 × distance − auxiliaries × time) ÷ capacity, with v = distance ÷ time left (capped at 140 km/h). MG4Dash shows the same figure.
+(energy left − start reserve − (A + C·v²)/0.88 × distance − auxiliaries × time) ÷ capacity, with v = distance ÷ time left (capped at 140 km/h). MG4Dash shows the same figure. When Maps sends its forecast, its own figure for the next stop is shown instead.
 
 ## 3. History
 
@@ -103,6 +104,9 @@ Maps against ABRP, 13 °C, leaving at 89 %, a 51 kWh car:
 | 11 Dec | Drive kept across restarts, written on the shutdown signal, nothing during 15 s boots | main |
 | 11 Dec | Reserve by the time on in the last 30 minutes, with the cap | main (b5e3bb95) |
 | 11 Dec | Heating part of the reserve × 1.5 without a heat pump (Standard, Comfort), unchanged for the others | main |
+| 12 Dec | Maps' own forecast read when the phone is asked for protocol 7.0: battery at arrival and battery heating before a charger follow it | test build |
+| 12 Dec | Each field changed alone against Maps' forecast (section 5) | test build |
+| 12 Dec | Trips recorded by themselves, kept when Maps forecast the place where they ended | test build |
 
 ## 4. Measures
 
@@ -128,7 +132,63 @@ Only trips of 30 km or more count. Forecast ÷ real: the battery drop announced 
 - A/C power measured by ADAC: 1.3 to 1.5 kW at 35 °C, so the 800 / 1200 W rows stay.
 - Start reserve checked on a car on 11 Dec: 94 % set aside after a 27 minute stop, 62 % after a 4 minute stop (48 % was left), the whole after 75 minutes.
 
-## 5. Open points
+## 5. What each field does in Maps' forecast (bench of 12 December)
+
+With a route set in Maps and the car parked, each field was changed alone over adb (`MapsModelTestReceiver`) and the forecast Maps sent back (section 1) read to the watt-hour. Maps takes a new model into account within a minute, often within 2 seconds. The same model read again 15 minutes later moved by about 15 Wh on the first leg and 100 Wh on the long ones (traffic): smaller differences mean nothing.
+
+The route had three legs, with two charges added by Maps. A leg's energy is what Maps gives at its start (the energy left, or the charge it plans) minus what it gives at its end; driving times leave out the charges.
+
+| Leg | Distance | Driving time | Mean speed | Reference energy | Per km |
+|---|---|---|---|---|---|
+| 1 | 19.6 km | 26 min | 45 km/h | 2656 Wh | 136 Wh |
+| 2 | 124.3 km | 67 min | 111 km/h | 31232 Wh | 251 Wh |
+| 3 | 66.3 km | 50 min | 80 km/h | 16168 Wh | 244 Wh |
+
+Reference: 6 °C, climate off, so A 232 N and C 0.467 at the wheels (263 N and 0.531 sent), 400 W at every temperature, 45664 Wh capacity.
+
+| Change, all else as the reference | Leg 1 | Leg 2 | Leg 3 | Range |
+|---|---|---|---|---|
+| A × 2 | +1582 Wh | +9798 Wh | +5308 Wh | −12.4 km |
+| A × 0.5 | −800 Wh | −4780 Wh | −2510 Wh | +9.3 km |
+| C × 2 | +772 Wh | +20456 Wh | +10434 Wh | −13.7 km |
+| C × 0.5 | −382 Wh | −10133 Wh | −5067 Wh | +16.8 km |
+| Auxiliaries 5000 W instead of 400 | +2031 Wh | +5258 Wh | +3954 Wh | −12.0 km |
+| Auxiliaries 0 W | −172 Wh | −436 Wh | −264 Wh | +1.1 km |
+| −5 °C (A 311 N, C 0.486) | +562 Wh | +3332 Wh | +1826 Wh | −5.0 km |
+| 35 °C (A 151 N, C 0.423) | −588 Wh | −3343 Wh | −1762 Wh | +6.4 km |
+| Climate on (2500 / 1800 / 900 / 400 W at −10 / 0 / 10 / 20 °C) | +389 Wh | +939 Wh | +628 Wh | −2.4 km |
+| Climate on, −5 °C | +1170 Wh | +4260 Wh | +2390 Wh | −8.0 km |
+| Climate on, A/C on, 35 °C | −238 Wh | −2426 Wh | −1212 Wh | +3.6 km |
+
+Which temperature the climate table is read at: climate on, only the temperature sent changed, against climate on at the live temperature, read at the same moment (the route had moved a little: leg 1 21 km).
+
+| Temperature sent | Leg 1 | Leg 2 | Leg 3 |
+|---|---|---|---|
+| 20 °C instead of 7 °C, A kept at 226 N | −225 Wh | +37 Wh | −4 Wh |
+| −10 °C instead of 7 °C, A kept at 226 N | +362 Wh | −4 Wh | −50 Wh |
+| −5 °C instead of 6 °C, beyond the change of A (table above) | +219 Wh | −11 Wh | −64 Wh |
+
+What Maps does with each field:
+
+- **A, rolling** (field 2.1): energy = A sent × distance × about 1.08 (1.04 to 1.12): Maps adds some 8 % of losses of its own to the 0.88 MG4Link already divides by. 1 N more at the wheels costs 0.35 Wh per km.
+- **C, air** (field 2.3): linear, and it grows with the square of the speed Maps expects on each stretch. The figures match steady 57, 116 and 113 km/h on the three legs, above the mean speed where it varies along the leg.
+- **Auxiliary power** (field 7): power × driving time × 1.02, nothing during the charges.
+- **Outside temperature and air density** (fields 1.7 and 1.6): with the climate off, the temperature acts only through A (cold surcharge, warm relief). The change of C with the air density is undone, as if Maps took C as valid at the density of field 1.6 and applied a density of its own: 20 °C sent instead of 7 °C with A kept (so C 0.445 instead of 0.466) moved no leg by more than 50 Wh, where that C alone would have taken some 900 Wh off the motorway leg. No other effect of cold or heat.
+- **Climate table** (field 7): read at a temperature of Maps' own, most likely the weather on the route, interpolated linearly between rows. The temperature sent only counts for about the first quarter of an hour of the trip (15 to 16 minutes worked out from the rows above), and changes nothing on the following legs. So the A/C rows count only where Maps' own temperature is above 20 °C.
+- **Charging curve** (field 4): Maps' charge times are the time of the curve sent plus about 7 minutes (4 to 8), much longer near 100 %. Charge targets are whole percents of the capacity sent. Every plan reached the destination with at least 30 % and the chargers with at least 10 %. With C × 2, Maps still sent a plan reaching the second charger at −6071 Wh: forecasts below empty exist (MG4Link shows 0 %).
+- Not tried: B (field 2.2, sent as 0), fields 1.9 and 1.10, another charging curve.
+
+Share of each term in Maps' forecast on this route (from the "× 2" rows):
+
+| Leg | Rolling | Air | Auxiliaries | Rest (climb, regeneration) |
+|---|---|---|---|---|
+| 1, 45 km/h | 60 % | 29 % | 7 % | 5 % |
+| 2, 111 km/h | 31 % | 65 % | 1.5 % | 2 % |
+| 3, 80 km/h | 33 % | 65 % | 2 % | 1 % |
+
+For tuning against trips: a gap on fast trips comes mostly from C, on slow ones from A; changing A and C together by x % moves a trip's forecast by about 0.95 x %. A row of the climate table moves it by its power × the driving time at that temperature, and the temperature that counts is the one on the route, not the car's. A trip's ratio in section 4 says by how much to move; recorded trips now hold Maps' own forecasts (trip schema 3).
+
+## 6. Open points
 
 - 3 to 5 points left on the motorway in hot weather: waiting for more warm trips on #14.
 - A/C state read as "on": not yet seen in a car's log.
@@ -136,10 +196,11 @@ Only trips of 30 km or more count. Forecast ÷ real: the battery drop announced 
 - Reserve figures are theoretical except 0.9 kWh at 13 °C, which was measured on a car without a heat pump and is now 1.2 kWh there: to be checked this winter.
 - Sustained 130 km/h and trips of 150 km or more: no trip file yet.
 - Idea kept aside: an advanced setting of a few percent for users who want to tune it.
+- Maps' forecast reaches MG4Link only when the phone is asked for protocol 5.1 or later; MG4Link asks for 7.0 (a test setting can lower it). Without a forecast, the battery at arrival is MG4Link's own model and no trip is kept.
 
-## 6. Reporting a trip, checking on a car
+## 7. Reporting a trip, checking on a car
 
-For each trip of 30 km or more: version, date, km, kind of road, temperature, climate, % at the start, % announced by Maps at the start, real % at arrival. The trip file is enough when trip recording is on. The model written in a file is that of its version: recompute before comparing.
+With trip recording on, MG4Link records each drive by itself, with every forecast Maps sent, and keeps those that can check Maps: guided by Maps to the place where they ended, at least 10 km and 8 % of battery from Maps' first forecast of that place, no charging on the way. Nothing to start, stop or type. Without Maps' forecast (see section 6), note for each trip of 30 km or more: version, date, km, kind of road, temperature, climate, % at the start, % announced by Maps at the start, real % at arrival. The model written in a file is that of its version: recompute before comparing.
 
 On the car (writes one line in the app's log file, `HUR_Log_*`):
 
@@ -148,3 +209,5 @@ adb shell am broadcast -a com.allgo.app.androidauto.MAPS_MODEL_TEST -n com.allgo
 ```
 
 Expected line: `start reserve ..Wh at climate= ac= set= cabin= outside= pack= share=NN%`. The `MG4Link drive start:` lines say what the app decided at each start.
+
+To see what Maps does with a field (section 5): a route set in Maps, the phone asked for protocol 7.0 (`adb shell settings put global mg4link_test_protocol_version 7.0`, then reconnect), and the same broadcast with one of `--ef a_scale 2`, `--ef c_scale 0.5`, `--ei aux 2500`, `--ef temp -5`, `--ei climate 1`, `--ei ac 1`, each with `--ez reset true` so that only one value changes (`--ez reset true` alone goes back). Each forecast Maps sends is written in hex in a `Nav: Maps forecast 0x8008` line and summed up in a `MG4Link Maps forecast:` line.

@@ -81,4 +81,28 @@ class ChargeStopPreheatPolicyTest {
     fun `a driver switching it off takes over`() {
         assertEquals(Action.RELEASE, decide(heatingOn = false, owned = true))
     }
+
+    private fun forecast(vararg charges: Boolean) = MapsEnergyForecast.Forecast(
+        nextStop = MapsEnergyForecast.AtDistance(20_000, 9_000, 1_500), toEmpty = null, nextCharging = null,
+        stops = charges.map { MapsEnergyForecast.Stop(null, if (it) MapsEnergyForecast.Charging(37_000, 350_000, 2_000) else null) },
+        atMs = 0)
+
+    @Test
+    fun `with Maps' forecast, the charges it plans decide, no guessing from names`() {
+        // A charge Maps plans at the next stop, whatever its name.
+        assertTrue(ChargeStopPreheatPolicy.nextStopCharges(forecast(true, false), "Aire de Rosny Nord", 60, 2))
+        assertTrue(ChargeStopPreheatPolicy.nextStopCharges(forecast(true, false), null, null, 2))
+        // A stop before the destination with no charge planned: a coffee stop, even a service area at 20 %.
+        assertFalse(ChargeStopPreheatPolicy.nextStopCharges(forecast(false, true, false), "Aire de Rosny Nord", 20, 3))
+        // The destination: Maps plans no charge there, a charger picked as the destination still
+        // counts, by its network's name or a service area reached low (#87).
+        assertTrue(ChargeStopPreheatPolicy.nextStopCharges(forecast(false), "IONITY Rosny", 50, 1))
+        assertTrue(ChargeStopPreheatPolicy.nextStopCharges(forecast(false), "Aire de Rosny Nord", 20, 1))
+        assertFalse(ChargeStopPreheatPolicy.nextStopCharges(forecast(false), "Aire de Rosny Nord", 60, 1))
+        assertFalse(ChargeStopPreheatPolicy.nextStopCharges(forecast(false), "Rue de la Paix", 5, 1))
+        // Without a forecast, the old guess: names, and any stop before the destination.
+        assertTrue(ChargeStopPreheatPolicy.nextStopCharges(null, "Aire de Rosny Nord", 20, 1))
+        assertTrue(ChargeStopPreheatPolicy.nextStopCharges(null, "Rue de la Paix", 80, 2))
+        assertFalse(ChargeStopPreheatPolicy.nextStopCharges(null, "Rue de la Paix", 80, 1))
+    }
 }

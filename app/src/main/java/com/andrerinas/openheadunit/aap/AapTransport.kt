@@ -631,7 +631,15 @@ class AapTransport(
             if (AppLog.LOG_DEBUG) {
                 AppLog.d("Handshake: Starting version request. TS: ${SystemClock.elapsedRealtime()}")
             }
-            val version = Messages.versionRequest
+            // Test override, set by adb only: a higher version makes the phone send more (Maps'
+            // own energy forecast above 5.0, the route at 7.0) and changes other behaviours.
+            val testVersion = runCatching {
+                android.provider.Settings.Global.getString(context.contentResolver, Messages.TEST_VERSION_KEY)
+            }.getOrNull()
+            val askedVersion = Messages.parseVersion(testVersion)?.let { "${it.first}.${it.second}" } ?: Messages.DEFAULT_VERSION
+            AppLog.i("Handshake: asking for protocol version $askedVersion" + if (testVersion != null) " (test override '$testVersion')" else "")
+            Messages.askedVersion = Messages.parseVersion(askedVersion)!!
+            val version = Messages.versionRequest(askedVersion)
             var ret = -1
             var attempt = 0
             var received = false
@@ -681,7 +689,8 @@ class AapTransport(
                         && buffer[0] == 0.toByte()
                         && buffer[4] == 0.toByte()
                         && buffer[5] == 2.toByte()) {
-                        AppLog.i("Handshake: Version response received (ret=$ret, attempt=$attempt).")
+                        AppLog.i("Handshake: Version response received (ret=$ret, attempt=$attempt): " +
+                            buffer.copyOfRange(6, minOf(ret, 14)).joinToString(" ") { "%02x".format(it) })
                         received = true
                         break
                     }

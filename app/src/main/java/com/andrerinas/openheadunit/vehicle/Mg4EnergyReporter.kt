@@ -35,6 +35,7 @@ object Mg4EnergyReporter {
     private const val ARRIVAL_REFRESH_MS = 5_000L
     private var arrivalRefreshedAt = 0L
     private var arrivalLogged: Int? = null
+    private var forecastLogged: String? = null
 
     private const val FUEL_SENSOR = 6
 
@@ -48,6 +49,10 @@ object Mg4EnergyReporter {
     private val transportRef = AtomicReference<AapTransport?>(null)
     private var tickFuture: ScheduledFuture<*>? = null
     private var lastSentElapsed = 0L
+
+    /** The energy last sent to Maps (start reserve taken off), for the trips recorded. */
+    @Volatile var lastSentWh: Int? = null
+        private set
     private var lastSkipLogMs = 0L
     private const val SKIP_LOG_EVERY_MS = 30_000L
     private val executor = Executors.newSingleThreadScheduledExecutor { r ->
@@ -176,11 +181,19 @@ object Mg4EnergyReporter {
         val reserveWh = DriveStart.reserveWh(now, meters / 1000f)
         com.andrerinas.openheadunit.hud.ArrivalBattery.onCar(model, reserveWh, now)
         // Figures only, never the place: logs are posted on GitHub.
+        MapsEnergyForecast.current(now)?.let { f ->
+            val line = MapsEnergyForecast.summary(f, snap.capacityWh)
+            if (line != forecastLogged) {
+                forecastLogged = line
+                AppLog.i("$TAG Maps forecast: $line (battery ${snap.currentWh}/${snap.capacityWh}Wh, reserve ${reserveWh}Wh)")
+            }
+        }
         val percent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(now, snap)
+        val maps = com.andrerinas.openheadunit.hud.ArrivalBattery.mapsPercent(now, snap.capacityWh) != null
         if (percent != null && percent != arrivalLogged) {
             arrivalLogged = percent
             val seconds = com.andrerinas.openheadunit.hud.ArrivalBattery.remainingSeconds(now)
-            AppLog.i("$TAG arrival $percent% at the next stop: ${meters / 1000} km in ${seconds?.div(60) ?: "?"} min, " +
+            AppLog.i("$TAG arrival $percent% at the next stop (${if (maps) "Maps" else "model"}): ${meters / 1000} km in ${seconds?.div(60) ?: "?"} min, " +
                 "battery ${"%.1f".format(snap.batteryPercent)}% ${snap.currentWh}/${snap.capacityWh}Wh, reserve ${reserveWh}Wh, " +
                 "model A=%.0fN C=%.3f temp=%s climate=%s ac=%s".format(model.a, model.c, model.tempC ?: "-", model.climateOn ?: "-", model.acOn ?: "-"))
         }
@@ -258,6 +271,7 @@ object Mg4EnergyReporter {
 
         if (sentAny) {
             lastSentElapsed = SystemClock.elapsedRealtime()
+            lastSentWh = sentWh
             vemEverSent.set(true)
             AppLog.i(
                 "$TAG vem tx capacity=${snap.capacityWh}Wh current=${snap.currentWh}Wh " +

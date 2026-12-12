@@ -7,8 +7,11 @@ import org.json.JSONObject
  * The figures of one recorded trip, for tuning the Maps energy model: no position, road or phone.
  * A new segment starts whenever the climate or the outside temperature changes, so their cost can be
  * told apart from the rest. Fed once a second by [TripRecorder].
+ *
+ * [typedForecast] is the battery % at arrival the driver read in Maps and typed, up to 2.3.1-beta3;
+ * since then Maps' own forecasts are recorded along the way ([mapsForecasts]).
  */
-class TripLog(val header: JSONObject, val mapsArrivalPercent: Int, val startPercent: Float) {
+class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent: Float) {
 
     class Segment(val climateOn: Boolean?, val tempC: Float?) {
         var seconds = 0f
@@ -63,6 +66,60 @@ class TripLog(val header: JSONObject, val mapsArrivalPercent: Int, val startPerc
 
     val segments = mutableListOf<Segment>()
 
+    /**
+     * Maps' own forecasts during the trip (protocol above 5.0), one per forecast it sent, in the
+     * order of [FORECAST_FIELDS]: seconds in, km driven, the car's battery % then, the energy
+     * MG4Link had sent Maps (Wh, start reserve taken off), km and energy (Wh) at the next stop, at
+     * the destination, and the charges Maps plans. -1 when unknown. No position.
+     */
+    val mapsForecasts = mutableListOf<DoubleArray>()
+
+    fun addMapsForecast(percent: Float?, sentWh: Int?, forecast: MapsEnergyForecast.Forecast) {
+        if (mapsForecasts.size >= MAX_FORECASTS) return
+        val next = forecast.nextStop
+        mapsForecasts += doubleArrayOf(
+            round1(elapsedS), round1(totalKm), percent?.let { round1(it) } ?: -1.0, (sentWh ?: -1).toDouble(),
+            next?.let { round1(it.meters / 1000f) } ?: -1.0, (next?.energyWh ?: -1).toDouble(),
+            round1(forecast.totalMeters / 1000f), (forecast.destinationWh ?: -1).toDouble(),
+            forecast.chargingStops.toDouble(),
+        )
+    }
+
+    private fun round1(v: Float): Double = Math.round(v * 10.0) / 10.0
+
+    /** Maps' forecast for the place the trip ended, and where the trip was when Maps made it. */
+    class MapsArrival(val atKm: Float, val atPercent: Float?, val energyWh: Int)
+
+    /**
+     * The earliest forecast Maps made for the place the trip ended: its next stop, or its
+     * destination when no charge comes first, within 2 km or 5 % of where the car stopped. Null
+     * when Maps forecast nothing there (no guidance, or the car stopped somewhere else).
+     */
+    fun mapsArrival(): MapsArrival? {
+        val endKm = totalKm.toDouble()
+        val tolerance = maxOf(ARRIVAL_TOLERANCE_KM, endKm * ARRIVAL_TOLERANCE)
+        for (f in mapsForecasts) {
+            if (f.size < FORECAST_FIELDS.size) continue
+            val at = f[F_KM]
+            val next = f[F_NEXT_WH].takeIf { it >= 0 && f[F_NEXT_KM] >= 0 && kotlin.math.abs(at + f[F_NEXT_KM] - endKm) <= tolerance }
+            val destination = f[F_DEST_WH].takeIf {
+                it >= 0 && f[F_CHARGES] == 0.0 && f[F_DEST_KM] >= 0 && kotlin.math.abs(at + f[F_DEST_KM] - endKm) <= tolerance
+            }
+            val wh = next ?: destination ?: continue
+            return MapsArrival(at.toFloat(), f[F_PERCENT].takeIf { it >= 0 }?.toFloat(), wh.toInt())
+        }
+        return null
+    }
+
+    /**
+     * The battery % at arrival Maps forecast: the one typed by the driver, or else Maps' own figure
+     * for where the trip ended, over the capacity MG4Link sent it.
+     */
+    val mapsArrivalPercent: Int?
+        get() = typedForecast ?: mapsArrival()?.let { m ->
+            header.optDouble("capacitySentKwh", 0.0).takeIf { it > 0 }
+                ?.let { MapsEnergyForecast.percent(m.energyWh, Math.round(it * 1000).toInt()) }
+        }
     /** Charge when the car last moved: waiting parked afterwards is not part of the trip. */
     var arrivalPercent: Float = startPercent
         private set
@@ -76,8 +133,27 @@ class TripLog(val header: JSONObject, val mapsArrivalPercent: Int, val startPerc
     val totalKm: Float get() = segments.sumOf { it.km.toDouble() }.toFloat()
 
     /** Long enough to say something about the forecast: shorter trips are mostly rounding. */
-    val isRepresentative: Boolean
-        get() = totalKm >= MIN_KM && startPercent - arrivalPercent >= MIN_DROP_PERCENT
+    val isRepresentative: Boolean get() = rejection() == null
+
+    /**
+     * Why the trip can't check Maps' forecast, or null when it can: Maps forecast where it ended,
+     * and from that forecast on the car drove at least [MIN_KM] and used [MIN_DROP_PERCENT].
+     */
+    fun rejection(): String? {
+        if (typedForecast != null) {
+            return when {
+                totalKm < MIN_KM -> "too short"
+                startPercent - arrivalPercent < MIN_DROP_PERCENT -> "too little battery used"
+                else -> null
+            }
+        }
+        val m = mapsArrival() ?: return if (mapsForecasts.isEmpty()) "no Maps forecast" else "no Maps forecast for where it ended"
+        return when {
+            totalKm - m.atKm < MIN_KM -> "too short"
+            (m.atPercent ?: startPercent) - arrivalPercent < MIN_DROP_PERCENT -> "too little battery used"
+            else -> null
+        }
+    }
 
     fun tick(
         dtS: Float, speedKmh: Float, powerW: Float?, percent: Float?, tempC: Float?, climateOn: Boolean?, model: Model?,
@@ -152,12 +228,20 @@ class TripLog(val header: JSONObject, val mapsArrivalPercent: Int, val startPerc
 
     fun toJson(reason: String? = null): JSONObject = JSONObject(header.toString()).apply {
         put("schema", SCHEMA)
-        put("mapsArrivalPercent", mapsArrivalPercent)
+        put("mapsArrivalPercent", mapsArrivalPercent ?: JSONObject.NULL)
+        put("mapsArrivalSource", if (typedForecast != null) "typed" else "maps")
+        mapsArrival()?.let { put("mapsArrivalAtKm", it.atKm.toDouble()) }
         put("startPercent", startPercent.toDouble())
         put("arrivalPercent", arrivalPercent.toDouble())
         put("km", totalKm.toDouble())
         put("plugged", plugged)
         reason?.let { put("endReason", it) }
+        if (mapsForecasts.isNotEmpty()) {
+            put("mapsForecastFields", JSONArray(FORECAST_FIELDS))
+            put("mapsForecasts", JSONArray().also { list ->
+                mapsForecasts.forEach { f -> list.put(JSONArray().also { a -> f.forEach { a.put(it) } }) }
+            })
+        }
         put("speedBucketsKmh", JSONArray(SPEED_EDGES.toList()))
         put("segments", JSONArray().also { list ->
             segments.forEach { s ->
@@ -221,15 +305,30 @@ class TripLog(val header: JSONObject, val mapsArrivalPercent: Int, val startPerc
         const val MIN_KM = 10f
         const val MIN_DROP_PERCENT = 8f
         private const val TEMP_STEP_C = 1f
+        /** One a minute for eight hours: a trip never runs longer between two saves of its file. */
+        const val MAX_FORECASTS = 480
+        /** How far from Maps' stop the car may end the trip, whichever is larger: 2 km or 5 %. */
+        private const val ARRIVAL_TOLERANCE_KM = 2.0
+        private const val ARRIVAL_TOLERANCE = 0.05
+        val FORECAST_FIELDS = listOf("s", "km", "percent", "sentWh", "nextKm", "nextWh", "destKm", "destWh", "charges")
+        private const val F_KM = 1
+        private const val F_PERCENT = 2
+        private const val F_NEXT_KM = 4
+        private const val F_NEXT_WH = 5
+        private const val F_DEST_KM = 6
+        private const val F_DEST_WH = 7
+        private const val F_CHARGES = 8
         val SPEED_EDGES = intArrayOf(0, 30, 50, 70, 90, 110, 130)
         private val SPEED_BUCKETS = SPEED_EDGES.size
 
         /**
          * Format of the exported file. 1: up to 2.2.7-beta2. 2: climb, pack voltage and current, A/C,
          * fan, regeneration, the energy spent speeding up (2.2.7-beta3 on), and from 2.2.7-beta16 the
-         * source of the capacity, drive mode, tyre pressures and the model's rolling term.
+         * source of the capacity, drive mode, tyre pressures and the model's rolling term. 3 (2.3.1):
+         * recorded by itself, with Maps' own forecasts (mapsForecasts) instead of a typed one;
+         * mapsArrivalPercent may be null.
          */
-        const val SCHEMA = 2
+        const val SCHEMA = 3
 
         internal fun bucketOf(speedKmh: Float): Int =
             SPEED_EDGES.indexOfLast { speedKmh >= it }.coerceAtLeast(0)
@@ -238,11 +337,21 @@ class TripLog(val header: JSONObject, val mapsArrivalPercent: Int, val startPerc
         fun fromJson(json: JSONObject): TripLog {
             val header = JSONObject(json.toString()).apply {
                 listOf("schema", "mapsArrivalPercent", "startPercent", "arrivalPercent", "km", "plugged",
-                    "endReason", "speedBucketsKmh", "segments").forEach { remove(it) }
+                    "endReason", "speedBucketsKmh", "segments", "mapsArrivalSource", "mapsArrivalAtKm",
+                    "mapsForecastFields", "mapsForecasts").forEach { remove(it) }
             }
-            val log = TripLog(header, json.getInt("mapsArrivalPercent"), json.getDouble("startPercent").toFloat())
+            // Typed by the driver up to schema 2; from Maps' forecasts, worked out again, since.
+            val typed = if (json.optString("mapsArrivalSource", "typed") == "typed" && !json.isNull("mapsArrivalPercent"))
+                json.getInt("mapsArrivalPercent") else null
+            val log = TripLog(header, typed, json.getDouble("startPercent").toFloat())
             log.arrivalPercent = json.getDouble("arrivalPercent").toFloat()
             log.plugged = json.optBoolean("plugged")
+            json.optJSONArray("mapsForecasts")?.let { list ->
+                for (i in 0 until list.length()) {
+                    val a = list.getJSONArray(i)
+                    log.mapsForecasts += DoubleArray(a.length()) { a.getDouble(it) }
+                }
+            }
             val list = json.getJSONArray("segments")
             for (i in 0 until list.length()) {
                 val o = list.getJSONObject(i)

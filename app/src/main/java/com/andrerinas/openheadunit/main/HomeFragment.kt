@@ -68,9 +68,6 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.home_settings).setOnClickListener {
             startActivity(DaSettingsActivity.intent(requireContext()))
         }
-        view.findViewById<View>(R.id.home_trip).setOnClickListener {
-            TripDialogs.toggle(requireActivity()) { showTripTile() }
-        }
         val updateHint = view.findViewById<TextView>(R.id.home_update_hint)
         ota = OtaController(requireActivity()).also { controller ->
             controller.setStateListener { status -> updateHint.text = updateText(requireContext(), status) }
@@ -91,22 +88,12 @@ class HomeFragment : Fragment() {
                         if (connected) R.string.dhome_connected_hint else R.string.dhome_waiting_hint)
                     view.findViewById<TextView>(R.id.home_main_label).setText(
                         if (app.commManager.isConnected) R.string.da_open else R.string.da_connect)
-                    showTripTile()
                 }
             }
         }
         if (Settings.startsWithCar(requireContext())) {
             ContextCompat.startForegroundService(requireContext(), Intent(requireContext(), AapService::class.java))
         }
-    }
-
-    private fun showTripTile() {
-        val view = view ?: return
-        // Nothing to record while no phone is connected.
-        val app = App.provide(requireContext())
-        val on = app.settings.tripRecording && app.commManager.isConnected
-        view.findViewById<View>(R.id.home_trip).visibility = if (on) View.VISIBLE else View.GONE
-        if (on) view.findViewById<TextView>(R.id.home_trip_label).setText(TripDialogs.buttonLabel(requireActivity()))
     }
 
     private fun openProjection() {
@@ -237,7 +224,6 @@ class HomeFragment : Fragment() {
         super.onResume()
         // MG4Dash's Android Auto button: connect as the Connect phone button would.
         if ((activity as? MainActivity)?.takeDashConnect() == true && !app.commManager.isConnected) connectWireless()
-        showTripTile()
         // Also after Settings, where the beta option may have changed.
         ota?.checkOnStartup()
     }

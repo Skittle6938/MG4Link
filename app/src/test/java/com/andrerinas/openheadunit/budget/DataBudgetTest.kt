@@ -137,7 +137,12 @@ class DataBudgetTest {
      */
     @Test
     fun `an hour of trip recording writes little`() {
-        val trip = TripLog(JSONObject().put("version", "Standard 51 kWh").put("diauto", "test"), 42, 80f)
+        val trip = TripLog(JSONObject().put("version", "Standard 51 kWh").put("diauto", "test"), null, 80f)
+        // Maps' forecast, one a minute with protocol 5.1 and above.
+        val stop = com.andrerinas.openheadunit.vehicle.MapsEnergyForecast.AtDistance(150_000, 20_000, 5_400)
+        val forecast = com.andrerinas.openheadunit.vehicle.MapsEnergyForecast.Forecast(stop,
+            com.andrerinas.openheadunit.vehicle.MapsEnergyForecast.AtDistance(200_000, 0, 7_200), null,
+            listOf(com.andrerinas.openheadunit.vehicle.MapsEnergyForecast.Stop(stop, null)), 0)
         var written = 0L
         var soc = 80f
         for (second in 1..3600) {
@@ -146,6 +151,7 @@ class DataBudgetTest {
             trip.tick(1f, 90f, 15_000f, soc, 8f + period, period % 2 == 0, null, 380f, 40f,
                 TripLog.Extras(altitudeM = 100.0 + second % 50, packTempC = 25f, cabinTempC = 21f, setTempC = 21f,
                     fanStep = 3, acOn = true, regenLevel = 2, driveMode = 3))
+            if (second % 60 == 0) trip.addMapsForecast(soc, 30_000, forecast)
             // TripRecorder.save: the whole trip, every SAVE_MS (30 s).
             if (second % 30 == 0) written += trip.toJson().toString().toByteArray().size
         }

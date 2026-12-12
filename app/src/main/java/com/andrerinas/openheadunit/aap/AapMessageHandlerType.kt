@@ -68,7 +68,10 @@ internal class AapMessageHandlerType(
             return
         }
 
-        // 4. Navigation (turn-by-turn from any AA nav app)
+        // 4. Navigation (turn-by-turn from any AA nav app). A message cut in fragments (the route,
+        // at protocol 7.0) is put back together first; its pieces never go anywhere else.
+        if (aapNavigation.processFragment(message)) return
+
         // Process only payload messages on NAV channel (>31).
         // Control/handshake messages on NAV channel must pass through to AapControl.
         if (message.channel == Channel.ID_NAV && msgType > 31) {

@@ -6,7 +6,39 @@ object Messages {
     const val DEF_BUFFER_LENGTH = 131080
 
     val versionRequest: ByteArray
-        get() = createRawMessage(0, 3, 1, VERSION_REQUEST, VERSION_REQUEST.size)
+        get() = versionRequest(DEFAULT_VERSION)
+
+    /**
+     * The protocol version asked of the phone, as "major.minor". Above 5.0 Maps sends its battery
+     * forecast (0x8008), which the arrival figure, the preheat and the trip recorder use.
+     */
+    const val DEFAULT_VERSION = "7.0"
+
+    /** Name of the Settings.Global key that overrides [DEFAULT_VERSION], for tests on the car. */
+    const val TEST_VERSION_KEY = "mg4link_test_protocol_version"
+
+    /** The version asked of the phone in the current (or last) session, major to minor. */
+    @Volatile var askedVersion: Pair<Int, Int> = 7 to 0
+
+    /** True when the asked version is at least [major].[minor]. */
+    fun askedAtLeast(major: Int, minor: Int): Boolean =
+        askedVersion.first > major || (askedVersion.first == major && askedVersion.second >= minor)
+
+    /** "7.0" gives 7 and 0; anything else than two numbers from 0 to 255 gives null. */
+    fun parseVersion(text: String?): Pair<Int, Int>? {
+        val parts = text?.trim()?.split('.') ?: return null
+        if (parts.size != 2) return null
+        val major = parts[0].toIntOrNull() ?: return null
+        val minor = parts[1].toIntOrNull() ?: return null
+        return if (major in 1..255 && minor in 0..255) major to minor else null
+    }
+
+    /** The version request for [version]; one that cannot be read falls back to [DEFAULT_VERSION]. */
+    fun versionRequest(version: String?): ByteArray {
+        val (major, minor) = parseVersion(version) ?: parseVersion(DEFAULT_VERSION)!!
+        val data = byteArrayOf(0, major.toByte(), 0, minor.toByte())
+        return createRawMessage(0, 3, 1, data, data.size)
+    }
 
     // byte ac_buf [] = {0, 3, 0, 4, 0, 4, 8, 0};
     val statusOk: ByteArray
@@ -15,9 +47,8 @@ object Messages {
     fun createRawMessage(chan: Int, flags: Int, type: Int, data: ByteArray): ByteArray =
             createRawMessage(chan, flags, type, data, data.size)
 
-    // 1.7, as current head units announce: at 1.2 the phone only sends the old next-turn events,
-    // never the route state with its stops and times (needed for battery preheating).
-    private var VERSION_REQUEST = byteArrayOf(0, 1, 0, 7)
+    // 1.7 by default, as current head units announce: at 1.2 the phone only sends the old
+    // next-turn events, never the route state with its stops and times (needed for battery preheating).
 
     private fun createRawMessage(chan: Int, flags: Int, type: Int, data: ByteArray, size: Int): ByteArray {
 

@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
+import com.andrerinas.openheadunit.vehicle.MapsEnergyForecast
 import com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider
 import com.andrerinas.openheadunit.vehicle.Mg4MapsEnergyModel
 import com.andrerinas.openheadunit.vehicle.StartReserve
@@ -18,15 +19,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The battery left at the next stop, as MG4Link estimates it: the extra map's drop (#86), on the
- * cluster or in another app's tile, the figure MG4Dash's guidance shows (the navigation broadcast's
- * arrival_battery_percent) and the preheat before a charger (#87). Maps does not send its own
- * figure to the car (checked 2026-12-01: its navigation messages carry distance and time only), so
- * MG4Link works it out with the consumption model it sends Maps (#92): the energy left less the
- * start reserve, less the road load at the trip's average speed (distance ÷ time left) and the
- * climate and electronics power for the time left. Maps' servers apply the same model stretch by
- * stretch, with each one's speed and climb: on a route mixing fast and slow roads, this figure is a
- * little higher than Maps' (225 km in 3 h 19: 23 % against Maps' 16 %).
+ * The battery left at the next stop: the extra map's drop (#86), on the cluster or in another app's
+ * tile, the figure MG4Dash's guidance shows (the navigation broadcast's arrival_battery_percent) and
+ * the preheat before a charger (#87). Maps' own figure when it sends one: its energy forecast
+ * (0x8008), which the phone sends only to head units asking for a protocol version above 5.0.
+ * Otherwise MG4Link works it out with the consumption model it sends Maps (#92): the energy left
+ * less the start reserve, less the road load at the trip's average speed (distance ÷ time left) and
+ * the climate and electronics power for the time left. Maps' servers apply the same model stretch
+ * by stretch, with each one's speed and climb: on a route mixing fast and slow roads, this estimate
+ * is a little higher than Maps' (225 km in 3 h 19: 23 % against Maps' 16 %).
  */
 internal object ArrivalBattery {
     /** A remaining distance older than this is not shown: the guidance stopped or the link dropped. */
@@ -151,7 +152,8 @@ internal object ArrivalBattery {
 
     /**
      * The battery percent at the next stop now, or null without guidance, a reading of the car or
-     * the model. The figure the drop, MG4Dash's guidance and the preheat all use.
+     * the model. The figure the drop, MG4Dash's guidance and the preheat all use: Maps' own when it
+     * sent a forecast lately, MG4Link's estimate otherwise.
      */
     fun percent(
         nowMs: Long = SystemClock.elapsedRealtime(),
@@ -159,8 +161,18 @@ internal object ArrivalBattery {
     ): Int? {
         val meters = remaining(nowMs) ?: return null
         val energy = car ?: return null
+        mapsPercent(nowMs, energy.capacityWh)?.let { return it }
         val given = inputs?.takeIf { nowMs - inputsAtMs <= INPUTS_FRESH_MS } ?: return null
         return estimate(energy.currentWh, energy.capacityWh, given.reserveWh, given.model, meters, remainingSeconds(nowMs))
+    }
+
+    /**
+     * Maps' battery at the next stop, from its forecast of the last [MapsEnergyForecast.FRESH_MS]:
+     * its energy in the Wh MG4Link sends, over [capacityWh], the capacity sent. Null without one.
+     */
+    fun mapsPercent(nowMs: Long, capacityWh: Int): Int? {
+        val next = MapsEnergyForecast.current(nowMs)?.nextStop ?: return null
+        return MapsEnergyForecast.percent(next.energyWh, capacityWh)
     }
 
     /** What the label shows: the figure ("42", drawn with a bolt under it) and the percent its level and colour come from. */

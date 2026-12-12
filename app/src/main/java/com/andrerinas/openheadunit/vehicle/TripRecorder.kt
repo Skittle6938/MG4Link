@@ -15,9 +15,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Records a trip the driver chose, with the battery % Google Maps forecast at departure, in a file
- * of its own that can go to a USB stick. It ends by itself once parked, charging or switched off, and
- * is saved along the way so a car switched off loses nothing.
+ * Records every drive by itself while the option is on, with the battery forecasts Google Maps sends
+ * along the way (protocol above 5.0), and keeps in a file of its own, for a USB stick, each one that
+ * can check them ([TripLog.rejection]). A drive starts when the car moves and ends once parked,
+ * charging or switched off; it is saved along the way, once Maps has forecast something, so a car
+ * switched off loses nothing.
  */
 object TripRecorder {
     private const val TAG = "MG4Link"
@@ -26,8 +28,6 @@ object TripRecorder {
     private const val SAVE_MS = 30_000L
     private const val PARKED_S = 300f
     private const val OFF_GAP_MS = 300_000L
-    /** Below this, the trip hasn't really begun: waiting parked before leaving doesn't end it. */
-    private const val STARTED_KM = 1f
     private const val MAX_STEP_S = 5f
     private const val CLIMATE_MS = 5_000L
     private const val USB_FOLDER = "MG4Link-trips"
@@ -41,6 +41,8 @@ object TripRecorder {
     private var climateOn: Boolean? = null
     private var tempC: Float? = null
     private var slow: TripLog.Extras? = null
+    /** When the last Maps forecast put in the trip was sent. */
+    private var forecastAtMs = 0L
 
     private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
 
@@ -75,17 +77,8 @@ object TripRecorder {
         return TripLog.Extras(altitude, s.packTempC, s.cabinTempC, s.setTempC, s.fanStep, s.acOn, s.regenLevel, s.driveMode)
     }
 
-    fun isActive(context: Context): Boolean {
-        load(context)
-        return log != null
-    }
-
     /** False when the car's charge can't be read, or it is plugged in. */
-    @Synchronized
-    fun start(context: Context, mapsArrivalPercent: Int): Boolean {
-        load(context)
-        if (log != null) return false
-        val reading = EVHardware.getCapacityReading()
+    private fun start(context: Context, reading: EVHardware.CapacityReading): Boolean {
         if (reading.plugged) return false
         val percent = reading.precisePercent ?: reading.percent?.toFloat() ?: return false
         val settings = App.provide(context).settings
@@ -94,7 +87,6 @@ object TripRecorder {
         val variant = Mg4Variant.resolve(settings.mg4Variant, (battery.netKwh * 1000).toInt())
         val header = JSONObject().apply {
             put("started", SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.US).format(Date()))
-            put("startedWhileMoving", (EVHardware.getVehicleSpeedKmh() ?: 0f) >= TripLog.MOVING_KMH)
             put("diauto", BuildConfig.VERSION_NAME)
             put("firmware", FirmwareInfo.getDetectedString())
             EVHardware.getOdometerKm()?.let { put(ODOMETER_START, it.toDouble()) }
@@ -120,20 +112,32 @@ object TripRecorder {
             put("capacitySentKwh", battery.effectiveKwh.toDouble())
             // Maps always gets the consumption model since 2.2.8; older trips may say it did not.
             put("mapsModel", true)
+            // Maps' own forecast at the start, when the phone sends one (protocol above 5.0).
+            MapsEnergyForecast.current()?.let { f ->
+                put("mapsForecastStart", JSONObject().apply {
+                    put("destinationWh", f.destinationWh ?: JSONObject.NULL)
+                    put("km", f.totalMeters / 1000.0)
+                    put("charges", f.chargingStops)
+                })
+            }
         }
         lastTickMs = 0L
         lastSaveMs = 0L
         climateReadMs = 0L
-        log = TripLog(header, mapsArrivalPercent, percent)
-        save(context)
-        AppLog.i("$TAG trip recording started at $percent %, Maps forecast $mapsArrivalPercent %")
+        log = TripLog(header, null, percent)
+        // Nothing written yet: a drive Maps forecasts nothing for can't be kept.
+        AppLog.i("$TAG trip recording started at $percent %")
         return true
     }
 
-    /** One reading, every second, while a trip is recorded. */
+    /** One reading, every second, while trips are recorded: a trip starts when the car moves. */
     @Synchronized
     fun tick(context: Context, reading: EVHardware.CapacityReading, nowMs: Long) {
         load(context)
+        if (log == null) {
+            val moving = (EVHardware.getVehicleSpeedKmh() ?: 0f) >= TripLog.MOVING_KMH
+            if (!moving || !start(context, reading)) return
+        }
         val trip = log ?: return
         // The car slept with the app still alive: as good as switched off.
         if (lastTickMs != 0L && nowMs - lastTickMs > OFF_GAP_MS) {
@@ -163,10 +167,17 @@ object TripRecorder {
         trip.plugged = trip.plugged || reading.plugged
         trip.tick(dt, speed, reading.powerW, reading.precisePercent ?: reading.percent?.toFloat(), tempC, climateOn, model(trip),
             reading.volts, reading.amps, extras(context))
+        // Each forecast Maps sends (once a minute, from protocol 5.1 on), against the battery now.
+        MapsEnergyForecast.current(nowMs)?.takeIf { it.atMs != forecastAtMs }?.let { f ->
+            forecastAtMs = f.atMs
+            trip.addMapsForecast(reading.precisePercent ?: reading.percent?.toFloat(), Mg4EnergyReporter.lastSentWh, f)
+        }
         when {
             reading.plugged -> finish(context, "charging")
-            trip.stoppedFor >= PARKED_S && trip.totalKm >= STARTED_KM -> finish(context, "parked")
-            nowMs - lastSaveMs >= SAVE_MS -> {
+            // A short move then a long wait too: the next drive starts a trip of its own.
+            trip.stoppedFor >= PARKED_S -> finish(context, "parked")
+            // Only a trip Maps forecast something for may be kept: no need to write the others.
+            trip.mapsForecasts.isNotEmpty() && nowMs - lastSaveMs >= SAVE_MS -> {
                 lastSaveMs = nowMs
                 save(context)
             }
@@ -186,10 +197,11 @@ object TripRecorder {
         val trip = log ?: return false
         log = null
         val active = File(dir(context), ACTIVE)
-        if (!trip.isRepresentative) {
+        val rejection = trip.rejection()
+        if (rejection != null) {
             active.delete()
-            AppLog.i("$TAG trip recording dropped ($reason): %.1f km, %.1f to %.1f %%".format(
-                Locale.US, trip.totalKm, trip.startPercent, trip.arrivalPercent))
+            AppLog.i("$TAG trip recording dropped ($reason, $rejection): %.1f km, %.1f to %.1f %%, %d Maps forecasts".format(
+                Locale.US, trip.totalKm, trip.startPercent, trip.arrivalPercent, trip.mapsForecasts.size))
             return false
         }
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH", Locale.US).format(Date())
@@ -204,8 +216,9 @@ object TripRecorder {
         if (start != null && end != null) json.put("odometerKm", end - start.toDouble())
         target.writeText(json.toString(2))
         active.delete()
-        AppLog.i("$TAG trip saved ($reason): %.1f km, %.1f to %.1f %%, Maps forecast %d %%".format(
-            Locale.US, trip.totalKm, trip.startPercent, trip.arrivalPercent, trip.mapsArrivalPercent))
+        AppLog.i("$TAG trip saved ($reason): %.1f km, %.1f to %.1f %%, Maps forecast %s %% from km %.1f".format(
+            Locale.US, trip.totalKm, trip.startPercent, trip.arrivalPercent, trip.mapsArrivalPercent ?: "-",
+            trip.mapsArrival()?.atKm ?: 0f))
         return true
     }
 
