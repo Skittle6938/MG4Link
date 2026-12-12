@@ -1,6 +1,5 @@
 package com.andrerinas.openheadunit.main
 
-import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -8,7 +7,6 @@ import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Environment
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -676,7 +674,7 @@ class DaSettingsActivity : BaseActivity() {
         val clusterPicture = clusterCanShowPicture()
         // The extra map (#77) and, when on, where it shows and how. It shows on the cluster (not the
         // Standard's, SWI69) or in MG4 Dash's tile (ProjectionTileService); with neither, nothing to set.
-        val tile = mg4DashInstalled()
+        val tile = mg4DashInstalled() || mg4LauncherInstalled()
         val cluster = phone.mapTarget == Settings.MAP_TARGET_CLUSTER
         val targetPossible = if (cluster) clusterPicture else tile
         if (clusterPicture || tile) {
@@ -800,6 +798,9 @@ class DaSettingsActivity : BaseActivity() {
         packageManager.getApplicationInfo(MG4DASH, 0).enabled
     } catch (_: Exception) { false }
 
+    private fun mg4LauncherInstalled(): Boolean = try {
+        packageManager.getApplicationInfo(MG4LAUNCHER, 0).enabled
+    } catch (_: Exception) { false }
 
     private fun batteryWaiting(battery: com.andrerinas.openheadunit.vehicle.BatteryCapacityResolver.Resolved): Boolean =
         com.andrerinas.openheadunit.vehicle.BatteryWaitPolicy.waiting(
@@ -1459,6 +1460,7 @@ class DaSettingsActivity : BaseActivity() {
         private const val KEEP_EXPORTS = 3
         private const val BATTERY_RECHECK_MS = 3_000L
         private const val MG4DASH = "app.mg4dash"
+        private const val MG4LAUNCHER = "com.mg4.launcher"
 
         /**
          * Set when a setting that the phone only reads at connection time changed during a session;

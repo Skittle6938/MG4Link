@@ -11,6 +11,7 @@
             <action android:name="android.settings.WIFI_SETTINGS" />
         </intent>
         <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.mg4.launcher" />
         <!-- Speech engines, and Aptoide, where the Google voice is installed from (#71, #100). -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -46,10 +47,9 @@
         android:name="android.hardware.bluetooth"
         android:required="false" />
 
-    <!-- Any installed app that declares it follows the guidance (read-only; #104). The name the broadcast is sent with. -->
     <permission
-        android:name="com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE"
-        android:protectionLevel="normal" />
+        android:name="com.andrerinas.openheadunit.permission.NAVIGATION_UPDATE"
+        android:protectionLevel="signature" />
 
     <!-- Apps signed like MG4Link (platform key) reserve a strip at the side of Android Auto (#69). -->
     <permission
