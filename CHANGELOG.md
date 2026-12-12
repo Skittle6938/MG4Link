@@ -1,3 +1,15 @@
+# MG4Link 2.3.1-beta5
+
+Fixes on top of [2.3.1-beta4](https://github.com/Skittle6938/MG4Link/releases/tag/v2.3.1-beta4), found by two reviews of it:
+
+- **Logs:** navigation messages MG4Link does not decode yet, such as the route Maps sends, are no longer written to the logs, only their kind and size. The battery preheat no longer writes the next stop's name and address either, only whether it looks like a charger or a service area. Logs are often shared in issues.
+- **Battery preheat:** a charger you add yourself as a stop starts it too, even when Maps plans no charge there.
+- **Phones that refuse the newer protocol:** if a phone does not accept the Android Auto protocol version MG4Link now asks for, the next connection asks for the previous one instead of failing every time.
+- **Arrival battery:** a forecast Maps sends without an energy figure is ignored instead of showing 0 %.
+- **Charging margins:** typing 0 now means *Automatic*, like an empty field.
+
+Everything else is as in 2.3.1-beta4.
+
 # MG4Link 2.3.1-beta4
 
 - **Google Maps' own battery forecast:** MG4Link now speaks a newer version of the Android Auto protocol, so Maps sends its battery forecast for the destination and each charging stop while it guides. The battery at arrival (extra map, MG4 Dash) now shows Maps' own figure when there is one.
