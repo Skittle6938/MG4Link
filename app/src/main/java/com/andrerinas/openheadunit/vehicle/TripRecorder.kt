@@ -251,7 +251,11 @@ object TripRecorder {
     internal fun moveAll(trips: List<File>, target: File, copy: (File, File) -> Boolean = ::copySynced): Int? {
         var moved = 0
         for (file in trips) {
-            if (!copy(file, stickFile(target, file))) return null
+            // Reading the stick can throw too, a stick pulled out among them: the trip stays on the car.
+            val dest = runCatching { stickFile(target, file) }
+                .onFailure { AppLog.w("$TAG trip copy failed: ${it.message}") }
+                .getOrNull() ?: return null
+            if (!copy(file, dest)) return null
             file.delete()
             moved++
         }
