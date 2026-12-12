@@ -12,4 +12,5 @@
     <string name="dset_settings_of_display_summary">Toda esta página pertenece al teléfono elegido aquí, y vuelve cuando se conecta.</string>
     <string name="dset_take_screen">Mostrar Android Auto al conectar</string>
     <string name="dset_take_screen_summary">No: Android Auto se conecta en segundo plano, sin ocupar la pantalla, y aparece como fuente Android Auto en otros launchers. Sí: ocupa la pantalla.</string>
+    <string name="dset_settings_of_maps_summary">Los márgenes de carga y el mapa adicional pertenecen al teléfono elegido aquí y vuelven cuando se conecta. El resto de la página es igual para todos los teléfonos.</string>
 </resources>

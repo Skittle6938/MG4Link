@@ -65,7 +65,7 @@ stick and how to regain access to developer mode afterward.
   is linked over Bluetooth, the first of the list goes wireless. A phone on USB always comes first.
 - Two drivers, two phones: turn on *Settings → Connection → Settings for each phone*. Each phone then
   keeps its own wireless Android Auto, *Start with the car* and display settings, the extra map and
-  where it shows included. Choose whose settings you change at the top of *Connection*, *Display* and
+  where it shows included, and its own charging margins for Google Maps. Choose whose settings you change at the top of *Connection*, *Display* and
   *Google Maps*.
 - Calls go through the car's hands-free. On SWI69, the car's call window no longer covers Android
   Auto (SWI68 is still being looked at).
@@ -187,7 +187,10 @@ your comment.
 <p align="center"><img src="docs/screenshots/settings_sound.png" width="800" alt="Settings, Sound tab"></p>
 
 ### Speech engine and voice commands for other apps
-- For commands sent by other apps, choose a speech engine in *Settings → Sound → Voice for app commands*.
+- Only some apps drive the phone's assistant by voice (MG4 Dash sending a destination to Google Maps,
+  for example): most drivers need none of this. The settings are in *Settings → Sound → App voice
+  commands*, at the bottom with *Advanced options* ticked. *Off* ignores those commands and hides the
+  voices below; otherwise choose the speech engine in *Voice for app commands*.
   **Google voice** (Speech Services by Google) is recommended. Use the copy already installed on your
   head unit or install it through Aptoide or another compatible store. **Pico TTS** is optional.
   Install it from the same settings screen or download the [standalone APK](https://github.com/Skittle6938/MG4Link/releases/tag/pico-tts-1.0).

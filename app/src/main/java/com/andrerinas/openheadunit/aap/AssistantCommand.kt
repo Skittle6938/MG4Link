@@ -258,6 +258,10 @@ object AssistantCommand {
     )
 
     fun handle(context: Context, intent: Intent) {
+        if (!App.provide(context).settings.appVoiceCommands) {
+            AppLog.i("AssistantCommand: app voice commands are off in Settings > Sound - ignored")
+            return
+        }
         val command = commandFrom(intent)
         if (!command.hasSomethingToSay) {
             AppLog.w("AssistantCommand: no phrase, label or valid coordinates - ignored")

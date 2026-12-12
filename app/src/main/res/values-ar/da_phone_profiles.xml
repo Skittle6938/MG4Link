@@ -12,4 +12,5 @@
     <string name="dset_settings_of_display_summary">هذه الصفحة كلها خاصة بالهاتف المختار هنا، وتعود عند اتصاله.</string>
     <string name="dset_take_screen">إظهار Android Auto عند الاتصال</string>
     <string name="dset_take_screen_summary">لا: يتصل Android Auto في الخلفية دون أن يأخذ الشاشة، ويظهر كمصدر Android Auto في المشغّلات الأخرى. نعم: يأخذ الشاشة.</string>
+    <string name="dset_settings_of_maps_summary">هوامش الشحن والخريطة الإضافية خاصة بالهاتف المختار هنا، وتعود عند اتصاله. باقي هذه الصفحة واحد لكل الهواتف.</string>
 </resources>

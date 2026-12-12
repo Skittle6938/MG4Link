@@ -88,6 +88,31 @@ class PhoneProfilesTest {
         assertEquals(30, settings.fpsLimit)
     }
 
+    @Test fun `each phone gets back its own charging margins for Maps, the rest of the Maps tab stays the car's`() {
+        settings.phoneProfiles = true
+        session(wife) {
+            it.evMinChargerArrivalPercent = 25
+            it.evDestinationArrivalPercent = 40
+            it.tripRecording = true
+        }
+        session(husband) {
+            // A new phone starts from the other phones' margins: Google's own.
+            assertEquals(0, it.evMinChargerArrivalPercent)
+            it.evMinChargerArrivalPercent = 15
+            it.tripRecording = false
+        }
+        // Set from the settings screen while another phone is connected.
+        PhoneProfiles.settingsOf(context, wifeId).evDestinationArrivalPercent = 35
+        start(wife)
+        assertEquals(25, settings.evMinChargerArrivalPercent)
+        assertEquals(35, settings.evDestinationArrivalPercent)
+        assertFalse(settings.tripRecording)
+        PhoneProfiles.sessionEnded(context)
+        start(husband)
+        assertEquals(15, settings.evMinChargerArrivalPercent)
+        assertEquals(0, settings.evDestinationArrivalPercent)
+    }
+
     @Test fun `sound and the car's Wi-Fi stay the car's`() {
         settings.phoneProfiles = true
         session(wife) { it.guidanceHighQuality = false; it.usbWifiClient = true }
@@ -139,6 +164,8 @@ class PhoneProfilesTest {
         settings.tileMapDpi = 200
         settings.clusterArrivalBattery = true
         settings.clusterMedia = true
+        settings.evMinChargerArrivalPercent = 20
+        settings.evDestinationArrivalPercent = 30
         settings.connectionModes = setOf(Settings.ConnectionMode.USB)
         settings.autoStartOnBoot = false
         settings.openProjectionOnConnect = false

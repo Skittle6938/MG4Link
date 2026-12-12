@@ -12,4 +12,7 @@
     <string name="dset_pico_voice_downloading">Stahování Pico TTS…</string>
     <string name="dset_pico_voice_installed">Pico TTS je nainstalováno.</string>
     <string name="dset_pico_voice_failed">Pico TTS se nepodařilo nainstalovat. Jeho APK můžete nainstalovat z vydání MG4Link na GitHubu pomocí USB disku.</string>
+    <string name="dset_section_app_voice">Hlasové příkazy aplikací</string>
+    <string name="dset_app_voice_note">Jen pro aplikace, které hlasem ovládají asistenta telefonu, například MG4 Dash posílající cíl do Map Google. Většina řidičů to nepotřebuje ani nemusí instalovat tyto hlasy.</string>
+    <string name="dset_app_voice_off">Vypnuto</string>
 </resources>

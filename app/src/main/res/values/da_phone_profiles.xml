@@ -12,4 +12,5 @@
     <string name="dset_take_screen">Show Android Auto when it connects</string>
     <string name="dhome_phones_usb_only">These phones are set to USB only: Settings, Connection.</string>
     <string name="dset_take_screen_summary">No: Android Auto connects in the background, without taking the screen, and shows up as the Android Auto source in other launchers. Yes: it takes the screen.</string>
+    <string name="dset_settings_of_maps_summary">The charging margins and the extra map belong to the phone chosen here, and come back when it connects. The rest of this page is the same for every phone.</string>
 </resources>

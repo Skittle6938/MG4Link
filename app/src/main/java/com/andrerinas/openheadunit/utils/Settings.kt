@@ -915,6 +915,14 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getInt("media-volume-offset", 0)
         set(value) { prefs.edit().putInt("media-volume-offset", value).apply() }
 
+    /**
+     * Whether commands sent by other apps (ASSISTANT_COMMAND) are said to the phone's assistant.
+     * On by default, so apps already using it keep working; few drivers have such an app.
+     */
+    var appVoiceCommands: Boolean
+        get() = prefs.getBoolean("app-voice-commands", true)
+        set(value) { prefs.edit().putBoolean("app-voice-commands", value).apply() }
+
     var assistantUsePico: Boolean
         get() = prefs.getBoolean("assistant-use-pico", false)
         set(value) { prefs.edit().putBoolean("assistant-use-pico", value).apply() }

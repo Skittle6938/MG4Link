@@ -12,4 +12,7 @@
     <string name="dset_pico_voice_downloading">Téléchargement de Pico TTS…</string>
     <string name="dset_pico_voice_installed">Pico TTS est installé.</string>
     <string name="dset_pico_voice_failed">Impossible d’installer Pico TTS. Vous pouvez installer son APK depuis les versions GitHub de MG4Link avec une clé USB.</string>
+    <string name="dset_section_app_voice">Commandes vocales des applis</string>
+    <string name="dset_app_voice_note">Seulement pour les applis qui pilotent l’assistant du téléphone par la voix, comme MG4 Dash qui envoie une destination à Google Maps. La plupart des conducteurs n’en ont pas besoin, ni d’installer ces voix.</string>
+    <string name="dset_app_voice_off">Désactivées</string>
 </resources>

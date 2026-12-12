@@ -429,7 +429,7 @@ class DaSettingsActivity : BaseActivity() {
             .setTitle(title)
             .setView(android.widget.ScrollView(this).apply { addView(box) })
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     /**
@@ -493,22 +493,6 @@ class DaSettingsActivity : BaseActivity() {
                 appliesOnReconnect()
             })
         }
-        // The voice that says other apps' commands to the phone's assistant (#71, #100).
-        val googleVoice = com.andrerinas.openheadunit.utils.GoogleVoice
-        row(R.string.dset_assistant_voice, R.string.dset_assistant_voice_summary,
-            choices(listOf(getString(R.string.dset_google_voice_recommended), getString(R.string.dset_pico_voice)),
-                if (settings.assistantUsePico) 1 else 0) { settings.assistantUsePico = it == 1 })
-        row(R.string.dset_google_voice, R.string.dset_google_voice_options,
-            if (googleVoice.isInstalled(this)) value(getString(R.string.dset_google_voice_installed), null)
-            else button(getString(R.string.dset_google_voice_install)) {
-                refreshOnReturn = true
-                googleVoice.openStore(this) {
-                    Toast.makeText(this, R.string.dset_google_voice_no_store, Toast.LENGTH_LONG).show()
-                }
-            })
-        row(R.string.dset_pico_voice, R.string.dset_pico_voice_summary,
-            if (PicoVoice.isInstalled(this)) value(getString(R.string.dset_google_voice_installed), null)
-            else button(getString(R.string.dset_google_voice_install)) { PicoVoice.install(this) })
         // The voice at the rate the car's own Android Auto asks the phone for (#85).
         val voiceRate = com.andrerinas.openheadunit.aap.GuidanceRate
         val refused = settings.guidanceHighQuality && settings.guidanceRefusals >= voiceRate.LIMIT
@@ -550,6 +534,39 @@ class DaSettingsActivity : BaseActivity() {
             row(R.string.dset_buffer, R.string.dset_buffer_summary,
                 choices(listOf("0,5 s", "1 s", "1,5 s"), buffer) { settings.mediaAudioBufferMillis = buffers[it] })
         }
+        // The voice that says other apps' commands to the phone's assistant (#71, #100): only for
+        // the few apps that drive the assistant, so last, with the advanced options.
+        if (advanced) appVoiceSection()
+    }
+
+    private fun appVoiceSection() {
+        section(R.string.dset_section_app_voice)
+        note(R.string.dset_app_voice_note)
+        val engine = when {
+            !settings.appVoiceCommands -> 0
+            settings.assistantUsePico -> 2
+            else -> 1
+        }
+        row(R.string.dset_assistant_voice, R.string.dset_assistant_voice_summary,
+            choices(listOf(getString(R.string.dset_app_voice_off), getString(R.string.dset_google_voice_recommended),
+                getString(R.string.dset_pico_voice)), engine) {
+                settings.appVoiceCommands = it != 0
+                if (it != 0) settings.assistantUsePico = it == 2
+                showTab(selectedTab)
+            })
+        if (!settings.appVoiceCommands) return
+        val googleVoice = com.andrerinas.openheadunit.utils.GoogleVoice
+        row(R.string.dset_google_voice, R.string.dset_google_voice_options,
+            if (googleVoice.isInstalled(this)) value(getString(R.string.dset_google_voice_installed), null)
+            else button(getString(R.string.dset_google_voice_install)) {
+                refreshOnReturn = true
+                googleVoice.openStore(this) {
+                    Toast.makeText(this, R.string.dset_google_voice_no_store, Toast.LENGTH_LONG).show()
+                }
+            })
+        row(R.string.dset_pico_voice, R.string.dset_pico_voice_summary,
+            if (PicoVoice.isInstalled(this)) value(getString(R.string.dset_google_voice_installed), null)
+            else button(getString(R.string.dset_google_voice_install)) { PicoVoice.install(this) })
     }
 
     private fun carTab() {
@@ -609,6 +626,9 @@ class DaSettingsActivity : BaseActivity() {
     /** Everything about Google Maps in one place: what it is sent, its charging stops, the extra map. */
     private fun mapsTab() {
         val advanced = settings.showAdvancedSettings
+        // The charging margins and the extra map are the chosen phone's own settings (#90).
+        val phone = if (editingLivePhone()) settings else editedSettings()
+        if (settings.phoneProfiles) phonePicker(R.string.dset_settings_of_maps_summary)
         section(R.string.dset_section_maps_battery)
         row(R.string.dset_maps_range, R.string.dset_maps_range_summary, yesNo(settings.batteryForGoogleMaps) {
             settings.batteryForGoogleMaps = it
@@ -620,14 +640,14 @@ class DaSettingsActivity : BaseActivity() {
             // Maps plans its charging stops to arrive with at least this much (sensor 26), and aims
             // for the destination figure when it plans a new route. Typed by hand; empty = Google's.
             row(R.string.dset_min_charger_arrival, R.string.dset_min_charger_arrival_summary,
-                value(percentOrAuto(settings.evMinChargerArrivalPercent)) {
-                    editPercent(R.string.dset_min_charger_arrival, settings.evMinChargerArrivalPercent,
-                        com.andrerinas.openheadunit.utils.Settings.EV_MIN_CHARGER_RANGE) { settings.evMinChargerArrivalPercent = it }
+                value(percentOrAuto(phone.evMinChargerArrivalPercent)) {
+                    editPercent(R.string.dset_min_charger_arrival, phone.evMinChargerArrivalPercent,
+                        com.andrerinas.openheadunit.utils.Settings.EV_MIN_CHARGER_RANGE) { phone.evMinChargerArrivalPercent = it }
                 })
             row(R.string.dset_destination_arrival, R.string.dset_destination_arrival_summary,
-                value(percentOrAuto(settings.evDestinationArrivalPercent)) {
-                    editPercent(R.string.dset_destination_arrival, settings.evDestinationArrivalPercent,
-                        com.andrerinas.openheadunit.utils.Settings.EV_DESTINATION_RANGE) { settings.evDestinationArrivalPercent = it }
+                value(percentOrAuto(phone.evDestinationArrivalPercent)) {
+                    editPercent(R.string.dset_destination_arrival, phone.evDestinationArrivalPercent,
+                        com.andrerinas.openheadunit.utils.Settings.EV_DESTINATION_RANGE) { phone.evDestinationArrivalPercent = it }
                 })
             row(R.string.trip_option, R.string.trip_option_summary, yesNo(settings.tripRecording) {
                 settings.tripRecording = it
@@ -653,8 +673,6 @@ class DaSettingsActivity : BaseActivity() {
                     value(getString(R.string.dset_minutes, settings.batteryPreheatMinutes)) { pickPreheatLead() })
             }
         }
-        // The extra map is the chosen phone's own setting (#90).
-        val phone = if (editingLivePhone()) settings else editedSettings()
         val clusterPicture = clusterCanShowPicture()
         // The extra map (#77) and, when on, where it shows and how. It shows on the cluster (not the
         // Standard's, SWI69) or in MG4 Dash's tile (ProjectionTileService); with neither, nothing to set.
@@ -663,7 +681,6 @@ class DaSettingsActivity : BaseActivity() {
         val targetPossible = if (cluster) clusterPicture else tile
         if (clusterPicture || tile) {
             section(R.string.dset_section_extra_map)
-            if (settings.phoneProfiles) phonePicker(R.string.dset_settings_of_display_summary)
             row(R.string.dset_extra_map, R.string.dset_extra_map_summary, yesNo(phone.extraMap) {
                 phone.extraMap = it
                 phoneAppliesOnReconnect()
@@ -759,7 +776,7 @@ class DaSettingsActivity : BaseActivity() {
                 .setMessage(R.string.restore_allgo_message)
                 .setPositiveButton(R.string.restore_allgo_confirm) { _, _ -> AllgoPackage.restoreAllgo(this) }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showLarge()
         })
     }
 
@@ -814,15 +831,16 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     private fun editCapacity(current: Float) {
         val input = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(String.format(java.util.Locale.getDefault(), "%.1f", current))
-            textSize = 30f
+            textSize = 40f
             setSelectAllOnFocus(true)
+            darkInput(this)
             minWidth = dp(320)
         }
         val box = FrameLayout(this).apply {
@@ -848,7 +866,7 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     /**
@@ -860,8 +878,9 @@ class DaSettingsActivity : BaseActivity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setText(settings.abrpToken)
             hint = getString(R.string.dset_abrp_token_hint)
-            textSize = 24f
+            textSize = 30f
             setSelectAllOnFocus(true)
+            darkInput(this)
             minWidth = dp(560)
         }
         val result = TextView(this).apply {
@@ -929,6 +948,7 @@ class DaSettingsActivity : BaseActivity() {
             }
         }
         dialog.show()
+        largeTitle(dialog)
     }
 
     /** A token or key: enough of it to recognise, not enough to read off the screen. */
@@ -939,8 +959,9 @@ class DaSettingsActivity : BaseActivity() {
         val input = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setText(current)
-            textSize = 24f
+            textSize = 30f
             setSelectAllOnFocus(true)
+            darkInput(this)
             minWidth = dp(560)
         }
         val box = FrameLayout(this).apply {
@@ -955,20 +976,31 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     private fun percentOrAuto(percent: Int) = if (percent > 0) "$percent %" else getString(R.string.dset_auto)
 
     /** A battery % typed by hand within [range]; Automatic (0) leaves Google's own value. Sent to Maps at once. */
+    /**
+     * A text field in a dialog, readable on its dark background: the field is made with the
+     * activity's context, whose theme would draw the typed text in black.
+     */
+    private fun darkInput(input: android.widget.EditText) {
+        input.setTextColor(ContextCompat.getColor(this, R.color.da_text))
+        input.setHintTextColor(ContextCompat.getColor(this, R.color.da_muted))
+        input.backgroundTintList = android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.da_accent))
+        input.highlightColor = ContextCompat.getColor(this, R.color.da_border)
+    }
+
     private fun editPercent(title: Int, current: Int, range: IntRange, onSave: (Int) -> Unit) {
         val input = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             if (current > 0) setText(current.toString())
             hint = "${range.first} – ${range.last} %"
-            setHintTextColor(ContextCompat.getColor(context, R.color.da_muted))
-            textSize = 30f
+            textSize = 40f
             setSelectAllOnFocus(true)
+            darkInput(this)
             minWidth = dp(320)
         }
         val box = FrameLayout(this).apply {
@@ -977,7 +1009,8 @@ class DaSettingsActivity : BaseActivity() {
         }
         fun save(value: Int) {
             onSave(value)
-            com.andrerinas.openheadunit.aap.protocol.messages.EvTripSettingsEvent.sendCurrent(this)
+            // Maps hears it at once only when it is the connected phone's own value.
+            if (editingLivePhone()) com.andrerinas.openheadunit.aap.protocol.messages.EvTripSettingsEvent.sendCurrent(this)
             showTab(selectedTab)
         }
         MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
@@ -990,15 +1023,16 @@ class DaSettingsActivity : BaseActivity() {
             }
             .setNeutralButton(R.string.dset_auto) { _, _ -> save(0) }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     private fun editSoh(current: Float) {
         val input = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(String.format(java.util.Locale.getDefault(), "%.1f", current))
-            textSize = 30f
+            textSize = 40f
             setSelectAllOnFocus(true)
+            darkInput(this)
             minWidth = dp(320)
         }
         val box = FrameLayout(this).apply {
@@ -1022,7 +1056,7 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     /** Battery, version and Maps model back to what the car says. */
@@ -1045,7 +1079,7 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     private fun bondedPhoneNames(): Map<String, String> = try {
@@ -1135,7 +1169,7 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showLarge()
     }
 
     private fun copyTripsToUsb() {
@@ -1261,6 +1295,7 @@ class DaSettingsActivity : BaseActivity() {
         window?.setFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         dialog.show()
+        largeTitle(dialog)
         window?.let {
             SystemUI.applyWindow(it, Settings.FullscreenMode.IMMERSIVE)
             it.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
@@ -1431,3 +1466,12 @@ class DaSettingsActivity : BaseActivity() {
             Intent(context, DaSettingsActivity::class.java).apply { tab?.let { putExtra(EXTRA_TAB, it) } }
     }
 }
+
+/** The dialog's title, sized for the car's screen: the dialog theme leaves it at the phone size. */
+internal fun largeTitle(dialog: android.app.Dialog) {
+    dialog.findViewById<android.widget.TextView>(androidx.appcompat.R.id.alertTitle)?.textSize = 32f
+}
+
+/** Shows the dialog with a title sized for the car's screen. */
+internal fun com.google.android.material.dialog.MaterialAlertDialogBuilder.showLarge(): androidx.appcompat.app.AlertDialog =
+    show().also { largeTitle(it) }

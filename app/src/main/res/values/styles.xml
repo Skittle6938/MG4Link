@@ -83,11 +83,23 @@
         <item name="colorSurface">@color/da_surface</item>
         <item name="buttonBarPositiveButtonStyle">@style/DialogButton.Positive</item>
         <item name="buttonBarNegativeButtonStyle">@style/DialogButton.Negative</item>
+        <item name="buttonBarNeutralButtonStyle">@style/DialogButton.Neutral</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/DialogBodyText</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.App.Dialog.Rounded</item>
     </style>
+    <!-- Sized for the car's screen, read at arm's length. -->
     <style name="DialogButton.Positive" parent="Widget.Material3.Button.TextButton">
         <item name="android:textColor">@color/da_accent</item>
-        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:minHeight">80dp</item>
+        <item name="android:minWidth">120dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+    </style>
+    <style name="DialogButton.Neutral" parent="DialogButton.Positive" />
+    <style name="DialogBodyText" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/da_muted</item>
+        <item name="android:textSize">24sp</item>
     </style>
     <style name="DialogButton.Negative" parent="DialogButton.Positive" />
     <style name="DialogWindowTitle" parent="android:Widget.TextView">

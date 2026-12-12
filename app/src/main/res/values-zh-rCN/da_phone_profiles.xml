@@ -12,4 +12,5 @@
     <string name="dset_settings_of_display_summary">本页全部设置属于此处选择的手机，并在其连接时恢复。</string>
     <string name="dset_take_screen">连接时显示 Android Auto</string>
     <string name="dset_take_screen_summary">否：Android Auto 在后台连接，不占用屏幕，并在其他启动器中显示为 Android Auto 音源。是：占用屏幕。</string>
+    <string name="dset_settings_of_maps_summary">充电余量和附加地图属于此处选择的手机，并在其连接时恢复。本页其余部分对所有手机相同。</string>
 </resources>

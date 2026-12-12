@@ -12,4 +12,7 @@
     <string name="dset_pico_voice_downloading">Pico TTS indiriliyor…</string>
     <string name="dset_pico_voice_installed">Pico TTS yüklendi.</string>
     <string name="dset_pico_voice_failed">Pico TTS yüklenemedi. APK\'sını MG4Link\'in GitHub sürümlerinden bir USB bellekle yükleyebilirsiniz.</string>
+    <string name="dset_section_app_voice">Uygulama sesli komutları</string>
+    <string name="dset_app_voice_note">Yalnızca telefonun asistanını sesle yöneten uygulamalar için, örneğin Google Haritalar\'a hedef gönderen MG4 Dash. Çoğu sürücünün buna ve bu sesleri yüklemeye ihtiyacı yoktur.</string>
+    <string name="dset_app_voice_off">Kapalı</string>
 </resources>

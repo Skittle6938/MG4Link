@@ -44,6 +44,8 @@ object PhoneProfiles {
         "tile-map-dpi",
         "cluster-arrival-battery",
         "cluster-media",
+        "ev-min-charger-arrival-percent", // charging margins sent to Maps (sensor 26): the driver's choice
+        "ev-destination-arrival-percent",
     )
 
     /** The display settings of the profiles made before 2.2.8-beta25, which held no others. */

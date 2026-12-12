@@ -12,4 +12,5 @@
     <string name="dset_settings_of_display_summary">Вся эта страница относится к выбранному здесь телефону и восстанавливается при его подключении.</string>
     <string name="dset_take_screen">Показывать Android Auto при подключении</string>
     <string name="dset_take_screen_summary">Нет: Android Auto подключается в фоне, не занимая экран, и появляется как источник Android Auto в других лаунчерах. Да: он занимает экран.</string>
+    <string name="dset_settings_of_maps_summary">Запасы заряда и дополнительная карта принадлежат выбранному здесь телефону и возвращаются при его подключении. Остальная часть страницы общая для всех телефонов.</string>
 </resources>

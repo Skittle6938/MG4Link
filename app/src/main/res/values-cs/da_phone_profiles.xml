@@ -12,4 +12,5 @@
     <string name="dset_take_screen">Zobrazit Android Auto po připojení</string>
     <string name="dhome_phones_usb_only">Tyto telefony jsou nastaveny jen na USB: Nastavení, Připojení.</string>
     <string name="dset_take_screen_summary">Ne: Android Auto se připojí na pozadí, bez převzetí obrazovky, a v jiných launcherech se objeví jako zdroj Android Auto. Ano: převezme obrazovku.</string>
+    <string name="dset_settings_of_maps_summary">Rezervy pro nabíjení a doplňková mapa patří telefonu zvolenému zde a vrátí se, když se připojí. Zbytek stránky platí pro všechny telefony.</string>
 </resources>

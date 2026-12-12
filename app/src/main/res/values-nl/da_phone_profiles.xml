@@ -12,4 +12,5 @@
     <string name="dset_take_screen">Android Auto tonen bij verbinding</string>
     <string name="dhome_phones_usb_only">Deze telefoons staan op alleen USB: Instellingen, Verbinding.</string>
     <string name="dset_take_screen_summary">Nee: Android Auto maakt op de achtergrond verbinding, zonder het scherm over te nemen, en verschijnt als Android Auto-bron in andere launchers. Ja: het neemt het scherm over.</string>
+    <string name="dset_settings_of_maps_summary">De laadmarges en de extra kaart horen bij de hier gekozen telefoon en komen terug als die verbindt. De rest van deze pagina geldt voor alle telefoons.</string>
 </resources>

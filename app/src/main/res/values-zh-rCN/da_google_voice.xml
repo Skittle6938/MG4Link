@@ -12,4 +12,7 @@
     <string name="dset_pico_voice_downloading">正在下载 Pico TTS…</string>
     <string name="dset_pico_voice_installed">Pico TTS 已安装。</string>
     <string name="dset_pico_voice_failed">无法安装 Pico TTS。您可以从 MG4Link 的 GitHub Releases 下载 APK，然后通过 U 盘安装。</string>
+    <string name="dset_section_app_voice">应用语音命令</string>
+    <string name="dset_app_voice_note">仅用于通过语音控制手机助理的应用，例如 MG4 Dash 向 Google 地图发送目的地。大多数驾驶者不需要它，也无需安装这些语音。</string>
+    <string name="dset_app_voice_off">关闭</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="dset_take_screen">Bağlandığında Android Auto\'yu göster</string>
     <string name="dhome_phones_usb_only">Bu telefonlar yalnızca USB olarak ayarlı: Ayarlar, Bağlantı.</string>
     <string name="dset_take_screen_summary">Hayır: Android Auto ekranı almadan arka planda bağlanır ve diğer başlatıcılarda Android Auto kaynağı olarak görünür. Evet: ekranı alır.</string>
+    <string name="dset_settings_of_maps_summary">Şarj payları ve ek harita burada seçilen telefona aittir ve o bağlandığında geri gelir. Sayfanın geri kalanı tüm telefonlar için aynıdır.</string>
 </resources>
