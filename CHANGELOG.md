@@ -1,3 +1,14 @@
+# MG4Link 2.3.1-beta4
+
+- **Google Maps' own battery forecast:** MG4Link now speaks a newer version of the Android Auto protocol, so Maps sends its battery forecast for the destination and each charging stop while it guides. The battery at arrival (extra map, MG4 Dash) now shows Maps' own figure when there is one.
+- **Your charging margins in Maps:** a new *Google Maps* tab in the settings lets you type the minimum battery you want when arriving at each charger (5 to 60 %) and the battery you want left at your destination (5 to 90 %). Maps plans its charging stops with them instead of Google's defaults. The charger minimum applies at once to the route under way, the destination target from the next route. *Automatic* keeps Google's choice.
+- **Google Maps tab:** range in Maps, the two margins, trip recording, battery preheat and the extra map are now grouped there, out of the *Car* and *Display* tabs.
+- **Trip recording is automatic (#14):** once the option is on, every drive is recorded and kept only when it can check Maps' forecast: guided by Maps to where you stop, at least 10 km and 8 % of battery from Maps' first forecast, no charging on the way. No buttons and nothing to type any more.
+- **Battery preheat (#87):** it follows Maps' charging plan and also starts when your final destination is a charger (by its network name, or a service area reached under 40 %).
+- **Extra map:** a new size always reconnects Android Auto, as Android Auto keeps the map size for the whole connection.
+- **Other Android Auto apps:** the battery level and the car's range are offered on Android Auto's standard fuel sensor, read by apps built on the Car App Library (`CarInfo`).
+- **Guidance for other apps (#104):** the `NAVIGATION_UPDATE` broadcast reaches any app on the head unit that declares its permission, whatever its signature.
+
 # MG4Link 2.3.1-beta3
 
 - **Google Maps' battery forecast in hot weather (#14):** Maps was far too pessimistic above 25 °C. The energy set aside at the start for cooling is lower, tyres roll a little easier when warm, and the A/C only counts while it is really on (its state is now read from the car; before, it answered on no MG4).
