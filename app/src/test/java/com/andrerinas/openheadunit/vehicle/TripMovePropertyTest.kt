@@ -38,6 +38,20 @@ class TripMovePropertyTest {
         }
     }
 
+    @Test fun `a trip of the same hour moved later keeps the first one on the stick`() {
+        forAll({ r -> List(r.intIn(2..4)) { r.bytes(3_000) } }, cases = 100) { trips ->
+            val car = folder.newFolder()
+            val stick = folder.newFolder()
+            // Each one recorded after the previous left the car, so all under the same name.
+            for (bytes in trips) {
+                val file = File(car, "trip_2026-12-12_14.json").apply { writeBytes(bytes) }
+                assertEquals(1, TripRecorder.moveAll(listOf(file), stick))
+            }
+            val kept = stick.listFiles()!!.map { it.readBytes().toList() }.toSet()
+            assertEquals(trips.map { it.toList() }.toSet(), kept)
+        }
+    }
+
     @Test fun `no trip is ever lost - it stays on the car until the stick holds it exactly`() {
         // The copy that fails (or none): its place on the stick is taken, so writing it fails.
         forAll({ r -> List(r.intIn(0..6)) { r.bytes(5_000) } to r.intIn(0..7) }, cases = 300) { (trips, failAt) ->

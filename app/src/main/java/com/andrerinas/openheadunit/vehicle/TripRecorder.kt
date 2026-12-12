@@ -251,11 +251,24 @@ object TripRecorder {
     internal fun moveAll(trips: List<File>, target: File, copy: (File, File) -> Boolean = ::copySynced): Int? {
         var moved = 0
         for (file in trips) {
-            if (!copy(file, File(target, file.name))) return null
+            if (!copy(file, stickFile(target, file))) return null
             file.delete()
             moved++
         }
         return moved
+    }
+
+    /**
+     * Where [trip] goes on the stick: its own name, or the next free one when a different trip of
+     * the same hour, moved earlier, already has it there (the names come from the car's folder only).
+     */
+    internal fun stickFile(target: File, trip: File): File {
+        var dest = File(target, trip.name)
+        var n = 2
+        while (dest.isFile && !(dest.length() == trip.length() && dest.readBytes().contentEquals(trip.readBytes()))) {
+            dest = File(target, "${trip.nameWithoutExtension}_${n++}.${trip.extension}")
+        }
+        return dest
     }
 
     /**

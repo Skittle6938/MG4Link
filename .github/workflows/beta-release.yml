@@ -152,7 +152,7 @@ jobs:
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Waits for Marc's approval on GitHub ("publish" environment).
+    # Waits for the owner's approval on GitHub ("publish" environment).
     environment: publish
     permissions:
       contents: write

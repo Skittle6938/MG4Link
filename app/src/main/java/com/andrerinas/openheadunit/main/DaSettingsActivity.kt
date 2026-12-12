@@ -981,7 +981,6 @@ class DaSettingsActivity : BaseActivity() {
 
     private fun percentOrAuto(percent: Int) = if (percent > 0) "$percent %" else getString(R.string.dset_auto)
 
-    /** A battery % typed by hand within [range]; Automatic (0) leaves Google's own value. Sent to Maps at once. */
     /**
      * A text field in a dialog, readable on its dark background: the field is made with the
      * activity's context, whose theme would draw the typed text in black.
@@ -993,6 +992,7 @@ class DaSettingsActivity : BaseActivity() {
         input.highlightColor = ContextCompat.getColor(this, R.color.da_border)
     }
 
+    /** A battery % typed by hand within [range]; Automatic (0) leaves Google's own value. Sent to Maps at once. */
     private fun editPercent(title: Int, current: Int, range: IntRange, onSave: (Int) -> Unit) {
         val input = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER

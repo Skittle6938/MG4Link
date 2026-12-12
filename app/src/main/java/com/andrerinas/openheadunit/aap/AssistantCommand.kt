@@ -156,7 +156,9 @@ object AssistantCommand {
             synthesizing = false
             if (spoken == null) { finish("no synthesized speech"); return@Thread }
             pcm = normalize(SpeechSynthesis.Wav.toMono16(spoken.pcm, com.andrerinas.openheadunit.decoder.MicRecorder.SAMPLE_RATE))
-            AppLog.i("AssistantCommand: \"${spoken.text}\" (${spoken.language}, answer ${if (command.speakReply) "played" else "dropped"}) - opening the assistant")
+            // Never the sentence itself: it holds the destination, and the logs are shared in issues.
+            val kind = when { command.phrase != null -> "phrase"; command.label != null -> "place name"; else -> "coordinates" }
+            AppLog.i("AssistantCommand: $kind of ${spoken.text.length} characters (${spoken.language}, answer ${if (command.speakReply) "played" else "dropped"}) - opening the assistant")
             // From the key on: the phone asks for audio focus as it opens the assistant, before its mic.
             listening = true
             comm.sendKey(KeyEvent.KEYCODE_SEARCH, true, null, SOURCE)
