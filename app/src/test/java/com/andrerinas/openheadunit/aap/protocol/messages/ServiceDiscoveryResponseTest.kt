@@ -129,6 +129,20 @@ class ServiceDiscoveryResponseTest {
         assertTrue(discovery().service(Channel.ID_INP).inputSourceService.keycodesSupportedCount > 0)
     }
 
+    /** #105: without it Android Auto adds an Exit button since MG4Link asks protocol 7.0. */
+    @Test
+    fun `the screen says the car has its own way back, with the margins it had`() {
+        val video = discovery().service(Channel.ID_VID).mediaSinkService
+        for (config in video.videoConfigsList) {
+            // Read back on the wire: control.proto does not declare field 11.
+            val wire = com.google.protobuf.UnknownFieldSet.parseFrom(config.toByteArray())
+            val ui = Media.UiConfig.parseFrom(wire.getField(11).lengthDelimitedList.single())
+            assertEquals(listOf(Media.UiConfig.UiElement.UI_ELEMENT_NATIVE_UI_AFFORDANCE), ui.nativeUiElementsList)
+            assertEquals(config.marginWidth, ui.margins.left + ui.margins.right)
+            assertEquals(config.marginHeight, ui.margins.top + ui.margins.bottom)
+        }
+    }
+
     @Test
     fun `the microphone records 16 kHz mono, and music leaves Android Auto only when sent by Bluetooth`() {
         val mic = discovery().service(Channel.ID_MIC).mediaSourceService.audioConfig

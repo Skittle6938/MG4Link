@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.aap.protocol.messages
 
 import com.andrerinas.openheadunit.aap.AapMessage
 import com.andrerinas.openheadunit.aap.protocol.Channel
+import com.andrerinas.openheadunit.aap.protocol.MainUiConfig
 import com.andrerinas.openheadunit.aap.protocol.proto.Media
 import com.google.protobuf.Message
 
@@ -19,21 +20,10 @@ class UpdateUiConfigRequest(
 
     companion object {
         private fun makeProto(left: Int, top: Int, right: Int, bottom: Int): Message {
-            // Protocol-correct: UiConfig with ONLY margins set.
-            // No content_insets, no stable_content_insets, no ui_theme.
-            val insets = Media.Insets.newBuilder()
-                .setLeft(left)
-                .setTop(top)
-                .setRight(right)
-                .setBottom(bottom)
-                .build()
-
-            val uiConfig = Media.UiConfig.newBuilder()
-                .setMargins(insets)
-                .build()
-
+            // Margins and the car's own way back (MainUiConfig, #105). No content_insets,
+            // no stable_content_insets, no ui_theme.
             return Media.UpdateUiConfigRequest.newBuilder()
-                .setUiConfig(uiConfig)
+                .setUiConfig(MainUiConfig.withMargins(left, top, right, bottom))
                 .build()
         }
     }

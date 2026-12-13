@@ -8,6 +8,7 @@ import com.andrerinas.openheadunit.aap.HybridMusicPolicy
 import com.andrerinas.openheadunit.aap.KeyCode
 import com.andrerinas.openheadunit.aap.protocol.AudioConfigs
 import com.andrerinas.openheadunit.aap.protocol.Channel
+import com.andrerinas.openheadunit.aap.protocol.MainUiConfig
 import com.andrerinas.openheadunit.aap.protocol.proto.Control
 import com.andrerinas.openheadunit.aap.protocol.proto.Media
 import com.andrerinas.openheadunit.aap.protocol.proto.Sensors
@@ -142,6 +143,8 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                             // Stock AllGo on MG4 EH32 advertises depth 1 so the phone sends idle frames.
                             setDecoderAdditionalDepth(1)
                             setVideoCodecType(effectiveCodec)
+                            // The same margins, and no Exit button from Android Auto (#105).
+                            mergeUnknownFields(MainUiConfig.videoConfigurationField(widthMargin, heightMargin))
                         })
                     }
                 }.build()
