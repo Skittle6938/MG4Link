@@ -169,7 +169,7 @@
     <string name="battery_source_car">vom Auto gelesen</string>
     <string name="battery_source_default_pack">%1$d-kWh-Akku als Standard</string>
     <string name="ota_status_no_stable">Keine neuere offizielle Version</string>
-    <string name="ota_dialog_no_stable_message">Noch keine offizielle Version neuer als %1$s. Betas werden angeboten, wenn „Auch Beta-Versionen prüfen“ in den Einstellungen eingeschaltet ist.</string>
+    <string name="ota_dialog_no_stable_message">Noch keine offizielle Version neuer als %1$s. Betas werden angeboten, wenn „Betas erhalten“ in den Einstellungen eingeschaltet ist.</string>
     <string name="ota_dialog_up_to_date_version">MG4Link %1$s ist die neueste Version.</string>
     <string name="ota_progress_installing">Installation… MG4Link startet von selbst neu.</string>
     <string name="ota_progress_busy">Ein Update wird bereits heruntergeladen oder installiert.</string>

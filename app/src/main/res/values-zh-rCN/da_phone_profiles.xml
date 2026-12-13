@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">按手机分别设置</string>
-    <string name="dset_phone_profiles_summary">每部手机保留自己的显示设置、无线 Android Auto 和随车启动：在“连接”和“显示”页顶部选择手机。声音和车辆 Wi-Fi 仍为共用。</string>
+    <string name="dset_phone_profiles_summary">每部手机保留自己的显示设置、无线 Android Auto 和随车启动：在“连接”“显示”和“Google 地图”页顶部选择手机。声音和车辆 Wi-Fi 仍为共用。</string>
     <string name="dhome_phones_usb_only">这些手机设置为仅 USB：设置，连接。</string>
     <string name="dset_other_phones">其他手机</string>
     <string name="dset_other_phones_summary">其他手机是指还没有自己设置的手机：首次连接的手机从这些设置开始。</string>

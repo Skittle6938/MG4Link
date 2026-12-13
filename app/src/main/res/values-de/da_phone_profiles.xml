@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">Einstellungen pro Telefon</string>
-    <string name="dset_phone_profiles_summary">Jedes Telefon behält seine eigenen Anzeigeeinstellungen, sein Android Auto kabellos und Mit dem Auto starten: Wählen Sie das Telefon oben in Verbindung und Anzeige. Ton und WLAN des Autos bleiben gemeinsam.</string>
+    <string name="dset_phone_profiles_summary">Jedes Telefon behält seine eigenen Anzeigeeinstellungen, sein Android Auto kabellos und Mit dem Auto starten: Wählen Sie das Telefon oben in Verbindung, Anzeige und Google Maps. Ton und WLAN des Autos bleiben gemeinsam.</string>
     <string name="dhome_phones_usb_only">Diese Telefone sind auf nur USB eingestellt: Einstellungen, Verbindung.</string>
     <string name="dset_other_phones">Andere Telefone</string>
     <string name="dset_other_phones_summary">Andere Telefone sind die, die noch keine eigenen Einstellungen haben: Ein Telefon, das sich zum ersten Mal verbindet, startet mit diesen.</string>

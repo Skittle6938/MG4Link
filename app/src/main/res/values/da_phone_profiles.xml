@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">Settings for each phone</string>
-    <string name="dset_phone_profiles_summary">Each phone keeps its own display settings, wireless Android Auto and Start with the car: choose the phone at the top of Connection and Display. Sound and the car\'s Wi-Fi stay shared.</string>
+    <string name="dset_phone_profiles_summary">Each phone keeps its own display settings, wireless Android Auto and Start with the car: choose the phone at the top of Connection, Display and Google Maps. Sound and the car\'s Wi-Fi stay shared.</string>
     <string name="dset_settings_of">Settings of</string>
     <string name="dset_settings_of_connection_summary">The Connection section belongs to the phone chosen here. The rest of this page is the same for every phone.</string>
     <string name="dset_settings_of_display_summary">This whole page belongs to the phone chosen here, and comes back when it connects.</string>

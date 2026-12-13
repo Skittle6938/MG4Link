@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">Impostazioni per ogni telefono</string>
-    <string name="dset_phone_profiles_summary">Ogni telefono conserva le proprie impostazioni dello schermo, Android Auto wireless e Avvio con l\'auto: scegliere il telefono in alto in Connessione e Schermo. L\'audio e il Wi-Fi dell\'auto restano condivisi.</string>
+    <string name="dset_phone_profiles_summary">Ogni telefono conserva le proprie impostazioni dello schermo, Android Auto wireless e Avvio con l\'auto: scegliere il telefono in alto in Connessione, Schermo e Google Maps. L\'audio e il Wi-Fi dell\'auto restano condivisi.</string>
     <string name="dset_settings_of">Impostazioni di</string>
     <string name="dset_settings_of_connection_summary">La sezione Connessione appartiene al telefono scelto qui. Il resto della pagina è uguale per tutti i telefoni.</string>
     <string name="dset_settings_of_display_summary">Tutta questa pagina appartiene al telefono scelto qui e viene ripristinata quando si connette.</string>

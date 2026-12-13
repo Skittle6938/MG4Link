@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">Ajustes por teléfono</string>
-    <string name="dset_phone_profiles_summary">Cada teléfono guarda sus propios ajustes de pantalla, su Android Auto inalámbrico y Arrancar con el coche: elige el teléfono arriba en Conexión y Pantalla. El sonido y el Wi-Fi del coche siguen siendo comunes.</string>
+    <string name="dset_phone_profiles_summary">Cada teléfono guarda sus propios ajustes de pantalla, su Android Auto inalámbrico y Arrancar con el coche: elige el teléfono arriba en Conexión, Pantalla y Google Maps. El sonido y el Wi-Fi del coche siguen siendo comunes.</string>
     <string name="dhome_phones_usb_only">Estos teléfonos están configurados solo por USB: Ajustes, Conexión.</string>
     <string name="dset_other_phones">Otros teléfonos</string>
     <string name="dset_other_phones_summary">Otros teléfonos son los que aún no tienen ajustes propios: un teléfono que se conecta por primera vez parte de estos.</string>

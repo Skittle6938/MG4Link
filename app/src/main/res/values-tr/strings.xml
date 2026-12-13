@@ -169,7 +169,7 @@
     <string name="battery_source_car">araçtan okundu</string>
     <string name="battery_source_default_pack">varsayılan %1$d kWh batarya</string>
     <string name="ota_status_no_stable">Daha yeni resmî sürüm yok</string>
-    <string name="ota_dialog_no_stable_message">Henüz %1$s sürümünden daha yeni bir resmî sürüm yok. Ayarlar\'da “Beta sürümleri de kontrol et” açıkken betalar sunulur.</string>
+    <string name="ota_dialog_no_stable_message">Henüz %1$s sürümünden daha yeni bir resmî sürüm yok. Ayarlar\'da “Beta sürümlerini al” açıkken betalar sunulur.</string>
     <string name="ota_dialog_up_to_date_version">MG4Link %1$s en son sürümdür.</string>
     <string name="ota_progress_installing">Kuruluyor… MG4Link kendiliğinden yeniden başlar.</string>
     <string name="ota_progress_busy">Bir güncelleme zaten indiriliyor veya kuruluyor.</string>

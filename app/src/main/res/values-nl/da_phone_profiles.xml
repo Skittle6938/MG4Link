@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">Instellingen per telefoon</string>
-    <string name="dset_phone_profiles_summary">Elke telefoon houdt zijn eigen weergave-instellingen, Draadloos Android Auto en Starten met de auto: kies de telefoon bovenaan Verbinding en Weergave. Geluid en de Wi-Fi van de auto blijven gedeeld.</string>
+    <string name="dset_phone_profiles_summary">Elke telefoon houdt zijn eigen weergave-instellingen, Draadloos Android Auto en Starten met de auto: kies de telefoon bovenaan Verbinding, Weergave en Google Maps. Geluid en de Wi-Fi van de auto blijven gedeeld.</string>
     <string name="dset_settings_of">Instellingen van</string>
     <string name="dset_settings_of_connection_summary">Het gedeelte Verbinding hoort bij de hier gekozen telefoon. De rest van deze pagina is voor elke telefoon gelijk.</string>
     <string name="dset_settings_of_display_summary">Deze hele pagina hoort bij de hier gekozen telefoon en komt terug wanneer die verbinding maakt.</string>

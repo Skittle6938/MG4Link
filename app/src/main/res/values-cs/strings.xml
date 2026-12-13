@@ -166,7 +166,7 @@
     <string name="battery_source_car">načteno z vozu</string>
     <string name="battery_source_default_pack">Baterie %1$d kWh (výchozí hodnota)</string>
     <string name="ota_status_no_stable">Žádná novější oficiální verze</string>
-    <string name="ota_dialog_no_stable_message">Zatím není dostupná oficiální verze novější než %1$s. Beta verze se nabízejí, pokud je v nastavení zapnuta možnost „Kontrolovat i beta verze“.</string>
+    <string name="ota_dialog_no_stable_message">Zatím není dostupná oficiální verze novější než %1$s. Beta verze se nabízejí, pokud je v nastavení zapnuta možnost „Přijímat betaverze“.</string>
     <string name="ota_dialog_up_to_date_version">MG4Link %1$s je nejnovější verze.</string>
     <string name="ota_progress_installing">Instaluji… MG4Link se restartuje sám.</string>
     <string name="ota_progress_busy">Aktualizace se už stahuje nebo instaluje.</string>

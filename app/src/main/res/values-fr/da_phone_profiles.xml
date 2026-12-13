@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">Réglages par téléphone</string>
-    <string name="dset_phone_profiles_summary">Chaque téléphone garde ses réglages d\'écran, son Android Auto sans fil et son démarrage avec la voiture : choisissez le téléphone en haut de Connexion et d\'Écran. Le son et le Wi-Fi de la voiture restent communs.</string>
+    <string name="dset_phone_profiles_summary">Chaque téléphone garde ses réglages d\'écran, son Android Auto sans fil et son démarrage avec la voiture : choisissez le téléphone en haut de Connexion, d\'Écran et de Google Maps. Le son et le Wi-Fi de la voiture restent communs.</string>
     <string name="dset_settings_of">Réglages de</string>
     <string name="dset_settings_of_connection_summary">La section Connexion est propre au téléphone choisi ici. Le reste de la page vaut pour tous les téléphones.</string>
     <string name="dset_settings_of_display_summary">Toute cette page est propre au téléphone choisi ici, et revient quand il se connecte.</string>

@@ -95,7 +95,7 @@
     <string name="ota_install_success">Mise à jour installée</string>
     <string name="ota_install_failed_status">Échec de l’installation : %1$s</string>
     <string name="ota_status_no_stable">Pas de version officielle plus récente</string>
-    <string name="ota_dialog_no_stable_message">Pas encore de version officielle plus récente que la %1$s. Les bêtas sont proposées si « Vérifier aussi les versions bêta » est activé dans les Paramètres.</string>
+    <string name="ota_dialog_no_stable_message">Pas encore de version officielle plus récente que la %1$s. Les bêtas sont proposées si « Recevoir les bêtas » est activé dans les Paramètres.</string>
     <string name="ota_dialog_up_to_date_version">MG4Link %1$s est la dernière version.</string>
     <string name="ota_progress_installing">Installation… MG4Link redémarre tout seul.</string>
     <string name="ota_progress_busy">Une mise à jour est déjà en cours de téléchargement ou d’installation.</string>

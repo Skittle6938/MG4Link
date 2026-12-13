@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dset_phone_profiles">إعدادات لكل هاتف</string>
-    <string name="dset_phone_profiles_summary">يحتفظ كل هاتف بإعدادات الشاشة الخاصة به وAndroid Auto اللاسلكي والتشغيل مع السيارة: اختر الهاتف في أعلى صفحتي الاتصال والشاشة. يبقى الصوت وWi-Fi السيارة مشتركين.</string>
+    <string name="dset_phone_profiles_summary">يحتفظ كل هاتف بإعدادات الشاشة الخاصة به وAndroid Auto اللاسلكي والتشغيل مع السيارة: اختر الهاتف في أعلى صفحات الاتصال والشاشة وخرائط Google. يبقى الصوت وWi-Fi السيارة مشتركين.</string>
     <string name="dhome_phones_usb_only">هذه الهواتف مضبوطة على USB فقط: الإعدادات، الاتصال.</string>
     <string name="dset_other_phones">هواتف أخرى</string>
     <string name="dset_other_phones_summary">الهواتف الأخرى هي التي ليست لها إعدادات خاصة بعد: الهاتف الذي يتصل لأول مرة يبدأ من هذه الإعدادات.</string>
