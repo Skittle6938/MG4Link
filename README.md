@@ -64,9 +64,9 @@ stick and how to regain access to developer mode afterward.
 - Several phones can be listed in order of priority in *Settings → Connection*: when more than one
   is linked over Bluetooth, the first of the list goes wireless. A phone on USB always comes first.
 - Two drivers, two phones: turn on *Settings → Connection → Settings for each phone*. Each phone then
-  keeps its own wireless Android Auto, *Start with the car* and display settings, the extra map and
-  where it shows included, and its own charging margins for Google Maps. Choose whose settings you change at the top of *Connection*, *Display* and
-  *Google Maps*.
+  keeps its own wireless Android Auto, *Start with the car* and display settings, its charging
+  margins for Google Maps, and its extra map and advanced guidance. Choose whose settings you change
+  at the top of *Connection*, *Display* and *Google Maps*.
 - Calls go through the car's hands-free. On SWI69, the car's call window no longer covers Android
   Auto (SWI68 is still being looked at).
 - MG4Link installs as an **update of the car's original Android Auto app** (AllGo). The car's
@@ -77,7 +77,8 @@ stick and how to regain access to developer mode afterward.
 
 <p align="center"><img src="docs/screenshots/settings_connection.png" width="800" alt="Settings, Connection tab"></p>
 
-If the phone's own Wi-Fi hotspot is on, it can't join the car's: wireless Android Auto can't start, and MG4Link says so. Turn the hotspot off, or use the USB setup below.
+If the phone's own Wi-Fi hotspot is on, it can't join the car's: wireless Android Auto can't start,
+and MG4Link says so. Turn the hotspot off, or use the USB setup below.
 
 ### Internet in the car from the phone (Android Auto over USB)
 Many MG4s have their own 4G connection, but not in every country, and it comes with a monthly data
@@ -91,17 +92,22 @@ your phone's Wi-Fi hotspot:
    itself. When the cable is unplugged, the car's Wi-Fi client goes off again, ready for wireless
    Android Auto next time.
 
-The option is *Settings → Connection → Internet over the car's Wi-Fi (USB)*, on by default. Sharing the phone's
-internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no network profile.
+The option is *Settings → Connection → Internet over the car's Wi-Fi (USB)*, on by default. Sharing
+the phone's internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no network
+profile.
 
 ### Google Maps as an EV trip planner
 - MG4Link sends Maps the battery level, range, consumption and the **real fast-charging power of your
   MG4 version** (Standard 51 kWh, Comfort / Luxury / XPower 64 kWh, Extended Range 77 kWh). Maps
   then shows the battery at arrival and adds charging stops to long routes.
-- The battery version comes from the car when it reports it, otherwise from your choice in
-  *Settings → Car*, advanced options (64 kWh by default, and Comfort can only be chosen by hand). The state of health
-  is measured while you drive, after about 15 % of charge used: until then the setting shows it as
-  being measured, and Maps is told 95 %. The usable capacity and the state of health can also be set
+- **Maps' own battery forecast:** while it guides, Maps sends back the battery it expects at the
+  destination and at each charging stop. MG4Link shows that figure on the extra map and passes it,
+  with each stop, to other apps such as MG4 Dash.
+- **Which battery:** MG4Link recognises the 51, 64 or 77 kWh battery from its voltage at rest, once
+  per car, and shares it with MG4 Dash: a battery chosen by hand in one app is taken over by the
+  other. To choose it yourself, use *Settings → Car* with the advanced options (Comfort can only be
+  chosen by hand). The state of health is measured while you drive, after about 15 % of charge
+  used: until then the setting shows it as being measured, and Maps is told 95 %. The usable capacity and the state of health can also be set
   by hand, with a button to go back to automatic. The default capacities (49, 61 and 72.5 kWh) are
   estimates of the energy between 100 % and 0 % shown by the car, not the battery's full usable
   capacity, as the battery keeps a buffer (see the [appendix](#appendix-mg4-battery-capacities)).
@@ -120,7 +126,7 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   30 % minimum moved the arrival at the second charger from 13 % to 30 %, and 40 % at the
   destination gave 41 % instead of 31 %. The charger minimum applies at once to the route under way,
   the destination target from the next route. *Automatic* leaves Google's own choice.
-- **Help tune the forecasts (off by default):** record a trip and share it, see
+- **Help tune the forecasts (off by default):** record your trips and share them, see
   [Share your trips](#share-your-trips-to-improve-the-forecasts).
 - **Battery preheating before a charging stop** (off by default): when the next stop on the Maps
   route is a charger (a charging stop Maps added, a charger you added, or your destination),
@@ -129,6 +135,28 @@ internet over Bluetooth is not possible on the MG4: its Bluetooth stack has no n
   heating switch exactly as the car's own apps do, on every MG4 firmware MG4Link recognises.
 
 <p align="center"><img src="docs/screenshots/settings_maps.png" width="800" alt="Settings, Google Maps tab"></p>
+
+### Extra map: on the instrument cluster or in another app
+*Settings → Google Maps → Extra map* (off by default) asks the phone for a second, smaller map with
+the guidance only, as Android Auto does for cars with a navigation display in the cluster. Google
+Maps, Waze, ABRP and other navigation apps draw it. It takes effect from the next connection.
+- **On the instrument cluster**, on cars whose cluster can show a picture (not the MG4 Standard):
+  the map shows on the cluster's navigation page, with rounded corners and a soft edge, and the
+  car's own guidance text no longer shows under it.
+- **In another app**, such as MG4 Dash: the app lends MG4Link a tile on its home screen and the map
+  is drawn at exactly the tile's size. Its theme follows MG4Link's day and night, or can be forced
+  with the advanced options.
+- **Battery at arrival** (off by default): a small drop in the map's corner
+  shows the battery expected at the next stop. It is Maps' own forecast when Maps has sent one,
+  otherwise MG4Link's estimate from the model it sends Maps.
+- The size Maps draws the map at can be changed with the advanced options. A new size reconnects
+  Android Auto for a few seconds.
+
+**Advanced guidance on the cluster** (off by default, same tab, only on cars whose cluster can show
+a picture): instead of the car's own arrows, the cluster shows the next turn, Maps' next charging
+stop with the battery on arrival and on leaving, the charging time, and the destination, as text
+on the cluster's dark background. When few stops are left, the text gets bigger. The cluster shows
+either the extra map or the advanced guidance: turning one on turns the other off.
 
 ### Share your trips to improve the forecasts
 
@@ -177,7 +205,7 @@ your comment.
 
 ### Sound
 - Navigation prompts and the assistant get their own channel, so they are heard over the radio or
-  your music.
+  your music. The phone sends them at 48 kHz, as to the car's own Android Auto.
 - Music plays over Android Auto by default. *Music over Bluetooth* keeps the music on the car's
   Bluetooth and the rest on Android Auto.
 - *Uncompressed music (PCM)*, off by default: the phone sends music without AAC compression. It uses
@@ -186,15 +214,18 @@ your comment.
 
 <p align="center"><img src="docs/screenshots/settings_sound.png" width="800" alt="Settings, Sound tab"></p>
 
-### Speech engine and voice commands for other apps
-- Only some apps drive the phone's assistant by voice (MG4 Dash sending a destination to Google Maps,
-  for example): most drivers need none of this. The settings are in *Settings → Sound → App voice
-  commands*, at the bottom with *Advanced options* ticked. *Off* ignores those commands and hides the
-  voices below; otherwise choose the speech engine in *Voice for app commands*.
-  **Google voice** (Speech Services by Google) is recommended. Use the copy already installed on your
-  head unit or install it through Aptoide or another compatible store. **Pico TTS** is optional.
-  Install it from the same settings screen or download the [standalone APK](https://github.com/Skittle6938/MG4Link/releases/tag/pico-tts-1.0).
-  Pico works for simple commands, but the phone's assistant can mishear destinations (#100).
+### App voice commands
+Only some apps drive the phone's assistant by voice (MG4 Dash sending a destination to Google Maps,
+for example): most drivers need none of this. The settings are in *Settings → Sound → App voice
+commands*, at the bottom with *Advanced options* ticked. *Off* ignores those commands and hides the
+voices; otherwise choose the speech engine:
+- **Google voice** (Speech Services by Google), recommended: use the copy already on your head unit,
+  or install it through Aptoide or another compatible store.
+- **Pico TTS**, optional: install it from the same settings screen or download the
+  [standalone APK](https://github.com/Skittle6938/MG4Link/releases/tag/pico-tts-1.0). It works for
+  simple commands, but the phone's assistant can mishear destinations (#100).
+
+### For app developers
 - Apps signed like MG4Link (platform key), such as MG4 Dash, can say a sentence to the phone's
   assistant (Gemini) over Android Auto, for example to start a navigation. MG4Link speaks it
   into the phone instead of the car's microphone, and nothing is heard in the car. Broadcast
@@ -224,18 +255,12 @@ your comment.
 - Any app installed on the head unit can follow the guidance, whatever its signing key: MG4Link
   broadcasts `com.andrerinas.headunitrevived.NAVIGATION_UPDATE` about every second to the apps that
   declare `<uses-permission android:name="com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE" />`, with
-  the extras listed in `contract/…/HeadUnitIntent.kt`. `arrival_battery_percent` is the battery left at
-  the next stop as MG4Link estimates it, the extra map's figure, or -1 without one (#92): the
-  consumption model sent to Google Maps at the trip's average speed, so it can differ a little from
-  Maps' own figure.
-  `route_stops` lists the stops Google Maps plans to the destination, as JSON: each leg's distance
-  and time, the battery on arrival and, at a charge Maps plans, the battery to leave with and the
-  charging time. Empty until Maps sends its battery forecast, about once a minute while guiding.
-- *Advanced guidance on the cluster*, off by default, in *Settings → Google Maps* on cars whose
-  instrument cluster can show a picture (not the MG4 Standard): in place of the car's arrows, the
-  next turn, Maps' next charging stop with its batteries and times, and the destination, as text on
-  the cluster's dark background. It replaces the extra map on the cluster: turning one on turns the
-  other off.
+  the extras listed in `contract/…/HeadUnitIntent.kt`:
+  - `arrival_battery_percent`: the battery left at the next stop, the extra map's figure (#92):
+    Maps' own forecast when there is one, otherwise MG4Link's estimate, or -1 without either.
+  - `route_stops`: the stops Google Maps plans to the destination, as JSON: each leg's distance and
+    time, the battery on arrival and, at a charge Maps plans, the battery to leave with and the
+    charging time. Empty until Maps sends its battery forecast, about once a minute while guiding.
 
 ### Simple screens, in your language
 - A home screen and settings in six tabs (Connection, Display, Sound, Car, Google Maps, About) with large
@@ -304,7 +329,7 @@ it takes over the old settings, then removes the old app.
 *Settings → About → Go back to the car's Android Auto (AllGo)*, then restart the screen by holding
 the **Home** button for 20 s. This removes MG4Link and its settings; the original app was never
 deleted and comes back as it was. The same can be done in Android's settings (*Apps → Android Auto →
-Uninstall updates*) or with `adb shell pm uninstall com.allgo.app.androidauto`.
+Uninstall updates*).
 
 ## Tips
 
