@@ -285,7 +285,7 @@ class AapNavigation(
         // through under it (#86).
         val guidance = com.andrerinas.openheadunit.hud.SaicCallPlan.forCluster(routeGuidance, mapOnCluster =
             settings.extraMapDeclared && settings.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER ||
-                settings.clusterAdvancedGuidance)
+                com.andrerinas.openheadunit.hud.ClusterGuidance.on(settings))
         logOnChange("cluster", guidance?.let { "icon=${it.icon.name} (${it.icon.id})" } ?: "none")
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.update(guidance)
         // Guidance over: the cluster's advanced guidance goes with it.

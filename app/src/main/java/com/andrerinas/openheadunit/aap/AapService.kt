@@ -161,7 +161,7 @@ class AapService : Service(), UsbReceiver.Listener {
     }
     /** The advanced guidance on the cluster's navigation page, when chosen. */
     private val clusterGuidance by lazy {
-        com.andrerinas.openheadunit.hud.ClusterGuidanceOverlay(this) { App.provide(this).settings.clusterAdvancedGuidance }
+        com.andrerinas.openheadunit.hud.ClusterGuidanceOverlay(this) { com.andrerinas.openheadunit.hud.ClusterGuidance.on(App.provide(this).settings) }
     }
     private val clusterMedia by lazy {
         com.andrerinas.openheadunit.hud.ClusterMediaOverlay(this) { App.provide(this).settings.clusterMedia }

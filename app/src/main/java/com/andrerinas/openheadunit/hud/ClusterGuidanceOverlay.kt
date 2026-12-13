@@ -32,6 +32,18 @@ internal object ClusterGuidance {
 
     fun clear() { state = null }
 
+    /**
+     * Whether this car's cluster can show the advanced guidance: not the MG4 Standard's (SWI69),
+     * whose bootloader leaves the cluster's video link off. A setting copied from another car or
+     * phone does nothing there, and the car's own arrows stay.
+     */
+    val supported: Boolean by lazy {
+        runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() !=
+            com.evsuite.hardware.FirmwareInfo.Gen.SWI69
+    }
+
+    fun on(settings: com.andrerinas.openheadunit.utils.Settings): Boolean = settings.clusterAdvancedGuidance && supported
+
     fun current(nowMs: Long = SystemClock.elapsedRealtime()): ClusterGuidanceCard.State? =
         state?.takeIf { nowMs - atMs <= FRESH_MS }
 }
