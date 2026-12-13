@@ -1,3 +1,8 @@
+# MG4Link 2.3.1-beta8
+
+- Google Maps' planned stops are now sent to other apps (such as MG4 Dash) with the navigation: each leg's time and distance, the battery on arrival and, at a planned charge, the battery to leave with and the charging time.
+- New option *Advanced guidance on the cluster* (Settings > Google Maps), off by default, only on cars whose instrument cluster can show a picture (not the MG4 Standard): the next turn, Maps' next charging stop and the destination, in place of the car's arrows. It replaces the extra map on the cluster.
+
 # MG4Link 2.3.1-beta7
 
 Test version for 2.3.1. Changes since beta6:
