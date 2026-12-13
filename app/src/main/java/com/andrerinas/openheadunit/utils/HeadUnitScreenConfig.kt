@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.utils
 import android.content.Context
 import android.os.Build
 import android.util.DisplayMetrics
+import com.andrerinas.openheadunit.aap.protocol.MainUiConfig
 import com.andrerinas.openheadunit.aap.protocol.proto.Control
 import com.andrerinas.openheadunit.decoder.VideoDecoder
 import kotlin.math.roundToInt
@@ -480,12 +481,6 @@ object HeadUnitScreenConfig {
     fun getUsableWidth(): Int = screenWidthPx
     fun getUsableHeight(): Int = screenHeightPx
 
-    // These are half the total margin, distributed symmetrically.
-    fun getLeftMargin(): Int = getWidthMargin() / 2
-    fun getRightMargin(): Int = getWidthMargin() - getLeftMargin()
-    fun getTopMargin(): Int = getHeightMargin() / 2
-    fun getBottomMargin(): Int = getHeightMargin() - getTopMargin()
-
     /**
      * Called when the actual rendering surface dimensions become known (from onSurfaceChanged).
      * Compares with the current usable area and updates the anchor if they differ.
@@ -530,7 +525,7 @@ object HeadUnitScreenConfig {
 
         recalculate()
 
-        AppLog.i("[UI_DEBUG_FIX] Recalculated: usable=${screenWidthPx}x${screenHeightPx}, margins: w=${getWidthMargin()}, h=${getHeightMargin()}, per-side: L=${getLeftMargin()} T=${getTopMargin()} R=${getRightMargin()} B=${getBottomMargin()}")
+        AppLog.i("[UI_DEBUG_FIX] Recalculated: usable=${screenWidthPx}x${screenHeightPx}, margins: w=${getWidthMargin()}, h=${getHeightMargin()}, per-side L/T/R/B: ${MainUiConfig.split(getWidthMargin(), getHeightMargin()).joinToString("/")}")
         return true
     }
 

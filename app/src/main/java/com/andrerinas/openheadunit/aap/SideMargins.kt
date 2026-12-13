@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.aap.protocol.MainUiConfig
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.HeadUnitScreenConfig
@@ -51,15 +52,23 @@ object SideMargins {
     /** The margins to send to the phone: the screen's own plus the reserved strips, in video pixels. */
     fun uiMargins(): IntArray {
         val screenW = HeadUnitScreenConfig.getUsableWidth()
-        val (left, right) = effective(screenW)
         // The video maps onto the screen with the side margins removed.
         val videoW = HeadUnitScreenConfig.getNegotiatedWidth() - HeadUnitScreenConfig.getWidthMargin()
-        return intArrayOf(
-            HeadUnitScreenConfig.getLeftMargin() + toVideoPx(left, screenW, videoW),
-            HeadUnitScreenConfig.getTopMargin(),
-            HeadUnitScreenConfig.getRightMargin() + toVideoPx(right, screenW, videoW),
-            HeadUnitScreenConfig.getBottomMargin(),
+        return uiMargins(
+            HeadUnitScreenConfig.getWidthMargin(), HeadUnitScreenConfig.getHeightMargin(),
+            effective(screenW), screenW, videoW,
         )
+    }
+
+    /**
+     * Left, top, right and bottom: the screen's margins split as at the start of the session
+     * (MainUiConfig.split, so an update does not move the picture by a pixel), plus the strips.
+     */
+    internal fun uiMargins(widthMargin: Int, heightMargin: Int, strips: Pair<Int, Int>, screenW: Int, videoW: Int): IntArray {
+        val margins = MainUiConfig.split(widthMargin, heightMargin)
+        margins[0] += toVideoPx(strips.first, screenW, videoW)
+        margins[2] += toVideoPx(strips.second, screenW, videoW)
+        return margins
     }
 
     /** The left reservation in video pixels, the offset touches have to lose (0 when none). */

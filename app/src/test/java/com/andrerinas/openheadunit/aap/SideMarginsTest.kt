@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.aap
 
+import com.andrerinas.openheadunit.aap.protocol.MainUiConfig
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,5 +45,22 @@ class SideMarginsTest {
         assertEquals(480, SideMargins.toVideoPx(480, 1920, 1920))
         assertEquals(320, SideMargins.toVideoPx(480, 1920, 1280))
         assertEquals(0, SideMargins.toVideoPx(480, 0, 1280))
+    }
+
+    /** #105: an update without strips sends what the session started with, odd margins included. */
+    @Test fun `without strips an update sends the margins the session started with`() {
+        for ((w, h) in listOf(0 to 0, 0 to 360, 0 to 293, 0 to 213, 1 to 361, 240 to 0, 37 to 101)) {
+            val start = MainUiConfig.fromVideoMargins(w, h).margins
+            assertEquals(
+                "margins $w x $h",
+                listOf(start.left, start.top, start.right, start.bottom),
+                SideMargins.uiMargins(w, h, 0 to 0, 1920, 1920 - w).toList(),
+            )
+        }
+    }
+
+    @Test fun `strips widen the sides only`() {
+        // 1280 x 720 video with the top bar visible: 293 pixels of height margin, the odd one at the top.
+        assertEquals(listOf(0, 147, 320, 146), SideMargins.uiMargins(0, 293, 0 to 480, 1920, 1280).toList())
     }
 }

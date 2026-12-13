@@ -33,17 +33,18 @@ object MainUiConfig {
             .build()
 
     /**
-     * From the older margin fields (3 and 4) of a video configuration. Once a config is there the
-     * phone reads only its margins, so they are split here the way the phone splits those fields:
-     * half each side, the odd pixel at the top and on the right. The picture keeps its place.
+     * Left, top, right and bottom from the older margin fields (3 and 4) of a video configuration,
+     * split the way the phone splits those fields: half each side, the odd pixel at the top and on
+     * the right. The start of a session and every update use it, so the picture keeps its place.
      */
-    fun fromVideoMargins(widthMargin: Int, heightMargin: Int): Media.UiConfig =
-        withMargins(
-            left = widthMargin / 2,
-            top = (heightMargin + 1) / 2,
-            right = (widthMargin + 1) / 2,
-            bottom = heightMargin / 2,
-        )
+    fun split(widthMargin: Int, heightMargin: Int): IntArray =
+        intArrayOf(widthMargin / 2, (heightMargin + 1) / 2, (widthMargin + 1) / 2, heightMargin / 2)
+
+    /** Once a config is there the phone reads only its margins, so they go in it, split as above. */
+    fun fromVideoMargins(widthMargin: Int, heightMargin: Int): Media.UiConfig {
+        val (left, top, right, bottom) = split(widthMargin, heightMargin)
+        return withMargins(left, top, right, bottom)
+    }
 
     fun videoConfigurationField(widthMargin: Int, heightMargin: Int): UnknownFieldSet =
         UnknownFieldSet.newBuilder()
