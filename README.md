@@ -15,7 +15,7 @@ For Apple CarPlay, use **DiPlay-MG4** instead: do not install both.
 > [!WARNING]
 > **Wireless Android Auto through the car's own Wi-Fi does not work on these head unit firmwares:
 > SWI68 R46, SWI69 R21, SWI131 R05, SWI132 R29 and SWI165 R11.** This is a limitation of the
-> car's firmware.
+> car's firmware, and MG4Link shows a warning on its home screen when it detects one of them.
 >
 > **Confirmed working:** SWI68 [R63](https://github.com/Skittle6938/MG4Link/issues/76#issuecomment-7229247881),
 > [R67](https://github.com/Skittle6938/MG4Link/issues/6#issuecomment-6629174304) and [R71](https://github.com/Skittle6938/MG4Link/issues/35),

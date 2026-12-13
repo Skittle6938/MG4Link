@@ -6,13 +6,13 @@ import com.andrerinas.openheadunit.R
 /**
  * Car firmwares known not to run wireless Android Auto: their Bluetooth stack allows one app
  * connection at a time, so the phone never opens the Android Auto one (seen on SWI68 R46, fixed
- * in R63, on SWI131 R05, and on SWI165 R11, #26). Shown on the home screen for those who install without the README.
+ * in R63, on SWI69 R21, fixed in R45, on SWI131 R05, on SWI132 R29, fixed in R43, and on SWI165 R11, #26). Shown on the home screen for those who install without the README.
  */
 object FirmwareCompat {
     private val version = Regex("""^(SWI\d+)-\d+-\d+R(\d+)""")
 
     /** The firmwares on which the phone never opens the Android Auto Bluetooth connection. */
-    private val NO_WIRELESS = setOf("SWI68 46", "SWI131 5", "SWI165 11")
+    private val NO_WIRELESS = setOf("SWI68 46", "SWI69 21", "SWI131 5", "SWI132 29", "SWI165 11")
 
     /** Whether wireless Android Auto can work on [firmware] (ro.build.mt2712.version). */
     fun wirelessWorks(firmware: String): Boolean {
@@ -35,6 +35,8 @@ object FirmwareCompat {
         val name = "${m.groupValues[1]} R${m.groupValues[2]}"
         val warning = when ("${m.groupValues[1]} ${m.groupValues[2].toInt()}") {
             "SWI68 46" -> context.getString(R.string.da_firmware_incompatible_update, name, "SWI68 R63")
+            "SWI69 21" -> context.getString(R.string.da_firmware_incompatible_update, name, "SWI69 R45")
+            "SWI132 29" -> context.getString(R.string.da_firmware_incompatible_update, name, "SWI132 R43")
             "SWI131 5", "SWI165 11" -> context.getString(R.string.da_firmware_incompatible, name)
             else -> return null
         }
