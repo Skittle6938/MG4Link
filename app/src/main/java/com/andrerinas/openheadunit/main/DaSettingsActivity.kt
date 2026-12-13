@@ -689,17 +689,6 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             })
         }
-        // The advanced guidance in place of the car's arrows, where the cluster can show a picture.
-        if (clusterPicture) {
-            row(R.string.dset_cluster_guidance, R.string.dset_cluster_guidance_summary, yesNo(phone.clusterAdvancedGuidance) {
-                phone.clusterAdvancedGuidance = it
-                if (it && phone.extraMap && phone.mapTarget == Settings.MAP_TARGET_CLUSTER) {
-                    phone.mapTarget = Settings.MAP_TARGET_DASH
-                    phoneAppliesOnReconnect()
-                }
-                showTab(selectedTab)
-            })
-        }
         if (phone.extraMap && (clusterPicture || tile)) {
             // A choice only when both places can show it, or to leave one that cannot.
             if (clusterPicture && tile || !targetPossible) {
@@ -734,6 +723,17 @@ class DaSettingsActivity : BaseActivity() {
                 rowText(getString(R.string.dset_cluster_map_size), getString(R.string.dset_cluster_map_size_summary),
                     value(getString(R.string.dset_dpi, phone.extraMapDpi)) { pickMapDensity(phone, cluster) })
             }
+        }
+        // The advanced guidance in place of the car's arrows, where the cluster can show a picture.
+        if (clusterPicture) {
+            row(R.string.dset_cluster_guidance, R.string.dset_cluster_guidance_summary, yesNo(phone.clusterAdvancedGuidance) {
+                phone.clusterAdvancedGuidance = it
+                if (it && phone.extraMap && phone.mapTarget == Settings.MAP_TARGET_CLUSTER) {
+                    phone.mapTarget = Settings.MAP_TARGET_DASH
+                    phoneAppliesOnReconnect()
+                }
+                showTab(selectedTab)
+            })
         }
     }
 

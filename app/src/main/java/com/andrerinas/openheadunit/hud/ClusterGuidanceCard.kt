@@ -111,11 +111,26 @@ internal object ClusterGuidanceCard {
         val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
         val (rows, hidden) = rows(state, now, { timeFormat.format(Date(it)) }, context.getString(R.string.cluster_guidance_destination))
 
+        // No stop but the destination, or none at all: the same, larger, to use the room left.
+        if (rows.size <= 1) {
+            if (rows.isEmpty()) c.translate(0f, 66f)
+            c.save(); c.translate(40f, 64f); c.scale(1.35f, 1.35f); drawManeuver(c, state, 0f, 0f); c.restore()
+            text(c, state.distanceMeters?.let { maneuverDistance(it) } ?: "", 84f, 62f, 46f, INK, bold = true, maxWidth = 168f)
+            text(c, state.action, 84f, 92f, 19f, INK, bold = true, maxWidth = 168f)
+            text(c, state.road, 84f, 115f, 16f, SUB, bold = false, maxWidth = 168f)
+            val row = rows.firstOrNull() ?: return bitmap
+            c.drawRect(8f, 136f, 252f, 137f, Paint().apply { color = DIVIDER })
+            c.save(); c.translate(19f, 172f); c.scale(1.35f, 1.35f); drawKind(c, row.kind, 0f, 0f); c.restore()
+            val percentWidth = if (row.arrivalPercent != null) 70f else 0f
+            text(c, row.title, 42f, 178f, 21f, INK, bold = true, maxWidth = 210f - percentWidth)
+            row.arrivalPercent?.let { p -> text(c, "$p %", 252f, 180f, 28f, levelColor(p), bold = true, maxWidth = 70f, alignRight = true) }
+            text(c, row.figures, 42f, 208f, 17f, SUB, bold = false, maxWidth = 210f)
+            return bitmap
+        }
         drawManeuver(c, state, 34f, 48f)
         text(c, state.distanceMeters?.let { maneuverDistance(it) } ?: "", 66f, 46f, 34f, INK, bold = true, maxWidth = 186f)
         text(c, state.action, 66f, 68f, 15f, INK, bold = true, maxWidth = 186f)
         text(c, state.road, 66f, 86f, 13f, SUB, bold = false, maxWidth = 186f)
-        if (rows.isEmpty()) return bitmap
         c.drawRect(8f, 96f, 252f, 97f, Paint().apply { color = DIVIDER })
 
         var y = 106f

@@ -66,10 +66,15 @@ class ClusterGuidanceCardTest {
         Canvas(preview).apply { drawColor(0xFF0B0E13.toInt()); drawBitmap(card, 0f, 0f, null) }
         File("build/screenshots").mkdirs()
         File("build/screenshots/cluster_guidance.png").outputStream().use { preview.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val noStops = ClusterGuidanceCard.render(app, state(null).copy(maneuver = 7, exitNumber = null), 260, now = 0L)
+        val noStops = ClusterGuidanceCard.render(app, state(null).copy(maneuver = 7, exitNumber = null, action = "Tourner à gauche", road = "Rue Victor Hugo"), 260, now = 0L)
         Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888).also {
             Canvas(it).apply { drawColor(0xFF0B0E13.toInt()); drawBitmap(noStops, 0f, 0f, null) }
             File("build/screenshots/cluster_guidance_nostops.png").outputStream().use { o -> it.compress(Bitmap.CompressFormat.PNG, 100, o) }
+        }
+        val nothing = ClusterGuidanceCard.render(app, state(null).copy(nextStopMeters = null), 260, now = 0L)
+        Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).apply { drawColor(0xFF0B0E13.toInt()); drawBitmap(nothing, 0f, 0f, null) }
+            File("build/screenshots/cluster_guidance_nothing.png").outputStream().use { o -> it.compress(Bitmap.CompressFormat.PNG, 100, o) }
         }
         assertTrue(card.width == 260)
     }
