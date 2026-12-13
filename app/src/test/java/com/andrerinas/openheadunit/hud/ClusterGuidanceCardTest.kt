@@ -57,10 +57,25 @@ class ClusterGuidanceCardTest {
         assertEquals(0.0, ClusterGuidanceCard.exitBearing(180, clockwise = false), 0.0)
     }
 
-    @Test fun `drawn on a transparent background`() {
+    @Test fun `drawn on black that fades out at the edges, hiding the car's own guidance`() {
         val app = RuntimeEnvironment.getApplication()
         val card = ClusterGuidanceCard.render(app, state(route), 260, now = 0L)
-        assertEquals(Color.TRANSPARENT, card.getPixel(255, 255))
+        assertEquals(Color.TRANSPARENT, card.getPixel(259, 259))
+        assertTrue(Color.alpha(card.getPixel(0, 130)) < 16)
+        assertTrue(Color.alpha(card.getPixel(6, 130)) in 1..254)
+        assertEquals(255, Color.alpha(card.getPixel(130, 130)))
+        assertEquals(Color.BLACK, card.getPixel(130, 240))
+        // Over the car's own text, as on the cluster (#108).
+        Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).apply {
+                drawColor(0xFF0B0E13.toInt())
+                val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 22f; textAlign = android.graphics.Paint.Align.CENTER }
+                drawText("Aucune information", 130f, 210f, ink); drawText("de navigation", 130f, 238f, ink)
+                drawBitmap(card, 0f, 0f, null)
+            }
+            File("build/screenshots").mkdirs()
+            File("build/screenshots/cluster_guidance_over_car_text.png").outputStream().use { o -> it.compress(Bitmap.CompressFormat.PNG, 100, o) }
+        }
         // A preview on a near-black cluster, for the eye.
         val preview = Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888)
         Canvas(preview).apply { drawColor(0xFF0B0E13.toInt()); drawBitmap(card, 0f, 0f, null) }

@@ -10,9 +10,14 @@ import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.aap.ClusterVideo
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -106,6 +111,7 @@ internal object ClusterGuidanceCard {
     fun render(context: Context, state: State, side: Int, now: Long = System.currentTimeMillis()): Bitmap {
         val k = side / 260f
         val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        backdrop(bitmap)
         val c = Canvas(bitmap)
         c.scale(k, k)
         val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
@@ -297,6 +303,28 @@ internal object ClusterGuidanceCard {
                 lineTo(cx + 8f, cy + 10f); lineTo(cx + 3f, cy + 12f); lineTo(cx - 2f, cy + 10f); lineTo(cx - 7f, cy + 12f); close()
             }, fill())
         }
+    }
+
+    /**
+     * Black under the card, so the car's own guidance text and arrow do not show through (#108),
+     * with the extra map's rounded corners and edge fade to transparent (#86).
+     */
+    internal fun backdrop(bitmap: Bitmap) {
+        val side = bitmap.width
+        val k = side / 260f
+        val radius = ClusterVideo.CLUSTER_CORNER * k
+        val fade = ClusterVideo.CLUSTER_FADE * k
+        val half = side / 2f
+        val pixels = IntArray(side * side)
+        for (y in 0 until side) for (x in 0 until side) {
+            // Signed distance to the rounded square's edge, negative inside.
+            val qx = abs(x + 0.5f - half) - (half - radius)
+            val qy = abs(y + 0.5f - half) - (half - radius)
+            val dist = hypot(max(qx, 0f), max(qy, 0f)) + min(max(qx, qy), 0f) - radius
+            val alpha = (-dist / fade).coerceIn(0f, 1f)
+            pixels[y * side + x] = (alpha * 255f).roundToInt() shl 24
+        }
+        bitmap.setPixels(pixels, 0, side, 0, 0, side, side)
     }
 
     /** The approved colours: the extra map's ink, MG4 Dash's default accent for a charge. */
