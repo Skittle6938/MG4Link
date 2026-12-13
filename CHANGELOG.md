@@ -1,3 +1,9 @@
+# MG4Link 2.3.1-beta9
+
+- Android Auto no longer shows its own Exit arrow at the top left of the screen (#105). It came with 2.3.1-beta4 and tapping it ended the session.
+- The firmware warning now also covers SWI69 R21 and SWI132 R29, which cannot run wireless Android Auto: ask your dealer for SWI69 R45 or SWI132 R43.
+- Clearer texts: the tutorial shows the four gestures, the tips point to the Google Maps tab, logs are on by default in betas only, the phone settings include Google Maps, the update dialog names *Receive betas*, and *Battery at arrival* says Google Maps' own forecast comes first.
+
 # MG4Link 2.3.1-beta8
 
 - Google Maps' planned stops are now sent to other apps (such as MG4 Dash) with the navigation: each leg's time and distance, the battery on arrival and, at a planned charge, the battery to leave with and the charging time.
