@@ -164,6 +164,7 @@ class PhoneProfilesTest {
         settings.tileMapDpi = 200
         settings.clusterArrivalBattery = true
         settings.clusterMedia = true
+        settings.clusterAdvancedGuidance = true
         settings.evMinChargerArrivalPercent = 20
         settings.evDestinationArrivalPercent = 30
         settings.connectionModes = setOf(Settings.ConnectionMode.USB)

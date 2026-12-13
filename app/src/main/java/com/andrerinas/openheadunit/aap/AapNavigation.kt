@@ -280,12 +280,16 @@ class AapNavigation(
 
     private fun scheduleDebouncedBroadcast(navEventType: Int) {
         updatePreheat()
-        val guidance = com.andrerinas.openheadunit.hud.SaicNavigationMapper.from(snapshot, settings.rightHandDrive)
-            // With the extra map on the cluster, the car's own guidance showed through under it (#86).
-            .let { com.andrerinas.openheadunit.hud.SaicCallPlan.forCluster(it, mapOnCluster =
-                settings.extraMapDeclared && settings.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER) }
+        val routeGuidance = com.andrerinas.openheadunit.hud.SaicNavigationMapper.from(snapshot, settings.rightHandDrive)
+        // With the extra map or the advanced guidance on the cluster, the car's own guidance showed
+        // through under it (#86).
+        val guidance = com.andrerinas.openheadunit.hud.SaicCallPlan.forCluster(routeGuidance, mapOnCluster =
+            settings.extraMapDeclared && settings.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER ||
+                settings.clusterAdvancedGuidance)
         logOnChange("cluster", guidance?.let { "icon=${it.icon.name} (${it.icon.id})" } ?: "none")
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.update(guidance)
+        // Guidance over: the cluster's advanced guidance goes with it.
+        if (routeGuidance == null) com.andrerinas.openheadunit.hud.ClusterGuidance.clear()
         pendingNavEventType = navEventType
         if (isBroadcastScheduled) return
         isBroadcastScheduled = true

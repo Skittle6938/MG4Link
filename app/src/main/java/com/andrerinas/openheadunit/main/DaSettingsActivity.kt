@@ -683,7 +683,20 @@ class DaSettingsActivity : BaseActivity() {
             section(R.string.dset_section_extra_map)
             row(R.string.dset_extra_map, R.string.dset_extra_map_summary, yesNo(phone.extraMap) {
                 phone.extraMap = it
+                // The cluster shows the map or the advanced guidance, never both.
+                if (it && phone.mapTarget == Settings.MAP_TARGET_CLUSTER) phone.clusterAdvancedGuidance = false
                 phoneAppliesOnReconnect()
+                showTab(selectedTab)
+            })
+        }
+        // The advanced guidance in place of the car's arrows, where the cluster can show a picture.
+        if (clusterPicture) {
+            row(R.string.dset_cluster_guidance, R.string.dset_cluster_guidance_summary, yesNo(phone.clusterAdvancedGuidance) {
+                phone.clusterAdvancedGuidance = it
+                if (it && phone.extraMap && phone.mapTarget == Settings.MAP_TARGET_CLUSTER) {
+                    phone.mapTarget = Settings.MAP_TARGET_DASH
+                    phoneAppliesOnReconnect()
+                }
                 showTab(selectedTab)
             })
         }
@@ -694,6 +707,7 @@ class DaSettingsActivity : BaseActivity() {
                     choices(listOf(getString(R.string.dset_map_target_cluster), getString(R.string.dset_map_target_dash)),
                         phone.mapTarget) {
                         phone.mapTarget = it
+                        if (it == Settings.MAP_TARGET_CLUSTER) phone.clusterAdvancedGuidance = false
                         phoneAppliesOnReconnect()
                         showTab(selectedTab)
                     })

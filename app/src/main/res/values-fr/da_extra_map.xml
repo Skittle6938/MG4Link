@@ -15,4 +15,12 @@
     <string name="dset_cluster_map_size_summary">Plus bas : panneaux et textes plus petits, plus de carte visible. 120 et 160 dpi sont les plus nets. Réglée à part pour le combiné et pour l\'autre appli. À la prochaine connexion.</string>
     <string name="dset_cluster_arrival">Batterie à l\'arrivée</string>
     <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire une estimation de la batterie à la prochaine étape. MG4Link la calcule avec le modèle de consommation qu\'il envoie à Google Maps, à la vitesse moyenne du trajet : elle peut un peu différer du chiffre de Maps, qui suit la vitesse et le relief de chaque tronçon.</string>
+    <string name="dset_cluster_guidance">Guidage avancé sur le combiné</string>
+    <string name="dset_cluster_guidance_summary">À la place des flèches de la voiture : la prochaine manœuvre, la prochaine recharge prévue par Maps avec ses batteries et ses temps, et la destination. Pas en même temps que la carte supplémentaire sur le combiné.</string>
+    <string name="cluster_guidance_destination">Destination</string>
+    <string name="cluster_guidance_charge">charge %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">%d autre étape</item>
+        <item quantity="other">%d autres étapes</item>
+    </plurals>
 </resources>

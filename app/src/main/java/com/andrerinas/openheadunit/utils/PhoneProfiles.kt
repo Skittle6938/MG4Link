@@ -44,6 +44,7 @@ object PhoneProfiles {
         "tile-map-dpi",
         "cluster-arrival-battery",
         "cluster-media",
+        "cluster-advanced-guidance",  // in place of the extra map on the cluster
         "ev-min-charger-arrival-percent", // charging margins sent to Maps (sensor 26): the driver's choice
         "ev-destination-arrival-percent",
     )

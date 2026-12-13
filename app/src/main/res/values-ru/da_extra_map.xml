@@ -15,4 +15,14 @@
     <string name="dset_cluster_map_size_summary">Ниже: меньше панели и текст, больше видно карты. 120 и 160 dpi самые чёткие. Задаётся отдельно для приборной панели и для другого приложения. Со следующего подключения.</string>
     <string name="dset_cluster_arrival">Заряд по прибытии</string>
     <string name="dset_cluster_arrival_summary">Добавляет на дополнительную карту оценку заряда батареи по прибытии в следующую точку. MG4Link рассчитывает её по модели расхода, которую отправляет в Google Maps, при средней скорости поездки, поэтому она может немного отличаться от значения Maps, учитывающего скорость и уклоны каждого участка.</string>
+    <string name="dset_cluster_guidance">Расширенная навигация на приборной панели</string>
+    <string name="dset_cluster_guidance_summary">Вместо стрелок автомобиля: следующий манёвр, следующая зарядка по плану Карт с зарядом и временем, и пункт назначения. Не вместе с дополнительной картой на панели.</string>
+    <string name="cluster_guidance_destination">Пункт назначения</string>
+    <string name="cluster_guidance_charge">зарядка %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">ещё %d остановка</item>
+        <item quantity="few">ещё %d остановки</item>
+        <item quantity="many">ещё %d остановок</item>
+        <item quantity="other">ещё %d остановки</item>
+    </plurals>
 </resources>

@@ -228,6 +228,14 @@ your comment.
   the next stop as MG4Link estimates it, the extra map's figure, or -1 without one (#92): the
   consumption model sent to Google Maps at the trip's average speed, so it can differ a little from
   Maps' own figure.
+  `route_stops` lists the stops Google Maps plans to the destination, as JSON: each leg's distance
+  and time, the battery on arrival and, at a charge Maps plans, the battery to leave with and the
+  charging time. Empty until Maps sends its battery forecast, about once a minute while guiding.
+- *Advanced guidance on the cluster*, off by default, in *Settings → Google Maps* on cars whose
+  instrument cluster can show a picture (not the MG4 Standard): in place of the car's arrows, the
+  next turn, Maps' next charging stop with its batteries and times, and the destination, as text on
+  the cluster's dark background. It replaces the extra map on the cluster: turning one on turns the
+  other off.
 
 ### Simple screens, in your language
 - A home screen and settings in six tabs (Connection, Display, Sound, Car, Google Maps, About) with large

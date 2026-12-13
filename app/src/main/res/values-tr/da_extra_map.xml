@@ -15,4 +15,12 @@
     <string name="dset_cluster_map_size_summary">Daha düşük: daha küçük paneller ve yazılar, daha fazla harita görünür. 120 ve 160 dpi en net olanlardır. Gösterge paneli ve diğer uygulama için ayrı ayarlanır. Bir sonraki bağlantıdan itibaren.</string>
     <string name="dset_cluster_arrival">Varışta batarya</string>
     <string name="dset_cluster_arrival_summary">Ek haritaya, sonraki durakta kalacak batarya tahminini ekler. MG4Link bunu Google Maps\'e gönderdiği tüketim modeliyle, yolculuğun ortalama hızına göre hesaplar; bu yüzden her bölümün hızını ve yokuşlarını izleyen Maps\'in değerinden biraz farklı olabilir.</string>
+    <string name="dset_cluster_guidance">Gösterge panelinde gelişmiş yol tarifi</string>
+    <string name="dset_cluster_guidance_summary">Aracın okları yerine: sonraki manevra, Haritalar\'ın planladığı sonraki şarj durağı batarya ve süreleriyle, ve varış noktası. Gösterge panelindeki ek haritayla birlikte değil.</string>
+    <string name="cluster_guidance_destination">Varış noktası</string>
+    <string name="cluster_guidance_charge">şarj %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">%d durak daha</item>
+        <item quantity="other">%d durak daha</item>
+    </plurals>
 </resources>

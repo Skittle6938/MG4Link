@@ -15,4 +15,16 @@
     <string name="dset_cluster_map_size_summary">الأقل: لوحات ونصوص أصغر ومساحة أكبر من الخريطة. ‏120 و160 dpi هما الأوضح. تُضبط بشكل منفصل للوحة العدادات وللتطبيق الآخر. بدءًا من الاتصال التالي.</string>
     <string name="dset_cluster_arrival">البطارية عند الوصول</string>
     <string name="dset_cluster_arrival_summary">يضيف إلى الخريطة الإضافية تقديرًا للبطارية المتبقية عند المحطة التالية. يحسبه MG4Link بنموذج الاستهلاك الذي يرسله إلى Google Maps وبمتوسط سرعة الرحلة، لذا قد يختلف قليلًا عن رقم Maps الذي يراعي سرعة كل مقطع ومنحدراته.</string>
+    <string name="dset_cluster_guidance">إرشاد متقدم على لوحة العدادات</string>
+    <string name="dset_cluster_guidance_summary">بدلاً من أسهم السيارة: المناورة التالية، ومحطة الشحن التالية في خرائط Google مع البطارية والأوقات، والوجهة. ليس مع الخريطة الإضافية على لوحة العدادات.</string>
+    <string name="cluster_guidance_destination">الوجهة</string>
+    <string name="cluster_guidance_charge">شحن %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="zero">%d محطة أخرى</item>
+        <item quantity="one">محطة أخرى %d</item>
+        <item quantity="two">محطتان أخريان %d</item>
+        <item quantity="few">%d محطات أخرى</item>
+        <item quantity="many">%d محطة أخرى</item>
+        <item quantity="other">%d محطة أخرى</item>
+    </plurals>
 </resources>

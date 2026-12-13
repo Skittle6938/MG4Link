@@ -15,4 +15,12 @@
     <string name="dset_cluster_map_size_summary">Valore più basso: pannelli e testo più piccoli, più mappa visibile. 120 e 160 dpi sono i più nitidi. Impostazione separata per il quadro strumenti e per l\'altra app. Dalla prossima connessione.</string>
     <string name="dset_cluster_arrival">Batteria all\'arrivo</string>
     <string name="dset_cluster_arrival_summary">Aggiunge alla mappa aggiuntiva una stima della batteria residua alla prossima tappa. MG4Link la calcola con il modello di consumo che invia a Google Maps, alla velocità media del viaggio; può quindi differire leggermente dal valore di Maps, che segue la velocità e le salite di ogni tratto.</string>
+    <string name="dset_cluster_guidance">Guida avanzata sul quadro strumenti</string>
+    <string name="dset_cluster_guidance_summary">Al posto delle frecce dell\'auto: la prossima manovra, la prossima ricarica prevista da Maps con batterie e tempi, e la destinazione. Non insieme alla mappa aggiuntiva sul quadro.</string>
+    <string name="cluster_guidance_destination">Destinazione</string>
+    <string name="cluster_guidance_charge">ricarica %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">%d altra tappa</item>
+        <item quantity="other">altre %d tappe</item>
+    </plurals>
 </resources>

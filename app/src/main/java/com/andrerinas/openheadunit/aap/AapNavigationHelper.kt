@@ -59,6 +59,7 @@ class AapNavigationHelper(
         val estimatedArrival: String?,
         val arrivalBatteryPercent: Int?,
         val routeStops: String? = null,
+        val stops: List<com.andrerinas.openheadunit.hud.RouteStops.Stop>? = null,
     )
 
     fun nowElapsedRealtimeMs(): Long = SystemClock.elapsedRealtime()
@@ -82,6 +83,20 @@ class AapNavigationHelper(
             arrivalBatteryPercent = prepared.arrivalBatteryPercent,
             routeStops = prepared.routeStops,
         )
+        // The cluster's advanced guidance draws from the same figures.
+        com.andrerinas.openheadunit.hud.ClusterGuidance.update(com.andrerinas.openheadunit.hud.ClusterGuidanceCard.State(
+            maneuver = prepared.nextManeuver,
+            exitNumber = prepared.turnNumber,
+            exitAngle = prepared.turnAngle,
+            clockwise = prepared.roundaboutDirection == NavigationUpdateIntent.ROUNDABOUT_CLOCKWISE,
+            distanceMeters = prepared.distanceMeters,
+            action = prepared.actionText,
+            road = prepared.road,
+            stops = prepared.stops,
+            nextStopMeters = prepared.totalDistanceMeters,
+            nextStopSeconds = prepared.totalTimeSeconds,
+            nextStopPercent = prepared.arrivalBatteryPercent,
+        ))
         context.applicationContext.sendBroadcast(intent,
             if (com.andrerinas.openheadunit.BuildConfig.DEBUG)
                 com.andrerinas.openheadunit.BuildConfig.APPLICATION_ID + ".permission.NAVIGATION_UPDATE"
@@ -172,6 +187,7 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
                 "positionAt=${snapshot.currentPosition?.updatedAtElapsedRealtimeMs}"
         )
 
+        val stops = com.andrerinas.openheadunit.hud.RouteStops.currentStops(state?.destinationsList?.map { it.address })
         return FullNavigationMessage(
             distanceMeters = distanceMeters,
             timeSeconds = timeSeconds,
@@ -194,7 +210,8 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
             // The battery at that same stop, as the extra map's drop shows it (#92).
             arrivalBatteryPercent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(),
             // Maps' planned stops with their times and batteries, for MG4Dash's guidance.
-            routeStops = com.andrerinas.openheadunit.hud.RouteStops.current(state?.destinationsList?.map { it.address }),
+            routeStops = stops?.let { com.andrerinas.openheadunit.hud.RouteStops.json(it) },
+            stops = stops,
         )
     }
 

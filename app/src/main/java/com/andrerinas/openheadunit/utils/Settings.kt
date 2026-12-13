@@ -923,6 +923,15 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("app-voice-commands", true)
         set(value) { prefs.edit().putBoolean("app-voice-commands", value).apply() }
 
+    /**
+     * The advanced guidance on the instrument cluster, in place of the car's own arrows: the next
+     * manoeuvre, Maps' next charge and the destination (ClusterGuidanceOverlay). Off by default;
+     * never with the extra map on the cluster (the settings screen keeps them apart).
+     */
+    var clusterAdvancedGuidance: Boolean
+        get() = prefs.getBoolean("cluster-advanced-guidance", false)
+        set(value) { prefs.edit().putBoolean("cluster-advanced-guidance", value).apply() }
+
     var assistantUsePico: Boolean
         get() = prefs.getBoolean("assistant-use-pico", false)
         set(value) { prefs.edit().putBoolean("assistant-use-pico", value).apply() }
