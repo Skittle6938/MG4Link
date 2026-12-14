@@ -61,7 +61,7 @@ android.permission.DELETE_PACKAGES
 # Stops the car's own Android Auto while MG4Link runs (never disables it).
 android.permission.FORCE_STOP_PACKAGES
 
-# --- Signature-protected permissions MG4Link declares for its own components ---
+# --- Permissions MG4Link declares for its own components (signature unless said otherwise) ---
 com.allgo.app.androidauto.permission.USER_DISCONNECT
 # signature: platform-signed apps reserve a strip at the side of Android Auto (#69).
 com.allgo.app.androidauto.permission.RESERVE_MARGIN
@@ -69,7 +69,7 @@ com.allgo.app.androidauto.permission.RESERVE_MARGIN
 com.allgo.app.androidauto.permission.SESSION_STATE
 # signature: platform-signed apps say a sentence to the phone's assistant (#71).
 com.allgo.app.androidauto.permission.ASSISTANT_COMMAND
-# signature: platform-signed apps show the Android Auto picture in a home-screen tile (#82).
+# normal: any installed app that declares it shows the Android Auto map in a home-screen tile (#82, #107).
 com.allgo.app.androidauto.permission.PROJECTION_TILE
 # normal: any installed app that declares it follows the guidance broadcast, read-only (#104).
 com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE

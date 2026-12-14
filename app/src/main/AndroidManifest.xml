@@ -63,10 +63,10 @@
     <!-- Held too: a receiver that demands it from the sender then gets MG4Link's broadcast (#78). -->
     <uses-permission android:name="com.allgo.app.androidauto.permission.SESSION_STATE" />
 
-    <!-- Apps signed like MG4Link (platform key) show the Android Auto picture in a tile (#82). -->
+    <!-- Any installed app that declares it shows the Android Auto map in a tile, whatever its signing key (#82, #107). -->
     <permission
         android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE"
-        android:protectionLevel="signature" />
+        android:protectionLevel="normal" />
 
     <!-- Apps signed like MG4Link (platform key) say a sentence to the phone's assistant (#71). -->
     <permission

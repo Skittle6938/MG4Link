@@ -13,8 +13,9 @@ import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
 
 /**
- * Lets an app holding [PERMISSION] (signature) lend MG4Link a surface for an Android Auto picture:
- * a map tile on a home screen (#82).
+ * Lets any app holding [PERMISSION] lend MG4Link a surface for an Android Auto picture: a map tile
+ * on a home screen (#82). A normal permission: any app that declares it gets it, whatever its
+ * signing key (#107).
  *
  * The contract, agreed with MG4 Dash:
  * - The app sends the exact size of its surface, in pixels, and shows the surface as it is: no
@@ -86,8 +87,8 @@ class ProjectionTileService : Service() {
 
         /**
          * Whether another app can lend MG4Link a tile: any installed one holding [PERMISSION], MG4 Dash
-         * or another home screen, with no list of names (#107). A signature permission: apps signed
-         * like MG4Link. From Android 11, only the apps MG4Link can see, which those that bound it are.
+         * or another home screen, with no list of names (#107). A normal permission, so any app that
+         * declares it. From Android 11, only the apps MG4Link can see, which those that bound it are.
          */
         fun lenderInstalled(packageManager: PackageManager, ownPackage: String): Boolean = try {
             packageManager.getPackagesHoldingPermissions(arrayOf(PERMISSION), 0)
