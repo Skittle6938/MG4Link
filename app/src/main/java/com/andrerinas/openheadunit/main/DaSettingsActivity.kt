@@ -676,8 +676,9 @@ class DaSettingsActivity : BaseActivity() {
         if (advanced && settings.batteryForGoogleMaps) learningSection()
         val clusterPicture = clusterCanShowPicture()
         // The extra map (#77) and, when on, where it shows and how. It shows on the cluster (not the
-        // Standard's, SWI69) or in MG4 Dash's tile (ProjectionTileService); with neither, nothing to set.
-        val tile = mg4DashInstalled()
+        // Standard's, SWI69) or in the tile another app lends (ProjectionTileService), MG4 Dash's or any
+        // other's; with neither, nothing to set.
+        val tile = com.andrerinas.openheadunit.aap.ProjectionTileService.lenderInstalled(packageManager, packageName)
         val cluster = phone.mapTarget == Settings.MAP_TARGET_CLUSTER
         val targetPossible = if (cluster) clusterPicture else tile
         if (clusterPicture || tile) {
@@ -986,10 +987,6 @@ class DaSettingsActivity : BaseActivity() {
     }
 
     // --- Actions ------------------------------------------------------------------------------
-
-    private fun mg4DashInstalled(): Boolean = try {
-        packageManager.getApplicationInfo(MG4DASH, 0).enabled
-    } catch (_: Exception) { false }
 
 
     private fun batteryWaiting(battery: com.andrerinas.openheadunit.vehicle.BatteryCapacityResolver.Resolved): Boolean =
@@ -1649,7 +1646,6 @@ class DaSettingsActivity : BaseActivity() {
         private const val EXPORT_PREFIX = "MG4Link-"
         private const val KEEP_EXPORTS = 3
         private const val BATTERY_RECHECK_MS = 3_000L
-        private const val MG4DASH = "app.mg4dash"
 
         /**
          * Set when a setting that the phone only reads at connection time changed during a session;

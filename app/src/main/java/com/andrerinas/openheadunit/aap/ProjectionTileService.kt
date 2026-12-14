@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.aap
 
 import android.app.Service
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
@@ -82,6 +83,16 @@ class ProjectionTileService : Service() {
         const val TX_DETACH = IBinder.FIRST_CALL_TRANSACTION + 1
         const val CB_DESCRIPTOR = "com.allgo.app.androidauto.IProjectionTileClient"
         const val CB_STATE = IBinder.FIRST_CALL_TRANSACTION
+
+        /**
+         * Whether another app can lend MG4Link a tile: any installed one holding [PERMISSION], MG4 Dash
+         * or another home screen, with no list of names (#107). A signature permission: apps signed
+         * like MG4Link. From Android 11, only the apps MG4Link can see, which those that bound it are.
+         */
+        fun lenderInstalled(packageManager: PackageManager, ownPackage: String): Boolean = try {
+            packageManager.getPackagesHoldingPermissions(arrayOf(PERMISSION), 0)
+                .any { it.packageName != ownPackage && it.applicationInfo?.enabled != false }
+        } catch (_: Exception) { false }
 
         /** Why no map shows (MG4Dash #164): none in particular (no phone, map on its way). */
         const val REASON_NONE = 0
