@@ -80,8 +80,11 @@ class ConsumptionTripTest {
     }
 
     @Test fun `too short, too little battery, a jump of the gauge or test values, left out`() {
+        // Under 10 km and under 8 % used: too short.
         assertEquals(Skip.SHORT, measure(drive(town(16))).skip)
-        assertEquals(Skip.SHORT, measure(drive(town(30, real = 40.0, maps = 40.0))).skip)
+        // 10 km or 8 % is enough, either one: 15 km with little battery used, or 8 km with 8 % used.
+        assertNull(measure(drive(town(30, real = 40.0, maps = 40.0))).skip)
+        assertNull(measure(drive(town(16, real = 540.0, maps = 520.0))).skip)
         assertEquals(Skip.GAUGE, measure(drive(motorway(30), gauge = 1.15)).skip)
         // No battery power from the car: said as such, not as a jump of the gauge.
         assertEquals(Skip.NO_POWER, measure(drive(motorway(30), power = false)).skip)

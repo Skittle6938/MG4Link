@@ -125,7 +125,8 @@ object ConsumptionTrip {
                 abs(f[F_KM] + t.second - endAt) <= END_KM + END_SHARE * t.second
         } ?: return result(Skip.ELSEWHERE)
         val first = rows.indexOf(start)
-        if (endKm - start[F_KM] < TripLog.MIN_KM || start[F_PERCENT] - trip.arrivalPercent < TripLog.MIN_DROP_PERCENT)
+        // Enough to learn from: the distance or the battery used, either one (the owner's choice, 14 Dec).
+        if (endKm - start[F_KM] < TripLog.MIN_KM && start[F_PERCENT] - trip.arrivalPercent < TripLog.MIN_DROP_PERCENT)
             return result(Skip.SHORT, start = start)
         val predicted = energy(start)!! - target(start)!!.first
         val realWhole = (start[F_PERCENT] - trip.arrivalPercent) / 100.0 * capacityWh
