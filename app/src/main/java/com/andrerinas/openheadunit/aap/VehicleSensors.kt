@@ -90,4 +90,20 @@ object VehicleSensors {
     fun energyBatch(energy: Energy): Sensors.SensorBatch = Sensors.SensorBatch.newBuilder()
         .addFuelData(Sensors.SensorBatch.FuelData.newBuilder().setFuellevel(energy.percent).setRange(energy.rangeKm))
         .build()
+
+    /** The odometer in tenths of a kilometre, as the protocol sends it; null when it is no figure. */
+    fun odometerTenths(km: Double?): Int? =
+        km?.takeIf { it.isFinite() && it >= 0 && it < Int.MAX_VALUE / 10.0 }?.let { (it * 10).roundToInt() }
+
+    /** A new tenth of a kilometre goes at once, the same figure every [ENERGY_RESEND_MS]. */
+    fun odometerDue(tenths: Int, last: Int?, sinceLastMs: Long): Boolean =
+        tenths != last || sinceLastMs >= ENERGY_RESEND_MS
+
+    /**
+     * OdometerData: field 1 the total in tenths of a kilometre (kms_e1). Android Auto gives it to the
+     * apps that read the car's mileage (CarInfo's Mileage, such as ABRP). The trip field is left out.
+     */
+    fun odometerBatch(tenths: Int): Sensors.SensorBatch = Sensors.SensorBatch.newBuilder()
+        .addOdometerData(Sensors.SensorBatch.OdometerData.newBuilder().setKmsEl(tenths))
+        .build()
 }

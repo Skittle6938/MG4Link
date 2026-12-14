@@ -77,9 +77,11 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
                         // The standard fuel sensor: battery level and range for the apps that read
                         // them through the Car App Library (CarInfo's EnergyLevel), not only Maps.
                         sources.addSensors(makeSensorType(Sensors.SensorType.FUEL_LEVEL))
+                        // And the odometer, for those that read the car's mileage (CarInfo's Mileage).
+                        sources.addSensors(makeSensorType(Sensors.SensorType.ODOMETER))
                         val snap = Mg4EnergyProvider.snapshot()
                         AppLog.i(
-                            "[ServiceDiscovery] Announcing EV energy sensors (23/25/26) and the battery level (6) " +
+                            "[ServiceDiscovery] Announcing EV energy sensors (23/25/26) the battery level (6) and the odometer (5) " +
                                 "(snapshot=${if (snap != null) "${snap.batteryPercent.toInt()}%" else "pending"})",
                         )
                     } else if (settings.batteryForGoogleMaps) {

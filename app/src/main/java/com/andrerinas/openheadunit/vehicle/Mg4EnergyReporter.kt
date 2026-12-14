@@ -41,6 +41,10 @@ object Mg4EnergyReporter {
 
     /** The standard fuel sensor: asked for by the phone, and what it was last sent (executor thread). */
     @Volatile private var levelRequested = false
+    private const val ODOMETER_SENSOR = 5
+    @Volatile private var odometerRequested = false
+    private var odometerSent: Int? = null
+    private var odometerSentAt = 0L
     private var levelSent: VehicleSensors.Energy? = null
     private var levelSentAt = 0L
 
@@ -74,7 +78,8 @@ object Mg4EnergyReporter {
         // sent, even when the session before was never unbound (see unbind).
         if (transportRef.get() !== transport) {
             levelRequested = false
-            executor.execute { levelSent = null; levelSentAt = 0L }
+            odometerRequested = false
+            executor.execute { levelSent = null; levelSentAt = 0L; odometerSent = null; odometerSentAt = 0L }
         }
         transportRef.set(transport)
         MapsModelTrip.reset()
@@ -104,7 +109,8 @@ object Mg4EnergyReporter {
         requestedTypes.clear()
         vemEverSent.set(false)
         levelRequested = false
-        executor.execute { levelSent = null; levelSentAt = 0L }
+        odometerRequested = false
+        executor.execute { levelSent = null; levelSentAt = 0L; odometerSent = null; odometerSentAt = 0L }
         tickFuture?.cancel(false)
         tickFuture = null
     }
@@ -120,6 +126,25 @@ object Mg4EnergyReporter {
             AppLog.i("$TAG phone requested the battery level sensor (type=$FUEL_SENSOR)")
             executor.execute { guarded("battery level") { sendLevel(force = true) } }
         }
+        if (type == ODOMETER_SENSOR) {
+            odometerRequested = true
+            AppLog.i("$TAG phone requested the odometer sensor (type=$ODOMETER_SENSOR)")
+            executor.execute { guarded("odometer") { sendOdometer(force = true) } }
+        }
+    }
+
+    /** The odometer for the apps that read the car's mileage: at each new tenth of a km, else every 30 s. */
+    private fun sendOdometer(force: Boolean) {
+        if (!odometerRequested) return
+        val transport = transportRef.get() ?: return
+        val tenths = VehicleSensors.odometerTenths(com.evsuite.hardware.EVHardware.getOdometerKm()?.toDouble()) ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (!force && !VehicleSensors.odometerDue(tenths, odometerSent, now - odometerSentAt)) return
+        if (!transport.send(SensorEvent(ODOMETER_SENSOR, VehicleSensors.odometerBatch(tenths)))) return
+        // Logged once per session, not the figure: the mileage stays out of the logs.
+        if (odometerSent == null) AppLog.i("$TAG odometer tx (sensor 5, for other apps)")
+        odometerSent = tenths
+        odometerSentAt = now
     }
 
     /**
@@ -169,6 +194,7 @@ object Mg4EnergyReporter {
         guarded("pace") { pace() }
         guarded("arrival") { refreshArrival() }
         guarded("battery level") { sendLevel(force = false) }
+        guarded("odometer") { sendOdometer(force = false) }
         if (requestedTypes.isEmpty()) return
         val due = SystemClock.elapsedRealtime() - lastSentElapsed >= INTERVAL_MS
         if (due || !vemEverSent.get()) sendNow(force = !vemEverSent.get())

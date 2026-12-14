@@ -79,4 +79,25 @@ class VehicleSensorsTest {
         assertTrue(VehicleSensors.energyDue(energy, energy.copy(percent = 44), 1_000))
         assertTrue(VehicleSensors.energyDue(energy, energy.copy(rangeKm = 125), 1_000))
     }
+
+    /** The odometer, which apps read as the car's mileage through the Car App Library. */
+    @Test fun `the odometer goes in tenths of a kilometre, field 1 of sensor 5's data`() {
+        val batch = VehicleSensors.odometerBatch(VehicleSensors.odometerTenths(12_345.67)!!)
+        val wire = UnknownFieldSet.parseFrom(batch.toByteArray())
+        assertEquals(setOf(5), wire.asMap().keys)
+        val odometer = UnknownFieldSet.parseFrom(wire.getField(5).lengthDelimitedList.single())
+        assertEquals(listOf(123_457L), odometer.getField(1).varintList)
+        assertFalse(odometer.hasField(2))
+    }
+
+    @Test fun `an odometer that is no figure gives nothing, a new tenth goes at once`() {
+        assertNull(VehicleSensors.odometerTenths(null))
+        assertNull(VehicleSensors.odometerTenths(Double.NaN))
+        assertNull(VehicleSensors.odometerTenths(-1.0))
+        assertEquals(0, VehicleSensors.odometerTenths(0.0))
+        assertTrue(VehicleSensors.odometerDue(10, null, 0))
+        assertFalse(VehicleSensors.odometerDue(10, 10, 29_999))
+        assertTrue(VehicleSensors.odometerDue(10, 10, 30_000))
+        assertTrue(VehicleSensors.odometerDue(11, 10, 1_000))
+    }
 }
