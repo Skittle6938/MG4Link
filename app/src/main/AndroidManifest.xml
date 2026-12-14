@@ -63,7 +63,7 @@
     <!-- Held too: a receiver that demands it from the sender then gets MG4Link's broadcast (#78). -->
     <uses-permission android:name="com.allgo.app.androidauto.permission.SESSION_STATE" />
 
-    <!-- Any installed app that declares it shows the Android Auto map in a tile, whatever its signing key (#82, #107). -->
+    <!-- Declared by any app, whatever its signing key, for MG4Link to offer it the extra map's tile (#82, #107). -->
     <permission
         android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE"
         android:protectionLevel="normal" />
@@ -348,10 +348,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- Open to any app (#107): binding needs no permission, so an app installed before MG4Link
+             (which Android 9 does not grant a normal permission) lends its tile too. -->
         <service
             android:name=".aap.ProjectionTileService"
             android:exported="true"
-            android:permission="com.allgo.app.androidauto.permission.PROJECTION_TILE">
+            tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="com.allgo.app.androidauto.PROJECTION_TILE" />
             </intent-filter>

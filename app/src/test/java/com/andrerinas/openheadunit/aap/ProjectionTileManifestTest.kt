@@ -7,7 +7,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** #107: any app that declares the tile's permission can lend a tile, whatever its signing key. */
+/** #107: any app can lend a tile, whatever its signing key; the permission it declares is open to all. */
 class ProjectionTileManifestTest {
     private fun elements(tag: String): List<Element> {
         // Unit tests run from the module's folder.
@@ -22,10 +22,11 @@ class ProjectionTileManifestTest {
         assertEquals("normal", permission!!.getAttribute("android:protectionLevel"))
     }
 
-    @Test fun `the tile service demands that permission`() {
+    /** Android 9 does not grant a normal permission to an app installed before MG4Link: binding needs none. */
+    @Test fun `binding the tile service needs no permission`() {
         val service = elements("service").firstOrNull { it.getAttribute("android:name") == ".aap.ProjectionTileService" }
         assertNotNull("the tile service is not declared", service)
-        assertEquals(ProjectionTileService.PERMISSION, service!!.getAttribute("android:permission"))
+        assertEquals("", service!!.getAttribute("android:permission"))
         assertEquals("true", service.getAttribute("android:exported"))
     }
 }

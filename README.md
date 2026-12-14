@@ -352,13 +352,16 @@ Uninstall updates*).
   MG4Link holds that permission itself, so a receiver may also demand it from the sender.
 - Any app installed on the head unit, whatever its signing key, can show the extra map in a tile of
   its own, a home-screen map for example (#82, #107): declare
-  `<uses-permission android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE" />`, bind
-  to the service with action `com.allgo.app.androidauto.PROJECTION_TILE` and lend it the Surface of
-  a `SurfaceView`, with its exact size in pixels. With the extra map on and shown in the tile, the
-  phone draws the map at exactly that size and MG4Link copies it pixel for pixel: the app shows
-  the surface as it is, nothing is cut or stretched. A new size takes one reconnection of a few
-  seconds. One tile at a time: the last app to attach gets the map. Without the map, nothing is
-  drawn and MG4Link tells the app why. The calls are described in `aap/ProjectionTileService.kt`.
+  `<uses-permission android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE" />` so that
+  MG4Link's settings offer the tile, then bind to the service with action
+  `com.allgo.app.androidauto.PROJECTION_TILE` (no permission needed, whatever the order the apps
+  were installed in) and lend it the Surface of a `SurfaceView`, with its exact size in pixels.
+  With the extra map on and shown in the tile, the phone draws the map at exactly that size and
+  MG4Link copies it pixel for pixel: the app shows the surface as it is, nothing is cut or
+  stretched. A new size takes one reconnection of a few seconds, three at most in ten minutes. One
+  tile at a time: the last app to attach gets the map, and only that app can give it back. Without
+  the map, nothing is drawn and MG4Link tells the app why. The calls are described in
+  `aap/ProjectionTileService.kt`.
 - The battery level (%) and the car's range (km) are offered on Android Auto's standard fuel sensor,
   the one behind the Car App Library's `CarInfo` energy level (permission `CAR_FUEL`), when the
   phone asks for it.

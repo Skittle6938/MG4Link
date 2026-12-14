@@ -67,11 +67,29 @@ class ProjectionTilePolicyTest {
 
     /** Each reconnection cuts the sound for a moment. */
     @Test fun `reconnections for a size are spaced out`() {
-        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 50_000, lastReconnectMs = 0))
-        assertEquals(15_000L, ProjectionTilePolicy.reconnectDelay(nowMs = 105_000, lastReconnectMs = 100_000))
-        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 120_000, lastReconnectMs = 100_000))
-        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 900_000, lastReconnectMs = 100_000))
+        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 50_000, recentMs = emptyList()))
+        assertEquals(15_000L, ProjectionTilePolicy.reconnectDelay(nowMs = 105_000, recentMs = listOf(100_000L)))
+        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 120_000, recentMs = listOf(100_000L)))
+        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 900_000, recentMs = listOf(100_000L)))
         assertTrue(ProjectionTilePolicy.RECONNECT_SETTLE_MS >= 1_000)
+    }
+
+    /** #107: an app that keeps sending sizes cannot cut the sound every 20 s. */
+    @Test fun `no more than three reconnections for a size in ten minutes`() {
+        val three = listOf(100_000L, 120_000L, 140_000L)
+        // Two so far: only the spacing after the last one.
+        assertEquals(10_000L, ProjectionTilePolicy.reconnectDelay(nowMs = 130_000, recentMs = listOf(100_000L, 120_000L)))
+        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 140_000, recentMs = listOf(100_000L, 120_000L)))
+        // The fourth waits until the first is ten minutes old.
+        assertEquals(540_000L, ProjectionTilePolicy.reconnectDelay(nowMs = 160_000, recentMs = three))
+        assertEquals(0L, ProjectionTilePolicy.reconnectDelay(nowMs = 700_000, recentMs = three))
+    }
+
+    /** #107: an app that lost the tile to another one and goes away does not cut its map. */
+    @Test fun `only the app holding the tile gives it back`() {
+        assertTrue(ProjectionTilePolicy.mayDetach(callerUid = 10_050, holderUid = 10_050))
+        assertFalse(ProjectionTilePolicy.mayDetach(callerUid = 10_051, holderUid = 10_050))
+        assertTrue(ProjectionTilePolicy.mayDetach(callerUid = 10_051, holderUid = null))
     }
 
     @Test fun `the tile stays marked as showing while our own reconnection brings the map back`() {

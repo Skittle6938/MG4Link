@@ -13,16 +13,17 @@ import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
 
 /**
- * Lets any app holding [PERMISSION] lend MG4Link a surface for an Android Auto picture: a map tile
- * on a home screen (#82). A normal permission: any app that declares it gets it, whatever its
- * signing key (#107).
+ * Lets any app lend MG4Link a surface for an Android Auto picture: a map tile on a home screen
+ * (#82), whatever its signing key (#107). An app declares [PERMISSION] for MG4Link's settings to
+ * offer the tile; binding needs no permission, so an app installed before MG4Link works too.
  *
  * The contract, agreed with MG4 Dash:
  * - The app sends the exact size of its surface, in pixels, and shows the surface as it is: no
  *   scaling, no cropping on its side.
  * - With the extra map on and shown in the app's tile (#77), MG4Link has the phone draw the map at
  *   exactly that size and copies it pixel for pixel: never cut, never stretched. The phone reads the
- *   size when it connects, so a new size takes one reconnection, a few seconds after it settles;
+ *   size when it connects, so a new size takes one reconnection, a few seconds after it settles
+ *   (at most [ProjectionTilePolicy.RECONNECT_MAX_IN_WINDOW] in [ProjectionTilePolicy.RECONNECT_WINDOW_MS]);
  *   until then the picture of the previous size is fitted whole into the new surface, with one
  *   scale for both axes.
  * - The tile never shows the main Android Auto picture: it has another shape and came cut
@@ -41,6 +42,7 @@ import com.andrerinas.openheadunit.utils.Settings
  *   sent again when the reason changes while nothing shows. The client's death takes the surface back.
  * - [TX_DETACH] (synchronous, a few milliseconds): takes the surface back. Once it returns nothing
  *   renders on it any more: call it from SurfaceHolder.Callback.surfaceDestroyed, before returning.
+ *   Only from the app holding the tile: another app's detach leaves it alone (#107).
  *
  * One tile at a time: a new attach replaces the previous one.
  */
@@ -64,12 +66,14 @@ class ProjectionTileService : Service() {
                         reply?.writeInt(currentReason())
                         return true
                     }
-                    attach(surface, client)
+                    attach(surface, client, Binder.getCallingUid())
                     reply?.writeInt(if (showing) 1 else 0)
                     reply?.writeInt(if (showing) REASON_NONE else currentReason().also { sentReason = it })
                 }
                 TX_DETACH -> {
-                    detach("detached by the app")
+                    // An app that lost the tile to another one and goes away must not cut its map.
+                    if (ProjectionTilePolicy.mayDetach(Binder.getCallingUid(), holderUid)) detach("detached by the app")
+                    else AppLog.i("ProjectionTile: detach ignored, another app holds the tile (#107)")
                     reply?.writeInt(0)
                 }
             }
@@ -86,13 +90,18 @@ class ProjectionTileService : Service() {
         const val CB_STATE = IBinder.FIRST_CALL_TRANSACTION
 
         /**
-         * Whether another app can lend MG4Link a tile: any installed one holding [PERMISSION], MG4 Dash
-         * or another home screen, with no list of names (#107). A normal permission, so any app that
-         * declares it. From Android 11, only the apps MG4Link can see, which those that bound it are.
+         * Whether another app can lend MG4Link a tile: any installed and enabled one that declares
+         * [PERMISSION], MG4 Dash or another home screen, with no list of names (#107). Declared, not
+         * granted: Android 9 does not grant a normal permission to an app installed before the one
+         * that defines it, and binding needs none. From Android 11, only the apps MG4Link can see,
+         * which those that bound it are.
          */
         fun lenderInstalled(packageManager: PackageManager, ownPackage: String): Boolean = try {
-            packageManager.getPackagesHoldingPermissions(arrayOf(PERMISSION), 0)
-                .any { it.packageName != ownPackage && it.applicationInfo?.enabled != false }
+            @Suppress("DEPRECATION") // The flags object overload is API 33.
+            packageManager.getInstalledPackages(PackageManager.GET_PERMISSIONS).any { info ->
+                info.packageName != ownPackage && info.applicationInfo?.enabled != false &&
+                    info.requestedPermissions?.contains(PERMISSION) == true
+            }
         } catch (_: Exception) { false }
 
         /** Why no map shows (MG4Dash #164): none in particular (no phone, map on its way). */
@@ -106,6 +115,8 @@ class ProjectionTileService : Service() {
 
         private val lock = Any()
         private var client: IBinder? = null
+        /** The uid of the app holding the tile, the only one that may give it back (#107). */
+        @Volatile private var holderUid: Int? = null
         private var deathRecipient: IBinder.DeathRecipient? = null
         @Volatile private var showing = false
         /** The size the attached tile gave in its ATTACH; 0 x 0 when it gave none. */
@@ -114,7 +125,8 @@ class ProjectionTileService : Service() {
         @Volatile private var source = ProjectionTilePolicy.Source.NONE
         /** Until when a stopped map leaves the tile marked as showing: our own reconnection brings it back. */
         @Volatile private var holdUntilMs = 0L
-        private var lastSizeReconnectMs = 0L
+        /** When the recent reconnections for a size happened, on the main thread only. */
+        private val sizeReconnects = ArrayDeque<Long>()
         /** The reason last sent with showing 0, to send it again only when it changes. */
         @Volatile private var sentReason = REASON_NONE
 
@@ -169,12 +181,13 @@ class ProjectionTileService : Service() {
                 if (!App.provide(app).commManager.isConnected) return
                 if (!ProjectionTilePolicy.needsReconnect(mapForTile(), ClusterSinkProbe.declaredLayout, settings.extraMapLayout)) return
                 val now = SystemClock.elapsedRealtime()
-                val wait = ProjectionTilePolicy.reconnectDelay(now, lastSizeReconnectMs)
+                val wait = ProjectionTilePolicy.reconnectDelay(now, sizeReconnects)
                 if (wait > 0) {
                     handler.postDelayed(this, wait)
                     return
                 }
-                lastSizeReconnectMs = now
+                sizeReconnects.addLast(now)
+                while (sizeReconnects.size > ProjectionTilePolicy.RECONNECT_MAX_IN_WINDOW) sizeReconnects.removeFirst()
                 // The picture stays on the tile while the phone comes back with the new size.
                 if (showing && source == ProjectionTilePolicy.Source.MAP) {
                     holdUntilMs = now + ProjectionTilePolicy.HOLD_MS
@@ -254,11 +267,12 @@ class ProjectionTileService : Service() {
             routeTile()
         }
 
-        private fun attach(surface: Surface, newClient: IBinder?) {
+        private fun attach(surface: Surface, newClient: IBinder?, uid: Int) {
             val decoder = decoder() ?: return
             synchronized(lock) {
                 unlink()
                 client = newClient
+                holderUid = uid
                 deathRecipient = newClient?.let { binder ->
                     IBinder.DeathRecipient { detach("the app holding the tile died") }.also {
                         runCatching { binder.linkToDeath(it, 0) }
@@ -277,7 +291,7 @@ class ProjectionTileService : Service() {
 
         private fun detach(why: String) {
             val decoder = decoder()
-            synchronized(lock) { unlink(); client = null; surface = null }
+            synchronized(lock) { unlink(); client = null; surface = null; holderUid = null }
             source = ProjectionTilePolicy.Source.NONE
             holdUntilMs = 0L
             handler.removeCallbacks(endHold)
@@ -325,6 +339,12 @@ internal object ProjectionTilePolicy {
     const val RECONNECT_SETTLE_MS = 2_000L
     /** At most one reconnection for a size in this time: each one cuts the sound for a moment. */
     const val RECONNECT_MIN_INTERVAL_MS = 20_000L
+    /**
+     * And at most this many in [RECONNECT_WINDOW_MS]: an app that keeps sending new sizes cannot cut
+     * the sound every [RECONNECT_MIN_INTERVAL_MS] (#107). Meanwhile the picture is fitted whole.
+     */
+    const val RECONNECT_MAX_IN_WINDOW = 3
+    const val RECONNECT_WINDOW_MS = 10 * 60_000L
     /** How long the tile stays marked as showing while our own reconnection brings the map back. */
     const val HOLD_MS = 15_000L
 
@@ -353,9 +373,21 @@ internal object ProjectionTilePolicy {
     fun needsReconnect(mapForTile: Boolean, declared: ClusterGeometry.Layout?, wanted: ClusterGeometry.Layout): Boolean =
         mapForTile && declared != wanted
 
-    /** How long a reconnection for a size still has to wait after the previous one; 0 when it may go. */
-    fun reconnectDelay(nowMs: Long, lastReconnectMs: Long): Long =
-        if (lastReconnectMs <= 0L) 0L else (lastReconnectMs + RECONNECT_MIN_INTERVAL_MS - nowMs).coerceAtLeast(0L)
+    /**
+     * How long a reconnection for a size still has to wait, after the [recentMs] ones (oldest first):
+     * [RECONNECT_MIN_INTERVAL_MS] after the last, and [RECONNECT_WINDOW_MS] after the one
+     * [RECONNECT_MAX_IN_WINDOW] back; 0 when it may go.
+     */
+    fun reconnectDelay(nowMs: Long, recentMs: Collection<Long>): Long {
+        val last = recentMs.lastOrNull() ?: return 0L
+        val spacing = last + RECONNECT_MIN_INTERVAL_MS - nowMs
+        val window = if (recentMs.size < RECONNECT_MAX_IN_WINDOW) 0L
+            else recentMs.elementAt(recentMs.size - RECONNECT_MAX_IN_WINDOW) + RECONNECT_WINDOW_MS - nowMs
+        return maxOf(spacing, window, 0L)
+    }
+
+    /** Only the app holding the tile gives it back; with none, a detach changes nothing anyway. */
+    fun mayDetach(callerUid: Int, holderUid: Int?): Boolean = holderUid == null || callerUid == holderUid
 
     fun holdShowing(nowMs: Long, holdUntilMs: Long): Boolean = nowMs < holdUntilMs
 }

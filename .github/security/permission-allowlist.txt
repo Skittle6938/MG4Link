@@ -69,7 +69,7 @@ com.allgo.app.androidauto.permission.RESERVE_MARGIN
 com.allgo.app.androidauto.permission.SESSION_STATE
 # signature: platform-signed apps say a sentence to the phone's assistant (#71).
 com.allgo.app.androidauto.permission.ASSISTANT_COMMAND
-# normal: any installed app that declares it shows the Android Auto map in a home-screen tile (#82, #107).
+# normal: any app declares it for MG4Link to offer it the extra map's home-screen tile; binding needs none (#82, #107).
 com.allgo.app.androidauto.permission.PROJECTION_TILE
 # normal: any installed app that declares it follows the guidance broadcast, read-only (#104).
 com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE
