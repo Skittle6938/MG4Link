@@ -1,3 +1,10 @@
+# MG4Link 2.3.1-beta10
+
+- New *Consumption learning* option in the Google Maps tab (advanced settings), off by default. On each guided trip it compares Google Maps' battery forecast with the battery really used, in town, on the road and on the motorway, and corrects the model MG4Link sends to Maps: rolling resistance, cold, air drag, heating, A/C and the start reserve. The first five trips are only observed; then Maps gets the corrections with a 2 % margin (0 to 5 %) instead of today's 5 %. On fast roads the air drag also follows your own pace against Google's. The section shows what was learned and how close Maps' forecasts came, and can freeze or reset it.
+- *Share the learning* exports it as text and a QR code to post on GitHub, with no personal data: firmware, car version, battery and its health, country and month, the corrections with the distance and temperatures behind them. From many cars, each MG4 version can get a better starting model.
+- Advanced guidance on the extra map now sits on black with rounded corners and an edge fade, so the car's own guidance no longer shows through it (#108).
+- Recorded trips are saved every minute instead of every 30 s, and when the car switches off.
+
 # MG4Link 2.3.1-beta9
 
 - Android Auto no longer shows its own Exit arrow at the top left of the screen (#105). It came with 2.3.1-beta4 and tapping it ended the session.
