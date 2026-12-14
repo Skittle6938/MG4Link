@@ -5,7 +5,7 @@
 #
 # Same path as the built-in updater: session install with --dont-kill (a streamed
 # `adb install` is refused on the car), wait for dexopt, restart MG4Link with the car's ACC-on
-# signal, then check: version installed, process running, no crash in the crash log, and a
+# signal and restart the car's media player so it binds to it again, then check: version installed, process running, no crash in the crash log, and a
 # screenshot of the head unit. Mask any private data before sharing the screenshot.
 #
 # ADB_SERIAL selects the car when several devices are connected.
@@ -39,7 +39,11 @@ adb_car logcat -b crash -c
 adb_car shell am force-stop "$PKG"
 adb_car shell am broadcast -a com.fyt.boot.ACCON \
     -n "$PKG/com.andrerinas.openheadunit.app.BootCompleteReceiver" >/dev/null
-sleep 8
+# The car's media player (rui) lost its link to MG4Link with the stop and never binds again by
+# itself: Android Auto would be gone from the sources (MG4Dash's included) until the next car start.
+sleep 3
+adb_car shell am crash com.allgo.rui >/dev/null 2>&1 || true
+sleep 5
 
 fail=0
 after=$(adb_car shell dumpsys package "$PKG" | sed -nE 's/^ *versionName=(.*)$/\1/p' | head -1 | tr -d '\r')
