@@ -28,6 +28,13 @@ object ConsumptionExport {
     /** The corrections' names, in ConsumptionLearner's order. */
     val NAMES = listOf("rolling", "cold", "air", "heat", "cool", "reserve")
 
+    /**
+     * The export stays below this: a QR code of version 22 at most (105 modules), that [QR_DP] shows
+     * at 3 pixels per module on the car's 160 dpi screen.
+     */
+    const val MAX_CHARS = 1_000
+    const val QR_DP = 340
+
     /** The air density of the model's C = ½ · 1.225 · CdA, kg/m³. */
     private const val RHO = 1.225
 
@@ -59,7 +66,7 @@ object ConsumptionExport {
         put("app", app)
         month?.let { put("month", it) }
         country?.let { put("country", it) }
-        val variant = Mg4Variant.entries.firstOrNull { it.label == state.variant }
+        val variant = Mg4Variant.entries.firstOrNull { it.key == state.variant || it.label == state.variant }
         put("car", JSONObject().apply {
             car.firmware?.let { put("firmware", it) }
             car.model?.let { put("model", it) }
@@ -131,8 +138,8 @@ object ConsumptionExport {
             batteryCode = runCatching { BatteryCapacityResolver.carBatteryType() }.getOrNull(),
             battery = runCatching { BatteryCapacityResolver.current(context) }.getOrNull(),
         )
-        return build(ConsumptionLearning.snapshot(context), ConsumptionLearning.entries(context), car,
-            settings.consumptionMarginPercent, country(), month(), BuildConfig.VERSION_NAME)
+        val (state, entries) = ConsumptionLearning.both(context)
+        return build(state, entries, car, settings.consumptionMarginPercent, country(), month(), BuildConfig.VERSION_NAME)
     }
 
     /** The country of the head unit's time zone, else of its language; no finer. */

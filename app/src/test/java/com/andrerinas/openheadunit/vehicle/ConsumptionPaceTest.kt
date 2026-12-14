@@ -108,6 +108,37 @@ class ConsumptionPaceTest {
         assertFalse(road.pace.tick(road.nowMs + 10_000, 130f, null, null, 1.0, true))
     }
 
+    @Test fun `a short gap in the guidance keeps the correction, a long one takes it off`() {
+        val road = Road()
+        road.drive(700, 130f)
+        val held = road.pace.correction
+        assertTrue(held > 1.1)
+        // 90 s without figures, the guidance still on: held, nothing new for Maps.
+        var t = road.nowMs
+        repeat(18) {
+            t += 5_000
+            assertFalse(road.pace.tick(t, 130f, null, null, 1.0, true, gap = true))
+        }
+        assertEquals(held, road.pace.correction, 0.0)
+        // Figures again: the window starts again, the correction holds until it is full.
+        road.nowMs = t
+        road.leftS -= 90 * 130.0 / 120
+        road.leftM -= 90 * 130 / 3.6
+        road.drive(300, 130f)
+        assertEquals(held, road.pace.correction, 0.0)
+        assertNull(road.pace.pace())
+        assertEquals(1, road.changes)
+        // Then more than 2 minutes without figures: off.
+        t = road.nowMs
+        var off = false
+        repeat(30) {
+            t += 5_000
+            off = road.pace.tick(t, 130f, null, null, 1.0, true, gap = true) || off
+        }
+        assertTrue(off)
+        assertEquals(1.0, road.pace.correction, 0.0)
+    }
+
     @Test fun `the correction changes at most every 5 minutes and stays within 0,7 to 1,4`() {
         val road = Road()
         road.drive(700, 130f)
@@ -134,6 +165,8 @@ class ConsumptionPaceTest {
         assertEquals(1.2 - 0.03 * 0.2 * 0.5, ConsumptionPace.habit(1.2, 100, 1.0 * 900, 900.0), 1e-9)
         // Never an absurd pace.
         assertEquals(ConsumptionPace.MAX_CORRECTION * ConsumptionPace.MAX_CORRECTION, ConsumptionPace.habit(0.0, 0, 9.0 * 600, 600.0), 1e-9)
+        // And as slow as the pace may be, squared.
+        assertEquals(ConsumptionPace.MIN_CORRECTION * ConsumptionPace.MIN_CORRECTION, ConsumptionPace.habit(0.0, 0, 0.1 * 600, 600.0), 1e-9)
         assertEquals(1.2, ConsumptionPace.habit(1.2, 3, Double.NaN, 600.0), 0.0)
     }
 }

@@ -65,4 +65,7 @@
     <string name="learn_share_summary">车辆、电池、系数、里程和气温，不含个人数据：发布到 GitHub，用于改进每个 MG4 版本的初始模型。</string>
     <string name="learn_export">导出</string>
     <string name="learn_share_copied">学习数据已复制</string>
+    <string name="learn_out_no_power">已排除：未读取到电池功率</string>
+    <string name="learn_out_other_version">已排除：读取到另一个 MG4 版本</string>
+    <string name="learn_note_unreadable">学习文件无法读取：重新开始学习</string>
 </resources>

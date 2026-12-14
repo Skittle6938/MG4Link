@@ -83,6 +83,8 @@ class ConsumptionTripTest {
         assertEquals(Skip.SHORT, measure(drive(town(16))).skip)
         assertEquals(Skip.SHORT, measure(drive(town(30, real = 40.0, maps = 40.0))).skip)
         assertEquals(Skip.GAUGE, measure(drive(motorway(30), gauge = 1.15)).skip)
+        // No battery power from the car: said as such, not as a jump of the gauge.
+        assertEquals(Skip.NO_POWER, measure(drive(motorway(30), power = false)).skip)
         assertNull(measure(drive(motorway(30), gauge = 1.05)).skip)
         assertEquals(Skip.TEST_VALUES, measure(drive(motorway(30)), testValues = true).skip)
     }

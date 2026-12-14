@@ -31,8 +31,8 @@ import kotlin.math.exp
  */
 object ConsumptionTrip {
 
-    /** Why a trip teaches nothing. */
-    enum class Skip { NO_FORECAST, ELSEWHERE, SHORT, TEST_VALUES, GAUGE }
+    /** Why a trip teaches nothing; NO_POWER: the car gave no battery power to check its % with. */
+    enum class Skip { NO_FORECAST, ELSEWHERE, SHORT, TEST_VALUES, GAUGE, NO_POWER }
 
     /**
      * The trip as seen by the learning: its [measurements] (the speed bands, or the whole trip),
@@ -137,8 +137,10 @@ object ConsumptionTrip {
         if (predicted <= 0) return result(Skip.ELSEWHERE, start = start)
         // The battery's own measurement against its %: a jump of the gauge (LFP) teaches nothing.
         val measured = t.netAtMoveWh - start[F_NET_WH]
-        val scale = if (measured >= MIN_MEASURED_WH && realWhole > 0) realWhole / measured else null
-        if (scale == null || abs(scale - 1) > GAUGE_TOLERANCE) return result(Skip.GAUGE, whole = whole, start = start)
+        // A trip this long that the power hardly moved: the power was not read, the gauge did not jump.
+        if (measured < MIN_MEASURED_WH) return result(Skip.NO_POWER, whole = whole, start = start)
+        val scale = realWhole / measured
+        if (abs(scale - 1) > GAUGE_TOLERANCE) return result(Skip.GAUGE, whole = whole, start = start)
 
         // The stretches between two forecasts, put in their speed band.
         val bandPredicted = DoubleArray(3)

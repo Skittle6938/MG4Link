@@ -101,6 +101,22 @@ class ConsumptionLearnerTest {
         assertArrayEquals(DoubleArray(6), s.theta, 0.0)
     }
 
+    @Test fun `a battery % read whole is a less exact measurement than one to the tenth`() {
+        // A trip of 8 % of the battery, as the review worked it out: 0.061 to the tenth, 0.077 whole.
+        val realWh = 0.08 * GuidedTrips.CAPACITY_WH
+        assertEquals(0.061, kotlin.math.sqrt(ConsumptionLearner.noise(realWh, false, 0.0, GuidedTrips.CAPACITY_WH)), 0.001)
+        assertEquals(0.077, kotlin.math.sqrt(ConsumptionLearner.noise(realWh, false, 0.0, GuidedTrips.CAPACITY_WH, precisePercent = false)), 0.001)
+        // So the same error moves the corrections less.
+        fun moved(precise: Boolean): Double {
+            val s = ConsumptionLearner.State()
+            ConsumptionLearner.learn(s, listOf(ConsumptionLearner.Measurement(realWh, realWh * 1.05, doubleArrayOf(0.5, 0.0, 0.4, 0.0, 0.0, 0.0))),
+                DoubleArray(6), GuidedTrips.CAPACITY_WH, precise)
+            return s.theta[ConsumptionLearner.ROLLING]
+        }
+        assertTrue(moved(false) in 0.0..moved(true))
+        assertTrue(moved(false) < moved(true))
+    }
+
     @Test fun `the uncertainty never grows past the start's`() {
         val s = ConsumptionLearner.State()
         repeat(500) { ConsumptionLearner.learn(s, emptyList(), DoubleArray(6), cap) }

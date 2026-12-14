@@ -229,16 +229,98 @@ class ConsumptionLearningTest {
         assertEquals(0, ConsumptionLearning.snapshot(context).learned)
     }
 
-    @Test fun `another version of the car starts again, a new capacity reopens the uncertainty`() {
+    @Test fun `another version of the car read once is left aside, twice in a row starts again, a new capacity reopens the uncertainty`() {
         learnTrips(6)
         val sigma = ConsumptionLearning.snapshot(context).sigma(ConsumptionLearner.AIR)
         ConsumptionLearning.onTripEnd(context, trip(capacityKwh = 50.0))
-        assertEquals("capacity", ConsumptionLearning.entries(context).last().note)
+        assertEquals(ConsumptionLearning.Note.CAPACITY, ConsumptionLearning.entries(context).last().note)
         assertTrue(ConsumptionLearning.snapshot(context).sigma(ConsumptionLearner.AIR) > sigma)
+        val kept = ConsumptionLearning.snapshot(context)
+        // Once, as a capacity misread at the start would say: left aside, nothing learned, reopened or forgotten.
         ConsumptionLearning.onTripEnd(context, trip(capacityKwh = 50.0, version = Mg4Variant.LONG_RANGE.label))
-        assertEquals("variant", ConsumptionLearning.entries(context).last().note)
-        assertEquals(1, ConsumptionLearning.snapshot(context).learned)
+        assertEquals(ConsumptionLearning.Outcome.OTHER_VERSION, ConsumptionLearning.entries(context).last().outcome)
+        val aside = ConsumptionLearning.snapshot(context)
+        assertEquals(7, aside.learned)
+        assertArrayEquals(kept.theta, aside.theta, 0.0)
+        assertEquals(kept.sigma(ConsumptionLearner.AIR), aside.sigma(ConsumptionLearner.AIR), 0.0)
+        assertEquals("standard", aside.variant)
+        // This car again: the other version is forgotten, and once more is left aside again.
+        ConsumptionLearning.onTripEnd(context, trip(capacityKwh = 50.0))
+        assertEquals(8, ConsumptionLearning.snapshot(context).learned)
+        ConsumptionLearning.onTripEnd(context, trip(capacityKwh = 50.0, version = Mg4Variant.LONG_RANGE.label))
+        assertEquals(ConsumptionLearning.Outcome.OTHER_VERSION, ConsumptionLearning.entries(context).last().outcome)
+        // Twice in a row: what was learned does not apply to it; it starts again, with a journal of its own.
+        ConsumptionLearning.onTripEnd(context, trip(capacityKwh = 50.0, version = Mg4Variant.LONG_RANGE.label))
+        val entries = ConsumptionLearning.entries(context)
+        assertEquals(1, entries.size)
+        assertEquals(ConsumptionLearning.Note.VARIANT, entries.last().note)
+        assertEquals(ConsumptionLearning.Outcome.LEARNED, entries.last().outcome)
+        val again = ConsumptionLearning.snapshot(context)
+        assertEquals(1, again.learned)
+        assertEquals("long_range", again.variant)
+        assertNull(again.otherVariant)
         assertNull(ConsumptionLearning.learned(context))
+    }
+
+    @Test fun `a trip read again after a cut of the power teaches nothing more`() {
+        val t = trip()
+        ConsumptionLearning.onTripEnd(context, t)
+        val once = ConsumptionLearning.snapshot(context)
+        // The car went off after the learning, before the trip was put away: read again at the next start.
+        ConsumptionLearning.forget()
+        ConsumptionLearning.onTripEnd(context, TripLog.fromJson(JSONObject(t.toJson().toString())))
+        val s = ConsumptionLearning.snapshot(context)
+        assertEquals(1, s.learned)
+        assertArrayEquals(once.theta, s.theta, 0.0)
+        assertEquals(once.km, s.km, 0.0)
+        assertEquals(1, ConsumptionLearning.entries(context).size)
+        // Another trip still teaches.
+        ConsumptionLearning.onTripEnd(context, trip())
+        assertEquals(2, ConsumptionLearning.snapshot(context).learned)
+    }
+
+    @Test fun `an unreadable state is set aside and noted, its copy read when it is left alone`() {
+        learnTrips(2)
+        // The power cut between the copy written and its renaming: the copy alone is read.
+        assertTrue(File(dir, "state.json").renameTo(File(dir, "state.json.tmp")))
+        ConsumptionLearning.forget()
+        assertEquals(2, ConsumptionLearning.snapshot(context).learned)
+        learnTrips(1)
+        assertEquals(setOf("state.json", "journal.json"), dir.list()!!.toSet())
+        // Damaged: set aside, never written over, and the journal's next trip says so.
+        File(dir, "state.json").writeText("{\"theta\":[1,2")
+        ConsumptionLearning.forget()
+        assertEquals(0, ConsumptionLearning.snapshot(context).learned)
+        learnTrips(1)
+        assertEquals(ConsumptionLearning.Note.UNREADABLE, ConsumptionLearning.entries(context).last().note)
+        assertEquals("{\"theta\":[1,2", File(dir, "state.json.bad").readText())
+        assertEquals(1, ConsumptionLearning.snapshot(context).learned)
+        learnTrips(1)
+        assertNull(ConsumptionLearning.entries(context).last().note)
+    }
+
+    @Test fun `the model is sent again when a trip changed the corrections sent`() {
+        repeat(ConsumptionLearner.WARMUP - 1) { assertFalse(ConsumptionLearning.onTripEnd(context, trip())) }
+        // The fifth trip ends the observation: the corrections are sent from now on.
+        assertTrue(ConsumptionLearning.onTripEnd(context, trip()))
+        assertTrue(ConsumptionLearning.onTripEnd(context, trip()))
+        ConsumptionLearning.freeze(context, true)
+        assertFalse(ConsumptionLearning.onTripEnd(context, trip()))
+        settings.consumptionLearning = false
+        assertFalse(ConsumptionLearning.onTripEnd(context, trip()))
+    }
+
+    @Test fun `the margin changes nothing sent while the first trips are observed`() {
+        val t = trip()
+        settings.consumptionMarginPercent = 4
+        ConsumptionLearning.onSettingsChanged(context, margin = true)
+        ConsumptionLearning.onTripEnd(context, t)
+        assertEquals(ConsumptionLearning.Outcome.LEARNED, ConsumptionLearning.entries(context).last().outcome)
+        learnTrips(ConsumptionLearner.WARMUP)
+        // Sent now: a trip under way would see it change.
+        val stamp = ConsumptionLearning.snapshot(context).stamp
+        ConsumptionLearning.onSettingsChanged(context, margin = true)
+        assertEquals(stamp + 1, ConsumptionLearning.snapshot(context).stamp)
     }
 
     @Test fun `the distance, the fast roads and the temperatures learned are kept, and start again with another car`() {
@@ -249,6 +331,8 @@ class ConsumptionLearningTest {
         assertEquals(120.0, s.fastKm, 1.0)
         assertEquals(10.0, s.tempMin!!, 0.0)
         assertEquals(10.0, s.tempMax!!, 0.0)
+        ConsumptionLearning.onTripEnd(context, trip(version = Mg4Variant.LONG_RANGE.label))
+        assertEquals(180.0, ConsumptionLearning.snapshot(context).km, 1.0)
         ConsumptionLearning.onTripEnd(context, trip(version = Mg4Variant.LONG_RANGE.label))
         val again = ConsumptionLearning.snapshot(context)
         assertEquals(1, again.learned)
@@ -300,8 +384,38 @@ class ConsumptionLearningTest {
         assertEquals(7, e.getJSONObject("journal").getInt("learned"))
         // Small enough for the QR code, and no date finer than the month.
         val text = e.toString()
-        assertTrue("${text.length} characters", text.length < 1_500)
+        assertTrue("${text.length} characters", text.length < ConsumptionExport.MAX_CHARS)
         assertFalse(Regex("\\d{4}-\\d{2}-\\d{2}").containsMatchIn(text))
+    }
+
+    @Test fun `the export of a car learned for long still fits a QR code read off the screen`() {
+        val s = ConsumptionLearner.State()
+        // Every figure at its longest.
+        for (k in 0 until ConsumptionLearner.N) s.theta[k] = -0.123456789
+        s.informed.fill(999)
+        s.learned = 9_999
+        s.rejected = 9_999
+        s.km = 999_999.0
+        s.fastKm = 999_999.0
+        s.tempMin = -25.5
+        s.tempMax = -15.5
+        s.paceHabit = 1.234567
+        s.capacityWh = 72_456
+        s.variant = Mg4Variant.EXTENDED_RANGE.key
+        s.check = true
+        val outcomes = listOf(ConsumptionLearning.Outcome.LEARNED, ConsumptionLearning.Outcome.HALF, ConsumptionLearning.Outcome.OUTLIER,
+            ConsumptionLearning.Outcome.FROZEN, ConsumptionLearning.Outcome.CHANGED, ConsumptionLearning.Outcome.OTHER_VERSION) +
+            ConsumptionTrip.Skip.entries.map { it.name.lowercase() }
+        val entries = List(ConsumptionLearning.JOURNAL_SIZE) { i ->
+            ConsumptionLearning.Entry(null, 99.9, 0.5, -25.5, true, true, outcomes[i % outcomes.size], 3, -12.345, -12.345, null, null)
+        }
+        val battery = BatteryCapacityResolver.Resolved(72.5f, BatteryCapacityResolver.Source.MANUAL, 77, 100f,
+            BatteryCapacityResolver.Source.MEASURED, 70.25f)
+        val text = ConsumptionExport.build(s, entries, ConsumptionExport.Car("SWI69-29958-1100R45", "EH32_CR EUUK", 255, battery),
+            5, "FR", "2026-12", "2.3.10-beta100").toString()
+        assertTrue("${text.length} characters", text.length < ConsumptionExport.MAX_CHARS)
+        // Version 22 at most: 3 pixels per module in the export's QR code on the car's screen.
+        assertTrue(com.andrerinas.openheadunit.utils.QrCodeGenerator.modules(text) <= 105)
     }
 
     @Test fun `the export of a learning not started yet, read from the head unit`() {

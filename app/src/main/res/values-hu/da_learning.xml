@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Autó, akkumulátor, együtthatók, kilométerek és hőmérsékletek, személyes adatok nélkül: tedd közzé a GitHubon, hogy javuljon minden MG4-változat kiinduló modellje.</string>
     <string name="learn_export">Exportálás</string>
     <string name="learn_share_copied">Tanulási adatok másolva</string>
+    <string name="learn_out_no_power">kihagyva: az akkumulátor teljesítménye nem olvasható</string>
+    <string name="learn_out_other_version">kihagyva: másik MG4 változat olvasva</string>
+    <string name="learn_note_unreadable">olvashatatlan tanulási fájl: újrakezdve</string>
 </resources>

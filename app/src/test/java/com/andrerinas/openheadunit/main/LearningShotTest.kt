@@ -130,10 +130,25 @@ class LearningShotTest {
             BatteryCapacityResolver.Source.MEASURED, 47.3f)
         val export = ConsumptionExport.build(ConsumptionLearning.snapshot(app), ConsumptionLearning.entries(app),
             ConsumptionExport.Car("SWI69-29958-1100R45", "EH32_CR EUUK", 16, battery), 2, "FR", "2026-12", "2.3.1-beta10")
-        val dialog = CompatibilityReport.dialog(activity, export.toString(1), R.string.learn_share, export.toString(), R.string.learn_share_copied)
+        val text = export.toString()
+        File(File("build/screenshots").apply { mkdirs() }, "learning_export.json").writeText(export.toString(1))
+        val dialog = CompatibilityReport.dialog(activity, export.toString(1), R.string.learn_share, text, R.string.learn_share_copied,
+            qrDp = ConsumptionExport.QR_DP)
         dialog.show()
+        largeTitle(dialog)
         shadowOf(Looper.getMainLooper()).idle()
-        draw(dialog.window!!.decorView, 1400, 600, "learning_export.png")
+        // The QR code sharp: 3 screen pixels per module, shown unscaled.
+        val qr = (dialog.findViewById<android.widget.ImageView>(R.id.img_report_qr)!!.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+        assertEquals(3 * com.andrerinas.openheadunit.utils.QrCodeGenerator.modules(text), qr.width)
+        // And it reads back as the export.
+        val pixels = IntArray(qr.width * qr.height).also { qr.getPixels(it, 0, qr.width, 0, 0, qr.width, qr.height) }
+        val bits = com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(com.google.zxing.RGBLuminanceSource(qr.width, qr.height, pixels)))
+        assertEquals(text, com.google.zxing.qrcode.QRCodeReader().decode(bits, mapOf(com.google.zxing.DecodeHintType.PURE_BARCODE to true)).text)
+        // The whole dialog fits the car's screen.
+        val decor = dialog.window!!.decorView
+        decor.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.UNSPECIFIED))
+        assertTrue("${decor.measuredHeight} px", decor.measuredHeight <= 720)
+        draw(decor, 1400, decor.measuredHeight, "learning_export.png")
         dialog.dismiss()
     }
 

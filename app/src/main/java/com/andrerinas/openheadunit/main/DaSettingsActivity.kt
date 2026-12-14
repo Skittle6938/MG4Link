@@ -834,7 +834,7 @@ class DaSettingsActivity : BaseActivity() {
         val export = runCatching { com.andrerinas.openheadunit.vehicle.ConsumptionExport.collect(this) }
             .onFailure { AppLog.w("MG4Link consumption learning export failed: ${it.message}") }.getOrNull() ?: return
         com.andrerinas.openheadunit.utils.CompatibilityReport.dialog(this, export.toString(1), R.string.learn_share,
-            export.toString(), R.string.learn_share_copied).apply {
+            export.toString(), R.string.learn_share_copied, qrDp = com.andrerinas.openheadunit.vehicle.ConsumptionExport.QR_DP).apply {
             show()
             largeTitle(this)
         }
@@ -862,7 +862,7 @@ class DaSettingsActivity : BaseActivity() {
         val margins = (0..com.andrerinas.openheadunit.utils.Settings.CONSUMPTION_MARGIN_MAX).toList()
         pickOne(R.string.learn_margin, margins.map { getString(R.string.learn_percent, it) }, margins.indexOf(settings.consumptionMarginPercent)) {
             settings.consumptionMarginPercent = margins[it]
-            com.andrerinas.openheadunit.vehicle.ConsumptionLearning.onSettingsChanged(this)
+            com.andrerinas.openheadunit.vehicle.ConsumptionLearning.onSettingsChanged(this, margin = true)
             com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
             showTab(selectedTab)
         }
@@ -892,8 +892,9 @@ class DaSettingsActivity : BaseActivity() {
             val km = String.format(java.util.Locale.getDefault(), "%.0f", e.km)
             val gap = e.gapPercent?.let { getString(R.string.learn_journal_gap, signedPercent(it)) }
             val note = when (e.note) {
-                "capacity" -> getString(R.string.learn_note_capacity)
-                "variant" -> getString(R.string.learn_note_variant)
+                com.andrerinas.openheadunit.vehicle.ConsumptionLearning.Note.CAPACITY -> getString(R.string.learn_note_capacity)
+                com.andrerinas.openheadunit.vehicle.ConsumptionLearning.Note.VARIANT -> getString(R.string.learn_note_variant)
+                com.andrerinas.openheadunit.vehicle.ConsumptionLearning.Note.UNREADABLE -> getString(R.string.learn_note_unreadable)
                 else -> null
             }
             listOfNotNull(learnDay(e.day), getString(R.string.learn_km, km), gap, learningOutcome(e.outcome), note).joinToString(" · ")
@@ -914,6 +915,8 @@ class DaSettingsActivity : BaseActivity() {
         "changed" -> R.string.learn_out_changed
         "short" -> R.string.learn_out_short
         "gauge" -> R.string.learn_out_gauge
+        "no_power" -> R.string.learn_out_no_power
+        "other_version" -> R.string.learn_out_other_version
         "test_values" -> R.string.learn_out_test
         else -> R.string.learn_out_elsewhere
     })

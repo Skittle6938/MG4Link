@@ -65,4 +65,7 @@
     <string name="learn_share_summary">車両、バッテリー、係数、走行距離、気温（個人データなし）。GitHub に投稿すると、MG4 の各バージョンの初期モデルの改善に役立ちます。</string>
     <string name="learn_export">エクスポート</string>
     <string name="learn_share_copied">学習データをコピーしました</string>
+    <string name="learn_out_no_power">除外：バッテリー出力を読み取れず</string>
+    <string name="learn_out_other_version">除外：別の MG4 バージョンを検出</string>
+    <string name="learn_note_unreadable">学習ファイルを読み取れず：最初からやり直し</string>
 </resources>

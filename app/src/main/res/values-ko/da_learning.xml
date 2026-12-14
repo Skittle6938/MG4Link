@@ -65,4 +65,7 @@
     <string name="learn_share_summary">차량, 배터리, 계수, 주행 거리, 기온(개인 정보 없음): GitHub에 올리면 MG4 각 버전의 초기 모델을 개선하는 데 쓰입니다.</string>
     <string name="learn_export">내보내기</string>
     <string name="learn_share_copied">학습 데이터가 복사되었습니다</string>
+    <string name="learn_out_no_power">제외: 배터리 출력 읽기 실패</string>
+    <string name="learn_out_other_version">제외: 다른 MG4 버전 감지됨</string>
+    <string name="learn_note_unreadable">학습 파일을 읽을 수 없음: 처음부터 다시 학습</string>
 </resources>

@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Автомобиль, батарея, коэффициенты, километры и температуры, без личных данных: для публикации на GitHub, чтобы улучшить исходную модель каждой версии MG4.</string>
     <string name="learn_export">Экспорт</string>
     <string name="learn_share_copied">Данные обучения скопированы</string>
+    <string name="learn_out_no_power">отброшена: мощность батареи не прочитана</string>
+    <string name="learn_out_other_version">отброшена: прочитана другая версия MG4</string>
+    <string name="learn_note_unreadable">файл обучения не читается: обучение заново</string>
 </resources>

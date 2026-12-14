@@ -65,4 +65,7 @@
     <string name="learn_share_summary">მანქანა, ბატარეა, კოეფიციენტები, კილომეტრები და ტემპერატურები, პირადი მონაცემების გარეშე: გამოაქვეყნეთ GitHub-ზე, რათა გაუმჯობესდეს MG4-ის თითოეული ვერსიის საწყისი მოდელი.</string>
     <string name="learn_export">ექსპორტი</string>
     <string name="learn_share_copied">სწავლის მონაცემები დაკოპირდა</string>
+    <string name="learn_out_no_power">გამოტოვებულია: ბატარეის სიმძლავრე ვერ წაიკითხა</string>
+    <string name="learn_out_other_version">გამოტოვებულია: წაკითხულია MG4-ის სხვა ვერსია</string>
+    <string name="learn_note_unreadable">სწავლის ფაილი ვერ წაიკითხა: სწავლა თავიდან დაიწყო</string>
 </resources>

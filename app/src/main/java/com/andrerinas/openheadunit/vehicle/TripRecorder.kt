@@ -133,7 +133,7 @@ object TripRecorder {
             }
         }
         // What the consumption learning sends during the trip, when it is on.
-        runCatching { ConsumptionLearning.tripHeader(context) }.getOrNull()?.let { header.put(ConsumptionLearning.HEADER, it) }
+        runCatching { ConsumptionLearning.tripHeader(context, variant) }.getOrNull()?.let { header.put(ConsumptionLearning.HEADER, it) }
         ConsumptionLearning.drainPace()
         lastTickMs = 0L
         lastSaveMs = 0L
@@ -236,7 +236,8 @@ object TripRecorder {
         val trip = log ?: return false
         log = null
         val active = File(dir(context), ACTIVE)
-        ConsumptionLearning.onTripEnd(context, trip)
+        // New corrections go to Maps now: the next trip's first forecasts are made with them, as its header says.
+        if (ConsumptionLearning.onTripEnd(context, trip)) runCatching { Mg4EnergyReporter.resend() }
         val rejection = trip.rejection()
         if (rejection != null || !(keep ?: App.provide(context).settings.tripRecording)) {
             active.delete()

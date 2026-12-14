@@ -49,7 +49,10 @@ object ConsumptionLearner {
     private const val CONDITIONS = 0.05
     private const val CONDITIONS_BAND = 0.06
     private const val GAUGE = 0.03
+    /** The % read to the tenth: its own noise, about a step. */
     private const val PERCENT_STEP = 0.001
+    /** The % read whole: rounded each time, 1 %/√12 at both ends. */
+    private val WHOLE_PERCENT = 0.01 / sqrt(12.0)
     private const val RESERVE_SPREAD = 0.35
 
     /** A coefficient counts a trip as informing it from this share of the forecast on. */
@@ -108,16 +111,21 @@ object ConsumptionLearner {
          */
         var stamp: Int = 0,
         var base: Int = BASE_VERSION,
-        /** Of [km], those driven above 100 km/h. */
+        /** Of [km], those driven at 90 km/h or more (each trip's share of its whole distance). */
         var fastKm: Double = 0.0,
         /** The coldest and the warmest trip learned, °C; null before any. */
         var tempMin: Double? = null,
         var tempMax: Double? = null,
+        /** The last trip read, so that a trip read again after a cut of the power teaches nothing more. */
+        var lastTrip: String? = null,
+        /** Another version of the car, read on the last trip only: a second trip in a row starts again. */
+        var otherVariant: String? = null,
     ) {
         val observing: Boolean get() = learned < WARMUP
 
         fun copy(): State = State(theta.copyOf(), Array(N) { p[it].copyOf() }, learned, informed.copyOf(), rejected,
-            km, lastDay, frozen, check, capacityWh, variant, paceHabit, paceTrips, stamp, base, fastKm, tempMin, tempMax)
+            km, lastDay, frozen, check, capacityWh, variant, paceHabit, paceTrips, stamp, base, fastKm, tempMin, tempMax,
+            lastTrip, otherVariant)
 
         fun sigma(k: Int): Double = sqrt(p[k][k].coerceAtLeast(0.0))
     }
@@ -151,9 +159,10 @@ object ConsumptionLearner {
 
     /**
      * Learns from one trip's measurements, made with what was sent against the base model
-     * ([offsets], log per part), on a battery of [capacityWh] as sent to Maps. Changes [state] in place.
+     * ([offsets], log per part), on a battery of [capacityWh] as sent to Maps, its % read to the
+     * tenth or whole ([precisePercent]). Changes [state] in place.
      */
-    fun learn(state: State, measurements: List<Measurement>, offsets: DoubleArray, capacityWh: Int): Update {
+    fun learn(state: State, measurements: List<Measurement>, offsets: DoubleArray, capacityWh: Int, precisePercent: Boolean = true): Update {
         val theta = state.theta
         val p = state.p
         val before = theta.copyOf()
@@ -168,7 +177,7 @@ object ConsumptionLearner {
             // The error as sent, brought back to the base model, less what the corrections already say.
             var y = ln(m.realWh / m.predictedWh)
             for (k in 0 until N) y += h[k] * (offsets[k] - theta[k])
-            var r = noise(m.realWh, m.band >= 0, h[RESERVE], capacityWh)
+            var r = noise(m.realWh, m.band >= 0, h[RESERVE], capacityWh, precisePercent)
             val ph = DoubleArray(N) { i -> (0 until N).sumOf { j -> p[i][j] * h[j] } }
             val hph = (0 until N).sumOf { h[it] * ph[it] }
             var s = hph + r
@@ -221,9 +230,10 @@ object ConsumptionLearner {
     }
 
     /** Variance of one measurement's error (log). */
-    fun noise(realWh: Double, band: Boolean, reserveShare: Double, capacityWh: Int): Double {
+    fun noise(realWh: Double, band: Boolean, reserveShare: Double, capacityWh: Int, precisePercent: Boolean = true): Double {
         val conditions = if (band) CONDITIONS_BAND else CONDITIONS
-        val percent = sqrt(2.0) * PERCENT_STEP * capacityWh / realWh.coerceAtLeast(1.0)
+        val step = if (precisePercent) PERCENT_STEP else WHOLE_PERCENT
+        val percent = sqrt(2.0) * step * capacityWh / realWh.coerceAtLeast(1.0)
         val reserve = RESERVE_SPREAD * reserveShare
         return conditions * conditions + GAUGE * GAUGE + percent * percent + reserve * reserve
     }
@@ -269,6 +279,8 @@ object ConsumptionLearner {
         put("fastKm", state.fastKm)
         state.tempMin?.let { put("tempMin", it) }
         state.tempMax?.let { put("tempMax", it) }
+        state.lastTrip?.let { put("lastTrip", it) }
+        state.otherVariant?.let { put("otherVariant", it) }
     }
 
     /** The state read back, or null when anything in it is missing, of the wrong size or not finite. */
@@ -318,6 +330,8 @@ object ConsumptionLearner {
             fastKm = json.optDouble("fastKm", 0.0).takeIf { it.isFinite() && it >= 0 }?.coerceAtMost(km) ?: 0.0,
             tempMin = tempMin.takeIf { range },
             tempMax = tempMax.takeIf { range },
+            lastTrip = json.optString("lastTrip", "").ifEmpty { null },
+            otherVariant = json.optString("otherVariant", "").ifEmpty { null },
         )
     }.getOrNull()
 }

@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Araç, batarya, katsayılar, kilometre ve sıcaklıklar, kişisel veri olmadan: her MG4 sürümünün başlangıç modelini iyileştirmek için GitHub’da paylaşın.</string>
     <string name="learn_export">Dışa aktar</string>
     <string name="learn_share_copied">Öğrenim verileri kopyalandı</string>
+    <string name="learn_out_no_power">elendi: batarya gücü okunamadı</string>
+    <string name="learn_out_other_version">elendi: başka bir MG4 sürümü okundu</string>
+    <string name="learn_note_unreadable">öğrenme dosyası okunamadı: baştan başlandı</string>
 </resources>

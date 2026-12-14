@@ -29,7 +29,8 @@ internal object GuidedTrips {
      * Drives [minutes] guided to where they end, from [startPercent]. The start reserve
      * [reserveWh] is held back from Maps and released over the first 15 km. [extraKm] more of
      * route in Maps' forecasts than the car drives (it stopped short); [gauge] scales the
-     * battery's % against the energy it measures; [sentAt] changes what was sent with a forecast.
+     * battery's % against the energy it measures; [sentAt] changes what was sent with a forecast;
+     * without [power] the car gives no battery power.
      */
     fun drive(
         minutes: List<Minute>,
@@ -38,6 +39,7 @@ internal object GuidedTrips {
         extraKm: Double = 0.0,
         gauge: Double = 1.0,
         typed: Int? = null,
+        power: Boolean = true,
         sentAt: (Int, TripLog.Sent) -> TripLog.Sent = { _, s -> s },
     ): TripLog {
         val trip = TripLog(header(), typed, startPercent.toFloat())
@@ -58,7 +60,7 @@ internal object GuidedTrips {
             km += m.km
             used += m.km * m.realWhPerKm
             val after = (startPercent / 100 * CAPACITY_WH - used * gauge) / CAPACITY_WH * 100
-            trip.tick(60f, m.kmh.toFloat(), (m.realWhPerKm * m.kmh).toFloat(), after.toFloat(), 10f, true, null, heatW = m.heatW)
+            trip.tick(60f, m.kmh.toFloat(), if (power) (m.realWhPerKm * m.kmh).toFloat() else 0f, after.toFloat(), 10f, true, null, heatW = m.heatW)
         }
         // Parked at the end.
         trip.tick(60f, 0f, 0f, trip.arrivalPercent, 10f, true, null)

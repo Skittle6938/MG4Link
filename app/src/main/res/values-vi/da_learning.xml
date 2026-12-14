@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Xe, pin, hệ số, quãng đường và nhiệt độ, không có dữ liệu cá nhân: đăng lên GitHub để cải thiện mô hình ban đầu của từng phiên bản MG4.</string>
     <string name="learn_export">Xuất</string>
     <string name="learn_share_copied">Đã sao chép dữ liệu học</string>
+    <string name="learn_out_no_power">bị loại: không đọc được công suất pin</string>
+    <string name="learn_out_other_version">bị loại: đọc được phiên bản MG4 khác</string>
+    <string name="learn_note_unreadable">không đọc được tệp học: học lại từ đầu</string>
 </resources>

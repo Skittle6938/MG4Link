@@ -64,17 +64,28 @@ object CompatibilityReport {
 
     /**
      * [shown] beside its QR code, with Copy and Share. Also for other texts to post on GitHub: their
-     * [title], the [text] the QR code, Copy and Share carry (by default the one shown) and the
-     * message once [copied].
+     * [title], the [text] the QR code, Copy and Share carry (by default the one shown), the message
+     * once [copied], and a QR code [qrDp] wide drawn sharp (whole pixels per module, unscaled) for
+     * a long text, whose modules would be too small and blurred at the usual size.
      */
     fun dialog(
         context: Context, shown: String, title: Int = R.string.compat_report_title, text: String = shown,
-        copied: Int = R.string.compat_report_copied,
+        copied: Int = R.string.compat_report_copied, qrDp: Int? = null,
     ): androidx.appcompat.app.AlertDialog {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_compat_report, null)
         view.findViewById<TextView>(R.id.tv_report_text).text = shown
-        QrCodeGenerator.generateQrCode(text, 600)?.let {
-            view.findViewById<ImageView>(R.id.img_report_qr).setImageBitmap(it)
+        val image = view.findViewById<ImageView>(R.id.img_report_qr)
+        if (qrDp == null) {
+            QrCodeGenerator.generateQrCode(text, 600)?.let { image.setImageBitmap(it) }
+        } else {
+            val side = Math.round(qrDp * context.resources.displayMetrics.density)
+            val frame = image.parent as android.view.View
+            frame.layoutParams = frame.layoutParams.apply { width = side; height = side }
+            view.findViewById<TextView>(R.id.tv_report_hint).let { it.layoutParams = it.layoutParams.apply { width = side } }
+            QrCodeGenerator.crisp(text, side - frame.paddingLeft - frame.paddingRight)?.let {
+                image.scaleType = ImageView.ScaleType.CENTER
+                image.setImageBitmap(it)
+            }
         }
         return MaterialAlertDialogBuilder(context, R.style.DarkAlertDialog)
             .setTitle(title)

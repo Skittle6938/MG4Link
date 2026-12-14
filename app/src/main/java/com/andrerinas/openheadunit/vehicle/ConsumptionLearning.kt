@@ -52,6 +52,16 @@ object ConsumptionLearning {
         const val OUTLIER = "outlier"
         const val FROZEN = "frozen"
         const val CHANGED = "changed"
+        /** Another version of the car read once: left aside, a second trip in a row starts again. */
+        const val OTHER_VERSION = "other_version"
+    }
+
+    /** Notes of the journal. */
+    object Note {
+        const val CAPACITY = "capacity"
+        const val VARIANT = "variant"
+        /** The state could not be read: it was set aside and the learning started again. */
+        const val UNREADABLE = "unreadable"
     }
 
     /** Outcomes whose gap at arrival counts for the accuracy shown. */
@@ -74,7 +84,7 @@ object ConsumptionLearning {
         val gapWithoutPercent: Double?,
         /** Change of each coefficient (log). */
         val delta: DoubleArray?,
-        /** "capacity" or "variant" when the battery's capacity or the car's version changed. */
+        /** A [Note]: the battery's capacity or the car's version changed, or the state was lost. */
         val note: String?,
     ) {
         fun toJson(): JSONObject = JSONObject().apply {
@@ -119,6 +129,8 @@ object ConsumptionLearning {
     private var state: ConsumptionLearner.State? = null
     private var journal: MutableList<Entry>? = null
     private val pace = ConsumptionPace()
+    /** For the next trip of the journal: the state was set aside unreadable. */
+    private var pendingNote: String? = null
 
     private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
 
@@ -129,8 +141,9 @@ object ConsumptionLearning {
     private fun state(context: Context): ConsumptionLearner.State {
         state?.let { return it }
         val file = File(dir(context), STATE)
-        val read = if (file.exists()) runCatching { ConsumptionLearner.fromJson(JSONObject(file.readText())) }.getOrNull() else null
-        if (file.exists() && read == null) AppLog.w("$TAG consumption learning: unreadable state, starting again")
+        val damaged = file.exists()
+        val read = read(file, "state") { ConsumptionLearner.fromJson(JSONObject(it)) }
+        if (read == null && damaged) pendingNote = Note.UNREADABLE
         val loaded = read ?: ConsumptionLearner.State()
         if (loaded.base != ConsumptionLearner.BASE_VERSION) {
             // The model the corrections applied to changed: they start again, the pace habit kept.
@@ -145,15 +158,35 @@ object ConsumptionLearning {
 
     private fun journal(context: Context): MutableList<Entry> {
         journal?.let { return it }
-        val file = File(dir(context), JOURNAL)
-        val read = if (file.exists()) runCatching {
-            val a = JSONArray(file.readText())
+        val read = read(File(dir(context), JOURNAL), "journal") { text ->
+            val a = JSONArray(text)
             (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(Entry::fromJson) }
-        }.getOrNull() else null
+        }
         return (read ?: emptyList()).takeLast(JOURNAL_SIZE).toMutableList().also { journal = it }
     }
 
-    /** The corrections back to ×1 and their uncertainty to the start's; the counts with them. */
+    /**
+     * [file] read by [parse]; else the copy [write] leaves when the power was cut before it was put
+     * in place. A file that can't be read is set aside (.bad) rather than written over: what was
+     * learned can still be looked at.
+     */
+    private fun <T : Any> read(file: File, what: String, parse: (String) -> T?): T? {
+        fun from(f: File): T? = if (f.exists()) runCatching { parse(f.readText()) }.getOrNull() else null
+        from(file)?.let { return it }
+        if (file.exists()) {
+            val aside = File(file.parentFile, "${file.name}.bad")
+            aside.delete()
+            val moved = file.renameTo(aside)
+            AppLog.w("$TAG consumption learning: unreadable $what${if (moved) " set aside" else ""}, starting again")
+        }
+        return from(File(file.parentFile, "${file.name}.tmp"))?.also { AppLog.i("$TAG consumption learning: $what read from its copy") }
+    }
+
+    /**
+     * The corrections back to ×1 and their uncertainty to the start's; the counts and the journal
+     * with them, whose trips were another version's or another model's (its accuracy and the export
+     * start again too).
+     */
     private fun restart(s: ConsumptionLearner.State) {
         s.theta.fill(0.0)
         ConsumptionLearner.reopen(s)
@@ -165,8 +198,10 @@ object ConsumptionLearning {
         s.tempMin = null
         s.tempMax = null
         s.lastDay = null
+        s.otherVariant = null
         s.frozen = false
         s.check = false
+        journal = mutableListOf()
     }
 
     /**
@@ -220,15 +255,21 @@ object ConsumptionLearning {
     fun reserveWh(baseWh: Int, learned: Mg4MapsEnergyModel.Learned?): Int =
         if (learned == null) baseWh else Math.round(baseWh * learned.reserve).coerceAtLeast(0)
 
-    /** For the header of a trip that starts: what will be sent during it. Null with the option off. */
+    /**
+     * For the header of a trip that starts, of the car's [variant]: what will be sent during it.
+     * Null with the option off.
+     */
     @Synchronized
-    fun tripHeader(context: Context): JSONObject? {
+    fun tripHeader(context: Context, variant: Mg4Variant? = null): JSONObject? {
         val settings = App.provide(context).settings
         if (!enabled(settings)) return null
         val s = state(context)
         val theta = appliedTheta(context, settings)
         val offsets = if (theta != null) ConsumptionLearner.offsets(theta, margin(settings)) else ConsumptionLearner.TODAY
         return JSONObject().apply {
+            // Tells the trip from any other, if it is read again after a cut of the power.
+            put("trip", java.util.UUID.randomUUID().toString())
+            variant?.let { put("variant", it.key) }
             put("stamp", s.stamp)
             put("applied", theta != null)
             put("margin", margin(settings))
@@ -246,10 +287,11 @@ object ConsumptionLearning {
         val speed = runCatching { EVHardware.getVehicleSpeedKmh() }.getOrNull()
         val leftS = ArrivalBattery.remainingSeconds(nowMs)
         val leftM = ArrivalBattery.remaining(nowMs)
+        val gap = ArrivalBattery.guiding()
         synchronized(this) {
             val s = state(context)
             val apply = !s.observing && !s.check && !Mg4MapsEnergyModel.test.active
-            return pace.tick(nowMs, speed, leftS, leftM, s.paceHabit, apply)
+            return pace.tick(nowMs, speed, leftS, leftM, s.paceHabit, apply, gap)
         }
     }
 
@@ -261,11 +303,22 @@ object ConsumptionLearning {
     @Synchronized
     fun paceNow(): Pair<Double?, Double> = pace.pace() to pace.correction
 
-    /** A trip ended: what it teaches, if the learning was on all along. */
+    /**
+     * A trip ended: what it teaches, if the learning was on all along. True when the corrections
+     * sent changed: the model is to be sent again at once, before the next trip's first forecast.
+     */
     @Synchronized
-    fun onTripEnd(context: Context, trip: TripLog) {
-        runCatching { learnFrom(context, trip) }.onFailure { AppLog.w("$TAG consumption learning failed: ${it.message}") }
-    }
+    fun onTripEnd(context: Context, trip: TripLog): Boolean = runCatching {
+        val settings = App.provide(context).settings
+        val before = appliedTheta(context, settings)
+        learnFrom(context, trip)
+        !before.contentEquals(appliedTheta(context, settings))
+    }.onFailure { AppLog.w("$TAG consumption learning failed: ${it.message}") }.getOrDefault(false)
+
+    /** The car's version on [trip]: its key, from the learning's header or else from the trip's label. */
+    private fun variantKey(trip: TripLog, header: JSONObject): String? =
+        header.optString("variant", "").ifEmpty { null }
+            ?: trip.header.optString("version", "").let { label -> Mg4Variant.entries.firstOrNull { it.label == label }?.key }
 
     private fun learnFrom(context: Context, trip: TripLog) {
         val settings = App.provide(context).settings
@@ -276,30 +329,44 @@ object ConsumptionLearning {
         val offsets = header.optJSONArray("offsets")?.takeIf { it.length() == ConsumptionLearner.N }
             ?.let { a -> DoubleArray(a.length()) { a.getDouble(it) } }?.takeIf { o -> o.all { it.isFinite() } } ?: return
         val s = state(context)
+        // Read already: the power was cut after its learning, before the trip was put away.
+        val id = header.optString("trip", "").ifEmpty { null }
+        if (id != null && id == s.lastTrip) return
         val capacityWh = Math.round(trip.header.optDouble("capacitySentKwh", 0.0) * 1000).toInt()
-        val variant = trip.header.optString("version", "")
-        var note: String? = null
-        // Another version of the car: what was learned does not apply to it.
-        if (s.variant != null && variant.isNotEmpty() && variant != s.variant) {
+        val variant = variantKey(trip, header)
+        var note: String? = pendingNote
+        pendingNote = null
+        // Another version of the car: once may be a capacity misread at the start, left aside;
+        // twice in a row, what was learned does not apply to it.
+        val other = s.variant != null && variant != null && variant != s.variant
+        val again = other && variant == s.otherVariant
+        if (again) {
             restart(s)
-            note = "variant"
+            note = Note.VARIANT
         }
-        if (variant.isNotEmpty()) s.variant = variant
-        // The capacity sent to Maps moved: the corrections partly made up for the old one.
-        if (s.capacityWh > 0 && capacityWh > 0 && abs(capacityWh - s.capacityWh) > CAPACITY_CHANGE * s.capacityWh) {
-            ConsumptionLearner.reopen(s)
-            if (note == null) note = "capacity"
+        val aside = other && !again
+        if (aside) {
+            s.otherVariant = variant
+        } else {
+            s.otherVariant = null
+            if (variant != null) s.variant = variant
+            // The capacity sent to Maps moved: the corrections partly made up for the old one.
+            if (s.capacityWh > 0 && capacityWh > 0 && abs(capacityWh - s.capacityWh) > CAPACITY_CHANGE * s.capacityWh) {
+                ConsumptionLearner.reopen(s)
+                if (note == null) note = Note.CAPACITY
+            }
+            if (capacityWh > 0) s.capacityWh = capacityWh
         }
-        if (capacityWh > 0) s.capacityWh = capacityWh
         val changed = header.optInt("stamp", Int.MIN_VALUE) != s.stamp
         val result = ConsumptionTrip.measure(trip, offsets, capacityWh, trip.header.optBoolean(TEST_VALUES))
         var update: ConsumptionLearner.Update? = null
         val outcome = when {
+            aside -> Outcome.OTHER_VERSION
             changed -> Outcome.CHANGED
             result.skip != null -> result.skip.name.lowercase(Locale.US)
             s.frozen -> Outcome.FROZEN
             else -> {
-                val u = ConsumptionLearner.learn(s, result.measurements, offsets, capacityWh)
+                val u = ConsumptionLearner.learn(s, result.measurements, offsets, capacityWh, trip.header.optBoolean("precisePercent", true))
                 update = u
                 if (u.used) {
                     s.km += result.km
@@ -317,8 +384,8 @@ object ConsumptionLearning {
                 }
             }
         }
-        // The usual pace on fast roads, from any guided trip.
-        if (!s.frozen && !changed) {
+        // The usual pace on fast roads, from any guided trip of this car.
+        if (!s.frozen && !changed && !aside) {
             val habit = ConsumptionPace.habit(s.paceHabit, s.paceTrips, trip.totals.pace2S, trip.totals.paceS)
             if (habit != s.paceHabit) {
                 s.paceHabit = habit
@@ -336,6 +403,7 @@ object ConsumptionLearning {
         val j = journal(context)
         j += entry
         while (j.size > JOURNAL_SIZE) j.removeAt(0)
+        if (id != null) s.lastTrip = id
         save(context)
         AppLog.i("$TAG consumption learning: %.1f km, %s%s, Maps gap %s%%, k=%s ±%s, learned %d%s".format(Locale.US,
             result.km, outcome, if (update != null) " (${result.measurements.size} measurements)" else "",
@@ -357,6 +425,10 @@ object ConsumptionLearning {
     /** For the screen: the journal, oldest first. */
     @Synchronized
     fun entries(context: Context): List<Entry> = journal(context).toList()
+
+    /** For the export: a copy of the state and the journal, read together. */
+    @Synchronized
+    fun both(context: Context): Pair<ConsumptionLearner.State, List<Entry>> = state(context).copy() to journal(context).toList()
 
     /**
      * Maps' mean gap at arrival over the last [ACCURACY_TRIPS] trips measured, and the same
@@ -390,11 +462,13 @@ object ConsumptionLearning {
     }
 
     /**
-     * The option or the margin changed: what is sent changes, so a trip under way teaches nothing.
-     * The model is sent again by the caller.
+     * The option or the margin ([margin]) changed: what is sent changes, so a trip under way teaches
+     * nothing. The margin changes nothing while the corrections are not sent (the first trips, a
+     * check). The model is sent again by the caller.
      */
     @Synchronized
-    fun onSettingsChanged(context: Context) {
+    fun onSettingsChanged(context: Context, margin: Boolean = false) {
+        if (margin && appliedTheta(context, App.provide(context).settings) == null) return
         state(context).stamp++
         save(context)
     }
@@ -404,6 +478,7 @@ object ConsumptionLearning {
     internal fun forget() {
         state = null
         journal = null
+        pendingNote = null
         pace.reset()
         pace.drain()
     }

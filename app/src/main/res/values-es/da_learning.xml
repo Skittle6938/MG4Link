@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Coche, batería, coeficientes, kilómetros y temperaturas, sin datos personales: para publicar en GitHub y mejorar el modelo inicial de cada versión del MG4.</string>
     <string name="learn_export">Exportar</string>
     <string name="learn_share_copied">Datos de aprendizaje copiados</string>
+    <string name="learn_out_no_power">descartado: no se leyó la potencia de la batería</string>
+    <string name="learn_out_other_version">descartado: se leyó otra versión del MG4</string>
+    <string name="learn_note_unreadable">archivo de aprendizaje ilegible: aprendizaje reiniciado</string>
 </resources>

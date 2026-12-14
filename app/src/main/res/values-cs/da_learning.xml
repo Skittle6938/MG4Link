@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Vůz, baterie, koeficienty, kilometry a teploty, bez osobních údajů: ke zveřejnění na GitHubu pro zlepšení výchozího modelu každé verze MG4.</string>
     <string name="learn_export">Exportovat</string>
     <string name="learn_share_copied">Data učení zkopírována</string>
+    <string name="learn_out_no_power">vyřazeno: výkon baterie nenačten</string>
+    <string name="learn_out_other_version">vyřazeno: načtena jiná verze MG4</string>
+    <string name="learn_note_unreadable">soubor učení nečitelný: učení od začátku</string>
 </resources>

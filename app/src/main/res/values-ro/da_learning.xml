@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Mașină, baterie, coeficienți, kilometri și temperaturi, fără date personale: de publicat pe GitHub pentru a îmbunătăți modelul de pornire al fiecărei versiuni MG4.</string>
     <string name="learn_export">Exportă</string>
     <string name="learn_share_copied">Datele învățării au fost copiate</string>
+    <string name="learn_out_no_power">exclusă: puterea bateriei nu a fost citită</string>
+    <string name="learn_out_other_version">exclusă: a fost citită altă versiune MG4</string>
+    <string name="learn_note_unreadable">fișierul de învățare nu poate fi citit: învățare reluată de la zero</string>
 </resources>

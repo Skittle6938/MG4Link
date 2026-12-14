@@ -65,4 +65,7 @@
     <string name="learn_share_summary">السيارة والبطارية والمعاملات والمسافة ودرجات الحرارة، بدون بيانات شخصية: لنشرها على GitHub وتحسين نموذج البداية لكل إصدار من MG4.</string>
     <string name="learn_export">تصدير</string>
     <string name="learn_share_copied">تم نسخ بيانات التعلّم</string>
+    <string name="learn_out_no_power">مستبعدة: لم تُقرأ قدرة البطارية</string>
+    <string name="learn_out_other_version">مستبعدة: قُرئ إصدار آخر من MG4</string>
+    <string name="learn_note_unreadable">ملف التعلّم غير مقروء: بدأ التعلّم من جديد</string>
 </resources>

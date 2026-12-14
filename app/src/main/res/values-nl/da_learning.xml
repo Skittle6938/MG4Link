@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Auto, accu, coëfficiënten, kilometers en temperaturen, zonder persoonlijke gegevens: om op GitHub te plaatsen en het startmodel van elke MG4-versie te verbeteren.</string>
     <string name="learn_export">Exporteren</string>
     <string name="learn_share_copied">Leergegevens gekopieerd</string>
+    <string name="learn_out_no_power">weggelaten: accuvermogen niet gelezen</string>
+    <string name="learn_out_other_version">weggelaten: andere MG4-versie gelezen</string>
+    <string name="learn_note_unreadable">leerbestand onleesbaar: opnieuw begonnen</string>
 </resources>

@@ -44,10 +44,14 @@ class ConsumptionPace {
     /**
      * A reading: [speedKmh], and from the guidance the time ([leftS]) and distance ([leftM]) to the
      * next stop, both null without guidance. Returns true when [correction] changed. [habit] is the
-     * driver's usual pace squared (0 = not known yet: no correction).
+     * driver's usual pace squared (0 = not known yet: no correction). [gap]: the guidance is still on
+     * but its figures stopped coming (a tunnel, Maps in the background), rather than ended.
      */
-    fun tick(nowMs: Long, speedKmh: Float?, leftS: Long?, leftM: Int?, habit: Double, apply: Boolean): Boolean {
+    fun tick(nowMs: Long, speedKmh: Float?, leftS: Long?, leftM: Int?, habit: Double, apply: Boolean, gap: Boolean = false): Boolean {
         if (leftS == null || leftM == null || speedKmh == null) {
+            // A short gap holds the correction, so that Maps does not get two new models for it;
+            // the window starts again after it. Guidance that ended, or a long gap, takes it off.
+            if (gap && lastAtMs != 0L && nowMs - lastAtMs <= GAP_HOLD_MS) return false
             val was = correction
             reset()
             return was != 1.0
@@ -149,6 +153,8 @@ class ConsumptionPace {
         const val JUMP_S = 60.0
         const val JUMP_KM = 1.0
         const val CHANGE_MS = 300_000L
+        /** Guidance figures missing this long since the last ones: the correction comes off. */
+        const val GAP_HOLD_MS = 120_000L
         /** 2 % in speed, about 4 % in its square. */
         const val DEAD_ZONE = 0.04
         /** The least change of a correction already sent. */
@@ -166,7 +172,7 @@ class ConsumptionPace {
         /** The new usual pace² after a trip with [pace2S] / [paceS] measured; [trips] before it. */
         fun habit(habit: Double, trips: Int, pace2S: Double, paceS: Double): Double {
             if (paceS < HABIT_MIN_S || !pace2S.isFinite()) return habit
-            val trip = (pace2S / paceS).coerceIn(MIN_CORRECTION, MAX_CORRECTION * MAX_CORRECTION)
+            val trip = (pace2S / paceS).coerceIn(MIN_CORRECTION * MIN_CORRECTION, MAX_CORRECTION * MAX_CORRECTION)
             if (habit <= 0.0) return trip
             val weight = maxOf(HABIT_WEIGHT, 1.0 / (trips + 1)) * (paceS / HABIT_FULL_S).coerceAtMost(1.0)
             return habit + weight * (trip - habit)

@@ -104,6 +104,9 @@ internal object ArrivalBattery {
     fun remainingSeconds(nowMs: Long = SystemClock.elapsedRealtime()): Long? =
         remainingSeconds?.takeIf { nowMs - atMs <= FRESH_MS }
 
+    /** Guidance has not ended, even when its last figures are older than [FRESH_MS]. */
+    fun guiding(): Boolean = remainingMeters != null
+
     /**
      * The model Maps is sent and the start reserve for the next stop, from the energy reporter's
      * thread: reading them takes calls to the car, which the drawing thread must not wait for.

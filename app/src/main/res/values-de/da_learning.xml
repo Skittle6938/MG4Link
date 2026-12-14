@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Auto, Batterie, Koeffizienten, Kilometer und Temperaturen, ohne persönliche Daten: auf GitHub posten, um das Startmodell jeder MG4-Version zu verbessern.</string>
     <string name="learn_export">Exportieren</string>
     <string name="learn_share_copied">Lerndaten kopiert</string>
+    <string name="learn_out_no_power">verworfen: Akkuleistung nicht gelesen</string>
+    <string name="learn_out_other_version">verworfen: andere MG4-Version erkannt</string>
+    <string name="learn_note_unreadable">Lerndatei unlesbar: neu begonnen</string>
 </resources>

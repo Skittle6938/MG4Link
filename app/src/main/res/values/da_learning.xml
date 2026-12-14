@@ -65,4 +65,7 @@
     <string name="learn_share_summary">Car, battery, coefficients, distance and temperatures, with no personal data: post it on GitHub to improve the starting model of each MG4 version.</string>
     <string name="learn_export">Export</string>
     <string name="learn_share_copied">Learning data copied</string>
+    <string name="learn_out_no_power">left out: battery power not read</string>
+    <string name="learn_out_other_version">left out: another car version read</string>
+    <string name="learn_note_unreadable">learning file unreadable: started again</string>
 </resources>
