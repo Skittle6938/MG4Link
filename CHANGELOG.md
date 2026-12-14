@@ -1,3 +1,8 @@
+# MG4Link 2.3.1-beta11
+
+- New *Faded edges on the cluster* setting (advanced, on by default): turn it off for a sharp edge with rounded corners on the extra map and the advanced guidance, like the main map (#108).
+- The odometer now goes on Android Auto's standard channel, so apps that read the car's mileage, such as ABRP, get it with the battery level and range (#110).
+
 # MG4Link 2.3.1-beta10
 
 - New *Consumption learning* option in the Google Maps tab (advanced settings), off by default. On each guided trip it compares Google Maps' battery forecast with the battery really used, in town, on the road and on the motorway, and corrects the model MG4Link sends to Maps: rolling resistance, cold, air drag, heating, A/C and the start reserve. The first five trips are only observed; then Maps gets the corrections with a 2 % margin (0 to 5 %) instead of today's 5 %. On fast roads the air drag also follows your own pace against Google's. The section shows what was learned and how close Maps' forecasts came, and can freeze or reset it.
