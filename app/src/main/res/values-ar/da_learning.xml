@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">تعلّم الاستهلاك</string>
+    <string name="learn_option">التعلّم من رحلاتي الموجّهة</string>
+    <string name="learn_option_summary">يقارن البطارية عند الوصول التي توقعتها Maps بالبطارية الفعلية، ويصحّح النموذج شيئًا فشيئًا. لا تُحتسب إلا الرحلات بتوجيه من Maps.</string>
+    <string name="learn_state">الحالة</string>
+    <string name="learn_state_active">نشط</string>
+    <string name="learn_state_observing">مراقبة %1$d/%2$d</string>
+    <string name="learn_state_frozen">مُجمَّد</string>
+    <string name="learn_state_check">يحتاج إلى تحقق</string>
+    <string name="learn_state_summary">الرحلات المتعلَّمة: %1$d · %2$s km · الأخيرة: %3$s</string>
+    <string name="learn_state_none">لم تُتعلَّم أي رحلة بعد. الرحلات الأولى (%1$d) للمراقبة فقط: لا يتغير شيء بالنسبة إلى Maps حتى ذلك الحين.</string>
+    <string name="learn_state_check_summary">تجاوزت التصحيحات حدود الأمان: لا يُرسَل إلى Maps شيء مما تم تعلّمه. للبدء من جديد تلزم إعادة الضبط.</string>
+    <string name="learn_accuracy">دقة Maps</string>
+    <string name="learn_accuracy_summary">متوسط الفرق عند الوصول في آخر الرحلات (%1$d): الفعلي ناقص المتوقع. دون تعلّم: %2$s (تقديري)</string>
+    <string name="learn_accuracy_none">تظهر بعد تعلّم الرحلات الأولى.</string>
+    <string name="learn_margin">هامش الأمان</string>
+    <string name="learn_margin_summary" formatted="false">يُضاف إلى الاستهلاك المُرسَل إلى Maps، بدلًا من 5% في النموذج الأساسي.</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">مقاومة الدحرجة</string>
+    <string name="learn_cold">البرد</string>
+    <string name="learn_air">مقاومة الهواء</string>
+    <string name="learn_heat">التدفئة</string>
+    <string name="learn_cool">التكييف</string>
+    <string name="learn_reserve">احتياطي الانطلاق</string>
+    <string name="learn_coef_summary">هامش الخطأ ±%1$d%% · الرحلات: %2$d</string>
+    <string name="learn_coef_few">هامش الخطأ ±%1$d%% · بيانات قليلة</string>
+    <string name="learn_coef_none">هامش الخطأ ±%1$d%% · لا بيانات</string>
+    <string name="learn_rolling_detail">الإطارات والطريق: جزء الاستهلاك الذي يتبع المسافة مهما كانت السرعة.</string>
+    <string name="learn_cold_detail">الاستهلاك الإضافي للدحرجة في البرد (الإطارات والزيوت والبطارية)، تحت 20 °C.</string>
+    <string name="learn_air_detail">مقاومة الهواء: الجزء الذي يزداد مع مربع السرعة، وهو الأكبر على الطريق السريع.</string>
+    <string name="learn_heat_detail">قدرة التدفئة في جدول المناخ المُرسَل إلى Maps، تحت 20 °C.</string>
+    <string name="learn_cool_detail">قدرة التكييف في جدول المناخ المُرسَل إلى Maps، فوق 20 °C.</string>
+    <string name="learn_reserve_detail">الطاقة المحجوزة في بداية الرحلة، ريثما تدفأ المقصورة والبطارية.</string>
+    <string name="learn_coef_bounds">يبقى بين %1$s و%2$s، ويتغير بنسبة 3%% على الأكثر في كل رحلة.</string>
+    <string name="learn_pace">الوتيرة على الطريق السريع</string>
+    <string name="learn_pace_summary">عادةً %1$s مقارنةً بـ Google. الآن %2$s، ومقاومة الهواء المُرسَلة %3$s</string>
+    <string name="learn_pace_usual">عادةً %1$s مقارنةً بـ Google. تُقاس على الطرق السريعة أثناء التوجيه.</string>
+    <string name="learn_pace_none">تُقاس على الطرق السريعة أثناء التوجيه. غير معروفة بعد.</string>
+    <string name="learn_actions">الرحلات والمعاملات</string>
+    <string name="learn_actions_summary">«تجميد» يحتفظ بالمعاملات دون مزيد من التعلّم. «إعادة الضبط» تُرجع كل شيء إلى ×1.</string>
+    <string name="learn_detail">التفاصيل</string>
+    <string name="learn_freeze">تجميد</string>
+    <string name="learn_resume">استئناف</string>
+    <string name="learn_reset">إعادة الضبط</string>
+    <string name="learn_reset_title">إعادة ضبط التعلّم؟</string>
+    <string name="learn_reset_confirm">تعود كل المعاملات إلى ×1، وتُمحى الرحلات المتعلَّمة والوتيرة المعتادة.</string>
+    <string name="learn_journal">الرحلات المتعلَّمة</string>
+    <string name="learn_journal_empty">لا توجد رحلة موجّهة بعد.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">تغيّرت سعة البطارية</string>
+    <string name="learn_note_variant">تغيّر إصدار MG4: بدأ التعلّم من جديد</string>
+    <string name="learn_out_learned">تم التعلّم</string>
+    <string name="learn_out_half">تم التعلّم بوزن أقل</string>
+    <string name="learn_out_outlier">مستبعدة: غير معتادة</string>
+    <string name="learn_out_frozen">لم تُتعلَّم: التعلّم مُجمَّد</string>
+    <string name="learn_out_changed">مستبعدة: تغيّرت الإعدادات في الطريق</string>
+    <string name="learn_out_short" formatted="false">مستبعدة: أقل من 10 km أو 8%</string>
+    <string name="learn_out_gauge">مستبعدة: قفزة في مؤشر البطارية</string>
+    <string name="learn_out_test">مستبعدة: قيم اختبار</string>
+    <string name="learn_out_elsewhere">مستبعدة: لا توقع لمكان الوصول</string>
+</resources>

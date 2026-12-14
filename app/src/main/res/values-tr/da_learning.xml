@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Tüketim öğrenimi</string>
+    <string name="learn_option">Yönlendirmeli yolculuklarımdan öğren</string>
+    <string name="learn_option_summary">Maps\'in öngördüğü varış bataryasını gerçek değerle karşılaştırır ve modeli azar azar düzeltir. Yalnızca Maps ile yönlendirilen yolculuklar sayılır.</string>
+    <string name="learn_state">Durum</string>
+    <string name="learn_state_active">Etkin</string>
+    <string name="learn_state_observing">Gözlem %1$d/%2$d</string>
+    <string name="learn_state_frozen">Donduruldu</string>
+    <string name="learn_state_check">Kontrol edilmeli</string>
+    <string name="learn_state_summary">Öğrenilen yolculuk: %1$d · %2$s km · son: %3$s</string>
+    <string name="learn_state_none">Henüz öğrenilen yolculuk yok. İlk %1$d yolculuk yalnızca gözlenir: o zamana kadar Maps için hiçbir şey değişmez.</string>
+    <string name="learn_state_check_summary">Düzeltmeler güvenlik sınırlarını aştı: öğrenilenlerin hiçbiri Maps\'e gönderilmez. Yeniden başlamak için Sıfırla.</string>
+    <string name="learn_accuracy">Maps doğruluğu</string>
+    <string name="learn_accuracy_summary">Son %1$d yolculukta varıştaki ortalama fark (gerçek eksi tahmin). Öğrenme olmadan: %2$s (tahmini)</string>
+    <string name="learn_accuracy_none">İlk yolculuklar öğrenildikten sonra gösterilir.</string>
+    <string name="learn_margin">Güvenlik payı</string>
+    <string name="learn_margin_summary" formatted="false">Temel modelin %5\'i yerine Maps\'e gönderilen tüketime eklenir.</string>
+    <string name="learn_percent">%%%1$d</string>
+    <string name="learn_percent_text">%%%1$s</string>
+    <string name="learn_rolling">Yuvarlanma direnci</string>
+    <string name="learn_cold">Soğuk</string>
+    <string name="learn_air">Hava direnci</string>
+    <string name="learn_heat">Isıtma</string>
+    <string name="learn_cool">Klima</string>
+    <string name="learn_reserve">Başlangıç rezervi</string>
+    <string name="learn_coef_summary">Belirsizlik ±%%%1$d · yolculuk: %2$d</string>
+    <string name="learn_coef_few">Belirsizlik ±%%%1$d · az veri</string>
+    <string name="learn_coef_none">Belirsizlik ±%%%1$d · veri yok</string>
+    <string name="learn_rolling_detail">Lastikler ve yol: tüketimin, hız ne olursa olsun mesafeyle artan kısmı.</string>
+    <string name="learn_cold_detail">Soğukta ek yuvarlanma tüketimi (lastikler, yağlar, batarya), 20 °C altında.</string>
+    <string name="learn_air_detail">Hava direnci: hızın karesiyle artan kısım, otoyolda en büyüğü.</string>
+    <string name="learn_heat_detail">Maps\'e gönderilen klima tablosundaki ısıtma gücü, 20 °C altında.</string>
+    <string name="learn_cool_detail">Maps\'e gönderilen klima tablosundaki klima gücü, 20 °C üstünde.</string>
+    <string name="learn_reserve_detail">Bir yolculuğun başında, kabin ve batarya ısınırken ayrılan enerji.</string>
+    <string name="learn_coef_bounds">%1$s ile %2$s arasında tutulur, yolculuk başına en fazla %%3 değişir.</string>
+    <string name="learn_pace">Otoyol temposu</string>
+    <string name="learn_pace_summary">Genelde Google\'a göre %1$s. Şu an %2$s, gönderilen hava direnci %3$s</string>
+    <string name="learn_pace_usual">Genelde Google\'a göre %1$s. Yönlendirme sırasında hızlı yollarda ölçülür.</string>
+    <string name="learn_pace_none">Yönlendirme sırasında hızlı yollarda ölçülür. Henüz bilinmiyor.</string>
+    <string name="learn_actions">Yolculuklar ve katsayılar</string>
+    <string name="learn_actions_summary">“Dondur” katsayıları daha fazla öğrenmeden korur. “Sıfırla” her şeyi ×1\'e döndürür.</string>
+    <string name="learn_detail">Ayrıntılar</string>
+    <string name="learn_freeze">Dondur</string>
+    <string name="learn_resume">Sürdür</string>
+    <string name="learn_reset">Sıfırla</string>
+    <string name="learn_reset_title">Öğrenme sıfırlansın mı?</string>
+    <string name="learn_reset_confirm">Tüm katsayılar ×1\'e döner; öğrenilen yolculuklar ve olağan tempo silinir.</string>
+    <string name="learn_journal">Öğrenilen yolculuklar</string>
+    <string name="learn_journal_empty">Henüz yönlendirmeli yolculuk yok.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">batarya kapasitesi değişti</string>
+    <string name="learn_note_variant">MG4 sürümü değişti: baştan başlandı</string>
+    <string name="learn_out_learned">öğrenildi</string>
+    <string name="learn_out_half">öğrenildi, daha az ağırlıkla</string>
+    <string name="learn_out_outlier">elendi: olağandışı</string>
+    <string name="learn_out_frozen">öğrenilmedi: donduruldu</string>
+    <string name="learn_out_changed">elendi: ayarlar yolda değişti</string>
+    <string name="learn_out_short" formatted="false">elendi: 10 km veya %8\'in altında</string>
+    <string name="learn_out_gauge">elendi: batarya göstergesi sıçradı</string>
+    <string name="learn_out_test">elendi: test değerleri</string>
+    <string name="learn_out_elsewhere">elendi: bitiş yeri için tahmin yok</string>
+</resources>

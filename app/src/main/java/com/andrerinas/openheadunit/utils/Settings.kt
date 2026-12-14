@@ -268,6 +268,19 @@ class Settings(private val context: Context, private val store: SharedPreference
         set(value) { prefs.edit().putBoolean("trip-recording", value).apply() }
 
     /**
+     * The consumption learning (vehicle/ConsumptionLearning): Maps' forecasts on guided trips against
+     * the battery really used correct the model sent to Maps. One for the car, whichever phone.
+     */
+    var consumptionLearning: Boolean
+        get() = prefs.getBoolean("consumption-learning", false)
+        set(value) { prefs.edit().putBoolean("consumption-learning", value).apply() }
+
+    /** The consumption learning's safety margin on everything it sends, % (0 to 5). */
+    var consumptionMarginPercent: Int
+        get() = prefs.getInt("consumption-margin-percent", CONSUMPTION_MARGIN_DEFAULT).coerceIn(0, CONSUMPTION_MARGIN_MAX)
+        set(value) { prefs.edit().putInt("consumption-margin-percent", value.coerceIn(0, CONSUMPTION_MARGIN_MAX)).apply() }
+
+    /**
      * Live figures of the Maps energy model over the projection (vehicle/MapsModelTrip): a test aid
      * that only the test mode showed, off since the test mode left Settings (2 Dec 2026).
      */
@@ -1008,6 +1021,9 @@ class Settings(private val context: Context, private val store: SharedPreference
         val EV_MIN_CHARGER_RANGE = 5..60
         /** Accepted battery % aimed for at the destination, typed by hand; 0 = Google's default. */
         val EV_DESTINATION_RANGE = 5..90
+        /** The consumption learning's safety margin, %: in place of the base model's own 5 %. */
+        const val CONSUMPTION_MARGIN_DEFAULT = 2
+        const val CONSUMPTION_MARGIN_MAX = 5
         const val MAP_TARGET_CLUSTER = 0
         const val MAP_TARGET_DASH = 1
         const val MAP_THEME_AUTO = 0

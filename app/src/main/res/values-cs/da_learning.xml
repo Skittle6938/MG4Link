@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Učení spotřeby</string>
+    <string name="learn_option">Učit se z mých jízd s navigací</string>
+    <string name="learn_option_summary">Porovná stav baterie v cíli předpovězený Maps se skutečným a postupně opravuje model. Počítají se jen jízdy s navigací Maps.</string>
+    <string name="learn_state">Stav</string>
+    <string name="learn_state_active">Aktivní</string>
+    <string name="learn_state_observing">Pozorování %1$d/%2$d</string>
+    <string name="learn_state_frozen">Zmrazeno</string>
+    <string name="learn_state_check">Ke kontrole</string>
+    <string name="learn_state_summary">Naučené jízdy: %1$d · %2$s km · poslední: %3$s</string>
+    <string name="learn_state_none">Zatím žádná naučená jízda. První jízdy (%1$d) se jen sledují: do té doby se pro Maps nic nemění.</string>
+    <string name="learn_state_check_summary">Korekce překročily bezpečnostní meze: do Maps se nic naučeného neposílá. Obnovením se začne znovu.</string>
+    <string name="learn_accuracy">Přesnost Maps</string>
+    <string name="learn_accuracy_summary">Průměrná odchylka v cíli z posledních %1$d jízd (skutečnost minus předpověď). Bez učení: %2$s (odhad)</string>
+    <string name="learn_accuracy_none">Zobrazí se po prvních naučených jízdách.</string>
+    <string name="learn_margin">Bezpečnostní přirážka</string>
+    <string name="learn_margin_summary" formatted="false">Přičítá se ke spotřebě posílané do Maps, místo 5 % základního modelu.</string>
+    <string name="learn_percent">%1$d %%</string>
+    <string name="learn_percent_text">%1$s %%</string>
+    <string name="learn_rolling">Valivý odpor</string>
+    <string name="learn_cold">Chlad</string>
+    <string name="learn_air">Odpor vzduchu</string>
+    <string name="learn_heat">Topení</string>
+    <string name="learn_cool">Klimatizace</string>
+    <string name="learn_reserve">Rezerva na start</string>
+    <string name="learn_coef_summary">Nejistota ±%1$d %% · jízdy: %2$d</string>
+    <string name="learn_coef_few">Nejistota ±%1$d %% · málo dat</string>
+    <string name="learn_coef_none">Nejistota ±%1$d %% · žádná data</string>
+    <string name="learn_rolling_detail">Pneumatiky a silnice: část spotřeby, která roste se vzdáleností bez ohledu na rychlost.</string>
+    <string name="learn_cold_detail">Vyšší valivá spotřeba v chladu (pneumatiky, oleje, baterie), pod 20 °C.</string>
+    <string name="learn_air_detail">Odpor vzduchu: část, která roste s druhou mocninou rychlosti, největší na dálnici.</string>
+    <string name="learn_heat_detail">Výkon topení v tabulce klimatu posílané do Maps, pod 20 °C.</string>
+    <string name="learn_cool_detail">Výkon klimatizace v tabulce klimatu posílané do Maps, nad 20 °C.</string>
+    <string name="learn_reserve_detail">Energie vyhrazená na začátku jízdy, než se kabina a baterie zahřejí.</string>
+    <string name="learn_coef_bounds">Drží se mezi %1$s a %2$s, mění se nejvýše o 3 %% za jízdu.</string>
+    <string name="learn_pace">Tempo na dálnici</string>
+    <string name="learn_pace_summary">Obvykle %1$s oproti tempu Google. Teď %2$s, odeslaný odpor vzduchu %3$s</string>
+    <string name="learn_pace_usual">Obvykle %1$s oproti tempu Google. Měří se na rychlostních silnicích během navigace.</string>
+    <string name="learn_pace_none">Měří se na rychlostních silnicích během navigace. Zatím neznámé.</string>
+    <string name="learn_actions">Jízdy a koeficienty</string>
+    <string name="learn_actions_summary">„Zmrazit“ ponechá koeficienty bez dalšího učení. „Obnovit“ vrátí vše na ×1.</string>
+    <string name="learn_detail">Podrobnosti</string>
+    <string name="learn_freeze">Zmrazit</string>
+    <string name="learn_resume">Pokračovat</string>
+    <string name="learn_reset">Obnovit</string>
+    <string name="learn_reset_title">Obnovit učení od začátku?</string>
+    <string name="learn_reset_confirm">Všechny koeficienty se vrátí na ×1 a naučené jízdy i obvyklé tempo se smažou.</string>
+    <string name="learn_journal">Naučené jízdy</string>
+    <string name="learn_journal_empty">Zatím žádná jízda s navigací.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">změna kapacity baterie</string>
+    <string name="learn_note_variant">změna verze MG4: učení od začátku</string>
+    <string name="learn_out_learned">naučeno</string>
+    <string name="learn_out_half">naučeno, s menší váhou</string>
+    <string name="learn_out_outlier">vyřazeno: neobvyklé</string>
+    <string name="learn_out_frozen">nenaučeno: zmrazeno</string>
+    <string name="learn_out_changed">vyřazeno: nastavení změněno cestou</string>
+    <string name="learn_out_short" formatted="false">vyřazeno: méně než 10 km nebo 8 %</string>
+    <string name="learn_out_gauge">vyřazeno: skok ukazatele baterie</string>
+    <string name="learn_out_test">vyřazeno: testovací hodnoty</string>
+    <string name="learn_out_elsewhere">vyřazeno: chybí předpověď pro místo příjezdu</string>
+</resources>

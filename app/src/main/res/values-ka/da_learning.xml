@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">მოხმარების სწავლა</string>
+    <string name="learn_option">სწავლა ჩემი ნავიგაციით გავლილი მოგზაურობებიდან</string>
+    <string name="learn_option_summary">Maps-ის პროგნოზს ჩასვლისას ბატარეის შესახებ ადარებს რეალურ მნიშვნელობას და მოდელს თანდათან ასწორებს. ითვლება მხოლოდ Maps-ის ნავიგაციით გავლილი მოგზაურობები.</string>
+    <string name="learn_state">მდგომარეობა</string>
+    <string name="learn_state_active">აქტიური</string>
+    <string name="learn_state_observing">დაკვირვება %1$d/%2$d</string>
+    <string name="learn_state_frozen">გაყინულია</string>
+    <string name="learn_state_check">შესამოწმებელია</string>
+    <string name="learn_state_summary">ნასწავლი მოგზაურობები: %1$d · %2$s km · ბოლო: %3$s</string>
+    <string name="learn_state_none">ჯერ არცერთი მოგზაურობა არ არის ნასწავლი. პირველ %1$d მოგზაურობას მხოლოდ აკვირდება: მანამდე Maps-ისთვის არაფერი იცვლება.</string>
+    <string name="learn_state_check_summary">შესწორებებმა უსაფრთხოების ზღვრებს გადააჭარბა: ნასწავლიდან არაფერი იგზავნება Maps-ში. თავიდან დასაწყებად საჭიროა გადატვირთვა.</string>
+    <string name="learn_accuracy">Maps-ის სიზუსტე</string>
+    <string name="learn_accuracy_summary">ჩასვლისას საშუალო სხვაობა ბოლო %1$d მოგზაურობაზე (რეალური მინუს პროგნოზი). სწავლის გარეშე: %2$s (შეფასებით)</string>
+    <string name="learn_accuracy_none">გამოჩნდება პირველი ნასწავლი მოგზაურობების შემდეგ.</string>
+    <string name="learn_margin">უსაფრთხოების მარაგი</string>
+    <string name="learn_margin_summary" formatted="false">ემატება Maps-ისთვის გაგზავნილ მოხმარებას, საბაზისო მოდელის 5%-ის ნაცვლად.</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">გორვის წინააღმდეგობა</string>
+    <string name="learn_cold">სიცივე</string>
+    <string name="learn_air">ჰაერის წინააღმდეგობა</string>
+    <string name="learn_heat">გათბობა</string>
+    <string name="learn_cool">კონდიციონერი</string>
+    <string name="learn_reserve">საწყისი რეზერვი</string>
+    <string name="learn_coef_summary">ცდომილება ±%1$d%% · მოგზაურობები: %2$d</string>
+    <string name="learn_coef_few">ცდომილება ±%1$d%% · ცოტა მონაცემი</string>
+    <string name="learn_coef_none">ცდომილება ±%1$d%% · მონაცემები არ არის</string>
+    <string name="learn_rolling_detail">საბურავები და გზა: მოხმარების ის ნაწილი, რომელიც მანძილს მიჰყვება, სიჩქარის მიუხედავად.</string>
+    <string name="learn_cold_detail">გორვის დამატებითი მოხმარება სიცივეში (საბურავები, ზეთები, ბატარეა), 20 °C-ზე დაბლა.</string>
+    <string name="learn_air_detail">ჰაერის წინააღმდეგობა: ნაწილი, რომელიც სიჩქარის კვადრატთან ერთად იზრდება, ყველაზე დიდი ავტომაგისტრალზე.</string>
+    <string name="learn_heat_detail">გათბობის სიმძლავრე Maps-ისთვის გაგზავნილ კლიმატის ცხრილში, 20 °C-ზე დაბლა.</string>
+    <string name="learn_cool_detail">კონდიციონერის სიმძლავრე Maps-ისთვის გაგზავნილ კლიმატის ცხრილში, 20 °C-ზე მაღლა.</string>
+    <string name="learn_reserve_detail">მგზავრობის დასაწყისში გადადებული ენერგია, სანამ სალონი და ბატარეა თბება.</string>
+    <string name="learn_coef_bounds">რჩება დიაპაზონში %1$s – %2$s, ერთ მოგზაურობაზე იცვლება მაქსიმუმ 3%%-ით.</string>
+    <string name="learn_pace">ტემპი ავტომაგისტრალზე</string>
+    <string name="learn_pace_summary">ჩვეულებრივ %1$s Google-თან შედარებით. ახლა %2$s, გაგზავნილი ჰაერის წინააღმდეგობა %3$s</string>
+    <string name="learn_pace_usual">ჩვეულებრივ %1$s Google-თან შედარებით. იზომება ჩქაროსნულ გზებზე ნავიგაციისას.</string>
+    <string name="learn_pace_none">იზომება ჩქაროსნულ გზებზე ნავიგაციისას. ჯერ უცნობია.</string>
+    <string name="learn_actions">მოგზაურობები და კოეფიციენტები</string>
+    <string name="learn_actions_summary">„გაყინვა“ ინახავს კოეფიციენტებს სწავლის გაგრძელების გარეშე. „გადატვირთვა“ ყველაფერს ×1-ზე აბრუნებს.</string>
+    <string name="learn_detail">დეტალები</string>
+    <string name="learn_freeze">გაყინვა</string>
+    <string name="learn_resume">გაგრძელება</string>
+    <string name="learn_reset">გადატვირთვა</string>
+    <string name="learn_reset_title">გადაიტვირთოს სწავლა?</string>
+    <string name="learn_reset_confirm">ყველა კოეფიციენტი ×1-ს უბრუნდება, ნასწავლი მოგზაურობები და ჩვეული ტემპი კი იშლება.</string>
+    <string name="learn_journal">ნასწავლი მოგზაურობები</string>
+    <string name="learn_journal_empty">ნავიგაციით გავლილი მოგზაურობა ჯერ არ არის.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">ბატარეის ტევადობა შეიცვალა</string>
+    <string name="learn_note_variant">MG4-ის ვერსია შეიცვალა: სწავლა თავიდან დაიწყო</string>
+    <string name="learn_out_learned">ნასწავლია</string>
+    <string name="learn_out_half">ნასწავლია, ნაკლები წონით</string>
+    <string name="learn_out_outlier">გამოტოვებულია: უჩვეულო</string>
+    <string name="learn_out_frozen">არ ისწავლა: გაყინულია</string>
+    <string name="learn_out_changed">გამოტოვებულია: პარამეტრები გზაში შეიცვალა</string>
+    <string name="learn_out_short" formatted="false">გამოტოვებულია: 10 km-ზე ან 8%-ზე ნაკლები</string>
+    <string name="learn_out_gauge">გამოტოვებულია: ბატარეის მაჩვენებელი გადახტა</string>
+    <string name="learn_out_test">გამოტოვებულია: სატესტო მნიშვნელობები</string>
+    <string name="learn_out_elsewhere">გამოტოვებულია: დასრულების ადგილისთვის პროგნოზი არ არის</string>
+</resources>

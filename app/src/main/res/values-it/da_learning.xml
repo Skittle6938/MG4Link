@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Apprendimento dei consumi</string>
+    <string name="learn_option">Impara dai miei viaggi guidati</string>
+    <string name="learn_option_summary">Confronta la batteria all\'arrivo prevista da Maps con quella reale e corregge il modello poco a poco. Contano solo i viaggi guidati da Maps.</string>
+    <string name="learn_state">Stato</string>
+    <string name="learn_state_active">Attivo</string>
+    <string name="learn_state_observing">Osservazione %1$d/%2$d</string>
+    <string name="learn_state_frozen">Congelato</string>
+    <string name="learn_state_check">Da verificare</string>
+    <string name="learn_state_summary">Viaggi appresi: %1$d · %2$s km · ultimo: %3$s</string>
+    <string name="learn_state_none">Nessun viaggio appreso per ora. I primi %1$d sono solo osservati: fino ad allora per Maps non cambia nulla.</string>
+    <string name="learn_state_check_summary">Le correzioni hanno superato i limiti di sicurezza: nulla di appreso viene inviato a Maps. Ripristina per ricominciare.</string>
+    <string name="learn_accuracy">Precisione di Maps</string>
+    <string name="learn_accuracy_summary">Scarto medio all\'arrivo sugli ultimi %1$d viaggi (reale meno previsto). Senza apprendimento: %2$s (stimato)</string>
+    <string name="learn_accuracy_none">Mostrata dopo i primi viaggi appresi.</string>
+    <string name="learn_margin">Margine di sicurezza</string>
+    <string name="learn_margin_summary" formatted="false">Aggiunto al consumo inviato a Maps, al posto del 5% del modello di base.</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">Rotolamento</string>
+    <string name="learn_cold">Freddo</string>
+    <string name="learn_air">Aria</string>
+    <string name="learn_heat">Riscaldamento</string>
+    <string name="learn_cool">Climatizzatore</string>
+    <string name="learn_reserve">Riserva di partenza</string>
+    <string name="learn_coef_summary">Incertezza ±%1$d%% · viaggi: %2$d</string>
+    <string name="learn_coef_few">Incertezza ±%1$d%% · pochi dati</string>
+    <string name="learn_coef_none">Incertezza ±%1$d%% · nessun dato</string>
+    <string name="learn_rolling_detail">Pneumatici e strada: la parte del consumo che segue la distanza, qualunque sia la velocità.</string>
+    <string name="learn_cold_detail">Il consumo extra di rotolamento al freddo (pneumatici, oli, batteria), sotto i 20 °C.</string>
+    <string name="learn_air_detail">Resistenza dell\'aria: la parte che cresce con il quadrato della velocità, la più grande in autostrada.</string>
+    <string name="learn_heat_detail">La potenza di riscaldamento nella tabella clima inviata a Maps, sotto i 20 °C.</string>
+    <string name="learn_cool_detail">La potenza del climatizzatore nella tabella clima inviata a Maps, sopra i 20 °C.</string>
+    <string name="learn_reserve_detail">L\'energia messa da parte all\'inizio di un viaggio, mentre l\'abitacolo e la batteria si scaldano.</string>
+    <string name="learn_coef_bounds">Mantenuto tra %1$s e %2$s, varia al massimo del 3%% per viaggio.</string>
+    <string name="learn_pace">Andatura in autostrada</string>
+    <string name="learn_pace_summary">Di solito %1$s rispetto a Google. Ora %2$s, aria inviata %3$s</string>
+    <string name="learn_pace_usual">Di solito %1$s rispetto a Google. Misurata su strade veloci durante la navigazione.</string>
+    <string name="learn_pace_none">Misurata su strade veloci durante la navigazione. Non ancora nota.</string>
+    <string name="learn_actions">Viaggi e coefficienti</string>
+    <string name="learn_actions_summary">«Congela» mantiene i coefficienti senza imparare altro. «Ripristina» riporta tutto a ×1.</string>
+    <string name="learn_detail">Dettagli</string>
+    <string name="learn_freeze">Congela</string>
+    <string name="learn_resume">Riprendi</string>
+    <string name="learn_reset">Ripristina</string>
+    <string name="learn_reset_title">Ripristinare l\'apprendimento?</string>
+    <string name="learn_reset_confirm">Tutti i coefficienti tornano a ×1, e i viaggi appresi e l\'andatura abituale vengono cancellati.</string>
+    <string name="learn_journal">Viaggi appresi</string>
+    <string name="learn_journal_empty">Nessun viaggio guidato per ora.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">capacità della batteria cambiata</string>
+    <string name="learn_note_variant">versione MG4 cambiata: ripartito da zero</string>
+    <string name="learn_out_learned">appreso</string>
+    <string name="learn_out_half">appreso, con peso ridotto</string>
+    <string name="learn_out_outlier">scartato: insolito</string>
+    <string name="learn_out_frozen">non appreso: congelato</string>
+    <string name="learn_out_changed">scartato: impostazioni cambiate durante il viaggio</string>
+    <string name="learn_out_short" formatted="false">scartato: meno di 10 km o 8%</string>
+    <string name="learn_out_gauge">scartato: salto dell\'indicatore della batteria</string>
+    <string name="learn_out_test">scartato: valori di test</string>
+    <string name="learn_out_elsewhere">scartato: nessuna previsione per l\'arrivo</string>
+</resources>

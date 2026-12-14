@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Verbruik leren</string>
+    <string name="learn_option">Leren van mijn begeleide ritten</string>
+    <string name="learn_option_summary">Vergelijkt de door Maps voorspelde accu bij aankomst met de echte en corrigeert het model beetje bij beetje. Alleen door Maps begeleide ritten tellen mee.</string>
+    <string name="learn_state">Status</string>
+    <string name="learn_state_active">Actief</string>
+    <string name="learn_state_observing">Observatie %1$d/%2$d</string>
+    <string name="learn_state_frozen">Bevroren</string>
+    <string name="learn_state_check">Te controleren</string>
+    <string name="learn_state_summary">Geleerde ritten: %1$d · %2$s km · laatste: %3$s</string>
+    <string name="learn_state_none">Nog geen rit geleerd. De eerste %1$d worden alleen geobserveerd: tot dan verandert er niets voor Maps.</string>
+    <string name="learn_state_check_summary">De correcties zijn buiten de veiligheidsgrenzen geraakt: er gaat niets van het geleerde naar Maps. Herstellen om opnieuw te beginnen.</string>
+    <string name="learn_accuracy">Nauwkeurigheid van Maps</string>
+    <string name="learn_accuracy_summary">Gemiddeld verschil bij aankomst over de laatste %1$d ritten (echt min voorspeld). Zonder leren: %2$s (geschat)</string>
+    <string name="learn_accuracy_none">Getoond na de eerste geleerde ritten.</string>
+    <string name="learn_margin">Veiligheidsmarge</string>
+    <string name="learn_margin_summary" formatted="false">Opgeteld bij het verbruik dat naar Maps gaat, in plaats van de 5% van het basismodel.</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">Rolweerstand</string>
+    <string name="learn_cold">Kou</string>
+    <string name="learn_air">Luchtweerstand</string>
+    <string name="learn_heat">Verwarming</string>
+    <string name="learn_cool">Airco</string>
+    <string name="learn_reserve">Startreserve</string>
+    <string name="learn_coef_summary">Onzekerheid ±%1$d%% · ritten: %2$d</string>
+    <string name="learn_coef_few">Onzekerheid ±%1$d%% · weinig gegevens</string>
+    <string name="learn_coef_none">Onzekerheid ±%1$d%% · geen gegevens</string>
+    <string name="learn_rolling_detail">Banden en weg: het deel van het verbruik dat met de afstand meegaat, ongeacht de snelheid.</string>
+    <string name="learn_cold_detail">Het extra rolverbruik bij kou (banden, oliën, accu), onder 20 °C.</string>
+    <string name="learn_air_detail">Luchtweerstand: het deel dat met het kwadraat van de snelheid groeit, het grootst op de snelweg.</string>
+    <string name="learn_heat_detail">Het verwarmingsvermogen in de klimaattabel die naar Maps gaat, onder 20 °C.</string>
+    <string name="learn_cool_detail">Het vermogen van de airco in de klimaattabel die naar Maps gaat, boven 20 °C.</string>
+    <string name="learn_reserve_detail">De energie die aan het begin van een rit opzij wordt gezet, zolang het interieur en de accu opwarmen.</string>
+    <string name="learn_coef_bounds">Blijft tussen %1$s en %2$s, verandert hooguit 3%% per rit.</string>
+    <string name="learn_pace">Snelwegtempo</string>
+    <string name="learn_pace_summary">Meestal %1$s ten opzichte van Google. Nu %2$s, verstuurde luchtweerstand %3$s</string>
+    <string name="learn_pace_usual">Meestal %1$s ten opzichte van Google. Gemeten op snelle wegen tijdens navigatie.</string>
+    <string name="learn_pace_none">Gemeten op snelle wegen tijdens navigatie. Nog niet bekend.</string>
+    <string name="learn_actions">Ritten en coëfficiënten</string>
+    <string name="learn_actions_summary">Bevriezen behoudt de coëfficiënten zonder verder te leren. Herstellen zet alles terug op ×1.</string>
+    <string name="learn_detail">Details</string>
+    <string name="learn_freeze">Bevriezen</string>
+    <string name="learn_resume">Hervatten</string>
+    <string name="learn_reset">Herstellen</string>
+    <string name="learn_reset_title">Leerproces herstellen?</string>
+    <string name="learn_reset_confirm">Alle coëfficiënten gaan terug naar ×1, en de geleerde ritten en het gebruikelijke tempo worden gewist.</string>
+    <string name="learn_journal">Geleerde ritten</string>
+    <string name="learn_journal_empty">Nog geen begeleide rit.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">accucapaciteit gewijzigd</string>
+    <string name="learn_note_variant">MG4-versie gewijzigd: opnieuw begonnen</string>
+    <string name="learn_out_learned">geleerd</string>
+    <string name="learn_out_half">geleerd, telt minder mee</string>
+    <string name="learn_out_outlier">weggelaten: ongebruikelijk</string>
+    <string name="learn_out_frozen">niet geleerd: bevroren</string>
+    <string name="learn_out_changed">weggelaten: instellingen onderweg gewijzigd</string>
+    <string name="learn_out_short" formatted="false">weggelaten: minder dan 10 km of 8%</string>
+    <string name="learn_out_gauge">weggelaten: sprong in de accuweergave</string>
+    <string name="learn_out_test">weggelaten: testwaarden</string>
+    <string name="learn_out_elsewhere">weggelaten: geen voorspelling voor het eindpunt</string>
+</resources>

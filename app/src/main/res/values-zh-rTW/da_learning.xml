@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">能耗學習</string>
+    <string name="learn_option">從我的導航行程中學習</string>
+    <string name="learn_option_summary">將 Maps 預測的抵達電量與實際電量比較，並逐步修正模型。只計入由 Maps 導航的行程。</string>
+    <string name="learn_state">狀態</string>
+    <string name="learn_state_active">已啟用</string>
+    <string name="learn_state_observing">觀察中 %1$d/%2$d</string>
+    <string name="learn_state_frozen">已凍結</string>
+    <string name="learn_state_check">需檢查</string>
+    <string name="learn_state_summary">已學習行程：%1$d · %2$s km · 最近：%3$s</string>
+    <string name="learn_state_none">尚未學習任何行程。前 %1$d 次行程僅作觀察：在此之前 Maps 不會有任何變化。</string>
+    <string name="learn_state_check_summary">修正超出了安全範圍：學到的內容不會傳送給 Maps。重設後即可重新開始。</string>
+    <string name="learn_accuracy">Maps 準確度</string>
+    <string name="learn_accuracy_summary">最近 %1$d 次行程的抵達平均偏差（實際減預測）。不學習時：%2$s（估算）</string>
+    <string name="learn_accuracy_none">學習首批行程後顯示。</string>
+    <string name="learn_margin">安全餘裕</string>
+    <string name="learn_margin_summary" formatted="false">加到傳送給 Maps 的能耗上，取代基礎模型的 5%。</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">滾動阻力</string>
+    <string name="learn_cold">低溫</string>
+    <string name="learn_air">空氣阻力</string>
+    <string name="learn_heat">暖氣</string>
+    <string name="learn_cool">冷氣</string>
+    <string name="learn_reserve">起步預留</string>
+    <string name="learn_coef_summary">誤差 ±%1$d%% · 行程：%2$d</string>
+    <string name="learn_coef_few">誤差 ±%1$d%% · 資料較少</string>
+    <string name="learn_coef_none">誤差 ±%1$d%% · 無資料</string>
+    <string name="learn_rolling_detail">輪胎與路面：能耗中隨距離增加、與車速無關的部分。</string>
+    <string name="learn_cold_detail">低溫時額外的滾動能耗（輪胎、油液、電池），低於 20 °C。</string>
+    <string name="learn_air_detail">空氣阻力：隨車速平方增加的部分，在高速公路上最大。</string>
+    <string name="learn_heat_detail">傳送給 Maps 的空調表中的暖氣功率，低於 20 °C。</string>
+    <string name="learn_cool_detail">傳送給 Maps 的空調表中的冷氣功率，高於 20 °C。</string>
+    <string name="learn_reserve_detail">行程開始時預留的能量，用於車廂和電池升溫。</string>
+    <string name="learn_coef_bounds">保持在 %1$s 到 %2$s 之間，每次行程最多變化 3%%。</string>
+    <string name="learn_pace">高速公路車速</string>
+    <string name="learn_pace_summary">通常相對 Google %1$s。目前 %2$s，已傳送空氣阻力 %3$s</string>
+    <string name="learn_pace_usual">通常相對 Google %1$s。於導航時在快速道路上測量。</string>
+    <string name="learn_pace_none">於導航時在快速道路上測量。尚不清楚。</string>
+    <string name="learn_actions">行程與係數</string>
+    <string name="learn_actions_summary">凍結：保留係數，不再繼續學習。重設：全部恢復為 ×1。</string>
+    <string name="learn_detail">詳細資料</string>
+    <string name="learn_freeze">凍結</string>
+    <string name="learn_resume">繼續</string>
+    <string name="learn_reset">重設</string>
+    <string name="learn_reset_title">要重設學習嗎？</string>
+    <string name="learn_reset_confirm">所有係數都會恢復為 ×1，已學習的行程與平常車速將被清除。</string>
+    <string name="learn_journal">已學習行程</string>
+    <string name="learn_journal_empty">尚無導航行程。</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">電池容量已變更</string>
+    <string name="learn_note_variant">MG4 版本已變更：重新開始學習</string>
+    <string name="learn_out_learned">已學習</string>
+    <string name="learn_out_half">已學習，權重降低</string>
+    <string name="learn_out_outlier">已排除：異常</string>
+    <string name="learn_out_frozen">未學習：已凍結</string>
+    <string name="learn_out_changed">已排除：途中變更了設定</string>
+    <string name="learn_out_short" formatted="false">已排除：不足 10 km 或 8%</string>
+    <string name="learn_out_gauge">已排除：電量顯示跳動</string>
+    <string name="learn_out_test">已排除：測試值</string>
+    <string name="learn_out_elsewhere">已排除：終點無預測</string>
+</resources>

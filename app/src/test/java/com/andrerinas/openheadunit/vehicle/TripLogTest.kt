@@ -94,14 +94,14 @@ class TripLogTest {
     }
 
     @Test
-    fun `the exported file is schema 3 and keeps the header`() {
+    fun `the exported file is schema 4 and keeps the header`() {
         val header = JSONObject().put("version", "Standard 51 kWh").put("netSource", "CAR").put("sohSource", "MEASURED")
             .put("measuredKwh", 58.5).put("precisePercent", true).put("modelRolling", 0.0097)
             .put("tireKpa", org.json.JSONArray().put(250.0).put(250.0).put(JSONObject.NULL).put(240.0))
         val t = TripLog(header, 42, 80f)
         t.tick(10f, 50f, 8_000f, 79f, 10f, false, null)
         val json = t.toJson()
-        assertEquals(3, json.getInt("schema"))
+        assertEquals(4, json.getInt("schema"))
         assertEquals("CAR", json.getString("netSource"))
         assertEquals("MEASURED", json.getString("sohSource"))
         assertEquals(58.5, json.getDouble("measuredKwh"), 0.001)
@@ -109,7 +109,7 @@ class TripLogTest {
         assertEquals(4, json.getJSONArray("tireKpa").length())
         // And back, after the app restarted in the middle of a trip.
         val back = TripLog.fromJson(JSONObject(json.toString())).toJson()
-        assertEquals(3, back.getInt("schema"))
+        assertEquals(4, back.getInt("schema"))
         assertEquals("CAR", back.getString("netSource"))
         assertEquals(0.0097, back.getDouble("modelRolling"), 0.00001)
     }
@@ -133,13 +133,20 @@ class TripLogTest {
                 MapsEnergyForecast.Stop(MapsEnergyForecast.AtDistance(19_599, 9_306, 1_490), MapsEnergyForecast.Charging(37_442, 350_000, 2_167)),
                 MapsEnergyForecast.Stop(MapsEnergyForecast.AtDistance(66_276, 14_269, 4_685), null)),
             atMs = 0)
-        t.addMapsForecast(78.5f, 12_055, f)
+        t.addMapsForecast(78.5f, 12_055, f, TripLog.Sent(500, 170.04f, 0.45123f, 7_000, 10f, 1.05f))
         t.addMapsForecast(null, null, f)
         val back = TripLog.fromJson(JSONObject(t.toJson().toString()))
         assertEquals(2, back.mapsForecasts.size)
-        assertEquals(listOf(600.0, 10.0, 78.5, 12_055.0, 19.6, 9_306.0, 85.9, 14_269.0, 1.0), back.mapsForecasts[0].toList())
+        assertEquals(listOf(600.0, 10.0, 78.5, 12_055.0, 19.6, 9_306.0, 85.9, 14_269.0, 1.0), back.mapsForecasts[0].take(TripLog.BASE_FIELDS))
+        // For the consumption learning: the battery's net energy, v² x km, time moving, then what Maps had been sent.
+        assertEquals(TripLog.FORECAST_FIELDS.size, back.mapsForecasts[0].size)
+        assertEquals(listOf(500.0, 2_777.8, 600.0, 0.0, 0.0, 500.0, 170.0, 0.4512, 7_000.0, 10.0, 1_490.0, 1.05),
+            back.mapsForecasts[0].drop(TripLog.BASE_FIELDS))
         assertEquals(-1.0, back.mapsForecasts[1][2], 0.0)
         assertEquals(-1.0, back.mapsForecasts[1][3], 0.0)
+        // Nothing sent known: no model, no temperature.
+        assertEquals(-1.0, back.mapsForecasts[1][TripLog.F_A], 0.0)
+        assertEquals(TripLog.NO_TEMP, back.mapsForecasts[1][TripLog.F_TEMP], 0.0)
         val json = back.toJson()
         assertEquals(TripLog.FORECAST_FIELDS.size, json.getJSONArray("mapsForecastFields").length())
         assertEquals(false, back.header.has("mapsForecasts"))

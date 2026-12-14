@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">電費の学習</string>
+    <string name="learn_option">案内された走行から学習</string>
+    <string name="learn_option_summary">Maps が予測した到着時のバッテリー残量を実際の値と比べ、モデルを少しずつ補正します。Maps で案内された走行だけが対象です。</string>
+    <string name="learn_state">状態</string>
+    <string name="learn_state_active">有効</string>
+    <string name="learn_state_observing">観察中 %1$d/%2$d</string>
+    <string name="learn_state_frozen">固定中</string>
+    <string name="learn_state_check">要確認</string>
+    <string name="learn_state_summary">学習した走行：%1$d · %2$s km · 最終：%3$s</string>
+    <string name="learn_state_none">学習した走行はまだありません。最初の %1$d 件は観察のみで、それまで Maps 向けの内容は何も変わりません。</string>
+    <string name="learn_state_check_summary">補正が安全範囲を超えたため、学習内容は Maps に送信されません。リセットするとやり直せます。</string>
+    <string name="learn_accuracy">Maps の精度</string>
+    <string name="learn_accuracy_summary">直近 %1$d 件の走行での到着時の平均差（実際 − 予測）。学習なしの場合：%2$s（推定）</string>
+    <string name="learn_accuracy_none">最初の走行を学習した後に表示されます。</string>
+    <string name="learn_margin">安全マージン</string>
+    <string name="learn_margin_summary" formatted="false">基本モデルの 5% の代わりに、Maps に送る電費に加算されます。</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">転がり抵抗</string>
+    <string name="learn_cold">低温</string>
+    <string name="learn_air">空気抵抗</string>
+    <string name="learn_heat">暖房</string>
+    <string name="learn_cool">冷房</string>
+    <string name="learn_reserve">出発時の予備</string>
+    <string name="learn_coef_summary">誤差 ±%1$d%% · 走行：%2$d</string>
+    <string name="learn_coef_few">誤差 ±%1$d%% · データ少</string>
+    <string name="learn_coef_none">誤差 ±%1$d%% · データなし</string>
+    <string name="learn_rolling_detail">タイヤと路面：速度に関係なく、走行距離に比例する電費の部分です。</string>
+    <string name="learn_cold_detail">低温時に増える転がりの消費（タイヤ、オイル、バッテリー）。20 °C 未満。</string>
+    <string name="learn_air_detail">空気抵抗：速度の 2 乗に比例して増える部分で、高速道路で最も大きくなります。</string>
+    <string name="learn_heat_detail">Maps に送る空調テーブルの暖房出力。20 °C 未満。</string>
+    <string name="learn_cool_detail">Maps に送る空調テーブルの冷房出力。20 °C 超。</string>
+    <string name="learn_reserve_detail">走行開始時に、車内とバッテリーが温まるまでの分として確保するエネルギー。</string>
+    <string name="learn_coef_bounds">%1$s〜%2$s の範囲に保たれ、1 回の走行での変化は最大 3%% です。</string>
+    <string name="learn_pace">高速道路のペース</string>
+    <string name="learn_pace_summary">通常は Google 比 %1$s。現在 %2$s、送信中の空気抵抗 %3$s</string>
+    <string name="learn_pace_usual">通常は Google 比 %1$s。案内中に高速道路で測定します。</string>
+    <string name="learn_pace_none">案内中に高速道路で測定します。まだ不明です。</string>
+    <string name="learn_actions">走行と係数</string>
+    <string name="learn_actions_summary">「固定」は係数を保ったまま学習を止めます。「リセット」はすべてを ×1 に戻します。</string>
+    <string name="learn_detail">詳細</string>
+    <string name="learn_freeze">固定</string>
+    <string name="learn_resume">再開</string>
+    <string name="learn_reset">リセット</string>
+    <string name="learn_reset_title">学習をリセットしますか？</string>
+    <string name="learn_reset_confirm">すべての係数が ×1 に戻り、学習した走行と通常のペースは消去されます。</string>
+    <string name="learn_journal">学習した走行</string>
+    <string name="learn_journal_empty">案内された走行はまだありません。</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">バッテリー容量の変更</string>
+    <string name="learn_note_variant">MG4 のバージョン変更：最初からやり直し</string>
+    <string name="learn_out_learned">学習済み</string>
+    <string name="learn_out_half">学習済み（重み小）</string>
+    <string name="learn_out_outlier">除外：異常値</string>
+    <string name="learn_out_frozen">未学習：固定中</string>
+    <string name="learn_out_changed">除外：途中で設定変更</string>
+    <string name="learn_out_short" formatted="false">除外：10 km または 8% 未満</string>
+    <string name="learn_out_gauge">除外：バッテリー表示の急変</string>
+    <string name="learn_out_test">除外：テスト値</string>
+    <string name="learn_out_elsewhere">除外：到着地点の予測なし</string>
+</resources>

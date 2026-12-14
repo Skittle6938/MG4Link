@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Обучение модели расхода</string>
+    <string name="learn_option">Обучаться на моих поездках с навигацией</string>
+    <string name="learn_option_summary">Сравнивает заряд при прибытии, предсказанный Maps, с фактическим и понемногу исправляет модель. Учитываются только поездки с навигацией Maps.</string>
+    <string name="learn_state">Состояние</string>
+    <string name="learn_state_active">Активно</string>
+    <string name="learn_state_observing">Наблюдение %1$d/%2$d</string>
+    <string name="learn_state_frozen">Заморожено</string>
+    <string name="learn_state_check">Требует проверки</string>
+    <string name="learn_state_summary">Учтено поездок: %1$d · %2$s km · последняя: %3$s</string>
+    <string name="learn_state_none">Пока нет учтённых поездок. Первые %1$d только наблюдаются: до этого для Maps ничего не меняется.</string>
+    <string name="learn_state_check_summary">Поправки вышли за пределы безопасности: результаты обучения не отправляются в Maps. Чтобы начать заново, нужен сброс.</string>
+    <string name="learn_accuracy">Точность Maps</string>
+    <string name="learn_accuracy_summary">Средняя разница при прибытии по последним поездкам (%1$d): факт минус прогноз. Без обучения: %2$s (оценка)</string>
+    <string name="learn_accuracy_none">Появится после первых учтённых поездок.</string>
+    <string name="learn_margin">Страховой запас</string>
+    <string name="learn_margin_summary" formatted="false">Добавляется к расходу, отправляемому в Maps, вместо 5 % базовой модели.</string>
+    <string name="learn_percent">%1$d %%</string>
+    <string name="learn_percent_text">%1$s %%</string>
+    <string name="learn_rolling">Сопротивление качению</string>
+    <string name="learn_cold">Холод</string>
+    <string name="learn_air">Сопротивление воздуха</string>
+    <string name="learn_heat">Отопление</string>
+    <string name="learn_cool">Кондиционер</string>
+    <string name="learn_reserve">Стартовый резерв</string>
+    <string name="learn_coef_summary">Погрешность ±%1$d %% · поездок: %2$d</string>
+    <string name="learn_coef_few">Погрешность ±%1$d %% · мало данных</string>
+    <string name="learn_coef_none">Погрешность ±%1$d %% · нет данных</string>
+    <string name="learn_rolling_detail">Шины и дорога: часть расхода, которая растёт с расстоянием независимо от скорости.</string>
+    <string name="learn_cold_detail">Дополнительный расход на качение в холод (шины, масла, батарея), ниже 20 °C.</string>
+    <string name="learn_air_detail">Сопротивление воздуха: часть, растущая с квадратом скорости, самая большая на автомагистрали.</string>
+    <string name="learn_heat_detail">Мощность отопления в климатической таблице, отправляемой в Maps, ниже 20 °C.</string>
+    <string name="learn_cool_detail">Мощность кондиционера в климатической таблице, отправляемой в Maps, выше 20 °C.</string>
+    <string name="learn_reserve_detail">Энергия, отложенная в начале поездки, пока прогреваются салон и батарея.</string>
+    <string name="learn_coef_bounds">Остаётся между %1$s и %2$s, меняется не более чем на 3 %% за поездку.</string>
+    <string name="learn_pace">Темп на автомагистрали</string>
+    <string name="learn_pace_summary">Обычно %1$s относительно Google. Сейчас %2$s, отправлено сопротивление воздуха %3$s</string>
+    <string name="learn_pace_usual">Обычно %1$s относительно Google. Измеряется на скоростных дорогах во время навигации.</string>
+    <string name="learn_pace_none">Измеряется на скоростных дорогах во время навигации. Пока неизвестно.</string>
+    <string name="learn_actions">Поездки и коэффициенты</string>
+    <string name="learn_actions_summary">«Заморозить» сохраняет коэффициенты без дальнейшего обучения. «Сбросить» возвращает всё к ×1.</string>
+    <string name="learn_detail">Подробнее</string>
+    <string name="learn_freeze">Заморозить</string>
+    <string name="learn_resume">Возобновить</string>
+    <string name="learn_reset">Сбросить</string>
+    <string name="learn_reset_title">Сбросить обучение?</string>
+    <string name="learn_reset_confirm">Все коэффициенты вернутся к ×1, а учтённые поездки и обычный темп будут удалены.</string>
+    <string name="learn_journal">Учтённые поездки</string>
+    <string name="learn_journal_empty">Пока нет поездок с навигацией.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">изменилась ёмкость батареи</string>
+    <string name="learn_note_variant">изменилась версия MG4: обучение заново</string>
+    <string name="learn_out_learned">учтена</string>
+    <string name="learn_out_half">учтена с меньшим весом</string>
+    <string name="learn_out_outlier">отброшена: необычная</string>
+    <string name="learn_out_frozen">не учтена: заморожено</string>
+    <string name="learn_out_changed">отброшена: настройки изменены в пути</string>
+    <string name="learn_out_short" formatted="false">отброшена: меньше 10 km или 8 %</string>
+    <string name="learn_out_gauge">отброшена: скачок индикатора заряда</string>
+    <string name="learn_out_test">отброшена: тестовые значения</string>
+    <string name="learn_out_elsewhere">отброшена: нет прогноза для места прибытия</string>
+</resources>

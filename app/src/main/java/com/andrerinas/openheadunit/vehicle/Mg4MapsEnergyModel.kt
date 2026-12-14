@@ -45,6 +45,13 @@ object Mg4MapsEnergyModel {
 
     /** Rolling resistance coefficient, also written in each recorded trip. */
     const val ROLLING = 0.0102f
+
+    /**
+     * The model without the +5 % of 2.2.8: what the consumption learning corrects, with its own
+     * safety margin on top ([Learned.margin]).
+     */
+    const val ROLLING_BASE = 0.0097f
+    const val C_BASE = 0.424f
     private const val G = 9.81f
 
     /** Electronics, 12 V and ventilation: what is left with the climate off. */
@@ -131,8 +138,55 @@ object Mg4MapsEnergyModel {
 
     @Volatile var test = TestOverrides()
 
+    /**
+     * The consumption learning's corrections (ConsumptionLearning): multipliers of the rolling
+     * force, of its cold surcharge, of the air drag, of the heating and A/C rows of the climate
+     * table, the safety [margin] (0.02 = 2 %) on all of them, and the [live] correction of the air
+     * drag for the driver's pace of the moment. Applied to the model without its +5 %. The start
+     * reserve's multiplier, margin included ([reserve]), is applied by the energy reporter.
+     */
+    data class Learned(
+        val rolling: Float = 1f,
+        val cold: Float = 1f,
+        val air: Float = 1f,
+        val heat: Float = 1f,
+        val cool: Float = 1f,
+        val margin: Float = 0f,
+        val live: Float = 1f,
+        val reserve: Float = 1f,
+    )
+
+    /** The table's power at [tempC], linear between rows as Maps reads it, the ends held. */
+    fun rowAt(rows: List<Pair<Float, Int>>, tempC: Float): Float {
+        if (tempC <= rows.first().first) return rows.first().second.toFloat()
+        if (tempC >= rows.last().first) return rows.last().second.toFloat()
+        for (i in 0 until rows.size - 1) {
+            val (t0, w0) = rows[i]
+            val (t1, w1) = rows[i + 1]
+            if (tempC <= t1) return w0 + (w1 - w0) * (tempC - t0) / (t1 - t0)
+        }
+        return rows.last().second.toFloat()
+    }
+
+    /**
+     * The heating and the A/C power of the base table above the electronics at [tempC], W, as the
+     * model sends it with [climateOn] and [acOn] (unreadable taken as on): what the consumption
+     * learning's heating and A/C corrections scale.
+     */
+    fun climateExtraW(variant: Mg4Variant, tempC: Float?, climateOn: Boolean?, acOn: Boolean?): Pair<Float, Float> {
+        val t = tempC?.takeUnless { it.isNaN() } ?: return 0f to 0f
+        if (climateOn == false) return 0f to 0f
+        val extra = (rowAt(if (hasHeatPump(variant)) AUX_HEAT_PUMP_W else AUX_W, t) - ELECTRONICS_W).coerceAtLeast(0f)
+        return when {
+            t < NEUTRAL_C -> extra to 0f
+            t > NEUTRAL_C && acOn != false -> 0f to extra
+            else -> 0f to 0f
+        }
+    }
+
     fun build(
         variant: Mg4Variant, tempC: Float?, climateOn: Boolean?, test: TestOverrides = this.test, acOn: Boolean? = null,
+        learned: Learned? = null,
     ): Model {
         // NaN is no temperature: every figure from the model would be NaN and the arrival estimate
         // would throw. The car's readers keep it to -40 to 60 °C; the model no longer relies on it.
@@ -140,6 +194,8 @@ object Mg4MapsEnergyModel {
         val climate = test.climateOn ?: climateOn
         // Heating does not need the A/C; cooling does. Unreadable is taken as on, as before.
         val ac = test.acOn ?: acOn
+        // Test values always win: nothing learned is sent while they are on.
+        if (learned != null && !test.active) return learnedModel(variant, temp, climate, ac, learned)
         val rows = if (hasHeatPump(variant)) AUX_HEAT_PUMP_W else AUX_W
         val aux = when {
             test.auxW != null -> AUX_W.map { it.first to test.auxW }
@@ -148,6 +204,32 @@ object Mg4MapsEnergyModel {
             else -> rows
         }
         return Model(a(variant, temp) * test.aScale, c(temp) * test.cScale, temp, climate, aux, ac)
+    }
+
+    /**
+     * The model with the consumption learning's corrections: the base model (without the +5 %)
+     * times each multiplier and the margin. The electronics' 400 W are never scaled.
+     */
+    private fun learnedModel(variant: Mg4Variant, temp: Float?, climate: Boolean?, ac: Boolean?, k: Learned): Model {
+        val t = temp ?: NEUTRAL_C
+        val margin = 1f + k.margin
+        val surcharge = 1f / coldFactor(t) - 1f
+        val a = massKg(variant) * G * ROLLING_BASE * warmFactor(t) * k.rolling * (1f + k.cold * surcharge) * margin
+        val c = C_BASE * airDensityFactor(temp) * k.air * k.live * margin
+        val rows = (if (hasHeatPump(variant)) AUX_HEAT_PUMP_W else AUX_W).map { (rowT, w) ->
+            val factor = when {
+                rowT < NEUTRAL_C -> k.heat * margin
+                rowT > NEUTRAL_C -> k.cool * margin
+                else -> 1f
+            }
+            rowT to Math.round(ELECTRONICS_W + (w - ELECTRONICS_W) * factor)
+        }
+        val aux = when {
+            climate == false -> AUX_W.map { it.first to ELECTRONICS_W }
+            ac == false -> withoutCooling(rows)
+            else -> rows
+        }
+        return Model(a, c, temp, climate, aux, ac)
     }
 
     /** The temperature to send: [held] until [live] has moved [TEMP_HYSTERESIS_C] away from it. */

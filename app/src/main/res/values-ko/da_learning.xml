@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">소비량 학습</string>
+    <string name="learn_option">안내 주행으로 학습</string>
+    <string name="learn_option_summary">Maps가 예측한 도착 시 배터리를 실제 값과 비교해 모델을 조금씩 보정합니다. Maps 안내를 받은 주행만 반영됩니다.</string>
+    <string name="learn_state">상태</string>
+    <string name="learn_state_active">활성</string>
+    <string name="learn_state_observing">관찰 중 %1$d/%2$d</string>
+    <string name="learn_state_frozen">고정됨</string>
+    <string name="learn_state_check">확인 필요</string>
+    <string name="learn_state_summary">학습한 주행: %1$d · %2$s km · 최근: %3$s</string>
+    <string name="learn_state_none">아직 학습한 주행이 없습니다. 처음 %1$d회는 관찰만 하며, 그때까지 Maps에는 아무 변화가 없습니다.</string>
+    <string name="learn_state_check_summary">보정값이 안전 한계를 벗어나 학습 내용이 Maps로 전송되지 않습니다. 재설정하면 다시 시작합니다.</string>
+    <string name="learn_accuracy">Maps 정확도</string>
+    <string name="learn_accuracy_summary">최근 %1$d회 주행의 도착 시 평균 차이(실제 − 예측). 학습하지 않은 경우: %2$s(추정)</string>
+    <string name="learn_accuracy_none">첫 주행을 학습한 후 표시됩니다.</string>
+    <string name="learn_margin">안전 마진</string>
+    <string name="learn_margin_summary" formatted="false">기본 모델의 5% 대신 Maps로 보내는 소비량에 더해집니다.</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">구름 저항</string>
+    <string name="learn_cold">저온</string>
+    <string name="learn_air">공기 저항</string>
+    <string name="learn_heat">난방</string>
+    <string name="learn_cool">에어컨</string>
+    <string name="learn_reserve">출발 예비량</string>
+    <string name="learn_coef_summary">오차 ±%1$d%% · 주행: %2$d</string>
+    <string name="learn_coef_few">오차 ±%1$d%% · 데이터 적음</string>
+    <string name="learn_coef_none">오차 ±%1$d%% · 데이터 없음</string>
+    <string name="learn_rolling_detail">타이어와 노면: 속도와 관계없이 거리에 따라 늘어나는 소비량 부분입니다.</string>
+    <string name="learn_cold_detail">저온에서 늘어나는 구름 소비량(타이어, 오일, 배터리), 20 °C 미만.</string>
+    <string name="learn_air_detail">공기 저항: 속도의 제곱에 비례해 커지는 부분으로, 고속도로에서 가장 큽니다.</string>
+    <string name="learn_heat_detail">Maps로 보내는 공조 표의 난방 출력, 20 °C 미만.</string>
+    <string name="learn_cool_detail">Maps로 보내는 공조 표의 에어컨 출력, 20 °C 초과.</string>
+    <string name="learn_reserve_detail">주행 시작 시 실내와 배터리가 데워지는 동안 따로 잡아 두는 에너지입니다.</string>
+    <string name="learn_coef_bounds">%1$s~%2$s 범위에서 유지되며, 주행당 최대 3%%까지 바뀝니다.</string>
+    <string name="learn_pace">고속도로 페이스</string>
+    <string name="learn_pace_summary">평소 Google 대비 %1$s. 현재 %2$s, 전송된 공기 저항 %3$s</string>
+    <string name="learn_pace_usual">평소 Google 대비 %1$s. 안내 중 고속 구간에서 측정합니다.</string>
+    <string name="learn_pace_none">안내 중 고속 구간에서 측정합니다. 아직 알 수 없습니다.</string>
+    <string name="learn_actions">주행 및 계수</string>
+    <string name="learn_actions_summary">‘고정’은 더 학습하지 않고 계수를 유지합니다. ‘재설정’은 모두 ×1로 되돌립니다.</string>
+    <string name="learn_detail">자세히</string>
+    <string name="learn_freeze">고정</string>
+    <string name="learn_resume">재개</string>
+    <string name="learn_reset">재설정</string>
+    <string name="learn_reset_title">학습을 재설정할까요?</string>
+    <string name="learn_reset_confirm">모든 계수가 ×1로 돌아가고, 학습한 주행과 평소 페이스가 삭제됩니다.</string>
+    <string name="learn_journal">학습한 주행</string>
+    <string name="learn_journal_empty">아직 안내받은 주행이 없습니다.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">배터리 용량 변경됨</string>
+    <string name="learn_note_variant">MG4 버전 변경됨: 처음부터 다시 학습</string>
+    <string name="learn_out_learned">학습됨</string>
+    <string name="learn_out_half">학습됨, 가중치 낮춤</string>
+    <string name="learn_out_outlier">제외: 비정상</string>
+    <string name="learn_out_frozen">학습 안 함: 고정됨</string>
+    <string name="learn_out_changed">제외: 주행 중 설정 변경</string>
+    <string name="learn_out_short" formatted="false">제외: 10 km 또는 8% 미만</string>
+    <string name="learn_out_gauge">제외: 배터리 표시 급변</string>
+    <string name="learn_out_test">제외: 테스트 값</string>
+    <string name="learn_out_elsewhere">제외: 도착 지점 예측 없음</string>
+</resources>

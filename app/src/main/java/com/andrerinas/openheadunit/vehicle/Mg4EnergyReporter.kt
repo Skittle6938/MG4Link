@@ -50,9 +50,18 @@ object Mg4EnergyReporter {
     private var tickFuture: ScheduledFuture<*>? = null
     private var lastSentElapsed = 0L
 
-    /** The energy last sent to Maps (start reserve taken off), for the trips recorded. */
-    @Volatile var lastSentWh: Int? = null
+    /**
+     * What Maps was last sent, for the trips recorded and the consumption learning: the energy
+     * (start reserve taken off), that reserve, the model, its live air correction (1 = none) and
+     * since when the same model has been sent (elapsed realtime).
+     */
+    class Sent(val sentWh: Int, val reserveWh: Int, val model: Mg4MapsEnergyModel.Model, val live: Float, val modelSinceMs: Long)
+
+    @Volatile var lastSent: Sent? = null
         private set
+
+    /** The energy last sent to Maps (start reserve taken off). */
+    val lastSentWh: Int? get() = lastSent?.sentWh
     private var lastSkipLogMs = 0L
     private const val SKIP_LOG_EVERY_MS = 30_000L
     private val executor = Executors.newSingleThreadScheduledExecutor { r ->
@@ -157,12 +166,28 @@ object Mg4EnergyReporter {
 
     private fun tick() {
         sampleDebugTrip()
+        guarded("pace") { pace() }
         guarded("arrival") { refreshArrival() }
         guarded("battery level") { sendLevel(force = false) }
         if (requestedTypes.isEmpty()) return
         val due = SystemClock.elapsedRealtime() - lastSentElapsed >= INTERVAL_MS
         if (due || !vemEverSent.get()) sendNow(force = !vemEverSent.get())
     }
+
+    /**
+     * The consumption learning's air correction for the driver's pace on fast roads: a new one is
+     * sent at once, and MG4Link's own arrival figure takes it too.
+     */
+    private fun pace() {
+        val app = App.instance ?: return
+        if (!ConsumptionLearning.paceTick(app, SystemClock.elapsedRealtime())) return
+        lastModelAt = 0L
+        if (requestedTypes.isNotEmpty()) sendNow(force = true)
+    }
+
+    /** The consumption learning's corrections to send now; null without them. */
+    private fun learned(): Mg4MapsEnergyModel.Learned? =
+        App.instance?.let { app -> runCatching { ConsumptionLearning.learned(app) }.getOrNull() }
 
     /**
      * While guided, the model Maps is sent and the start reserve for the next stop, for
@@ -175,10 +200,11 @@ object Mg4EnergyReporter {
         if (now - arrivalRefreshedAt < ARRIVAL_REFRESH_MS) return
         arrivalRefreshedAt = now
         val snap = Mg4EnergyProvider.snapshot() ?: return
+        val learned = learned()
         val model = lastModel?.takeIf { now - lastModelAt <= 2 * INTERVAL_MS }
-            ?: buildModel(variant(snap), null).also { lastModel = it; lastModelAt = now }
+            ?: buildModel(variant(snap), null, learned).also { lastModel = it; lastModelAt = now }
         DriveStart.heatPump = Mg4MapsEnergyModel.hasHeatPump(variant(snap))
-        val reserveWh = DriveStart.reserveWh(now, meters / 1000f)
+        val reserveWh = ConsumptionLearning.reserveWh(DriveStart.reserveWh(now, meters / 1000f), learned)
         com.andrerinas.openheadunit.hud.ArrivalBattery.onCar(model, reserveWh, now)
         // Figures only, never the place: logs are posted on GitHub.
         MapsEnergyForecast.current(now)?.let { f ->
@@ -209,13 +235,16 @@ object Mg4EnergyReporter {
         com.evsuite.hardware.saic.SaicClimate.outsideTempCelsius() ?: com.evsuite.hardware.EVHardware.getOutsideTempCelsius()
     }.getOrNull()
 
-    /** MG4Link's consumption model now, the outside temperature held against small changes. */
-    private fun buildModel(variant: Mg4Variant, outsideTemp: Float?): Mg4MapsEnergyModel.Model {
+    /**
+     * MG4Link's consumption model now, the outside temperature held against small changes, with
+     * the consumption learning's corrections when it sends some.
+     */
+    private fun buildModel(variant: Mg4Variant, outsideTemp: Float?, learned: Mg4MapsEnergyModel.Learned?): Mg4MapsEnergyModel.Model {
         val live = (outsideTemp ?: readOutsideTemp())?.takeIf { it in -40f..60f }
         heldTemp = Mg4MapsEnergyModel.heldTemp(heldTemp, live)
         val climate = runCatching { com.evsuite.hardware.saic.SaicClimate.powerOn() }.getOrNull()
         val ac = runCatching { com.evsuite.hardware.saic.SaicClimate.acOn() }.getOrNull()
-        return Mg4MapsEnergyModel.build(variant, heldTemp, climate, acOn = ac)
+        return Mg4MapsEnergyModel.build(variant, heldTemp, climate, acOn = ac, learned = learned)
     }
 
     private fun sendNow(force: Boolean) {
@@ -236,13 +265,15 @@ object Mg4EnergyReporter {
         // 88 % SoH (54 kWh) is nearer the 51 kWh pack's 49 kWh and was sent as one (#22).
         val variant = variant(snap)
         val outsideTemp = readOutsideTemp()
-        // MG4Link's own consumption model, always sent since 2.2.8 (it was an option, on by default).
-        val model = buildModel(variant, outsideTemp)
+        // MG4Link's own consumption model, always sent since 2.2.8 (it was an option, on by default),
+        // with the consumption learning's corrections when it sends some.
+        val learned = learned()
+        val model = buildModel(variant, outsideTemp, learned)
         lastModel = model
         lastModelAt = SystemClock.elapsedRealtime()
         // With the consumption model, the energy the start of a drive costs is set aside (#14).
         DriveStart.heatPump = Mg4MapsEnergyModel.hasHeatPump(variant)
-        val reserveWh = DriveStart.reserveWh(SystemClock.elapsedRealtime())
+        val reserveWh = ConsumptionLearning.reserveWh(DriveStart.reserveWh(SystemClock.elapsedRealtime()), learned)
         val sentWh = StartReserve.sentWh(snap.currentWh, reserveWh)
         val encoded = VehicleEnergyModelEncoder.Snapshot(
             capacityWh = snap.capacityWh,
@@ -271,7 +302,9 @@ object Mg4EnergyReporter {
 
         if (sentAny) {
             lastSentElapsed = SystemClock.elapsedRealtime()
-            lastSentWh = sentWh
+            val previous = lastSent
+            lastSent = Sent(sentWh, reserveWh, model, learned?.live ?: 1f,
+                if (previous != null && previous.model == model) previous.modelSinceMs else lastSentElapsed)
             vemEverSent.set(true)
             AppLog.i(
                 "$TAG vem tx capacity=${snap.capacityWh}Wh current=${snap.currentWh}Wh " +
@@ -282,7 +315,11 @@ object Mg4EnergyReporter {
                         " model A=%.0fN C=%.3f (sent to Maps from the battery side: A=%.0fN C=%.3f) temp=%s climate=%s aux=%s".format(m.a, m.c,
                             m.a / Mg4MapsEnergyModel.DRIVETRAIN, m.c / Mg4MapsEnergyModel.DRIVETRAIN, m.tempC ?: "-", m.climateOn ?: "-",
                             m.aux.joinToString(",") { "${it.first.toInt()}:${it.second}" }) +
-                            (if (Mg4MapsEnergyModel.test.active) " TEST ${Mg4MapsEnergyModel.test}" else "")
+                            (if (Mg4MapsEnergyModel.test.active) " TEST ${Mg4MapsEnergyModel.test}" else "") +
+                            (learned?.let { k ->
+                                " learned rolling=%.3f cold=%.3f air=%.3f heat=%.3f cool=%.3f reserve=%.3f margin=%.2f live=%.2f".format(
+                                    java.util.Locale.US, k.rolling, k.cold, k.air, k.heat, k.cool, k.reserve, k.margin, k.live)
+                            } ?: "")
                     },
             )
         } else {

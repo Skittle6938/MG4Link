@@ -64,6 +64,18 @@ class SettingsDefaultsTest {
     }
 
     @Test
+    fun `consumption learning off by default, its margin 2 percent and kept within 0 to 5`() {
+        assertFalse(settings.consumptionLearning)
+        assertEquals(2, settings.consumptionMarginPercent)
+        settings.consumptionMarginPercent = 9
+        assertEquals(5, settings.consumptionMarginPercent)
+        settings.consumptionMarginPercent = -1
+        assertEquals(0, settings.consumptionMarginPercent)
+        prefs().edit().putInt("consumption-margin-percent", 40).commit()
+        assertEquals(5, Settings(context).consumptionMarginPercent)
+    }
+
+    @Test
     fun `a value set is read back`() {
         settings.audioLatencyMultiplier = 1
         assertEquals(1, Settings(context).audioLatencyMultiplier)

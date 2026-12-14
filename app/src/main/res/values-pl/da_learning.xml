@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Nauka zużycia</string>
+    <string name="learn_option">Ucz się z moich tras z nawigacją</string>
+    <string name="learn_option_summary">Porównuje prognozowany przez Maps poziom baterii po dojeździe z rzeczywistym i stopniowo poprawia model. Liczą się tylko trasy prowadzone przez Maps.</string>
+    <string name="learn_state">Stan</string>
+    <string name="learn_state_active">Aktywna</string>
+    <string name="learn_state_observing">Obserwacja %1$d/%2$d</string>
+    <string name="learn_state_frozen">Zamrożona</string>
+    <string name="learn_state_check">Do sprawdzenia</string>
+    <string name="learn_state_summary">Nauczone trasy: %1$d · %2$s km · ostatnia: %3$s</string>
+    <string name="learn_state_none">Brak nauczonych tras. Pierwsze trasy (%1$d) są tylko obserwowane: do tego czasu dla Maps nic się nie zmienia.</string>
+    <string name="learn_state_check_summary">Korekty wyszły poza granice bezpieczeństwa: nic z nauczonego nie trafia do Maps. Resetuj, aby zacząć od nowa.</string>
+    <string name="learn_accuracy">Dokładność Maps</string>
+    <string name="learn_accuracy_summary">Średnia różnica po dojeździe z ostatnich %1$d tras (rzeczywista minus prognoza). Bez nauki: %2$s (szacunkowo)</string>
+    <string name="learn_accuracy_none">Widoczna po pierwszych nauczonych trasach.</string>
+    <string name="learn_margin">Margines bezpieczeństwa</string>
+    <string name="learn_margin_summary" formatted="false">Dodawany do zużycia wysyłanego do Maps, zamiast 5% modelu bazowego.</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">Opory toczenia</string>
+    <string name="learn_cold">Zimno</string>
+    <string name="learn_air">Opór powietrza</string>
+    <string name="learn_heat">Ogrzewanie</string>
+    <string name="learn_cool">Klimatyzacja</string>
+    <string name="learn_reserve">Rezerwa na start</string>
+    <string name="learn_coef_summary">Niepewność ±%1$d%% · trasy: %2$d</string>
+    <string name="learn_coef_few">Niepewność ±%1$d%% · mało danych</string>
+    <string name="learn_coef_none">Niepewność ±%1$d%% · brak danych</string>
+    <string name="learn_rolling_detail">Opony i droga: część zużycia, która rośnie z dystansem, niezależnie od prędkości.</string>
+    <string name="learn_cold_detail">Dodatkowe zużycie na toczenie w zimnie (opony, oleje, bateria), poniżej 20 °C.</string>
+    <string name="learn_air_detail">Opór powietrza: część rosnąca z kwadratem prędkości, największa na autostradzie.</string>
+    <string name="learn_heat_detail">Moc ogrzewania w tabeli klimatu wysyłanej do Maps, poniżej 20 °C.</string>
+    <string name="learn_cool_detail">Moc klimatyzacji w tabeli klimatu wysyłanej do Maps, powyżej 20 °C.</string>
+    <string name="learn_reserve_detail">Energia odkładana na początku jazdy, gdy kabina i bateria się nagrzewają.</string>
+    <string name="learn_coef_bounds">Utrzymywany między %1$s a %2$s, zmienia się najwyżej o 3%% na trasę.</string>
+    <string name="learn_pace">Tempo na autostradzie</string>
+    <string name="learn_pace_summary">Zwykle %1$s względem Google. Teraz %2$s, wysłany opór powietrza %3$s</string>
+    <string name="learn_pace_usual">Zwykle %1$s względem Google. Mierzone na drogach szybkiego ruchu podczas nawigacji.</string>
+    <string name="learn_pace_none">Mierzone na drogach szybkiego ruchu podczas nawigacji. Jeszcze nieznane.</string>
+    <string name="learn_actions">Trasy i współczynniki</string>
+    <string name="learn_actions_summary">„Zamroź” zachowuje współczynniki bez dalszej nauki. „Resetuj” przywraca wszystko do ×1.</string>
+    <string name="learn_detail">Szczegóły</string>
+    <string name="learn_freeze">Zamroź</string>
+    <string name="learn_resume">Wznów</string>
+    <string name="learn_reset">Resetuj</string>
+    <string name="learn_reset_title">Zresetować naukę?</string>
+    <string name="learn_reset_confirm">Wszystkie współczynniki wracają do ×1, a nauczone trasy i zwykłe tempo zostają usunięte.</string>
+    <string name="learn_journal">Nauczone trasy</string>
+    <string name="learn_journal_empty">Jeszcze brak tras z nawigacją.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">zmieniona pojemność baterii</string>
+    <string name="learn_note_variant">zmieniona wersja MG4: nauka od nowa</string>
+    <string name="learn_out_learned">nauczona</string>
+    <string name="learn_out_half">nauczona, z mniejszą wagą</string>
+    <string name="learn_out_outlier">pominięta: nietypowa</string>
+    <string name="learn_out_frozen">nienauczona: nauka zamrożona</string>
+    <string name="learn_out_changed">pominięta: ustawienia zmienione po drodze</string>
+    <string name="learn_out_short" formatted="false">pominięta: poniżej 10 km lub 8%</string>
+    <string name="learn_out_gauge">pominięta: skok wskaźnika baterii</string>
+    <string name="learn_out_test">pominięta: wartości testowe</string>
+    <string name="learn_out_elsewhere">pominięta: brak prognozy dla miejsca zakończenia</string>
+</resources>

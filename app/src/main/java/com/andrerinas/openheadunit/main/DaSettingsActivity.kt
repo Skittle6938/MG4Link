@@ -673,6 +673,7 @@ class DaSettingsActivity : BaseActivity() {
                     value(getString(R.string.dset_minutes, settings.batteryPreheatMinutes)) { pickPreheatLead() })
             }
         }
+        if (advanced && settings.batteryForGoogleMaps) learningSection()
         val clusterPicture = clusterCanShowPicture()
         // The extra map (#77) and, when on, where it shows and how. It shows on the cluster (not the
         // Standard's, SWI69) or in MG4 Dash's tile (ProjectionTileService); with neither, nothing to set.
@@ -736,6 +737,174 @@ class DaSettingsActivity : BaseActivity() {
             })
         }
     }
+
+    /**
+     * The consumption learning (vehicle/ConsumptionLearning): its switch, and while it is on what it
+     * learned, how Maps' forecasts came out, its margin and its actions.
+     */
+    private fun learningSection() {
+        section(R.string.learn_section)
+        row(R.string.learn_option, R.string.learn_option_summary, yesNo(settings.consumptionLearning) {
+            settings.consumptionLearning = it
+            com.andrerinas.openheadunit.vehicle.ConsumptionLearning.onSettingsChanged(this)
+            // Trips were recorded for the learning only: the one under way goes, nothing to keep.
+            if (!it && !settings.tripRecording) com.andrerinas.openheadunit.vehicle.TripRecorder.finish(this, "option_off", keep = false)
+            com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
+            showTab(selectedTab)
+        })
+        if (!settings.consumptionLearning) return
+        val learning = com.andrerinas.openheadunit.vehicle.ConsumptionLearning
+        val learner = com.andrerinas.openheadunit.vehicle.ConsumptionLearner
+        val state = learning.snapshot(this)
+        val entries = learning.entries(this)
+        val status = when {
+            state.check -> getString(R.string.learn_state_check)
+            state.frozen -> getString(R.string.learn_state_frozen)
+            state.observing -> getString(R.string.learn_state_observing, state.learned, learner.WARMUP)
+            else -> getString(R.string.learn_state_active)
+        }
+        val statusSummary = when {
+            state.check -> getString(R.string.learn_state_check_summary)
+            state.learned == 0 -> getString(R.string.learn_state_none, learner.WARMUP)
+            else -> getString(R.string.learn_state_summary, state.learned,
+                String.format(java.util.Locale.getDefault(), "%,d", Math.round(state.km)), learnDay(state.lastDay))
+        }
+        rowText(getString(R.string.learn_state), statusSummary, value(status, null))
+        val accuracy = learning.accuracy(entries)
+        if (accuracy == null) {
+            rowText(getString(R.string.learn_accuracy), getString(R.string.learn_accuracy_none), value("–", null))
+        } else {
+            val counted = entries.count { it.gapPercent != null && it.outcome in listOf("learned", "half", "frozen") }
+                .coerceAtMost(learning.ACCURACY_TRIPS)
+            rowText(getString(R.string.learn_accuracy),
+                getString(R.string.learn_accuracy_summary, counted, accuracy.second?.let { signedPercent(it) } ?: "–"),
+                value(signedPercent(accuracy.first)) { showLearningJournal() })
+        }
+        row(R.string.learn_margin, R.string.learn_margin_summary,
+            value(getString(R.string.learn_percent, settings.consumptionMarginPercent)) { pickLearningMargin() })
+        val names = learningNames()
+        for (k in 0 until learner.N) {
+            val sigma = Math.round(state.sigma(k) * 100).toInt()
+            val summary = when {
+                state.informed[k] == 0 -> getString(R.string.learn_coef_none, sigma)
+                state.informed[k] < LEARN_FEW_TRIPS -> getString(R.string.learn_coef_few, sigma)
+                else -> getString(R.string.learn_coef_summary, sigma, state.informed[k])
+            }
+            rowText(getString(names[k]), summary, value(multiplier(kotlin.math.exp(state.theta[k]))) { showLearningCoefficient(state, k) })
+        }
+        val (paceNow, live) = learning.paceNow()
+        val usual = state.paceHabit.takeIf { it > 0 }?.let { kotlin.math.sqrt(it) }
+        val paceSummary = when {
+            usual == null -> getString(R.string.learn_pace_none)
+            paceNow == null -> getString(R.string.learn_pace_usual, signedPercent((usual - 1) * 100))
+            else -> getString(R.string.learn_pace_summary, signedPercent((usual - 1) * 100), signedPercent((paceNow - 1) * 100), multiplier(live))
+        }
+        rowText(getString(R.string.learn_pace), paceSummary, value(paceNow?.let { signedPercent((it - 1) * 100) } ?: "–", null))
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(button(getString(R.string.learn_detail)) { showLearningJournal() })
+            if (!state.check) {
+                addView(android.widget.Space(context), LinearLayout.LayoutParams(dp(16), 1))
+                addView(button(getString(if (state.frozen) R.string.learn_resume else R.string.learn_freeze)) {
+                    learning.freeze(this@DaSettingsActivity, !state.frozen)
+                    showTab(selectedTab)
+                })
+            }
+            addView(android.widget.Space(context), LinearLayout.LayoutParams(dp(16), 1))
+            addView(button(getString(R.string.learn_reset), danger = true) {
+                MaterialAlertDialogBuilder(this@DaSettingsActivity, R.style.DarkAlertDialog)
+                    .setTitle(R.string.learn_reset_title)
+                    .setMessage(R.string.learn_reset_confirm)
+                    .setPositiveButton(R.string.learn_reset) { _, _ ->
+                        learning.reset(this@DaSettingsActivity)
+                        com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
+                        showTab(selectedTab)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .showLarge()
+                    .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
+            })
+        }
+        row(R.string.learn_actions, R.string.learn_actions_summary, actions)
+    }
+
+    private fun learningNames() = listOf(R.string.learn_rolling, R.string.learn_cold, R.string.learn_air,
+        R.string.learn_heat, R.string.learn_cool, R.string.learn_reserve)
+
+    /** ×0.98, with the language's decimal mark. */
+    private fun multiplier(k: Double): String = "×" + String.format(java.util.Locale.getDefault(), "%.2f", k)
+
+    /** +1.2 % or −0.4 %, with a real minus sign. */
+    private fun signedPercent(v: Double): String =
+        getString(R.string.learn_percent_text, String.format(java.util.Locale.getDefault(), "%+.1f", v).replace('-', '−'))
+
+    /** The day of a trip, kept as yyyy-MM-dd, in the language's short form. */
+    private fun learnDay(day: String?): String = day?.let {
+        runCatching {
+            val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(it)
+            java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT).format(date!!)
+        }.getOrNull()
+    } ?: "–"
+
+    private fun pickLearningMargin() {
+        val margins = (0..com.andrerinas.openheadunit.utils.Settings.CONSUMPTION_MARGIN_MAX).toList()
+        pickOne(R.string.learn_margin, margins.map { getString(R.string.learn_percent, it) }, margins.indexOf(settings.consumptionMarginPercent)) {
+            settings.consumptionMarginPercent = margins[it]
+            com.andrerinas.openheadunit.vehicle.ConsumptionLearning.onSettingsChanged(this)
+            com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
+            showTab(selectedTab)
+        }
+    }
+
+    /** What a coefficient corrects, where it stands and how far it may go. */
+    private fun showLearningCoefficient(state: com.andrerinas.openheadunit.vehicle.ConsumptionLearner.State, k: Int) {
+        val learner = com.andrerinas.openheadunit.vehicle.ConsumptionLearner
+        val details = listOf(R.string.learn_rolling_detail, R.string.learn_cold_detail, R.string.learn_air_detail,
+            R.string.learn_heat_detail, R.string.learn_cool_detail, R.string.learn_reserve_detail)
+        val sigma = Math.round(state.sigma(k) * 100).toInt()
+        val message = getString(details[k]) + "\n\n" +
+            multiplier(kotlin.math.exp(state.theta[k])) + " · " + getString(R.string.learn_coef_summary, sigma, state.informed[k]) + "\n" +
+            getString(R.string.learn_coef_bounds, multiplier(learner.LOW[k]), multiplier(learner.HIGH[k]))
+        MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+            .setTitle(learningNames()[k])
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, null)
+            .showLarge()
+            .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
+    }
+
+    /** The trips learned, newest first: day, distance, Maps' gap at arrival and what became of each. */
+    private fun showLearningJournal() {
+        val entries = com.andrerinas.openheadunit.vehicle.ConsumptionLearning.entries(this).asReversed()
+        val text = if (entries.isEmpty()) getString(R.string.learn_journal_empty) else entries.joinToString("\n") { e ->
+            val km = String.format(java.util.Locale.getDefault(), "%.0f", e.km)
+            val gap = e.gapPercent?.let { getString(R.string.learn_journal_gap, signedPercent(it)) }
+            val note = when (e.note) {
+                "capacity" -> getString(R.string.learn_note_capacity)
+                "variant" -> getString(R.string.learn_note_variant)
+                else -> null
+            }
+            listOfNotNull(learnDay(e.day), getString(R.string.learn_km, km), gap, learningOutcome(e.outcome), note).joinToString(" · ")
+        }
+        MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+            .setTitle(R.string.learn_journal)
+            .setMessage(text)
+            .setPositiveButton(android.R.string.ok, null)
+            .showLarge()
+            .apply { findViewById<TextView>(android.R.id.message)?.textSize = 20f }
+    }
+
+    private fun learningOutcome(outcome: String): String = getString(when (outcome) {
+        "learned" -> R.string.learn_out_learned
+        "half" -> R.string.learn_out_half
+        "outlier" -> R.string.learn_out_outlier
+        "frozen" -> R.string.learn_out_frozen
+        "changed" -> R.string.learn_out_changed
+        "short" -> R.string.learn_out_short
+        "gauge" -> R.string.learn_out_gauge
+        "test_values" -> R.string.learn_out_test
+        else -> R.string.learn_out_elsewhere
+    })
 
     private fun aboutTab() {
         val advanced = settings.showAdvancedSettings
@@ -1489,3 +1658,6 @@ internal fun largeTitle(dialog: android.app.Dialog) {
 /** Shows the dialog with a title sized for the car's screen. */
 internal fun com.google.android.material.dialog.MaterialAlertDialogBuilder.showLarge(): androidx.appcompat.app.AlertDialog =
     show().also { largeTitle(it) }
+
+/** Below this many trips informing a coefficient, the screen says there is little data. */
+private const val LEARN_FEW_TRIPS = 3

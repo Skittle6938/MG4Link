@@ -735,6 +735,8 @@ class AapService : Service(), UsbReceiver.Listener {
                     AppLog.i("WakeDetect: SHUTDOWN (system shutting down, not hibernating)")
                     // The stop is timed from here for the start reserve of the next drive.
                     com.andrerinas.openheadunit.vehicle.DriveStart.carGoingOff()
+                    // The trip under way is written now: the next boot ends it with nothing lost.
+                    runCatching { com.andrerinas.openheadunit.vehicle.TripRecorder.onShutdown(context) }
                     tearDownBeforeShutdown { goAsync() }
                 }
                 else -> {

@@ -64,6 +64,33 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
     private var lastSpeedMs = 0f
     private var altitudeRef: Double? = null
 
+    /**
+     * Running totals for the consumption learning (ConsumptionLearning), taken with each Maps
+     * forecast: the battery's net energy (out less regeneration, Wh) in all and when the car last
+     * moved, and while moving the sum of v² × distance ((m/s)² km, the air term's work), the time
+     * (s), and the heating and A/C power of the base model's table (W s, above the electronics).
+     * The pace against Google's measured on fast roads ([ConsumptionLearning] habit): pace² × s, s.
+     */
+    class Totals {
+        var netWh = 0.0
+        var netAtMoveWh = 0.0
+        var v2Km = 0.0
+        var movingS = 0.0
+        var heatWs = 0.0
+        var coolWs = 0.0
+        var pace2S = 0.0
+        var paceS = 0.0
+    }
+
+    val totals = Totals()
+
+    fun addPace(pace2S: Double, seconds: Double) {
+        if (pace2S.isFinite() && seconds.isFinite() && seconds > 0) {
+            totals.pace2S += pace2S
+            totals.paceS += seconds
+        }
+    }
+
     val segments = mutableListOf<Segment>()
 
     /**
@@ -74,16 +101,41 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
      */
     val mapsForecasts = mutableListOf<DoubleArray>()
 
-    fun addMapsForecast(percent: Float?, sentWh: Int?, forecast: MapsEnergyForecast.Forecast) {
+    /**
+     * What Maps had last been sent when it made a forecast, for the consumption learning: the start
+     * reserve held back from the energy, and the model, null when it changed too recently to be
+     * sure Maps' forecast came from it.
+     */
+    class Sent(
+        val reserveWh: Int,
+        /** Rolling force (N) and air drag (N/(m/s)²) at the wheels, as Model.a and Model.c. */
+        val a: Float?,
+        val c: Float?,
+        /** The sum of the climate table's rows (W): only to see the table change. */
+        val auxW: Int?,
+        val tempC: Float?,
+        /** The live air correction sent with it (1 = none). */
+        val live: Float?,
+    )
+
+    fun addMapsForecast(percent: Float?, sentWh: Int?, forecast: MapsEnergyForecast.Forecast, sent: Sent? = null) {
         if (mapsForecasts.size >= MAX_FORECASTS) return
         val next = forecast.nextStop
+        val t = totals
         mapsForecasts += doubleArrayOf(
             round1(elapsedS), round1(totalKm), percent?.let { round1(it) } ?: -1.0, (sentWh ?: -1).toDouble(),
             next?.let { round1(it.meters / 1000f) } ?: -1.0, (next?.energyWh ?: -1).toDouble(),
             round1(forecast.totalMeters / 1000f), (forecast.destinationWh ?: -1).toDouble(),
             forecast.chargingStops.toDouble(),
+            round1(t.netWh), round1(t.v2Km), round1(t.movingS), Math.round(t.heatWs).toDouble(), Math.round(t.coolWs).toDouble(),
+            (sent?.reserveWh ?: -1).toDouble(), sent?.a?.let { round1(it.toDouble()) } ?: -1.0,
+            sent?.c?.let { Math.round(it * 10_000.0) / 10_000.0 } ?: -1.0, (sent?.auxW ?: -1).toDouble(),
+            sent?.tempC?.let { round1(it.toDouble()) } ?: NO_TEMP,
+            (next?.seconds ?: -1).toDouble(), sent?.live?.let { Math.round(it * 1000.0) / 1000.0 } ?: -1.0,
         )
     }
+
+    private fun round1(v: Double): Double = Math.round(v * 10.0) / 10.0
 
     private fun round1(v: Float): Double = Math.round(v * 10.0) / 10.0
 
@@ -99,7 +151,7 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
         val endKm = totalKm.toDouble()
         val tolerance = maxOf(ARRIVAL_TOLERANCE_KM, endKm * ARRIVAL_TOLERANCE)
         for (f in mapsForecasts) {
-            if (f.size < FORECAST_FIELDS.size) continue
+            if (f.size < BASE_FIELDS) continue
             val at = f[F_KM]
             val next = f[F_NEXT_WH].takeIf { it >= 0 && f[F_NEXT_KM] >= 0 && kotlin.math.abs(at + f[F_NEXT_KM] - endKm) <= tolerance }
             val destination = f[F_DEST_WH].takeIf {
@@ -157,7 +209,7 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
 
     fun tick(
         dtS: Float, speedKmh: Float, powerW: Float?, percent: Float?, tempC: Float?, climateOn: Boolean?, model: Model?,
-        volts: Float? = null, amps: Float? = null, extras: Extras? = null,
+        volts: Float? = null, amps: Float? = null, extras: Extras? = null, heatW: Float = 0f, coolW: Float = 0f,
     ) {
         val current = segmentFor(climateOn, tempC, percent, model)
         if (current.seconds == 0f && current.km == 0f) current.startedAtS = elapsedS
@@ -196,6 +248,14 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
         current.km += km
         val kwh = (powerW ?: 0f) * dtS / 3_600_000f
         if (kwh >= 0f) current.outKwh += kwh else current.regenKwh -= kwh
+        if (kwh.isFinite()) totals.netWh += kwh * 1000.0
+        if (moving) {
+            totals.netAtMoveWh = totals.netWh
+            totals.movingS += dtS
+            totals.v2Km += speedMs.toDouble() * speedMs * km
+            if (heatW > 0f) totals.heatWs += heatW.toDouble() * dtS
+            if (coolW > 0f) totals.coolWs += coolW.toDouble() * dtS
+        }
         model?.let { current.modelKwh += it.watts(speedKmh) * dtS / 3_600_000f }
         val bucket = bucketOf(speedKmh)
         current.speedSeconds[bucket] += dtS
@@ -236,6 +296,16 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
         put("km", totalKm.toDouble())
         put("plugged", plugged)
         reason?.let { put("endReason", it) }
+        put("totals", JSONObject().apply {
+            put("netWh", totals.netWh)
+            put("netAtMoveWh", totals.netAtMoveWh)
+            put("v2Km", totals.v2Km)
+            put("movingS", totals.movingS)
+            put("heatWs", totals.heatWs)
+            put("coolWs", totals.coolWs)
+            put("pace2S", totals.pace2S)
+            put("paceS", totals.paceS)
+        })
         if (mapsForecasts.isNotEmpty()) {
             put("mapsForecastFields", JSONArray(FORECAST_FIELDS))
             put("mapsForecasts", JSONArray().also { list ->
@@ -310,14 +380,33 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
         /** How far from Maps' stop the car may end the trip, whichever is larger: 2 km or 5 %. */
         private const val ARRIVAL_TOLERANCE_KM = 2.0
         private const val ARRIVAL_TOLERANCE = 0.05
-        val FORECAST_FIELDS = listOf("s", "km", "percent", "sentWh", "nextKm", "nextWh", "destKm", "destWh", "charges")
-        private const val F_KM = 1
-        private const val F_PERCENT = 2
-        private const val F_NEXT_KM = 4
-        private const val F_NEXT_WH = 5
-        private const val F_DEST_KM = 6
-        private const val F_DEST_WH = 7
-        private const val F_CHARGES = 8
+        val FORECAST_FIELDS = listOf("s", "km", "percent", "sentWh", "nextKm", "nextWh", "destKm", "destWh", "charges",
+            "netWh", "v2Km", "movingS", "heatWs", "coolWs", "reserveWh", "aSentN", "cSent", "auxSentW", "tempSentC", "nextS", "live")
+        /** The fields up to schema 3; rows of older trips stop there. */
+        const val BASE_FIELDS = 9
+        const val F_S = 0
+        const val F_KM = 1
+        const val F_PERCENT = 2
+        const val F_SENT_WH = 3
+        const val F_NEXT_KM = 4
+        const val F_NEXT_WH = 5
+        const val F_DEST_KM = 6
+        const val F_DEST_WH = 7
+        const val F_CHARGES = 8
+        const val F_NET_WH = 9
+        const val F_V2_KM = 10
+        const val F_MOVING_S = 11
+        const val F_HEAT_WS = 12
+        const val F_COOL_WS = 13
+        const val F_RESERVE_WH = 14
+        const val F_A = 15
+        const val F_C = 16
+        const val F_AUX_W = 17
+        const val F_TEMP = 18
+        const val F_NEXT_S = 19
+        const val F_LIVE = 20
+        /** No temperature was sent: -1 is a temperature. */
+        const val NO_TEMP = 999.0
         val SPEED_EDGES = intArrayOf(0, 30, 50, 70, 90, 110, 130)
         private val SPEED_BUCKETS = SPEED_EDGES.size
 
@@ -326,9 +415,10 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
          * fan, regeneration, the energy spent speeding up (2.2.7-beta3 on), and from 2.2.7-beta16 the
          * source of the capacity, drive mode, tyre pressures and the model's rolling term. 3 (2.3.1):
          * recorded by itself, with Maps' own forecasts (mapsForecasts) instead of a typed one;
-         * mapsArrivalPercent may be null.
+         * mapsArrivalPercent may be null. 4 (2.3.1-beta10): each forecast also holds the running
+         * totals and the model sent (the consumption learning's fields), and the trip its totals.
          */
-        const val SCHEMA = 3
+        const val SCHEMA = 4
 
         internal fun bucketOf(speedKmh: Float): Int =
             SPEED_EDGES.indexOfLast { speedKmh >= it }.coerceAtLeast(0)
@@ -338,7 +428,7 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
             val header = JSONObject(json.toString()).apply {
                 listOf("schema", "mapsArrivalPercent", "startPercent", "arrivalPercent", "km", "plugged",
                     "endReason", "speedBucketsKmh", "segments", "mapsArrivalSource", "mapsArrivalAtKm",
-                    "mapsForecastFields", "mapsForecasts").forEach { remove(it) }
+                    "mapsForecastFields", "mapsForecasts", "totals").forEach { remove(it) }
             }
             // Typed by the driver up to schema 2; from Maps' forecasts, worked out again, since.
             val typed = if (json.optString("mapsArrivalSource", "typed") == "typed" && !json.isNull("mapsArrivalPercent"))
@@ -346,6 +436,17 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
             val log = TripLog(header, typed, json.getDouble("startPercent").toFloat())
             log.arrivalPercent = json.getDouble("arrivalPercent").toFloat()
             log.plugged = json.optBoolean("plugged")
+            json.optJSONObject("totals")?.let { t ->
+                fun read(key: String) = t.optDouble(key, 0.0).takeIf { it.isFinite() } ?: 0.0
+                log.totals.netWh = read("netWh")
+                log.totals.netAtMoveWh = read("netAtMoveWh")
+                log.totals.v2Km = read("v2Km")
+                log.totals.movingS = read("movingS")
+                log.totals.heatWs = read("heatWs")
+                log.totals.coolWs = read("coolWs")
+                log.totals.pace2S = read("pace2S")
+                log.totals.paceS = read("paceS")
+            }
             json.optJSONArray("mapsForecasts")?.let { list ->
                 for (i in 0 until list.length()) {
                     val a = list.getJSONArray(i)

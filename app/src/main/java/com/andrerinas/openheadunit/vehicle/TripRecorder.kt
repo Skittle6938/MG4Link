@@ -20,12 +20,21 @@ import java.util.Locale
  * can check them ([TripLog.rejection]). A drive starts when the car moves and ends once parked,
  * charging or switched off; it is saved along the way, once Maps has forecast something, so a car
  * switched off loses nothing.
+ *
+ * Also records while the consumption learning is on ([ConsumptionLearning]), which reads each trip
+ * at its end; the trip is then only kept as a file when trips are recorded.
  */
 object TripRecorder {
     private const val TAG = "MG4Link"
     private const val DIR = "trips"
     private const val ACTIVE = "active.json"
     private const val SAVE_MS = 30_000L
+    /** With only the consumption learning recording: fewer writes, the car's stop saves the rest. */
+    private const val LEARNING_SAVE_MS = 120_000L
+    /** A forecast this soon after the model sent changed may still come from the one before. */
+    private const val SETTLE_MS = 60_000L
+    /** 1 Jan 2026: before it, the head unit's clock is not set yet. */
+    private const val CLOCK_SET_MS = 1_767_225_600_000L
     private const val PARKED_S = 300f
     private const val OFF_GAP_MS = 300_000L
     private const val MAX_STEP_S = 5f
@@ -59,7 +68,9 @@ object TripRecorder {
             return
         }
         log = saved
-        if (System.currentTimeMillis() - file.lastModified() > OFF_GAP_MS) finish(context, "car_off")
+        // A clock not set yet (the head unit boots at 2019) only follows a stop of the car.
+        val now = System.currentTimeMillis()
+        if (now < CLOCK_SET_MS || now - file.lastModified() > OFF_GAP_MS) finish(context, "car_off")
     }
 
     /** The slow readings, with the GPS altitude of this second (no position is kept). */
@@ -121,6 +132,9 @@ object TripRecorder {
                 })
             }
         }
+        // What the consumption learning sends during the trip, when it is on.
+        runCatching { ConsumptionLearning.tripHeader(context) }.getOrNull()?.let { header.put(ConsumptionLearning.HEADER, it) }
+        ConsumptionLearning.drainPace()
         lastTickMs = 0L
         lastSaveMs = 0L
         climateReadMs = 0L
@@ -165,42 +179,68 @@ object TripRecorder {
         }
         val speed = EVHardware.getVehicleSpeedKmh()?.coerceAtLeast(0f) ?: 0f
         trip.plugged = trip.plugged || reading.plugged
+        // Test values change what Maps gets: the consumption learning leaves the trip aside.
+        if (Mg4MapsEnergyModel.test.active) trip.header.put(ConsumptionLearning.TEST_VALUES, true)
+        // The heating and A/C of the model's climate table, for the consumption learning's shares.
+        val (heatW, coolW) = variant(trip)?.let { Mg4MapsEnergyModel.climateExtraW(it, tempC, climateOn, slow?.acOn) } ?: (0f to 0f)
         trip.tick(dt, speed, reading.powerW, reading.precisePercent ?: reading.percent?.toFloat(), tempC, climateOn, model(trip),
-            reading.volts, reading.amps, extras(context))
+            reading.volts, reading.amps, extras(context), heatW, coolW)
+        ConsumptionLearning.drainPace().let { (pace2S, paceS) -> trip.addPace(pace2S, paceS) }
         // Each forecast Maps sends (once a minute, from protocol 5.1 on), against the battery now.
         MapsEnergyForecast.current(nowMs)?.takeIf { it.atMs != forecastAtMs }?.let { f ->
             forecastAtMs = f.atMs
-            trip.addMapsForecast(reading.precisePercent ?: reading.percent?.toFloat(), Mg4EnergyReporter.lastSentWh, f)
+            val sent = Mg4EnergyReporter.lastSent
+            val model = sent?.takeIf { f.atMs - it.modelSinceMs >= SETTLE_MS }?.model
+            trip.addMapsForecast(reading.precisePercent ?: reading.percent?.toFloat(), sent?.sentWh, f, sent?.let {
+                TripLog.Sent(it.reserveWh, model?.a, model?.c, model?.aux?.sumOf { row -> row.second }, model?.tempC, model?.let { _ -> it.live })
+            })
         }
         when {
             reading.plugged -> finish(context, "charging")
             // A short move then a long wait too: the next drive starts a trip of its own.
             trip.stoppedFor >= PARKED_S -> finish(context, "parked")
             // Only a trip Maps forecast something for may be kept: no need to write the others.
-            trip.mapsForecasts.isNotEmpty() && nowMs - lastSaveMs >= SAVE_MS -> {
+            trip.mapsForecasts.isNotEmpty() && nowMs - lastSaveMs >= saveEvery(context) -> {
                 lastSaveMs = nowMs
                 save(context)
             }
         }
     }
 
+    private fun saveEvery(context: Context): Long =
+        if (App.provide(context).settings.tripRecording) SAVE_MS else LEARNING_SAVE_MS
+
+    private fun variant(trip: TripLog): Mg4Variant? =
+        Mg4Variant.entries.firstOrNull { it.label == trip.header.optString("version") }
+
+    /** The car goes off: the trip under way is written now, so that nothing is lost. */
+    @Synchronized
+    fun onShutdown(context: Context) {
+        val trip = log ?: return
+        if (trip.mapsForecasts.isNotEmpty()) runCatching { save(context) }
+    }
+
     private fun model(trip: TripLog): TripLog.Model? {
         if (!trip.header.optBoolean("mapsModel")) return null
-        val variant = Mg4Variant.entries.firstOrNull { it.label == trip.header.optString("version") } ?: return null
+        val variant = variant(trip) ?: return null
         val model = Mg4MapsEnergyModel.build(variant, tempC, climateOn, acOn = slow?.acOn)
         return TripLog.Model(model.a, model.c, MapsModelTrip.auxWatts(model)) { MapsModelTrip.modelWatts(model, it) }
     }
 
-    /** Ends the trip; false when it was too short to say anything and is not kept. */
+    /**
+     * Ends the trip, after the consumption learning read it; false when it is not kept as a file:
+     * too short to say anything, or trips are not recorded ([keep], by default the option).
+     */
     @Synchronized
-    fun finish(context: Context, reason: String): Boolean {
+    fun finish(context: Context, reason: String, keep: Boolean? = null): Boolean {
         val trip = log ?: return false
         log = null
         val active = File(dir(context), ACTIVE)
+        ConsumptionLearning.onTripEnd(context, trip)
         val rejection = trip.rejection()
-        if (rejection != null) {
+        if (rejection != null || !(keep ?: App.provide(context).settings.tripRecording)) {
             active.delete()
-            AppLog.i("$TAG trip recording dropped ($reason, $rejection): %.1f km, %.1f to %.1f %%, %d Maps forecasts".format(
+            AppLog.i("$TAG trip recording dropped ($reason, ${rejection ?: "trips not kept"}): %.1f km, %.1f to %.1f %%, %d Maps forecasts".format(
                 Locale.US, trip.totalKm, trip.startPercent, trip.arrivalPercent, trip.mapsForecasts.size))
             return false
         }

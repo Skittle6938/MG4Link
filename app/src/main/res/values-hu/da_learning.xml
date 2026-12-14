@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Fogyasztás tanulása</string>
+    <string name="learn_option">Tanulás a navigált útjaimból</string>
+    <string name="learn_option_summary">Összeveti a Maps által előre jelzett érkezési akkuszintet a valódival, és apránként javítja a modellt. Csak a Maps által navigált utak számítanak.</string>
+    <string name="learn_state">Állapot</string>
+    <string name="learn_state_active">Aktív</string>
+    <string name="learn_state_observing">Megfigyelés %1$d/%2$d</string>
+    <string name="learn_state_frozen">Befagyasztva</string>
+    <string name="learn_state_check">Ellenőrizendő</string>
+    <string name="learn_state_summary">Tanult utak: %1$d · %2$s km · utolsó: %3$s</string>
+    <string name="learn_state_none">Még nincs tanult út. Az első %1$d utat csak megfigyeli: addig a Maps számára semmi sem változik.</string>
+    <string name="learn_state_check_summary">A korrekciók túllépték a biztonsági határokat: a tanultakból semmi sem kerül a Maps-hez. Az újrakezdéshez Visszaállítás szükséges.</string>
+    <string name="learn_accuracy">A Maps pontossága</string>
+    <string name="learn_accuracy_summary">Átlagos eltérés érkezéskor az utolsó %1$d úton (valós mínusz előre jelzett). Tanulás nélkül: %2$s (becsült)</string>
+    <string name="learn_accuracy_none">Az első tanult utak után jelenik meg.</string>
+    <string name="learn_margin">Biztonsági ráhagyás</string>
+    <string name="learn_margin_summary" formatted="false">Hozzáadódik a Maps-nek küldött fogyasztáshoz, az alapmodell 5%-a helyett.</string>
+    <string name="learn_percent">%1$d%%</string>
+    <string name="learn_percent_text">%1$s%%</string>
+    <string name="learn_rolling">Gördülési ellenállás</string>
+    <string name="learn_cold">Hideg</string>
+    <string name="learn_air">Légellenállás</string>
+    <string name="learn_heat">Fűtés</string>
+    <string name="learn_cool">Klíma</string>
+    <string name="learn_reserve">Indulási tartalék</string>
+    <string name="learn_coef_summary">Bizonytalanság ±%1$d%% · utak: %2$d</string>
+    <string name="learn_coef_few">Bizonytalanság ±%1$d%% · kevés adat</string>
+    <string name="learn_coef_none">Bizonytalanság ±%1$d%% · nincs adat</string>
+    <string name="learn_rolling_detail">Gumik és út: a fogyasztásnak a megtett távval arányos része, sebességtől függetlenül.</string>
+    <string name="learn_cold_detail">A gördülés többletfogyasztása hidegben (gumik, olajok, akkumulátor), 20 °C alatt.</string>
+    <string name="learn_air_detail">Légellenállás: a sebesség négyzetével növekvő rész, autópályán a legnagyobb.</string>
+    <string name="learn_heat_detail">A fűtési teljesítmény a Maps-nek küldött klímatáblázatban, 20 °C alatt.</string>
+    <string name="learn_cool_detail">A klíma teljesítménye a Maps-nek küldött klímatáblázatban, 20 °C felett.</string>
+    <string name="learn_reserve_detail">Az út elején félretett energia, amíg az utastér és az akkumulátor felmelegszik.</string>
+    <string name="learn_coef_bounds">%1$s és %2$s között marad, utanként legfeljebb 3%%-ot változik.</string>
+    <string name="learn_pace">Autópálya-tempó</string>
+    <string name="learn_pace_summary">Általában %1$s a Google-höz képest. Most %2$s, küldött légellenállás %3$s</string>
+    <string name="learn_pace_usual">Általában %1$s a Google-höz képest. Gyorsforgalmi utakon mérve, navigáció közben.</string>
+    <string name="learn_pace_none">Gyorsforgalmi utakon mérve, navigáció közben. Még nem ismert.</string>
+    <string name="learn_actions">Utak és együtthatók</string>
+    <string name="learn_actions_summary">A Befagyasztás megtartja az együtthatókat további tanulás nélkül. A Visszaállítás mindent ×1-re állít.</string>
+    <string name="learn_detail">Részletek</string>
+    <string name="learn_freeze">Befagyasztás</string>
+    <string name="learn_resume">Folytatás</string>
+    <string name="learn_reset">Visszaállítás</string>
+    <string name="learn_reset_title">A tanulás visszaállítása?</string>
+    <string name="learn_reset_confirm">Minden együttható visszaáll ×1-re, a tanult utak és a szokásos tempó pedig törlődnek.</string>
+    <string name="learn_journal">Tanult utak</string>
+    <string name="learn_journal_empty">Még nincs navigált út.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">megváltozott az akkumulátor kapacitása</string>
+    <string name="learn_note_variant">megváltozott az MG4 változat: újrakezdve</string>
+    <string name="learn_out_learned">megtanulva</string>
+    <string name="learn_out_half">megtanulva, kisebb súllyal</string>
+    <string name="learn_out_outlier">kihagyva: szokatlan</string>
+    <string name="learn_out_frozen">nincs tanulás: befagyasztva</string>
+    <string name="learn_out_changed">kihagyva: menet közben módosult a beállítás</string>
+    <string name="learn_out_short" formatted="false">kihagyva: 10 km vagy 8% alatt</string>
+    <string name="learn_out_gauge">kihagyva: ugrott az akkukijelző</string>
+    <string name="learn_out_test">kihagyva: tesztértékek</string>
+    <string name="learn_out_elsewhere">kihagyva: nincs előrejelzés az érkezés helyére</string>
+</resources>

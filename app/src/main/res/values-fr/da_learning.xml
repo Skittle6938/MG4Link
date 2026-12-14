@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_section">Apprentissage de la consommation</string>
+    <string name="learn_option">Apprendre de mes trajets guidés</string>
+    <string name="learn_option_summary">Compare la batterie à l\'arrivée prévue par Maps à la vraie, et corrige le modèle petit à petit. Seuls les trajets guidés par Maps comptent.</string>
+    <string name="learn_state">État</string>
+    <string name="learn_state_active">Actif</string>
+    <string name="learn_state_observing">Observation %1$d/%2$d</string>
+    <string name="learn_state_frozen">Figé</string>
+    <string name="learn_state_check">À vérifier</string>
+    <string name="learn_state_summary">Trajets appris : %1$d · %2$s km · dernier : %3$s</string>
+    <string name="learn_state_none">Aucun trajet appris pour l\'instant. Les %1$d premiers sont seulement observés : rien ne change pour Maps d\'ici là.</string>
+    <string name="learn_state_check_summary">Les corrections sont sorties des limites de sécurité : rien d\'appris n\'est envoyé à Maps. Réinitialiser pour recommencer.</string>
+    <string name="learn_accuracy">Précision de Maps</string>
+    <string name="learn_accuracy_summary">Écart moyen à l\'arrivée sur les %1$d derniers trajets (réel moins prévu). Sans apprentissage : %2$s (estimé)</string>
+    <string name="learn_accuracy_none">Affichée après les premiers trajets appris.</string>
+    <string name="learn_margin">Marge de prudence</string>
+    <string name="learn_margin_summary" formatted="false">Ajoutée à la consommation envoyée à Maps, à la place des 5 % du modèle de base.</string>
+    <string name="learn_percent">%1$d %%</string>
+    <string name="learn_percent_text">%1$s %%</string>
+    <string name="learn_rolling">Roulement</string>
+    <string name="learn_cold">Froid</string>
+    <string name="learn_air">Air</string>
+    <string name="learn_heat">Chauffage</string>
+    <string name="learn_cool">Clim</string>
+    <string name="learn_reserve">Réserve de départ</string>
+    <string name="learn_coef_summary">Confiance ±%1$d %% · trajets : %2$d</string>
+    <string name="learn_coef_few">Confiance ±%1$d %% · peu de données</string>
+    <string name="learn_coef_none">Confiance ±%1$d %% · aucune donnée</string>
+    <string name="learn_rolling_detail">Pneus et route : la part de la consommation qui suit la distance, quelle que soit la vitesse.</string>
+    <string name="learn_cold_detail">Le supplément de roulement par temps froid (pneus, huiles, batterie), sous 20 °C.</string>
+    <string name="learn_air_detail">La résistance de l\'air : la part qui croît avec le carré de la vitesse, la plus grande sur autoroute.</string>
+    <string name="learn_heat_detail">La puissance de chauffage du tableau climat envoyé à Maps, sous 20 °C.</string>
+    <string name="learn_cool_detail">La puissance de climatisation du tableau climat envoyé à Maps, au-dessus de 20 °C.</string>
+    <string name="learn_reserve_detail">L\'énergie mise de côté au début d\'un trajet, le temps que l\'habitacle et la batterie chauffent.</string>
+    <string name="learn_coef_bounds">Gardé entre %1$s et %2$s, changé d\'au plus 3 %% par trajet.</string>
+    <string name="learn_pace">Rythme sur autoroute</string>
+    <string name="learn_pace_summary">Habituel %1$s par rapport à Google. En ce moment %2$s, air envoyé %3$s</string>
+    <string name="learn_pace_usual">Habituel %1$s par rapport à Google. Mesuré sur voie rapide pendant le guidage.</string>
+    <string name="learn_pace_none">Mesuré sur voie rapide pendant le guidage. Pas encore connu.</string>
+    <string name="learn_actions">Trajets et coefficients</string>
+    <string name="learn_actions_summary">Figer garde les coefficients sans plus apprendre. Réinitialiser remet tout à ×1.</string>
+    <string name="learn_detail">Détail</string>
+    <string name="learn_freeze">Figer</string>
+    <string name="learn_resume">Reprendre</string>
+    <string name="learn_reset">Réinitialiser</string>
+    <string name="learn_reset_title">Réinitialiser l\'apprentissage ?</string>
+    <string name="learn_reset_confirm">Tous les coefficients reviennent à ×1, et les trajets appris et le rythme habituel sont effacés.</string>
+    <string name="learn_journal">Trajets appris</string>
+    <string name="learn_journal_empty">Aucun trajet guidé pour l\'instant.</string>
+    <string name="learn_journal_gap">Maps %1$s</string>
+    <string name="learn_km">%1$s km</string>
+    <string name="learn_note_capacity">capacité de la batterie changée</string>
+    <string name="learn_note_variant">version de la voiture changée : recommencé</string>
+    <string name="learn_out_learned">appris</string>
+    <string name="learn_out_half">appris, compté moins</string>
+    <string name="learn_out_outlier">écarté : inhabituel</string>
+    <string name="learn_out_frozen">non appris : figé</string>
+    <string name="learn_out_changed">écarté : réglages changés en route</string>
+    <string name="learn_out_short" formatted="false">écarté : moins de 10 km ou 8 %</string>
+    <string name="learn_out_gauge">écarté : saut de la jauge de batterie</string>
+    <string name="learn_out_test">écarté : valeurs de test</string>
+    <string name="learn_out_elsewhere">écarté : pas de prévision pour l\'arrivée</string>
+</resources>
