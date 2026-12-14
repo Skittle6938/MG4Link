@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">left out: battery gauge jumped</string>
     <string name="learn_out_test">left out: test values</string>
     <string name="learn_out_elsewhere">left out: no forecast for where it ended</string>
+    <string name="learn_share">Share the learning</string>
+    <string name="learn_share_summary">Car, battery, coefficients, distance and temperatures, with no personal data: post it on GitHub to improve the starting model of each MG4 version.</string>
+    <string name="learn_export">Export</string>
+    <string name="learn_share_copied">Learning data copied</string>
 </resources>

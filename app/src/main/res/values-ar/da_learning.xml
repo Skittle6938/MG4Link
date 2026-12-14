@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">مستبعدة: قفزة في مؤشر البطارية</string>
     <string name="learn_out_test">مستبعدة: قيم اختبار</string>
     <string name="learn_out_elsewhere">مستبعدة: لا توقع لمكان الوصول</string>
+    <string name="learn_share">مشاركة التعلّم</string>
+    <string name="learn_share_summary">السيارة والبطارية والمعاملات والمسافة ودرجات الحرارة، بدون بيانات شخصية: لنشرها على GitHub وتحسين نموذج البداية لكل إصدار من MG4.</string>
+    <string name="learn_export">تصدير</string>
+    <string name="learn_share_copied">تم نسخ بيانات التعلّم</string>
 </resources>

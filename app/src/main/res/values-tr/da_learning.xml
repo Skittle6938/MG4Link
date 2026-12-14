@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">elendi: batarya göstergesi sıçradı</string>
     <string name="learn_out_test">elendi: test değerleri</string>
     <string name="learn_out_elsewhere">elendi: bitiş yeri için tahmin yok</string>
+    <string name="learn_share">Öğrenimi paylaş</string>
+    <string name="learn_share_summary">Araç, batarya, katsayılar, kilometre ve sıcaklıklar, kişisel veri olmadan: her MG4 sürümünün başlangıç modelini iyileştirmek için GitHub’da paylaşın.</string>
+    <string name="learn_export">Dışa aktar</string>
+    <string name="learn_share_copied">Öğrenim verileri kopyalandı</string>
 </resources>

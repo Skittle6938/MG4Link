@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">отброшена: скачок индикатора заряда</string>
     <string name="learn_out_test">отброшена: тестовые значения</string>
     <string name="learn_out_elsewhere">отброшена: нет прогноза для места прибытия</string>
+    <string name="learn_share">Поделиться данными обучения</string>
+    <string name="learn_share_summary">Автомобиль, батарея, коэффициенты, километры и температуры, без личных данных: для публикации на GitHub, чтобы улучшить исходную модель каждой версии MG4.</string>
+    <string name="learn_export">Экспорт</string>
+    <string name="learn_share_copied">Данные обучения скопированы</string>
 </resources>

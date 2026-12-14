@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">제외: 배터리 표시 급변</string>
     <string name="learn_out_test">제외: 테스트 값</string>
     <string name="learn_out_elsewhere">제외: 도착 지점 예측 없음</string>
+    <string name="learn_share">학습 데이터 공유</string>
+    <string name="learn_share_summary">차량, 배터리, 계수, 주행 거리, 기온(개인 정보 없음): GitHub에 올리면 MG4 각 버전의 초기 모델을 개선하는 데 쓰입니다.</string>
+    <string name="learn_export">내보내기</string>
+    <string name="learn_share_copied">학습 데이터가 복사되었습니다</string>
 </resources>

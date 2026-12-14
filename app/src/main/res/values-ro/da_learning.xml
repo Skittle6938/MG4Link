@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">exclusă: salt al indicatorului de baterie</string>
     <string name="learn_out_test">exclusă: valori de test</string>
     <string name="learn_out_elsewhere">exclusă: fără prognoză pentru sosire</string>
+    <string name="learn_share">Distribuie învățarea</string>
+    <string name="learn_share_summary">Mașină, baterie, coeficienți, kilometri și temperaturi, fără date personale: de publicat pe GitHub pentru a îmbunătăți modelul de pornire al fiecărei versiuni MG4.</string>
+    <string name="learn_export">Exportă</string>
+    <string name="learn_share_copied">Datele învățării au fost copiate</string>
 </resources>

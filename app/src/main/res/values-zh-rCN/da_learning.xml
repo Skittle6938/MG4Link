@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">已排除：电量显示跳变</string>
     <string name="learn_out_test">已排除：测试值</string>
     <string name="learn_out_elsewhere">已排除：终点无预测</string>
+    <string name="learn_share">分享学习数据</string>
+    <string name="learn_share_summary">车辆、电池、系数、里程和气温，不含个人数据：发布到 GitHub，用于改进每个 MG4 版本的初始模型。</string>
+    <string name="learn_export">导出</string>
+    <string name="learn_share_copied">学习数据已复制</string>
 </resources>

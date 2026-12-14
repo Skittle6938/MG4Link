@@ -241,6 +241,79 @@ class ConsumptionLearningTest {
         assertNull(ConsumptionLearning.learned(context))
     }
 
+    @Test fun `the distance, the fast roads and the temperatures learned are kept, and start again with another car`() {
+        learnTrips(3)
+        val s = ConsumptionLearning.snapshot(context)
+        assertEquals(180.0, s.km, 1.0)
+        // 40 of each 60 km on the motorway.
+        assertEquals(120.0, s.fastKm, 1.0)
+        assertEquals(10.0, s.tempMin!!, 0.0)
+        assertEquals(10.0, s.tempMax!!, 0.0)
+        ConsumptionLearning.onTripEnd(context, trip(version = Mg4Variant.LONG_RANGE.label))
+        val again = ConsumptionLearning.snapshot(context)
+        assertEquals(1, again.learned)
+        assertEquals(60.0, again.km, 1.0)
+        assertEquals(40.0, again.fastKm, 1.0)
+    }
+
+    @Test fun `the export holds the car, the corrections and what taught them, and nothing personal`() {
+        learnTrips(ConsumptionLearner.WARMUP + 2)
+        val battery = BatteryCapacityResolver.Resolved(49f, BatteryCapacityResolver.Source.CAR, 51, 96.5f,
+            BatteryCapacityResolver.Source.MEASURED, 47.3f)
+        val s = ConsumptionLearning.snapshot(context)
+        val e = ConsumptionExport.build(s, ConsumptionLearning.entries(context), ConsumptionExport.Car("SWI69_R45", "EH32", 16, battery),
+            2, "FR", "2026-12", "2.3.1-test")
+        assertEquals(ConsumptionExport.FORMAT, e.getInt("format"))
+        assertEquals("2.3.1-test", e.getString("app"))
+        assertEquals("FR", e.getString("country"))
+        assertEquals("2026-12", e.getString("month"))
+        val car = e.getJSONObject("car")
+        assertEquals("SWI69_R45", car.getString("firmware"))
+        assertEquals("EH32", car.getString("model"))
+        assertEquals("standard", car.getString("version"))
+        assertEquals(16, car.getInt("batteryCode"))
+        assertEquals(51, car.getInt("pack"))
+        assertEquals(49.0, car.getDouble("netKwh"), 1e-9)
+        assertEquals(47.3, car.getDouble("measuredKwh"), 1e-9)
+        assertEquals(96.5, car.getDouble("soh"), 1e-9)
+        assertEquals("measured", car.getString("sohSource"))
+        assertFalse(car.getBoolean("heatPump"))
+        assertEquals(Mg4MapsEnergyModel.massKg(Mg4Variant.STANDARD), car.getInt("massKg"))
+        val learning = e.getJSONObject("learning")
+        assertEquals("active", learning.getString("state"))
+        assertEquals(2, learning.getInt("margin"))
+        assertEquals(7, learning.getInt("trips"))
+        assertEquals(420, learning.getInt("km"))
+        assertEquals(280, learning.getInt("km90"))
+        assertEquals(10.0, learning.getJSONArray("tempC").getDouble(0), 0.0)
+        assertEquals(10.0, learning.getJSONArray("tempC").getDouble(1), 0.0)
+        assertEquals(45.9, learning.getDouble("sentKwh"), 1e-9)
+        val k = learning.getJSONObject("coefficients")
+        assertEquals(ConsumptionExport.NAMES.toSet(), k.keys().asSequence().toSet())
+        val air = k.getJSONObject("air")
+        assertEquals(exp(s.theta[ConsumptionLearner.AIR]), air.getDouble("x"), 0.001)
+        assertEquals(s.sigma(ConsumptionLearner.AIR), air.getDouble("sd"), 0.001)
+        assertEquals(s.informed[ConsumptionLearner.AIR], air.getInt("trips"))
+        assertEquals(0.0097 * exp(s.theta[ConsumptionLearner.ROLLING]), learning.getDouble("crr"), 1e-5)
+        assertEquals(2 * 0.424 * exp(s.theta[ConsumptionLearner.AIR]) / 1.225, learning.getDouble("cdA"), 0.001)
+        assertEquals(7, e.getJSONObject("maps").getInt("trips"))
+        assertEquals(7, e.getJSONObject("journal").getInt("learned"))
+        // Small enough for the QR code, and no date finer than the month.
+        val text = e.toString()
+        assertTrue("${text.length} characters", text.length < 1_500)
+        assertFalse(Regex("\\d{4}-\\d{2}-\\d{2}").containsMatchIn(text))
+    }
+
+    @Test fun `the export of a learning not started yet, read from the head unit`() {
+        val e = ConsumptionExport.collect(context)
+        assertTrue(e.getString("app").isNotEmpty())
+        assertEquals("observing", e.getJSONObject("learning").getString("state"))
+        assertEquals(0, e.getJSONObject("learning").getInt("trips"))
+        assertFalse(e.has("maps") || e.has("journal"))
+        // No car in the tests: nothing read from it.
+        assertFalse(e.getJSONObject("car").has("batteryCode") || e.getJSONObject("car").has("version"))
+    }
+
     @Test fun `the journal keeps the last 100 trips, the accuracy the last 20 measured`() {
         learnTrips(ConsumptionLearning.JOURNAL_SIZE + 3)
         assertEquals(ConsumptionLearning.JOURNAL_SIZE, ConsumptionLearning.entries(context).size)

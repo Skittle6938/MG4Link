@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">pominięta: skok wskaźnika baterii</string>
     <string name="learn_out_test">pominięta: wartości testowe</string>
     <string name="learn_out_elsewhere">pominięta: brak prognozy dla miejsca zakończenia</string>
+    <string name="learn_share">Udostępnij dane nauki</string>
+    <string name="learn_share_summary">Samochód, akumulator, współczynniki, kilometry i temperatury, bez danych osobowych: do opublikowania na GitHub, aby ulepszyć model początkowy każdej wersji MG4.</string>
+    <string name="learn_export">Eksportuj</string>
+    <string name="learn_share_copied">Dane nauki skopiowane</string>
 </resources>

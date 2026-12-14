@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">გამოტოვებულია: ბატარეის მაჩვენებელი გადახტა</string>
     <string name="learn_out_test">გამოტოვებულია: სატესტო მნიშვნელობები</string>
     <string name="learn_out_elsewhere">გამოტოვებულია: დასრულების ადგილისთვის პროგნოზი არ არის</string>
+    <string name="learn_share">სწავლის გაზიარება</string>
+    <string name="learn_share_summary">მანქანა, ბატარეა, კოეფიციენტები, კილომეტრები და ტემპერატურები, პირადი მონაცემების გარეშე: გამოაქვეყნეთ GitHub-ზე, რათა გაუმჯობესდეს MG4-ის თითოეული ვერსიის საწყისი მოდელი.</string>
+    <string name="learn_export">ექსპორტი</string>
+    <string name="learn_share_copied">სწავლის მონაცემები დაკოპირდა</string>
 </resources>

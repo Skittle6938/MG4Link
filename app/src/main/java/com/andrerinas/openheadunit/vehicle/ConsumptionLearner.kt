@@ -108,11 +108,16 @@ object ConsumptionLearner {
          */
         var stamp: Int = 0,
         var base: Int = BASE_VERSION,
+        /** Of [km], those driven above 100 km/h. */
+        var fastKm: Double = 0.0,
+        /** The coldest and the warmest trip learned, °C; null before any. */
+        var tempMin: Double? = null,
+        var tempMax: Double? = null,
     ) {
         val observing: Boolean get() = learned < WARMUP
 
         fun copy(): State = State(theta.copyOf(), Array(N) { p[it].copyOf() }, learned, informed.copyOf(), rejected,
-            km, lastDay, frozen, check, capacityWh, variant, paceHabit, paceTrips, stamp, base)
+            km, lastDay, frozen, check, capacityWh, variant, paceHabit, paceTrips, stamp, base, fastKm, tempMin, tempMax)
 
         fun sigma(k: Int): Double = sqrt(p[k][k].coerceAtLeast(0.0))
     }
@@ -261,6 +266,9 @@ object ConsumptionLearner {
         put("paceHabit", state.paceHabit)
         put("paceTrips", state.paceTrips)
         put("stamp", state.stamp)
+        put("fastKm", state.fastKm)
+        state.tempMin?.let { put("tempMin", it) }
+        state.tempMax?.let { put("tempMax", it) }
     }
 
     /** The state read back, or null when anything in it is missing, of the wrong size or not finite. */
@@ -285,13 +293,19 @@ object ConsumptionLearner {
         capUncertainty(p)
         val informed = json.optJSONArray("informed")?.let { a -> IntArray(N) { if (it < a.length()) a.getInt(it).coerceAtLeast(0) else 0 } }
             ?: IntArray(N)
+        val km = json.optDouble("km", 0.0).takeIf { it.isFinite() && it >= 0 } ?: 0.0
+        // A temperature range only when both ends read as temperatures, in order.
+        fun temp(key: String) = if (json.has(key)) json.optDouble(key, Double.NaN).takeIf { it.isFinite() && it in -60.0..70.0 } else null
+        val tempMin = temp("tempMin")
+        val tempMax = temp("tempMax")
+        val range = tempMin != null && tempMax != null && tempMin <= tempMax
         State(
             theta = theta,
             p = p,
             learned = json.optInt("learned", 0).coerceAtLeast(0),
             informed = informed,
             rejected = json.optInt("rejected", 0).coerceAtLeast(0),
-            km = json.optDouble("km", 0.0).takeIf { it.isFinite() && it >= 0 } ?: 0.0,
+            km = km,
             lastDay = json.optString("lastDay", "").ifEmpty { null },
             frozen = json.optBoolean("frozen", false),
             check = json.optBoolean("check", false),
@@ -301,6 +315,9 @@ object ConsumptionLearner {
             paceTrips = json.optInt("paceTrips", 0).coerceAtLeast(0),
             stamp = json.optInt("stamp", 0),
             base = json.optInt("base", BASE_VERSION),
+            fastKm = json.optDouble("fastKm", 0.0).takeIf { it.isFinite() && it >= 0 }?.coerceAtMost(km) ?: 0.0,
+            tempMin = tempMin.takeIf { range },
+            tempMax = tempMax.takeIf { range },
         )
     }.getOrNull()
 }

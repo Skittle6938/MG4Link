@@ -826,6 +826,18 @@ class DaSettingsActivity : BaseActivity() {
             })
         }
         row(R.string.learn_actions, R.string.learn_actions_summary, actions)
+        row(R.string.learn_share, R.string.learn_share_summary, button(getString(R.string.learn_export)) { showLearningExport() })
+    }
+
+    /** What the learning found, without personal data, to post on GitHub: shown, as a QR code, to copy. */
+    private fun showLearningExport() {
+        val export = runCatching { com.andrerinas.openheadunit.vehicle.ConsumptionExport.collect(this) }
+            .onFailure { AppLog.w("MG4Link consumption learning export failed: ${it.message}") }.getOrNull() ?: return
+        com.andrerinas.openheadunit.utils.CompatibilityReport.dialog(this, export.toString(1), R.string.learn_share,
+            export.toString(), R.string.learn_share_copied).apply {
+            show()
+            largeTitle(this)
+        }
     }
 
     private fun learningNames() = listOf(R.string.learn_rolling, R.string.learn_cold, R.string.learn_air,

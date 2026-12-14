@@ -68,6 +68,11 @@ class ConsumptionLearnerPropertyTest {
                     }
                 }
             }
+            // The trips' distance and temperatures, as the learning keeps them.
+            s.km = trips.size * 23.4
+            s.fastKm = s.km * margin * 10
+            s.tempMin = -3.5 + margin
+            s.tempMax = 31.0 - margin
             val text = ConsumptionLearner.toJson(s).toString()
             val back = ConsumptionLearner.fromJson(JSONObject(text))!!
             assertEquals(text, ConsumptionLearner.toJson(back).toString())
@@ -80,11 +85,13 @@ class ConsumptionLearnerPropertyTest {
             val json = ConsumptionLearner.toJson(s)
             // A number org.json cannot hold goes in as text, as a damaged file could have it.
             fun number(v: Double): Any = if (v.isFinite()) v else v.toString()
-            when (r.intIn(0..4)) {
+            when (r.intIn(0..5)) {
                 0 -> json.put("theta", org.json.JSONArray().apply { repeat(r.intIn(0..8)) { put(number(r.value(-10.0, 10.0))) } })
                 1 -> json.put("p", org.json.JSONArray().apply { repeat(r.intIn(0..8)) { put(org.json.JSONArray().apply { repeat(r.intIn(0..8)) { put(number(r.value(-1.0, 1.0))) } }) } })
                 2 -> json.put("learned", r.intIn(-5..5)).put("km", number(r.value(-10.0, 1e6)))
                 3 -> json.remove(r.oneOf(listOf("theta", "p", "learned", "stamp")))
+                4 -> json.put("fastKm", number(r.value(-10.0, 1e6))).put("tempMin", number(r.value(-100.0, 100.0)))
+                    .put("tempMax", number(r.value(-100.0, 100.0)))
                 else -> json.put("paceHabit", number(r.value(-1.0, 5.0)))
             }
             json.toString()
@@ -95,6 +102,10 @@ class ConsumptionLearnerPropertyTest {
                 assertTrue(s.p[k][k] >= 0.0 && sqrt(s.p[k][k]) <= ConsumptionLearner.S0[k] + 1e-9)
             }
             assertTrue(s.learned >= 0 && s.km >= 0.0 && s.paceHabit in 0.0..4.0)
+            assertTrue(s.fastKm in 0.0..s.km)
+            // Both ends or neither, in order, and temperatures.
+            assertEquals(s.tempMin == null, s.tempMax == null)
+            if (s.tempMin != null) assertTrue(s.tempMin!! in -60.0..70.0 && s.tempMin!! <= s.tempMax!! && s.tempMax!! <= 70.0)
         }
     }
 }

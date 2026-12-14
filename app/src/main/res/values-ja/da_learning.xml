@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">除外：バッテリー表示の急変</string>
     <string name="learn_out_test">除外：テスト値</string>
     <string name="learn_out_elsewhere">除外：到着地点の予測なし</string>
+    <string name="learn_share">学習データを共有</string>
+    <string name="learn_share_summary">車両、バッテリー、係数、走行距離、気温（個人データなし）。GitHub に投稿すると、MG4 の各バージョンの初期モデルの改善に役立ちます。</string>
+    <string name="learn_export">エクスポート</string>
+    <string name="learn_share_copied">学習データをコピーしました</string>
 </resources>

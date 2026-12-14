@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">verworfen: Akkuanzeige gesprungen</string>
     <string name="learn_out_test">verworfen: Testwerte</string>
     <string name="learn_out_elsewhere">verworfen: keine Prognose für den Ankunftsort</string>
+    <string name="learn_share">Lerndaten teilen</string>
+    <string name="learn_share_summary">Auto, Batterie, Koeffizienten, Kilometer und Temperaturen, ohne persönliche Daten: auf GitHub posten, um das Startmodell jeder MG4-Version zu verbessern.</string>
+    <string name="learn_export">Exportieren</string>
+    <string name="learn_share_copied">Lerndaten kopiert</string>
 </resources>

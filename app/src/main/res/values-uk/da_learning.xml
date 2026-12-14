@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">відкинута: стрибок індикатора заряду</string>
     <string name="learn_out_test">відкинута: тестові значення</string>
     <string name="learn_out_elsewhere">відкинута: немає прогнозу для місця прибуття</string>
+    <string name="learn_share">Поділитися даними навчання</string>
+    <string name="learn_share_summary">Автомобіль, батарея, коефіцієнти, кілометри й температури, без особистих даних: для публікації на GitHub, щоб покращити початкову модель кожної версії MG4.</string>
+    <string name="learn_export">Експортувати</string>
+    <string name="learn_share_copied">Дані навчання скопійовано</string>
 </resources>

@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">descartado: salto del indicador de batería</string>
     <string name="learn_out_test">descartado: valores de prueba</string>
     <string name="learn_out_elsewhere">descartado: sin previsión para la llegada</string>
+    <string name="learn_share">Compartir el aprendizaje</string>
+    <string name="learn_share_summary">Coche, batería, coeficientes, kilómetros y temperaturas, sin datos personales: para publicar en GitHub y mejorar el modelo inicial de cada versión del MG4.</string>
+    <string name="learn_export">Exportar</string>
+    <string name="learn_share_copied">Datos de aprendizaje copiados</string>
 </resources>

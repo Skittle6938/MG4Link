@@ -10,6 +10,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.Settings
+import com.andrerinas.openheadunit.utils.CompatibilityReport
+import com.andrerinas.openheadunit.vehicle.BatteryCapacityResolver
+import com.andrerinas.openheadunit.vehicle.ConsumptionExport
 import com.andrerinas.openheadunit.vehicle.ConsumptionLearning
 import com.andrerinas.openheadunit.vehicle.GuidedTrips
 import org.junit.After
@@ -117,9 +120,32 @@ class LearningShotTest {
         assertEquals(12, ConsumptionLearning.snapshot(app).learned)
         val names = titles(activity)
         for (title in listOf(R.string.learn_option, R.string.learn_state, R.string.learn_accuracy, R.string.learn_margin, R.string.learn_rolling,
-            R.string.learn_reserve, R.string.learn_pace, R.string.learn_actions)) assertTrue(activity.getString(title), activity.getString(title) in names)
+            R.string.learn_reserve, R.string.learn_pace, R.string.learn_actions, R.string.learn_share))
+            assertTrue(activity.getString(title), activity.getString(title) in names)
         shot(activity, "learning_on.png")
         shot(activity, "learning_on_2.png", below = 560)
         shot(activity, "learning_on_3.png", below = 1_000)
+        // The export, for a car as the compatibility report's screenshot shows one.
+        val battery = BatteryCapacityResolver.Resolved(49f, BatteryCapacityResolver.Source.CAR, 51, 96.5f,
+            BatteryCapacityResolver.Source.MEASURED, 47.3f)
+        val export = ConsumptionExport.build(ConsumptionLearning.snapshot(app), ConsumptionLearning.entries(app),
+            ConsumptionExport.Car("SWI69-29958-1100R45", "EH32_CR EUUK", 16, battery), 2, "FR", "2026-12", "2.3.1-beta10")
+        val dialog = CompatibilityReport.dialog(activity, export.toString(1), R.string.learn_share, export.toString(), R.string.learn_share_copied)
+        dialog.show()
+        shadowOf(Looper.getMainLooper()).idle()
+        draw(dialog.window!!.decorView, 1400, 600, "learning_export.png")
+        dialog.dismiss()
+    }
+
+    /** A dialog's window, drawn at [width] × [height]. */
+    private fun draw(view: View, width: Int, height: Int, name: String) {
+        repeat(2) {
+            view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, width, height)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        File(File("build/screenshots").apply { mkdirs() }, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

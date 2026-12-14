@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">bị loại: đồng hồ pin nhảy số</string>
     <string name="learn_out_test">bị loại: giá trị thử nghiệm</string>
     <string name="learn_out_elsewhere">bị loại: không có dự báo cho nơi kết thúc</string>
+    <string name="learn_share">Chia sẻ dữ liệu học</string>
+    <string name="learn_share_summary">Xe, pin, hệ số, quãng đường và nhiệt độ, không có dữ liệu cá nhân: đăng lên GitHub để cải thiện mô hình ban đầu của từng phiên bản MG4.</string>
+    <string name="learn_export">Xuất</string>
+    <string name="learn_share_copied">Đã sao chép dữ liệu học</string>
 </resources>

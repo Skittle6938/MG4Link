@@ -62,32 +62,40 @@ object CompatibilityReport {
         dialog(context, build(context)).show()
     }
 
-    fun dialog(context: Context, report: String): androidx.appcompat.app.AlertDialog {
+    /**
+     * [shown] beside its QR code, with Copy and Share. Also for other texts to post on GitHub: their
+     * [title], the [text] the QR code, Copy and Share carry (by default the one shown) and the
+     * message once [copied].
+     */
+    fun dialog(
+        context: Context, shown: String, title: Int = R.string.compat_report_title, text: String = shown,
+        copied: Int = R.string.compat_report_copied,
+    ): androidx.appcompat.app.AlertDialog {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_compat_report, null)
-        view.findViewById<TextView>(R.id.tv_report_text).text = report
-        QrCodeGenerator.generateQrCode(report, 600)?.let {
+        view.findViewById<TextView>(R.id.tv_report_text).text = shown
+        QrCodeGenerator.generateQrCode(text, 600)?.let {
             view.findViewById<ImageView>(R.id.img_report_qr).setImageBitmap(it)
         }
         return MaterialAlertDialogBuilder(context, R.style.DarkAlertDialog)
-            .setTitle(R.string.compat_report_title)
+            .setTitle(title)
             .setView(view)
-            .setPositiveButton(R.string.compat_report_copy) { _, _ -> copy(context, report) }
-            .setNeutralButton(R.string.compat_report_share) { _, _ -> share(context, report) }
+            .setPositiveButton(R.string.compat_report_copy) { _, _ -> copy(context, text, copied) }
+            .setNeutralButton(R.string.compat_report_share) { _, _ -> share(context, text, copied) }
             .setNegativeButton(R.string.close, null)
             .create()
     }
 
-    private fun copy(context: Context, report: String) {
+    private fun copy(context: Context, text: String, copied: Int) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("MG4Link compatibility report", report))
-        Toast.makeText(context, R.string.compat_report_copied, Toast.LENGTH_SHORT).show()
+        clipboard.setPrimaryClip(ClipData.newPlainText("MG4Link", text))
+        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
     }
 
-    private fun share(context: Context, report: String) {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
+    private fun share(context: Context, text: String, copied: Int) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         runCatching {
             context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { copy(context, report) }
+        }.onFailure { copy(context, text, copied) }
     }
 
     private fun integration(context: Context): String {
@@ -172,7 +180,7 @@ object CompatibilityReport {
         Settings.Resolution.values().firstOrNull { it.id == id }?.resName ?: "id$id"
 
     @SuppressLint("PrivateApi")
-    private fun prop(name: String): String? = runCatching {
+    internal fun prop(name: String): String? = runCatching {
         Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
             .invoke(null, name) as String
     }.getOrNull()?.takeIf { it.isNotBlank() }

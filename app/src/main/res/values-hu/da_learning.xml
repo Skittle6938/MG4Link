@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">kihagyva: ugrott az akkukijelző</string>
     <string name="learn_out_test">kihagyva: tesztértékek</string>
     <string name="learn_out_elsewhere">kihagyva: nincs előrejelzés az érkezés helyére</string>
+    <string name="learn_share">Tanulás megosztása</string>
+    <string name="learn_share_summary">Autó, akkumulátor, együtthatók, kilométerek és hőmérsékletek, személyes adatok nélkül: tedd közzé a GitHubon, hogy javuljon minden MG4-változat kiinduló modellje.</string>
+    <string name="learn_export">Exportálás</string>
+    <string name="learn_share_copied">Tanulási adatok másolva</string>
 </resources>

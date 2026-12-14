@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">weggelaten: sprong in de accuweergave</string>
     <string name="learn_out_test">weggelaten: testwaarden</string>
     <string name="learn_out_elsewhere">weggelaten: geen voorspelling voor het eindpunt</string>
+    <string name="learn_share">Leergegevens delen</string>
+    <string name="learn_share_summary">Auto, accu, coëfficiënten, kilometers en temperaturen, zonder persoonlijke gegevens: om op GitHub te plaatsen en het startmodel van elke MG4-versie te verbeteren.</string>
+    <string name="learn_export">Exporteren</string>
+    <string name="learn_share_copied">Leergegevens gekopieerd</string>
 </resources>

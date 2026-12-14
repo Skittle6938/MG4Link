@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">vyřazeno: skok ukazatele baterie</string>
     <string name="learn_out_test">vyřazeno: testovací hodnoty</string>
     <string name="learn_out_elsewhere">vyřazeno: chybí předpověď pro místo příjezdu</string>
+    <string name="learn_share">Sdílet učení</string>
+    <string name="learn_share_summary">Vůz, baterie, koeficienty, kilometry a teploty, bez osobních údajů: ke zveřejnění na GitHubu pro zlepšení výchozího modelu každé verze MG4.</string>
+    <string name="learn_export">Exportovat</string>
+    <string name="learn_share_copied">Data učení zkopírována</string>
 </resources>

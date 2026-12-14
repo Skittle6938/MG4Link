@@ -61,4 +61,8 @@
     <string name="learn_out_gauge">écarté : saut de la jauge de batterie</string>
     <string name="learn_out_test">écarté : valeurs de test</string>
     <string name="learn_out_elsewhere">écarté : pas de prévision pour l\'arrivée</string>
+    <string name="learn_share">Partager l\'apprentissage</string>
+    <string name="learn_share_summary">Voiture, batterie, coefficients, kilomètres et températures, sans donnée personnelle : à poster sur GitHub pour améliorer le modèle de départ de chaque version de MG4.</string>
+    <string name="learn_export">Exporter</string>
+    <string name="learn_share_copied">Données d\'apprentissage copiées</string>
 </resources>

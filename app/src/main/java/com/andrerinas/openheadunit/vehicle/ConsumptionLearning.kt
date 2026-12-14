@@ -55,7 +55,7 @@ object ConsumptionLearning {
     }
 
     /** Outcomes whose gap at arrival counts for the accuracy shown. */
-    private val COUNTED = setOf(Outcome.LEARNED, Outcome.HALF, Outcome.FROZEN)
+    val COUNTED = setOf(Outcome.LEARNED, Outcome.HALF, Outcome.FROZEN)
 
     /** One trip of the journal: no place, no time of day. */
     class Entry(
@@ -159,14 +159,26 @@ object ConsumptionLearning {
         ConsumptionLearner.reopen(s)
         s.learned = 0
         s.informed.fill(0)
+        s.rejected = 0
+        s.km = 0.0
+        s.fastKm = 0.0
+        s.tempMin = null
+        s.tempMax = null
+        s.lastDay = null
         s.frozen = false
         s.check = false
     }
 
-    /** Written whole, then put in place: a car switched off meanwhile leaves the old file. */
+    /**
+     * Written whole and flushed to the disk, then put in place: a car switched off meanwhile leaves
+     * the old file, never an empty one (months of learning are in it).
+     */
     private fun write(file: File, text: String) {
         val temp = File(file.parentFile, "${file.name}.tmp")
-        temp.writeText(text)
+        java.io.FileOutputStream(temp).use { out ->
+            out.write(text.toByteArray(Charsets.UTF_8))
+            runCatching { out.fd.sync() }
+        }
         if (!temp.renameTo(file)) {
             file.delete()
             temp.renameTo(file)
@@ -291,6 +303,11 @@ object ConsumptionLearning {
                 update = u
                 if (u.used) {
                     s.km += result.km
+                    s.fastKm += result.km * result.fastShare.coerceIn(0.0, 1.0)
+                    result.tempC?.takeIf { it.isFinite() && it in -60.0..70.0 }?.let { t ->
+                        s.tempMin = minOf(s.tempMin ?: t, t)
+                        s.tempMax = maxOf(s.tempMax ?: t, t)
+                    }
                     today()?.let { s.lastDay = it }
                 }
                 when {
