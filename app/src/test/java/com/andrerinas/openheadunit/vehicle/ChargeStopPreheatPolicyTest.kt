@@ -73,8 +73,21 @@ class ChargeStopPreheatPolicyTest {
 
     @Test
     fun `heating stays on when the charger is reached`() {
-        assertEquals(Action.RELEASE, decide(heatingOn = true, owned = true, navigating = false, last = 60))
+        // Still ours at the charger: leaving it decides (#111).
+        assertEquals(Action.NONE, decide(heatingOn = true, owned = true, navigating = false, last = 60))
         assertEquals(Action.NONE, decide(heatingOn = true, owned = true))
+    }
+
+    /** #111: leaving a charging stop for one beyond the lead time, the heating goes off until it is near. */
+    @Test
+    fun `heating DiAuto switched on goes off while the next charger is beyond the lead time`() {
+        assertEquals(Action.TURN_OFF, decide(heatingOn = true, owned = true, seconds = 90 * 60))
+        // Within the lead time plus a margin for new time estimates: kept.
+        assertEquals(Action.NONE, decide(heatingOn = true, owned = true, seconds = 31 * 60))
+        assertEquals(Action.NONE, decide(heatingOn = true, owned = true, seconds = null))
+        // Then on again once the next charger is within the lead time.
+        assertEquals(Action.NONE, decide(heatingOn = false, seconds = 90 * 60))
+        assertEquals(Action.TURN_ON, decide(heatingOn = false, seconds = 25 * 60))
     }
 
     @Test

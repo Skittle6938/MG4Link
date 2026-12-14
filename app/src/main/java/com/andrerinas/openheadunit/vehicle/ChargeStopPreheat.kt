@@ -17,6 +17,13 @@ object ChargeStopPreheatPolicy {
     const val ARRIVED_SECONDS = 180
 
     /**
+     * Heating MG4Link switched on goes off when the next charger is this much further than the lead
+     * time: leaving a charging stop for one further away (#111). The margin keeps a route's new time
+     * estimate near the lead from switching it off and on again.
+     */
+    const val FAR_MARGIN_SECONDS = 120
+
+    /**
      * The phone sends a stop's name or address, not its kind, so chargers are told by name: the
      * networks and the words a charging stop carries.
      */
@@ -107,10 +114,14 @@ object ChargeStopPreheatPolicy {
             if (heatingOn == false) return Action.RELEASE
             if (!enabled) return Action.TURN_OFF
             if (!navigating) {
+                // At the charger the heating stays on, still ours: leaving for a charger beyond the
+                // lead time, or for no charger, switches it off (#111).
                 val arrived = lastSecondsToStop != null && lastSecondsToStop <= ARRIVED_SECONDS
-                return if (arrived) Action.RELEASE else Action.TURN_OFF
+                return if (arrived) Action.NONE else Action.TURN_OFF
             }
-            return if (nextStopIsCharger) Action.NONE else Action.TURN_OFF
+            if (!nextStopIsCharger) return Action.TURN_OFF
+            // Back on the road after a charge, the next charger still far: heated again in time for it.
+            return if (secondsToStop != null && secondsToStop > leadSeconds + FAR_MARGIN_SECONDS) Action.TURN_OFF else Action.NONE
         }
         if (!enabled || !navigating || !nextStopIsCharger || heatingOn != false) return Action.NONE
         return if (secondsToStop != null && secondsToStop in 0..leadSeconds) Action.TURN_ON else Action.NONE
