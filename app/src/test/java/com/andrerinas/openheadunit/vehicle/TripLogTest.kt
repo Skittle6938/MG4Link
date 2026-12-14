@@ -48,13 +48,16 @@ class TripLogTest {
     }
 
     @Test
-    fun `only a long enough trip with a real drop is representative`() {
+    fun `a trip long enough or with a real drop is representative`() {
         val good = trip().apply { tick(3600f, 20f, 1000f, 72f, 10f, false, null) }
         assertEquals(true, good.isRepresentative)
-        val short = trip().apply { tick(700f, 20f, 1000f, 60f, 10f, false, null) }
-        assertEquals(false, short.isRepresentative)
-        val smallDrop = trip().apply { tick(3600f, 50f, 1000f, 77f, 10f, false, null) }
-        assertEquals(false, smallDrop.isRepresentative)
+        // 10 km or 8 % is enough, either one.
+        val shortBigDrop = trip().apply { tick(700f, 20f, 1000f, 60f, 10f, false, null) }
+        assertEquals(true, shortBigDrop.isRepresentative)
+        val longSmallDrop = trip().apply { tick(3600f, 50f, 1000f, 77f, 10f, false, null) }
+        assertEquals(true, longSmallDrop.isRepresentative)
+        val neither = trip().apply { tick(700f, 20f, 1000f, 77f, 10f, false, null) }
+        assertEquals(false, neither.isRepresentative)
     }
 
     @Test
@@ -218,17 +221,17 @@ class TripLogTest {
         near.addMapsForecast(80f, 30_000, forecast(52, 21_000))
         near.drive(50, 60f)
         assertEquals(null, near.rejection())
-        // Guidance started 45 km in: 5 km left to check.
+        // Guidance started 45 km in: 5 km and 2 % left to check, neither enough.
         val late = autoTrip()
         late.tick(45 * 36f, 100f, 15_000f, 62f, 10f, false, null)
         late.addMapsForecast(62f, 22_000, forecast(5, 21_000))
         late.tick(5 * 36f, 100f, 15_000f, 60f, 10f, false, null)
         assertEquals("too short", late.rejection())
-        // 50 km but 5 % used from the forecast on.
+        // 50 km but 4 % used from the forecast on: 10 km or 8 % is enough, either one.
         val flat = autoTrip()
         flat.addMapsForecast(64f, 30_000, forecast(50, 21_000))
         flat.drive(50, 60f)
-        assertEquals("too little battery used", flat.rejection())
+        assertEquals(null, flat.rejection())
         // The earliest forecast for the place is the one checked.
         val two = autoTrip()
         two.addMapsForecast(80f, 30_000, forecast(50, 21_000))

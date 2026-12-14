@@ -189,22 +189,16 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
 
     /**
      * Why the trip can't check Maps' forecast, or null when it can: Maps forecast where it ended,
-     * and from that forecast on the car drove at least [MIN_KM] and used [MIN_DROP_PERCENT].
+     * and from that forecast on the car drove at least [MIN_KM] or used [MIN_DROP_PERCENT], either
+     * one (the owner's choice, 14 Dec).
      */
     fun rejection(): String? {
         if (typedForecast != null) {
-            return when {
-                totalKm < MIN_KM -> "too short"
-                startPercent - arrivalPercent < MIN_DROP_PERCENT -> "too little battery used"
-                else -> null
-            }
+            return if (totalKm < MIN_KM && startPercent - arrivalPercent < MIN_DROP_PERCENT) "too short" else null
         }
         val m = mapsArrival() ?: return if (mapsForecasts.isEmpty()) "no Maps forecast" else "no Maps forecast for where it ended"
-        return when {
-            totalKm - m.atKm < MIN_KM -> "too short"
-            (m.atPercent ?: startPercent) - arrivalPercent < MIN_DROP_PERCENT -> "too little battery used"
-            else -> null
-        }
+        return if (totalKm - m.atKm < MIN_KM && (m.atPercent ?: startPercent) - arrivalPercent < MIN_DROP_PERCENT) "too short"
+            else null
     }
 
     fun tick(
