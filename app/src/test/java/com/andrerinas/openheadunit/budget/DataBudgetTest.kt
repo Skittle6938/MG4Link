@@ -132,7 +132,7 @@ class DataBudgetTest {
     }
 
     /**
-     * A recorded trip (Settings, opt-in) rewrites its file every 30 s while it grows: an hour of
+     * A recorded trip (Settings, opt-in) rewrites its file every minute while it grows: an hour of
      * driving with the climate and the outside temperature changing every 10 minutes.
      */
     @Test
@@ -152,8 +152,8 @@ class DataBudgetTest {
                 TripLog.Extras(altitudeM = 100.0 + second % 50, packTempC = 25f, cabinTempC = 21f, setTempC = 21f,
                     fanStep = 3, acOn = true, regenLevel = 2, driveMode = 3))
             if (second % 60 == 0) trip.addMapsForecast(soc, 30_000, forecast)
-            // TripRecorder.save: the whole trip, every SAVE_MS (30 s).
-            if (second % 30 == 0) written += trip.toJson().toString().toByteArray().size
+            // TripRecorder.save: the whole trip, every SAVE_MS (60 s).
+            if (second % 60 == 0) written += trip.toJson().toString().toByteArray().size
         }
         report("trip recording, 1 h written", written, 600_000)
     }

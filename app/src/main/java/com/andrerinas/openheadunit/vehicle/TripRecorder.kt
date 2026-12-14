@@ -28,7 +28,11 @@ object TripRecorder {
     private const val TAG = "MG4Link"
     private const val DIR = "trips"
     private const val ACTIVE = "active.json"
-    private const val SAVE_MS = 30_000L
+    /**
+     * Saved along the way for a cut of the power or a restart of the app; the car's stop saves the
+     * rest ([onShutdown]). Every minute: the learning's fields made each Maps forecast twice as long.
+     */
+    private const val SAVE_MS = 60_000L
     /** With only the consumption learning recording: fewer writes, the car's stop saves the rest. */
     private const val LEARNING_SAVE_MS = 120_000L
     /** A forecast this soon after the model sent changed may still come from the one before. */
