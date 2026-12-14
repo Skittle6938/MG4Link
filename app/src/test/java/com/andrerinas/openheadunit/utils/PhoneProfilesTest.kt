@@ -163,6 +163,7 @@ class PhoneProfilesTest {
         settings.clusterMapDpi = 120
         settings.tileMapDpi = 200
         settings.clusterArrivalBattery = true
+        settings.clusterEdgeFade = false
         settings.clusterMedia = true
         settings.clusterAdvancedGuidance = true
         settings.evMinChargerArrivalPercent = 20

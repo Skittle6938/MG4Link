@@ -23,4 +23,6 @@
         <item quantity="one">nog %d stop</item>
         <item quantity="other">nog %d stops</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Vervagende randen op het instrumentenpaneel</string>
+    <string name="dset_cluster_edge_fade_summary">De extra kaart en de uitgebreide navigatie vloeien over in de achtergrond van het instrumentenpaneel. Uit: een scherpe rand met afgeronde hoeken, zoals de hoofdkaart.</string>
 </resources>

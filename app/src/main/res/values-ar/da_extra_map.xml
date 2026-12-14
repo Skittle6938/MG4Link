@@ -27,4 +27,6 @@
         <item quantity="many">%d محطة أخرى</item>
         <item quantity="other">%d محطة أخرى</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">حواف متلاشية على لوحة العدادات</string>
+    <string name="dset_cluster_edge_fade_summary">تتلاشى الخريطة الإضافية والإرشاد المتقدم في خلفية لوحة العدادات. عند الإيقاف: حافة حادة بزوايا مستديرة، مثل الخريطة الرئيسية.</string>
 </resources>

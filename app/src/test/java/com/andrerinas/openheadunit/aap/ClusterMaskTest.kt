@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.aap
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,6 +18,19 @@ class ClusterMaskTest {
         assertEquals(12f, ClusterVideo.CLUSTER_CORNER)
         assertEquals(12f, ClusterVideo.CLUSTER_FADE)
         assertEquals(12f to 12f, ClusterVideo.mask(260, onCluster = true))
+    }
+
+    @Test fun `with the fade off, the corners alone (#108)`() {
+        assertEquals(12f to 0f, ClusterVideo.mask(260, onCluster = true, fade = false))
+        assertEquals(0f to 0f, ClusterVideo.mask(260, onCluster = false, fade = false))
+    }
+
+    @Test fun `the fade is on by default, under a key of its own`() {
+        val settings = com.andrerinas.openheadunit.utils.Settings(org.robolectric.RuntimeEnvironment.getApplication())
+        assertTrue(settings.clusterEdgeFade)
+        settings.clusterEdgeFade = false
+        assertEquals(false, settings.clusterEdgeFade)
+        assertTrue(com.andrerinas.openheadunit.utils.Settings.KEY_CLUSTER_EDGE_FADE in com.andrerinas.openheadunit.utils.PhoneProfiles.KEYS)
     }
 
     @Test fun `an app's tile has its own frame, so neither corners nor fade`() {

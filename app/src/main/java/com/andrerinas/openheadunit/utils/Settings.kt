@@ -391,6 +391,14 @@ class Settings(private val context: Context, private val store: SharedPreference
             syncAutoStartOnBootToDeviceStorage(context, startsWithCar(context))
         }
 
+    /**
+     * The edges of the map and of the advanced guidance on the cluster fade into its background;
+     * off, a sharp edge with the rounded corners (#108). On by default.
+     */
+    var clusterEdgeFade: Boolean
+        get() = prefs.getBoolean(KEY_CLUSTER_EDGE_FADE, true)
+        set(value) { prefs.edit().putBoolean(KEY_CLUSTER_EDGE_FADE, value).apply() }
+
     /** MG4Link's battery-at-arrival estimate over the cluster map (#86); off by default. */
     var clusterArrivalBattery: Boolean
         get() = prefs.getBoolean("cluster-arrival-battery", false)
@@ -1068,6 +1076,8 @@ class Settings(private val context: Context, private val store: SharedPreference
         const val KEY_DPI_PIXEL_DENSITY = "dpi-pixel-density-allgo"
         /** Display settings kept for each phone (#90), see PhoneProfiles. */
         const val KEY_PHONE_PROFILES = "phone-profiles"
+        /** A new key: the one of the temporary 2.2.8 option ("cluster-edge-fade") may still hold false. */
+        const val KEY_CLUSTER_EDGE_FADE = "cluster-fade-edges"
 
         /** Persist whether log capture should be active across restarts. */
         const val KEY_LOG_CAPTURE_ENABLED = "log-capture-enabled-v2"

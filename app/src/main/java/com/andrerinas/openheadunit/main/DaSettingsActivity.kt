@@ -736,6 +736,13 @@ class DaSettingsActivity : BaseActivity() {
                 showTab(selectedTab)
             })
         }
+        // Faded or sharp edges for what MG4Link draws on the cluster (#108).
+        if (advanced && clusterPicture && ((phone.extraMap && cluster) || phone.clusterAdvancedGuidance)) {
+            row(R.string.dset_cluster_edge_fade, R.string.dset_cluster_edge_fade_summary, yesNo(phone.clusterEdgeFade) {
+                phone.clusterEdgeFade = it
+                phoneAppliesOnReconnect()
+            })
+        }
     }
 
     /**

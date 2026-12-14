@@ -25,4 +25,6 @@
         <item quantity="many">%d dalších zastávek</item>
         <item quantity="other">%d dalších zastávek</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Prolínané okraje na přístrojovém panelu</string>
+    <string name="dset_cluster_edge_fade_summary">Doplňková mapa a rozšířená navigace se prolínají s pozadím přístrojového panelu. Vypnuto: ostrý okraj se zaoblenými rohy jako u hlavní mapy.</string>
 </resources>

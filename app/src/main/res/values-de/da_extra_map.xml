@@ -23,4 +23,6 @@
         <item quantity="one">%d weiterer Stopp</item>
         <item quantity="other">%d weitere Stopps</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Ausgeblendete Ränder im Kombiinstrument</string>
+    <string name="dset_cluster_edge_fade_summary">Die Zusatzkarte und die erweiterte Zielführung gehen weich in den Hintergrund des Kombiinstruments über. Aus: ein scharfer Rand mit abgerundeten Ecken wie bei der Hauptkarte.</string>
 </resources>

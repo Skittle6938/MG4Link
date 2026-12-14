@@ -214,12 +214,12 @@ object ClusterVideo {
      * The map's mask for a picture [contentWidth] pixels wide, as its corner radius and the width of
      * its edge fade: rounded by [CLUSTER_CORNER] on the cluster, as its other displays are, and faded
      * out over [CLUSTER_FADE] (both in the 260 px map's pixels) into the cluster's own background; an
-     * app's tile has its own frame and gets neither (#86).
+     * app's tile has its own frame and gets neither (#86). Without [fade], the corners alone (#108).
      */
-    internal fun mask(contentWidth: Int, onCluster: Boolean): Pair<Float, Float> {
+    internal fun mask(contentWidth: Int, onCluster: Boolean, fade: Boolean = true): Pair<Float, Float> {
         if (!onCluster) return 0f to 0f
         val scale = contentWidth / 260f
-        return CLUSTER_CORNER * scale to CLUSTER_FADE * scale
+        return CLUSTER_CORNER * scale to if (fade) CLUSTER_FADE * scale else 0f
     }
 
     /** Under the lock: the surface a new decoder renders into, the copy's texture. */
@@ -230,7 +230,7 @@ object ClusterVideo {
             val app = com.andrerinas.openheadunit.App.instance
             val settings = app?.let { com.andrerinas.openheadunit.App.provide(it).settings }
             val onCluster = settings?.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER
-            val mask = mask(l.contentWidth, onCluster)
+            val mask = mask(l.contentWidth, onCluster, settings?.clusterEdgeFade ?: true)
             val created = ClusterBlit(l.codecWidth, l.codecHeight, l.left, l.top, l.contentWidth, l.contentHeight,
                 onShown = {
                     ClusterLog.i("picture on the tile: ${l.contentWidth}x${l.contentHeight} from ${l.left},${l.top} " +

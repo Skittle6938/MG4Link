@@ -23,4 +23,6 @@
         <item quantity="one">%d durak daha</item>
         <item quantity="other">%d durak daha</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Gösterge panelinde yumuşak kenarlar</string>
+    <string name="dset_cluster_edge_fade_summary">Ek harita ve gelişmiş yol tarifi gösterge panelinin arka planına yumuşakça karışır. Kapalı: ana harita gibi yuvarlatılmış köşeli keskin bir kenar.</string>
 </resources>

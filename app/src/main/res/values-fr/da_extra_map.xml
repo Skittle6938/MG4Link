@@ -23,4 +23,6 @@
         <item quantity="one">%d autre étape</item>
         <item quantity="other">%d autres étapes</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Bords en fondu sur le combiné</string>
+    <string name="dset_cluster_edge_fade_summary">La carte supplémentaire et le guidage avancé se fondent dans le fond du combiné. Désactivé : un bord net aux coins arrondis, comme la carte principale.</string>
 </resources>

@@ -23,4 +23,6 @@
         <item quantity="one">%d altra tappa</item>
         <item quantity="other">altre %d tappe</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Bordi sfumati sul quadro strumenti</string>
+    <string name="dset_cluster_edge_fade_summary">La mappa aggiuntiva e la guida avanzata sfumano nello sfondo del quadro strumenti. Disattivato: un bordo netto con angoli arrotondati, come la mappa principale.</string>
 </resources>

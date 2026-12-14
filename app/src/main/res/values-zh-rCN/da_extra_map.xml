@@ -22,4 +22,6 @@
     <plurals name="cluster_guidance_more_stops">
         <item quantity="other">另外 %d 站</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">仪表盘边缘渐隐</string>
+    <string name="dset_cluster_edge_fade_summary">附加地图和高级导航的边缘渐隐到仪表盘背景中。关闭：与主地图一样的清晰边缘和圆角。</string>
 </resources>

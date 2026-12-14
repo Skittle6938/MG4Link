@@ -23,4 +23,6 @@
         <item quantity="one">%d more stop</item>
         <item quantity="other">%d more stops</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Faded edges on the cluster</string>
+    <string name="dset_cluster_edge_fade_summary">The extra map and the advanced guidance fade into the cluster\'s background. Off: a sharp edge with rounded corners, like the main map.</string>
 </resources>

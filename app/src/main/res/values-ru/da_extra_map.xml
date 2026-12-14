@@ -25,4 +25,6 @@
         <item quantity="many">ещё %d остановок</item>
         <item quantity="other">ещё %d остановки</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Размытые края на приборной панели</string>
+    <string name="dset_cluster_edge_fade_summary">Дополнительная карта и расширенная навигация плавно переходят в фон приборной панели. Выключено: чёткий край со скруглёнными углами, как у основной карты.</string>
 </resources>

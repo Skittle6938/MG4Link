@@ -57,6 +57,16 @@ class ClusterGuidanceCardTest {
         assertEquals(0.0, ClusterGuidanceCard.exitBearing(180, clockwise = false), 0.0)
     }
 
+    @Test fun `with the fade off, a sharp edge with the rounded corners (#108)`() {
+        val sharp = Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888).also { ClusterGuidanceCard.backdrop(it, fade = false) }
+        assertEquals(255, Color.alpha(sharp.getPixel(0, 130)))
+        assertEquals(255, Color.alpha(sharp.getPixel(130, 0)))
+        assertEquals(Color.TRANSPARENT, sharp.getPixel(0, 0))
+        assertEquals(255, Color.alpha(sharp.getPixel(130, 130)))
+        val faded = Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888).also { ClusterGuidanceCard.backdrop(it) }
+        assertTrue(Color.alpha(faded.getPixel(0, 130)) < 16)
+    }
+
     @Test fun `drawn on black that fades out at the edges, hiding the car's own guidance`() {
         val app = RuntimeEnvironment.getApplication()
         val card = ClusterGuidanceCard.render(app, state(route), 260, now = 0L)

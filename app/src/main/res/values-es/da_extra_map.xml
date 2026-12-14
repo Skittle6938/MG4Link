@@ -23,4 +23,6 @@
         <item quantity="one">%d parada más</item>
         <item quantity="other">%d paradas más</item>
     </plurals>
+    <string name="dset_cluster_edge_fade">Bordes difuminados en el cuadro</string>
+    <string name="dset_cluster_edge_fade_summary">El mapa adicional y el guiado avanzado se funden con el fondo del cuadro. Desactivado: un borde nítido con esquinas redondeadas, como el mapa principal.</string>
 </resources>

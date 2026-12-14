@@ -43,6 +43,7 @@ object PhoneProfiles {
         "cluster-map-dpi",
         "tile-map-dpi",
         "cluster-arrival-battery",
+        Settings.KEY_CLUSTER_EDGE_FADE, // edges faded or sharp on the cluster (#108)
         "cluster-media",
         "cluster-advanced-guidance",  // in place of the extra map on the cluster
         "ev-min-charger-arrival-percent", // charging margins sent to Maps (sensor 26): the driver's choice

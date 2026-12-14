@@ -111,7 +111,7 @@ internal object ClusterGuidanceCard {
     fun render(context: Context, state: State, side: Int, now: Long = System.currentTimeMillis()): Bitmap {
         val k = side / 260f
         val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-        backdrop(bitmap)
+        backdrop(bitmap, runCatching { com.andrerinas.openheadunit.App.provide(context).settings.clusterEdgeFade }.getOrDefault(true))
         val c = Canvas(bitmap)
         c.scale(k, k)
         val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
@@ -307,13 +307,14 @@ internal object ClusterGuidanceCard {
 
     /**
      * Black under the card, so the car's own guidance text and arrow do not show through (#108),
-     * with the extra map's rounded corners and edge fade to transparent (#86).
+     * with the extra map's rounded corners and edge fade to transparent (#86), or a sharp edge
+     * without [fade] (#108).
      */
-    internal fun backdrop(bitmap: Bitmap) {
+    internal fun backdrop(bitmap: Bitmap, fade: Boolean = true) {
         val side = bitmap.width
         val k = side / 260f
         val radius = ClusterVideo.CLUSTER_CORNER * k
-        val fade = ClusterVideo.CLUSTER_FADE * k
+        val width = ClusterVideo.CLUSTER_FADE * k
         val half = side / 2f
         val pixels = IntArray(side * side)
         for (y in 0 until side) for (x in 0 until side) {
@@ -321,7 +322,8 @@ internal object ClusterGuidanceCard {
             val qx = abs(x + 0.5f - half) - (half - radius)
             val qy = abs(y + 0.5f - half) - (half - radius)
             val dist = hypot(max(qx, 0f), max(qy, 0f)) + min(max(qx, qy), 0f) - radius
-            val alpha = (-dist / fade).coerceIn(0f, 1f)
+            // Faded over its width, or a one-pixel soft edge as the map's corners.
+            val alpha = (if (fade) -dist / width else 0.5f - dist).coerceIn(0f, 1f)
             pixels[y * side + x] = (alpha * 255f).roundToInt() shl 24
         }
         bitmap.setPixels(pixels, 0, side, 0, 0, side, side)
