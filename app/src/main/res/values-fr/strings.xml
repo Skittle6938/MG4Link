@@ -127,22 +127,22 @@
 
     <string name="media_session_aa_status_placeholder">Connected</string>
     <string name="nav_action_unknown">Action</string>
-    <string name="nav_action_depart">Depart</string>
-    <string name="nav_action_name_change">Name change</string>
-    <string name="nav_action_slight_turn">Slight turn</string>
-    <string name="nav_action_turn">Turn</string>
-    <string name="nav_action_sharp_turn">Sharp turn</string>
-    <string name="nav_action_uturn">U-turn</string>
-    <string name="nav_action_on_ramp">Enter road</string>
-    <string name="nav_action_off_ramp">Exit ramp</string>
-    <string name="nav_action_merge">Merge</string>
-    <string name="nav_action_roundabout_enter">Enter roundabout</string>
-    <string name="nav_action_roundabout_exit">Exit roundabout</string>
-    <string name="nav_action_roundabout">Roundabout</string>
-    <string name="nav_action_straight">Straight</string>
+    <string name="nav_action_depart">Départ</string>
+    <string name="nav_action_name_change">Changement de route</string>
+    <string name="nav_action_slight_turn">Tourner légèrement</string>
+    <string name="nav_action_turn">Tourner</string>
+    <string name="nav_action_sharp_turn">Tourner franchement</string>
+    <string name="nav_action_uturn">Demi-tour</string>
+    <string name="nav_action_on_ramp">Entrée sur la voie</string>
+    <string name="nav_action_off_ramp">Sortie</string>
+    <string name="nav_action_merge">Insertion</string>
+    <string name="nav_action_roundabout_enter">Entrer dans le rond-point</string>
+    <string name="nav_action_roundabout_exit">Sortir du rond-point</string>
+    <string name="nav_action_roundabout">Rond-point</string>
+    <string name="nav_action_straight">Tout droit</string>
     <string name="nav_action_ferry">Ferry</string>
     <string name="nav_action_ferry_train">Ferry / train</string>
-    <string name="nav_action_destination">Arrival</string>
+    <string name="nav_action_destination">Arrivée</string>
     <!-- Debug-only: deliberately corrupts the projected video stream so the reassembler's
          failure paths can be exercised on a unit that is working correctly. Not translated on
          purpose - it is a developer tool and the terms are protocol terms. -->
