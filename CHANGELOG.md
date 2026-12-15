@@ -1,3 +1,10 @@
+# MG4Link 2.3.1-beta12
+
+- The extra map can be lent by any app that asks for it, not only MG4 Dash (#107).
+- Consumption learning and the trip log now accept a trip of 10 km *or* 8 % of battery used, either one.
+- Battery preheat: leaving a charging stop for one further than the lead time switches the heating off, then on again in time for the next charger (#111).
+- Every language is now fully translated, including the guidance manoeuvres on the cluster in French (#108).
+
 # MG4Link 2.3.1-beta11
 
 - New *Faded edges on the cluster* setting (advanced, on by default): turn it off for a sharp edge with rounded corners on the extra map and the advanced guidance, like the main map (#108).
