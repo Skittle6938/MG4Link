@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Hartă suplimentară</string>
+    <string name="dset_extra_map_summary">O a doua hartă Android Auto, mai mică, doar cu harta și ghidarea, pentru bordul de instrumente sau altă aplicație. De la următoarea conexiune.</string>
+    <string name="dset_map_target">Unde se afișează</string>
+    <string name="dset_map_target_summary">Bord: pe pagina de navigare a bordului de instrumente. Altă aplicație: în panoul altei aplicații, cum ar fi MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Bord</string>
+    <string name="dset_map_target_dash">Altă aplicație</string>
+    <string name="dset_map_theme">Tema hărții suplimentare</string>
+    <string name="dset_map_theme_summary">Automat urmează modul de noapte al Android Auto, fără reconectare. Waze desenează mereu această hartă întunecată.</string>
+    <string name="dset_map_theme_auto">Automat</string>
+    <string name="dset_map_theme_light">Luminoasă</string>
+    <string name="dset_map_theme_dark">Întunecată</string>
+    <string name="dset_cluster_map_size">Dimensiunea hărții suplimentare</string>
+    <string name="dset_cluster_map_size_summary">Mai mic: panouri și text mai mici, mai multă hartă vizibilă. 120 și 160 dpi sunt cele mai clare. Se setează separat pentru bord și pentru cealaltă aplicație. De la următoarea conexiune.</string>
+    <string name="dset_cluster_arrival">Baterie la sosire</string>
+    <string name="dset_cluster_arrival_summary">Adaugă pe harta suplimentară bateria estimată la următoarea oprire: prognoza proprie Google Maps când Maps a trimis una, altfel estimarea MG4Link din modelul de consum pe care îl trimite către Maps.</string>
+    <string name="dset_cluster_guidance">Ghidare avansată în bord</string>
+    <string name="dset_cluster_guidance_summary">În locul săgeților mașinii: următorul viraj, următoarea oprire de încărcare din Maps cu nivelurile bateriei și orele, și destinația. Nu împreună cu harta suplimentară în bord.</string>
+    <string name="cluster_guidance_destination">Destinație</string>
+    <string name="cluster_guidance_charge">încărcare %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">încă %d oprire</item>
+        <item quantity="few">încă %d opriri</item>
+        <item quantity="other">încă %d de opriri</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">Margini estompate în bord</string>
+    <string name="dset_cluster_edge_fade_summary">Harta suplimentară și ghidarea avansată se estompează în fundalul bordului. Oprit: margine clară cu colțuri rotunjite, ca la harta principală.</string>
+</resources>

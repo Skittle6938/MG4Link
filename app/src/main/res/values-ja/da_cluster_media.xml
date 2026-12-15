@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">メーターに曲を表示（試験的）</string>
+    <string name="dset_cluster_media_summary">Android Auto で再生中のジャケット、曲名、アーティストをメーターのメディアページに表示します。メーターにメディアページがある車向けです（#76）。</string>
+</resources>

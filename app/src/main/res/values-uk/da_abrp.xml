@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Дані наживо в ABRP</string>
+    <string name="dset_abrp_summary">Передає заряд, потужність, швидкість і положення в A Better Routeplanner через власне інтернет-з\'єднання автомобіля (T-box), щоб ABRP планував від реального рівня заряду. Приблизно кожні 10 с під час руху, рідше на стоянці. Використовує мобільні дані автомобіля.</string>
+    <string name="dset_abrp_token">Токен ABRP</string>
+    <string name="dset_abrp_token_summary">У застосунку ABRP: налаштування вашого автомобіля, Live data, потім Generic. Скопіюйте показаний там токен.</string>
+    <string name="dset_abrp_key">API-ключ ABRP</string>
+    <string name="dset_abrp_key_summary">Ідентифікує MG4Link в ABRP. Залиште як є, якщо не використовуєте власний ключ телеметрії. Якщо ABRP часто відхиляє дані, створіть власний безкоштовний ключ телеметрії на abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Не задано</string>
+    <string name="dset_abrp_token_hint">Вставте сюди токен ABRP</string>
+    <string name="dset_abrp_save">Зберегти</string>
+    <string name="dset_abrp_test">Перевірити</string>
+    <string name="dset_abrp_token_empty">Спочатку введіть токен.</string>
+    <string name="dset_abrp_testing">Надсилання одного показу в ABRP…</string>
+    <string name="dset_abrp_test_ok">ABRP прийняв дані: тепер ваш автомобіль має показувати дані наживо в ABRP.</string>
+    <string name="dset_abrp_test_refused">ABRP відхилив дані (%1$s). Перевірте токен.</string>
+    <string name="dset_abrp_test_rate">ABRP зараз отримує забагато даних за ключем MG4Link. Спробуйте ще раз за хвилину або використайте власний ключ телеметрії.</string>
+    <string name="dset_abrp_test_offline">В автомобілі зараз немає інтернету (T-box без сигналу або пакет даних вичерпано). Токен збережено, а дані буде надіслано, щойно з\'явиться з\'єднання.</string>
+    <string name="dset_abrp_test_no_soc">Автомобіль ще не передав рівень заряду. Спробуйте ще раз за кілька секунд.</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Date live către ABRP</string>
+    <string name="dset_abrp_summary">Trimite nivelul de încărcare, puterea, viteza și poziția către A Better Routeplanner prin conexiunea la internet proprie a mașinii (T-box), astfel încât ABRP planifică pornind de la nivelul real al bateriei. Cam la fiecare 10 s în timpul mersului, mai rar când mașina e parcată. Folosește datele mobile ale mașinii.</string>
+    <string name="dset_abrp_token">Token ABRP</string>
+    <string name="dset_abrp_token_summary">În aplicația ABRP: setările mașinii tale, Live data, apoi Generic. Copiază tokenul afișat acolo.</string>
+    <string name="dset_abrp_key">Cheie API ABRP</string>
+    <string name="dset_abrp_key_summary">Identifică MG4Link la ABRP. Las-o așa, dacă nu folosești propria cheie de telemetrie. Dacă ABRP refuză des datele, creează-ți gratuit propria cheie de telemetrie pe abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Nesetat</string>
+    <string name="dset_abrp_token_hint">Lipește aici tokenul ABRP</string>
+    <string name="dset_abrp_save">Salvează</string>
+    <string name="dset_abrp_test">Testează</string>
+    <string name="dset_abrp_token_empty">Introdu mai întâi tokenul.</string>
+    <string name="dset_abrp_testing">Se trimite o citire către ABRP…</string>
+    <string name="dset_abrp_test_ok">ABRP a acceptat citirea: mașina ta ar trebui să afișeze acum date live în ABRP.</string>
+    <string name="dset_abrp_test_refused">ABRP a refuzat citirea (%1$s). Verifică tokenul.</string>
+    <string name="dset_abrp_test_rate">ABRP primește acum prea multe citiri pe cheia MG4Link. Încearcă din nou peste un minut sau folosește propria cheie de telemetrie.</string>
+    <string name="dset_abrp_test_offline">Momentan nu există internet în mașină (T-box fără semnal sau abonament de date epuizat). Tokenul este păstrat, iar citirile pleacă imediat ce există conexiune.</string>
+    <string name="dset_abrp_test_no_soc">Mașina nu a transmis încă nivelul de încărcare. Încearcă din nou peste câteva secunde.</string>
+</resources>

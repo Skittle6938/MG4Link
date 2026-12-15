@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Hartă suplimentară</string>
+    <string name="dset_section_cluster">Bord de instrumente</string>
+    <string name="dset_section_maps_battery">Baterie și încărcare</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Baterie</string>
+    <string name="dset_car_pulldown_swi68">Pe SWI68, bannerul de apel primit al mașinii apare din nou peste Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (standard)</string>
+    <string name="dset_section_connection">Conexiune</string>
+    <string name="dset_section_phones">Telefoane</string>
+    <string name="dset_section_car_wifi">Wi-Fi-ul mașinii</string>
+    <string name="dset_section_dongle">Adaptor wireless (dongle)</string>
+    <string name="dset_section_audio">Audio</string>
+    <string name="dset_section_voice">Voce</string>
+    <string name="dset_section_music">Muzică</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Ajutor</string>
+    <string name="dset_section_reset">Resetare</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Beállítások telefononként</string>
+    <string name="dset_phone_profiles_summary">Minden telefon megtartja a saját kijelzőbeállításait, a vezeték nélküli Android Autót és az Indítás az autóval beállítást: a telefont a Kapcsolat, a Kijelző és a Google Maps tetején kell kiválasztani. A hang és az autó Wi-Fi-je közös marad.</string>
+    <string name="dset_settings_of">Beállítások ehhez:</string>
+    <string name="dset_settings_of_connection_summary">A Kapcsolat rész az itt kiválasztott telefoné. Az oldal többi része minden telefonnál ugyanaz.</string>
+    <string name="dset_settings_of_display_summary">Ez az egész oldal az itt kiválasztott telefoné, és visszatér, amikor az csatlakozik.</string>
+    <string name="dset_other_phones">Egyéb telefonok</string>
+    <string name="dset_other_phones_summary">Egyéb telefonok azok, amelyeknek még nincsenek saját beállításaik: az először csatlakozó telefon ezekből indul.</string>
+    <string name="dset_phone_connected">%1$s (csatlakoztatva)</string>
+    <string name="dset_phone_unnamed">Névtelen telefon</string>
+    <string name="dset_take_screen">Android Auto megjelenítése csatlakozáskor</string>
+    <string name="dhome_phones_usb_only">Ezek a telefonok csak USB-re vannak állítva: Beállítások, Kapcsolat.</string>
+    <string name="dset_take_screen_summary">Nem: az Android Auto a háttérben csatlakozik, a képernyő átvétele nélkül, és más launcherekben Android Auto forrásként jelenik meg. Igen: átveszi a képernyőt.</string>
+    <string name="dset_settings_of_maps_summary">A töltési tartalékok és a kiegészítő térkép az itt kiválasztott telefoné, és visszatérnek, amikor az csatlakozik. Az oldal többi része minden telefonnál ugyanaz.</string>
+</resources>

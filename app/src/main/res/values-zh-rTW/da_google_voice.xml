@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Google 語音</string>
+    <string name="dset_google_voice_install">安裝</string>
+    <string name="dset_google_voice_installed">已安裝</string>
+    <string name="dset_google_voice_no_store">車輛未安裝 Aptoide。</string>
+    <string name="dset_assistant_voice">App 指令語音</string>
+    <string name="dset_assistant_voice_summary">選擇由哪個引擎朗讀 MG4 Dash 等 App 傳送給手機助理的指令。</string>
+    <string name="dset_google_voice_recommended">Google 語音（建議）</string>
+    <string name="dset_google_voice_options">從 Aptoide 或其他相容商店安裝。已安裝的版本也可使用。</string>
+    <string name="dset_pico_voice_summary">來自 GitHub 的選用引擎。助理可能會聽錯某些目的地。</string>
+    <string name="dset_pico_voice_downloading">正在下載 Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Pico TTS 已安裝。</string>
+    <string name="dset_pico_voice_failed">無法安裝 Pico TTS。可用 USB 隨身碟從 MG4Link 的 GitHub Releases 安裝其 APK。</string>
+    <string name="dset_section_app_voice">App 語音指令</string>
+    <string name="dset_app_voice_note">僅適用於以語音操作手機助理的 App，例如 MG4 Dash 將目的地傳送到 Google Maps。大多數駕駛不需要此功能，也不需要安裝這些語音。</string>
+    <string name="dset_app_voice_off">關閉</string>
+</resources>

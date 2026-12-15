@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">Підключити телефон</string>
+    <string name="da_open">Відкрити Android Auto</string>
+    <string name="da_connecting">Підключення до телефону…</string>
+    <string name="da_waiting_after_disconnect">Підготовка до перепідключення… %1$ds</string>
+    <string name="da_wireless">БЕЗДРОТОВИЙ ANDROID AUTO</string>
+    <string name="da_update">Оновлення</string>
+    <string name="da_update_install">Установити %1$s</string>
+    <string name="da_update_hint_checking">Пошук оновлення…</string>
+    <string name="da_update_hint_current">Версія %1$s</string>
+    <string name="da_update_hint_up_to_date">Версія %1$s · актуальна</string>
+    <string name="da_update_hint_up_to_date_beta">Версія %1$s · актуальна, з урахуванням бета-версій</string>
+    <string name="da_update_hint_available">Доступна нова версія</string>
+    <string name="da_update_hint_available_beta">Доступна нова бета-версія</string>
+    <string name="da_update_hint_failed">Версія %1$s · не вдалося перевірити</string>
+    <string name="da_pair">Створити пару з телефоном</string>
+    <string name="da_no_paired">Спершу створіть пару між телефоном Android і автомобілем. Поверніться сюди після завершення.</string>
+    <string name="da_bluetooth_off">Увімкніть Bluetooth у налаштуваннях автомобіля, щоб підключити телефон.</string>
+    <string name="da_system_settings">Налаштування Bluetooth</string>
+    <string name="da_device">Телефон Android</string>
+    <string name="da_hybrid_bt_music_needed">Під\'єднайте телефон до Bluetooth автомобіля для музики й дзвінків (гібридний режим). Інакше вони можуть залишитися на телефоні.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Zeneszám a műszerfalon (kísérleti)</string>
+    <string name="dset_cluster_media_summary">Megjeleníti az Android Autón szóló dal borítóját, címét és előadóját a műszerfal média oldalán. Olyan autókhoz, amelyek műszerfalán van média oldal (#76).</string>
+</resources>

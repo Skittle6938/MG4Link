@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Трек на панелі приладів (експериментально)</string>
+    <string name="dset_cluster_media_summary">Показує обкладинку, назву й виконавця треку, що грає через Android Auto, на медіасторінці панелі приладів. Для автомобілів, панель приладів яких має медіасторінку (#76).</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">Conectează telefonul</string>
+    <string name="da_open">Deschide Android Auto</string>
+    <string name="da_connecting">Se conectează la telefon…</string>
+    <string name="da_waiting_after_disconnect">Se pregătește reconectarea… %1$ds</string>
+    <string name="da_wireless">ANDROID AUTO WIRELESS</string>
+    <string name="da_update">Actualizări</string>
+    <string name="da_update_install">Instalează %1$s</string>
+    <string name="da_update_hint_checking">Se caută o actualizare…</string>
+    <string name="da_update_hint_current">Versiunea %1$s</string>
+    <string name="da_update_hint_up_to_date">Versiunea %1$s · la zi</string>
+    <string name="da_update_hint_up_to_date_beta">Versiunea %1$s · la zi, inclusiv beta</string>
+    <string name="da_update_hint_available">Versiune nouă disponibilă</string>
+    <string name="da_update_hint_available_beta">Beta nouă disponibilă</string>
+    <string name="da_update_hint_failed">Versiunea %1$s · verificare eșuată</string>
+    <string name="da_pair">Asociază un telefon</string>
+    <string name="da_no_paired">Asociază mai întâi telefonul Android cu mașina. Revino aici după ce asocierea este gata.</string>
+    <string name="da_bluetooth_off">Pornește Bluetooth în setările mașinii pentru a conecta telefonul.</string>
+    <string name="da_system_settings">Setări Bluetooth</string>
+    <string name="da_device">Telefon Android</string>
+    <string name="da_hybrid_bt_music_needed">Conectează telefonul la Bluetooth-ul mașinii pentru muzică și apeluri (mod hibrid). Altfel pot rămâne pe telefon.</string>
+</resources>

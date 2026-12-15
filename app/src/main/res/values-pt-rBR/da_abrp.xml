@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Dados ao vivo para o ABRP</string>
+    <string name="dset_abrp_summary">Envia a carga, a potência, a velocidade e a posição para o A Better Routeplanner pela conexão de internet do próprio carro (T-box), para que o ABRP planeje a partir do nível real da bateria. Cerca de a cada 10 s em movimento, menos quando estacionado. Usa os dados móveis do carro.</string>
+    <string name="dset_abrp_token">Token do ABRP</string>
+    <string name="dset_abrp_token_summary">No app ABRP: configurações do seu carro, Live data e depois Generic. Copie o token exibido ali.</string>
+    <string name="dset_abrp_key">Chave de API do ABRP</string>
+    <string name="dset_abrp_key_summary">Identifica o MG4Link para o ABRP. Deixe como está, a menos que use sua própria chave de telemetria. Se o ABRP recusar os dados com frequência, crie sua própria chave de telemetria gratuita em abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Não definido</string>
+    <string name="dset_abrp_token_hint">Cole o token do ABRP aqui</string>
+    <string name="dset_abrp_save">Salvar</string>
+    <string name="dset_abrp_test">Testar</string>
+    <string name="dset_abrp_token_empty">Digite o token primeiro.</string>
+    <string name="dset_abrp_testing">Enviando uma leitura ao ABRP…</string>
+    <string name="dset_abrp_test_ok">O ABRP aceitou a leitura: seu carro já deve mostrar dados ao vivo no ABRP.</string>
+    <string name="dset_abrp_test_refused">O ABRP recusou a leitura (%1$s). Verifique o token.</string>
+    <string name="dset_abrp_test_rate">O ABRP está recebendo leituras demais na chave do MG4Link agora. Tente de novo em um minuto ou use sua própria chave de telemetria.</string>
+    <string name="dset_abrp_test_offline">Sem internet no carro agora (T-box sem sinal ou plano de dados esgotado). O token fica salvo e as leituras são enviadas assim que houver conexão.</string>
+    <string name="dset_abrp_test_no_soc">O carro ainda não informou o nível de carga. Tente de novo em alguns segundos.</string>
+</resources>

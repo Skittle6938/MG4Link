@@ -36,7 +36,7 @@
     <string name="notification_projection_active">Android Auto wird projiziert</string>
     <string name="shortcut_connect_title">Verbinden</string>
     <string name="shortcut_connect_desc">Mit letztem Handy verbinden</string>
-    <string name="shortcut_selfmode_title">Self Mode</string>
+    <string name="shortcut_selfmode_title">Eigenständiger Modus</string>
     <string name="shortcut_selfmode_desc">Android Auto auf diesem Gerät starten</string>
     <string name="shortcut_disconnect_title">Trennen</string>
     <string name="shortcut_disconnect_desc">Aktuelle Sitzung beenden</string>
@@ -124,7 +124,7 @@
     <string name="hotspot_config_unreadable_toast">Hotspot-Name konnte nicht ausgelesen werden. Bitte manuell in den Einstellungen eintragen.</string>
 
 
-    <string name="battery_net_capacity_kwh">Net capacity (kWh)</string>
+    <string name="battery_net_capacity_kwh">Nettokapazität (kWh)</string>
     <string name="battery_net_capacity_enter">Nutzbare Kapazität der Batterie im Neuzustand, in kWh.</string>
     <string name="battery_soh_percent">Batteriezustand (SOH, %)</string>
     <string name="battery_value_kwh">%1$.1f kWh</string>
@@ -132,23 +132,23 @@
     <string name="battery_live_energy_value">%1$.1f / %2$.1f kWh</string>
     <string name="battery_live_from_car">Vom Auto</string>
     <string name="da_no_connected_bluetooth">Derzeit ist kein Telefon mit dem Bluetooth des Autos verbunden. Verbinden Sie Ihr Telefon zuerst im Bluetooth-Menü des MG und versuchen Sie Android Auto dann erneut.</string>
-    <string name="launcher_aa_click_service_label">MG4Link launcher Android Auto shortcut</string>
+    <string name="launcher_aa_click_service_label">Android-Auto-Verknüpfung des MG4Link-Launchers</string>
     <string name="launcher_aa_click_service_description">Opens MG4Link when the inactive Android Auto button on the MG4 launcher is tapped.</string>
     <string name="ota_status_idle">Noch nicht nach Updates gesucht</string>
     <string name="ota_status_checking">Suche nach Updates…</string>
-    <string name="ota_status_up_to_date">You are up to date</string>
+    <string name="ota_status_up_to_date">Auf dem neuesten Stand</string>
     <string name="ota_status_update_available">Update verfügbar: %1$s</string>
     <string name="ota_status_check_failed_detail">Update-Prüfung fehlgeschlagen (%1$s)</string>
-    <string name="ota_dialog_title">OTA update</string>
+    <string name="ota_dialog_title">OTA-Update</string>
     <string name="ota_dialog_check_failed_message">Update-Prüfung fehlgeschlagen. Internet- und GitHub-Zugang prüfen.</string>
     <string name="ota_dialog_download_started_message">Version %1$s wird heruntergeladen…</string>
     <string name="ota_error_no_hash">Die Version hat keine .sha256-Datei für die APK</string>
-    <string name="ota_error_invalid_hash">Invalid SHA-256 file</string>
+    <string name="ota_error_invalid_hash">Ungültige SHA-256-Datei</string>
     <string name="ota_error_no_release">Keine GitHub-Version gefunden</string>
     <string name="ota_error_no_apk">Die Version enthält keine APK</string>
     <string name="ota_progress_preparing">Download wird vorbereitet…</string>
-    <string name="ota_progress_downloading">Downloading… %1$d%% (%2$s / %3$s)</string>
-    <string name="ota_progress_running_unknown">Downloading… %1$s received</string>
+    <string name="ota_progress_downloading">Wird heruntergeladen… %1$d%% (%2$s / %3$s)</string>
+    <string name="ota_progress_running_unknown">Wird heruntergeladen… %1$s empfangen</string>
     <string name="ota_progress_verified">Geprüft. Installation startet…</string>
     <string name="ota_progress_failed_reason">Download fehlgeschlagen (%1$s).</string>
     <string name="ota_action_refresh">Aktualisieren</string>

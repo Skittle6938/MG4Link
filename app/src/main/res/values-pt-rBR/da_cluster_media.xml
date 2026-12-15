@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Faixa no painel de instrumentos (experimental)</string>
+    <string name="dset_cluster_media_summary">Mostra a capa, o título e o artista em reprodução no Android Auto na página de mídia do painel de instrumentos. Para carros cujo painel tem uma página de mídia (#76).</string>
+</resources>

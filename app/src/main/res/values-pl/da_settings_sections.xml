@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Dodatkowa mapa</string>
+    <string name="dset_section_cluster">Zestaw wskaźników</string>
+    <string name="dset_section_maps_battery">Bateria i ładowanie</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Bateria</string>
+    <string name="dset_car_pulldown_swi68">W SWI68 baner połączenia przychodzącego samochodu znów wyświetla się wtedy nad Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (standardowo)</string>
+    <string name="dset_section_connection">Połączenie</string>
+    <string name="dset_section_phones">Telefony</string>
+    <string name="dset_section_car_wifi">Wi-Fi samochodu</string>
+    <string name="dset_section_dongle">Adapter bezprzewodowy (dongle)</string>
+    <string name="dset_section_audio">Dźwięk</string>
+    <string name="dset_section_voice">Głos</string>
+    <string name="dset_section_music">Muzyka</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Pomoc</string>
+    <string name="dset_section_reset">Resetowanie</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Dodatkowa mapa</string>
+    <string name="dset_extra_map_summary">Druga, mniejsza mapa Android Auto, tylko z mapą i nawigacją, dla zestawu wskaźników lub innej aplikacji. Od następnego połączenia.</string>
+    <string name="dset_map_target">Gdzie ją wyświetlać</string>
+    <string name="dset_map_target_summary">Zestaw wskaźników: na stronie nawigacji zestawu wskaźników. Inna aplikacja: w kafelku innej aplikacji, np. MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Zestaw wskaźników</string>
+    <string name="dset_map_target_dash">Inna aplikacja</string>
+    <string name="dset_map_theme">Motyw dodatkowej mapy</string>
+    <string name="dset_map_theme_summary">Automatycznie: zgodnie z trybem nocnym Android Auto, bez ponownego łączenia. Waze zawsze rysuje tę mapę w ciemnym motywie.</string>
+    <string name="dset_map_theme_auto">Automatycznie</string>
+    <string name="dset_map_theme_light">Jasny</string>
+    <string name="dset_map_theme_dark">Ciemny</string>
+    <string name="dset_cluster_map_size">Rozmiar dodatkowej mapy</string>
+    <string name="dset_cluster_map_size_summary">Niżej: mniejsze panele i tekst, więcej widocznej mapy. 120 i 160 dpi są najostrzejsze. Ustawiane osobno dla zestawu wskaźników i innej aplikacji. Od następnego połączenia.</string>
+    <string name="dset_cluster_arrival">Bateria po dotarciu</string>
+    <string name="dset_cluster_arrival_summary">Dodaje do dodatkowej mapy przewidywany poziom baterii na następnym postoju: prognozę Google Maps, jeśli Maps ją przesłało, w przeciwnym razie szacunek MG4Link z modelu zużycia, który wysyła do Maps.</string>
+    <string name="dset_cluster_guidance">Rozszerzona nawigacja na zestawie wskaźników</string>
+    <string name="dset_cluster_guidance_summary">Zamiast strzałek samochodu: następny skręt, następny postój na ładowanie w Maps z poziomami baterii i godzinami oraz cel podróży. Niedostępne przy dodatkowej mapie na zestawie wskaźników.</string>
+    <string name="cluster_guidance_destination">Cel</string>
+    <string name="cluster_guidance_charge">ładowanie %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">jeszcze %d postój</item>
+        <item quantity="few">jeszcze %d postoje</item>
+        <item quantity="many">jeszcze %d postojów</item>
+        <item quantity="other">jeszcze %d postoju</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">Wygaszone krawędzie na zestawie wskaźników</string>
+    <string name="dset_cluster_edge_fade_summary">Dodatkowa mapa i rozszerzona nawigacja przechodzą płynnie w tło zestawu wskaźników. Wyłączone: ostra krawędź z zaokrąglonymi rogami, jak na mapie głównej.</string>
+</resources>

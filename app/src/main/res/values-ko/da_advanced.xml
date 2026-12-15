@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">고급 옵션</string>
+    <string name="dset_battery_waiting">차량을 기다리는 중…</string>
+    <string name="dset_first_call_delay">휴대전화 첫 호출까지 대기</string>
+    <string name="dset_first_call_delay_summary">차량이 시동될 때 휴대전화가 아직 Bluetooth로 연결되지 않았으면 MG4Link가 이 시간 후에 호출합니다. 15초면 차량이 스스로 다시 연결할 시간이 충분합니다. 차량이 다시 연결하지 않는다면 짧게 설정할수록 빨리 연결됩니다.</string>
+    <string name="dset_wait_bt_links">차량 Bluetooth 대기</string>
+    <string name="dset_wait_bt_links_summary">Android Auto를 시작하기 전에 차량이 휴대전화의 Bluetooth 연결을 마칠 때까지 최대 5초 기다립니다. 자동으로 재생되는 음악이 휴대전화 스피커가 아닌 차량에서 나오도록 합니다.</string>
+    <string name="dset_dongle_bt_guard">Android Auto 동글 우선(실험적)</string>
+    <string name="dset_dongle_bt_guard_summary">무선 Android Auto 어댑터(동글) 전용입니다. 시동 시 차량이 아래에서 설정한 시간만큼 기다린 후 휴대전화를 Bluetooth로 연결하여 어댑터가 먼저 연결되도록 합니다. 어댑터가 없으면 끈 상태로 두세요.</string>
+    <string name="dset_dongle_wait">동글 우선: 대기 시간</string>
+    <string name="dset_dongle_wait_summary">평소처럼 휴대전화를 Bluetooth로 연결하기 전에 차량이 동글을 통한 Android Auto를 기다리는 시간입니다. 위 옵션이 켜져 있을 때만 적용됩니다.</string>
+    <string name="dset_keep_car_wifi">차량 Wi-Fi 유지(실험적)</string>
+    <string name="dset_keep_car_wifi_summary">네트워크가 허용하면 무선 Android Auto 중에도 인터넷용으로 차량 Wi-Fi 연결을 유지합니다.</string>
+    <string name="dset_keep_car_wifi_explain">차량이 채널 36~48의 5 GHz Wi-Fi 네트워크(예: 집 공유기)에 연결되어 있으면 인터넷 연결을 유지하고, 무선 Android Auto 핫스팟을 같은 채널에서 엽니다. 차량의 Wi-Fi 무선 장치는 하나뿐이므로 짧은 끊김의 원인인 채널 전환이 필요 없어집니다.\n\n주행 중에 차량 Wi-Fi를 켜면 알려진 네트워크에 접속할 시간이 30초 주어집니다. 검색하는 동안 Android Auto가 몇 초간 끊길 수 있으며, 핫스팟을 네트워크 채널로 옮겨야 하면 약 15초간 끊깁니다. MG4Link는 해당 네트워크(예: 휴대전화 핫스팟)의 채널을 기억하므로 다음 핫스팟은 처음부터 그 채널에서 열립니다.\n\n다른 채널이나 2.4 GHz에서는, 또는 주행 중 차량이 네트워크를 잃는 즉시 차량 Wi-Fi는 평소처럼 꺼집니다. 채널을 함께 쓰는 동안 Android Auto의 대역폭이 약간 줄어들 수 있습니다.\n\n위에 설명한 것 외의 불안정한 현상(연결 중 등)이 있으면 로그와 함께 GitHub에 알려 주세요.</string>
+    <string name="dset_keep_car_wifi_enable">사용</string>
+    <string name="dset_reset_settings">기본 설정</string>
+    <string name="dset_reset_settings_summary">MG4Link의 모든 설정을 기본값으로 되돌립니다.</string>
+    <string name="dset_reset_settings_button">초기화</string>
+    <string name="dset_reset_settings_message">실험적 옵션을 포함해 MG4Link의 모든 설정이 기본값으로 돌아갑니다. 휴대전화, 처음 시작할 때 마친 단계, MG4Link가 차량에 대해 학습한 내용, ABRP 토큰은 유지됩니다.</string>
+    <string name="dset_reset_settings_done">설정을 기본값으로 초기화했습니다</string>
+</resources>

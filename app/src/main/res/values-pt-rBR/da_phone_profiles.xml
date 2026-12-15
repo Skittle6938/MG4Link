@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Configurações por telefone</string>
+    <string name="dset_phone_profiles_summary">Cada telefone guarda suas próprias configurações de tela, Android Auto sem fio e Iniciar com o carro: escolha o telefone no topo de Conexão, Tela e Google Maps. O som e o Wi-Fi do carro continuam compartilhados.</string>
+    <string name="dset_settings_of">Configurações de</string>
+    <string name="dset_settings_of_connection_summary">A seção Conexão pertence ao telefone escolhido aqui. O resto desta página é igual para todos os telefones.</string>
+    <string name="dset_settings_of_display_summary">Esta página inteira pertence ao telefone escolhido aqui e volta quando ele se conecta.</string>
+    <string name="dset_other_phones">Outros telefones</string>
+    <string name="dset_other_phones_summary">Outros telefones são os que ainda não têm configurações próprias: um telefone que se conecta pela primeira vez começa a partir destas.</string>
+    <string name="dset_phone_connected">%1$s (conectado)</string>
+    <string name="dset_phone_unnamed">Telefone sem nome</string>
+    <string name="dset_take_screen">Mostrar o Android Auto ao conectar</string>
+    <string name="dhome_phones_usb_only">Estes telefones estão definidos só para USB: Configurações, Conexão.</string>
+    <string name="dset_take_screen_summary">Não: o Android Auto conecta em segundo plano, sem ocupar a tela, e aparece como fonte Android Auto em outros launchers. Sim: ele ocupa a tela.</string>
+    <string name="dset_settings_of_maps_summary">As margens de recarga e o mapa extra pertencem ao telefone escolhido aqui e voltam quando ele se conecta. O resto desta página é igual para todos os telefones.</string>
+</resources>

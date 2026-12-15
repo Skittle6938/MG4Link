@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">고음질 음성</string>
+    <string name="dset_voice_hq_summary">차량 순정 Android Auto처럼 안내 음성과 어시스턴트를 16 kHz 대신 48 kHz로 휴대전화에 요청합니다. 다음 연결부터 적용됩니다.</string>
+    <string name="dset_voice_hq_refused">48 kHz 음성에서 휴대전화가 연결을 두 번 끊어 다시 16 kHz로 요청합니다. 다시 시도하려면 이 옵션을 껐다가 켜세요.</string>
+</resources>

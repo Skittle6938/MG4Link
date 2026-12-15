@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Cài đặt cho từng điện thoại</string>
+    <string name="dset_phone_profiles_summary">Mỗi điện thoại giữ cài đặt hiển thị, Android Auto không dây và Khởi động cùng xe riêng: chọn điện thoại ở đầu mục Kết nối, Hiển thị và Google Maps. Âm thanh và Wi-Fi của xe dùng chung.</string>
+    <string name="dset_settings_of">Cài đặt của</string>
+    <string name="dset_settings_of_connection_summary">Mục Kết nối thuộc về điện thoại chọn ở đây. Phần còn lại của trang này giống nhau cho mọi điện thoại.</string>
+    <string name="dset_settings_of_display_summary">Toàn bộ trang này thuộc về điện thoại chọn ở đây, và được áp dụng lại khi nó kết nối.</string>
+    <string name="dset_other_phones">Điện thoại khác</string>
+    <string name="dset_other_phones_summary">Điện thoại khác là những máy chưa có cài đặt riêng: điện thoại kết nối lần đầu sẽ bắt đầu từ các cài đặt này.</string>
+    <string name="dset_phone_connected">%1$s (đã kết nối)</string>
+    <string name="dset_phone_unnamed">Điện thoại không tên</string>
+    <string name="dset_take_screen">Hiện Android Auto khi kết nối</string>
+    <string name="dhome_phones_usb_only">Các điện thoại này được đặt chỉ dùng USB: Cài đặt, Kết nối.</string>
+    <string name="dset_take_screen_summary">Không: Android Auto kết nối ở chế độ nền, không chiếm màn hình, và xuất hiện như nguồn Android Auto trong các launcher khác. Có: chiếm màn hình.</string>
+    <string name="dset_settings_of_maps_summary">Mức dự phòng khi sạc và bản đồ phụ thuộc về điện thoại chọn ở đây, và được áp dụng lại khi nó kết nối. Phần còn lại của trang này giống nhau cho mọi điện thoại.</string>
+</resources>

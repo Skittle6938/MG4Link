@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Додаткова карта</string>
+    <string name="dset_extra_map_summary">Друга, менша карта Android Auto лише з картою та навігацією, для панелі приладів або іншого застосунку. З наступного підключення.</string>
+    <string name="dset_map_target">Де показувати</string>
+    <string name="dset_map_target_summary">Панель приладів: на сторінці навігації панелі приладів. Інший застосунок: у плитці іншого застосунку, наприклад MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Панель приладів</string>
+    <string name="dset_map_target_dash">Інший застосунок</string>
+    <string name="dset_map_theme">Тема додаткової карти</string>
+    <string name="dset_map_theme_summary">Авто — відповідно до нічного режиму Android Auto, без перепідключення. Waze завжди малює цю карту темною.</string>
+    <string name="dset_map_theme_auto">Авто</string>
+    <string name="dset_map_theme_light">Світла</string>
+    <string name="dset_map_theme_dark">Темна</string>
+    <string name="dset_cluster_map_size">Розмір додаткової карти</string>
+    <string name="dset_cluster_map_size_summary">Менше значення: менші панелі й текст, більше карти в полі зору. 120 і 160 dpi — найчіткіші. Задається окремо для панелі приладів та іншого застосунку. З наступного підключення.</string>
+    <string name="dset_cluster_arrival">Заряд після прибуття</string>
+    <string name="dset_cluster_arrival_summary">Додає на додаткову карту очікуваний заряд на наступній зупинці: власний прогноз Google Maps, якщо Maps його надіслав, інакше оцінку MG4Link за моделлю споживання, яку він передає в Maps.</string>
+    <string name="dset_cluster_guidance">Розширена навігація на панелі приладів</string>
+    <string name="dset_cluster_guidance_summary">Замість стрілок автомобіля: наступний поворот, наступна зупинка на зарядку в Maps із рівнями заряду й часом, а також пункт призначення. Не разом із додатковою картою на панелі приладів.</string>
+    <string name="cluster_guidance_destination">Пункт призначення</string>
+    <string name="cluster_guidance_charge">заряд %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">ще %d зупинка</item>
+        <item quantity="few">ще %d зупинки</item>
+        <item quantity="many">ще %d зупинок</item>
+        <item quantity="other">ще %d зупинки</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">Розмиті краї на панелі приладів</string>
+    <string name="dset_cluster_edge_fade_summary">Додаткова карта й розширена навігація плавно переходять у фон панелі приладів. Вимкнено: чіткий край із заокругленими кутами, як на основній карті.</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">附加地圖</string>
+    <string name="dset_extra_map_summary">第二個較小的 Android Auto 地圖，只有地圖和導航指引，供儀表板或其他 App 使用。下次連線時生效。</string>
+    <string name="dset_map_target">顯示位置</string>
+    <string name="dset_map_target_summary">儀表板：顯示在儀表板的導航頁面。其他 App：顯示在其他 App（例如 MG4 Dash）的區塊中。</string>
+    <string name="dset_map_target_cluster">儀表板</string>
+    <string name="dset_map_target_dash">其他 App</string>
+    <string name="dset_map_theme">附加地圖主題</string>
+    <string name="dset_map_theme_summary">自動會跟隨 Android Auto 的夜間模式，無需重新連線。Waze 一律以深色繪製此地圖。</string>
+    <string name="dset_map_theme_auto">自動</string>
+    <string name="dset_map_theme_light">淺色</string>
+    <string name="dset_map_theme_dark">深色</string>
+    <string name="dset_cluster_map_size">附加地圖大小</string>
+    <string name="dset_cluster_map_size_summary">較低：面板和文字較小，可見地圖範圍較大。120 和 160 dpi 最清晰。儀表板和其他 App 分別設定。下次連線時生效。</string>
+    <string name="dset_cluster_arrival">抵達時電量</string>
+    <string name="dset_cluster_arrival_summary">在附加地圖上顯示下一站的預估電量：若 Maps 已傳送預測，使用 Google Maps 本身的預測；否則使用 MG4Link 依其傳給 Maps 的耗電模型所做的估算。</string>
+    <string name="dset_cluster_guidance">儀表板進階導航</string>
+    <string name="dset_cluster_guidance_summary">取代車輛的箭頭：顯示下一個轉彎、Maps 的下一個充電站（含電量和時間）以及目的地。附加地圖顯示在儀表板時無法使用。</string>
+    <string name="cluster_guidance_destination">目的地</string>
+    <string name="cluster_guidance_charge">充電 %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="other">另外 %d 站</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">儀表板邊緣淡化</string>
+    <string name="dset_cluster_edge_fade_summary">附加地圖和進階導航會淡入儀表板背景。關閉：與主地圖一樣，使用圓角的清晰邊緣。</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Google-ის ხმა</string>
+    <string name="dset_google_voice_install">დაყენება</string>
+    <string name="dset_google_voice_installed">დაყენებულია</string>
+    <string name="dset_google_voice_no_store">Aptoide მანქანაზე დაყენებული არ არის.</string>
+    <string name="dset_assistant_voice">ხმა აპების ბრძანებებისთვის</string>
+    <string name="dset_assistant_voice_summary">აირჩიეთ, რომელი ძრავა წარმოთქვამს ბრძანებებს, რომლებსაც აპები (მაგალითად MG4 Dash) ტელეფონის ასისტენტს უგზავნიან.</string>
+    <string name="dset_google_voice_recommended">Google-ის ხმა (რეკომენდებული)</string>
+    <string name="dset_google_voice_options">დააყენეთ Aptoide-დან ან სხვა თავსებადი მაღაზიიდან. არსებული ინსტალაციაც მუშაობს.</string>
+    <string name="dset_pico_voice_summary">არასავალდებულო ძრავა GitHub-დან. ასისტენტმა შეიძლება ზოგიერთი დანიშნულების ადგილი არასწორად გაიგოს.</string>
+    <string name="dset_pico_voice_downloading">Pico TTS-ის ჩამოტვირთვა…</string>
+    <string name="dset_pico_voice_installed">Pico TTS დაყენებულია.</string>
+    <string name="dset_pico_voice_failed">Pico TTS-ის დაყენება ვერ მოხერხდა. მისი APK შეგიძლიათ დააყენოთ MG4Link-ის GitHub Releases-დან USB ფლეშკით.</string>
+    <string name="dset_section_app_voice">აპების ხმოვანი ბრძანებები</string>
+    <string name="dset_app_voice_note">მხოლოდ აპებისთვის, რომლებიც ტელეფონის ასისტენტს ხმით მართავენ, მაგალითად MG4 Dash, რომელიც დანიშნულების ადგილს Google Maps-ს უგზავნის. მძღოლების უმეტესობას ეს არ სჭირდება, არც ამ ხმების დაყენება.</string>
+    <string name="dset_app_voice_off">გამორთული</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">추가 지도</string>
+    <string name="dset_extra_map_summary">지도와 길 안내만 표시하는 작은 두 번째 Android Auto 지도로, 계기판이나 다른 앱에 표시합니다. 다음 연결부터 적용됩니다.</string>
+    <string name="dset_map_target">표시 위치</string>
+    <string name="dset_map_target_summary">계기판: 계기판의 내비게이션 페이지에 표시. 다른 앱: MG4 Dash 등 다른 앱의 타일에 표시.</string>
+    <string name="dset_map_target_cluster">계기판</string>
+    <string name="dset_map_target_dash">다른 앱</string>
+    <string name="dset_map_theme">추가 지도 테마</string>
+    <string name="dset_map_theme_summary">자동은 다시 연결하지 않고 Android Auto의 야간 모드를 따릅니다. Waze는 이 지도를 항상 어둡게 표시합니다.</string>
+    <string name="dset_map_theme_auto">자동</string>
+    <string name="dset_map_theme_light">밝게</string>
+    <string name="dset_map_theme_dark">어둡게</string>
+    <string name="dset_cluster_map_size">추가 지도 크기</string>
+    <string name="dset_cluster_map_size_summary">낮을수록 패널과 글자가 작아지고 지도가 더 넓게 보입니다. 120 및 160 dpi가 가장 선명합니다. 계기판과 다른 앱에 따로 설정됩니다. 다음 연결부터 적용됩니다.</string>
+    <string name="dset_cluster_arrival">도착 시 배터리</string>
+    <string name="dset_cluster_arrival_summary">다음 정차 지점의 예상 배터리를 추가 지도에 표시합니다. Maps가 예측을 보냈으면 Google Maps의 예측을, 아니면 MG4Link가 Maps에 보내는 소비 모델로 계산한 추정치를 사용합니다.</string>
+    <string name="dset_cluster_guidance">계기판 고급 길 안내</string>
+    <string name="dset_cluster_guidance_summary">차량 화살표 대신 다음 회전, Maps의 다음 충전소(배터리와 시간 포함), 목적지를 표시합니다. 계기판에 추가 지도를 표시할 때는 사용할 수 없습니다.</string>
+    <string name="cluster_guidance_destination">목적지</string>
+    <string name="cluster_guidance_charge">충전 %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="other">정차지 %d곳 더</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">계기판 가장자리 흐리게</string>
+    <string name="dset_cluster_edge_fade_summary">추가 지도와 고급 길 안내가 계기판 배경에 자연스럽게 섞입니다. 끄면 메인 지도처럼 모서리가 둥근 선명한 테두리가 됩니다.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">スマートフォンを接続</string>
+    <string name="da_open">Android Auto を開く</string>
+    <string name="da_connecting">スマートフォンに接続中…</string>
+    <string name="da_waiting_after_disconnect">再接続を準備中… %1$ds</string>
+    <string name="da_wireless">ワイヤレス ANDROID AUTO</string>
+    <string name="da_update">アップデート</string>
+    <string name="da_update_install">%1$s をインストール</string>
+    <string name="da_update_hint_checking">アップデートを確認中…</string>
+    <string name="da_update_hint_current">バージョン %1$s</string>
+    <string name="da_update_hint_up_to_date">バージョン %1$s · 最新</string>
+    <string name="da_update_hint_up_to_date_beta">バージョン %1$s · 最新（ベータ版を含む）</string>
+    <string name="da_update_hint_available">新しいバージョンがあります</string>
+    <string name="da_update_hint_available_beta">新しいベータ版があります</string>
+    <string name="da_update_hint_failed">バージョン %1$s · 確認できませんでした</string>
+    <string name="da_pair">スマートフォンをペアリング</string>
+    <string name="da_no_paired">まず Android スマートフォンを車とペアリングしてください。ペアリングが完了したらここに戻ってください。</string>
+    <string name="da_bluetooth_off">スマートフォンを接続するには、車の設定で Bluetooth をオンにしてください。</string>
+    <string name="da_system_settings">Bluetooth 設定</string>
+    <string name="da_device">Android スマートフォン</string>
+    <string name="da_hybrid_bt_music_needed">音楽と通話のために、スマートフォンを車の Bluetooth に接続してください（ハイブリッドモード）。接続しないとスマートフォン側で再生される場合があります。</string>
+</resources>

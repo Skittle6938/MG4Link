@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">დამატებითი რუკა</string>
+    <string name="dset_section_cluster">ხელსაწყოთა პანელი</string>
+    <string name="dset_section_maps_battery">ბატარეა და დატენვა</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">ბატარეა</string>
+    <string name="dset_car_pulldown_swi68">SWI68-ზე მანქანის შემომავალი ზარის ბანერი კვლავ Android Auto-ს ზემოთ ჩნდება.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (სტანდარტული)</string>
+    <string name="dset_section_connection">კავშირი</string>
+    <string name="dset_section_phones">ტელეფონები</string>
+    <string name="dset_section_car_wifi">მანქანის Wi-Fi</string>
+    <string name="dset_section_dongle">უსადენო ადაპტერი (დონგლი)</string>
+    <string name="dset_section_audio">აუდიო</string>
+    <string name="dset_section_voice">ხმა</string>
+    <string name="dset_section_music">მუსიკა</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">დახმარება</string>
+    <string name="dset_section_reset">ჩამოყრა</string>
+</resources>

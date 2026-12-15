@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">დამატებითი რუკა</string>
+    <string name="dset_extra_map_summary">Android Auto-ს მეორე, უფრო პატარა რუკა მხოლოდ რუკით და ნავიგაციით, ხელსაწყოთა პანელისთვის ან სხვა აპისთვის. შემდეგი დაკავშირებიდან.</string>
+    <string name="dset_map_target">სად ვაჩვენოთ</string>
+    <string name="dset_map_target_summary">პანელი: ხელსაწყოთა პანელის ნავიგაციის გვერდზე. სხვა აპი: სხვა აპის ფილაში, მაგალითად MG4 Dash-ში.</string>
+    <string name="dset_map_target_cluster">პანელი</string>
+    <string name="dset_map_target_dash">სხვა აპი</string>
+    <string name="dset_map_theme">დამატებითი რუკის თემა</string>
+    <string name="dset_map_theme_summary">ავტო მიჰყვება Android Auto-ს ღამის რეჟიმს ხელახალი დაკავშირების გარეშე. Waze ამ რუკას ყოველთვის მუქად ხატავს.</string>
+    <string name="dset_map_theme_auto">ავტო</string>
+    <string name="dset_map_theme_light">ღია</string>
+    <string name="dset_map_theme_dark">მუქი</string>
+    <string name="dset_cluster_map_size">დამატებითი რუკის ზომა</string>
+    <string name="dset_cluster_map_size_summary">ნაკლები: უფრო პატარა პანელები და ტექსტი, მეტი რუკა ჩანს. 120 და 160 dpi ყველაზე მკვეთრია. ცალკე ეყენება პანელისთვის და სხვა აპისთვის. შემდეგი დაკავშირებიდან.</string>
+    <string name="dset_cluster_arrival">ბატარეა ჩასვლისას</string>
+    <string name="dset_cluster_arrival_summary">დამატებით რუკას უმატებს მოსალოდნელ ბატარეას შემდეგ გაჩერებაზე: Google Maps-ის საკუთარ პროგნოზს, თუ Maps-მა გამოგზავნა, თორემ MG4Link-ის შეფასებას მოხმარების მოდელით, რომელსაც ის Maps-ს უგზავნის.</string>
+    <string name="dset_cluster_guidance">გაფართოებული ნავიგაცია პანელზე</string>
+    <string name="dset_cluster_guidance_summary">მანქანის ისრების ნაცვლად: შემდეგი მოხვევა, Maps-ის შემდეგი დატენვის გაჩერება ბატარეებითა და დროებით, და დანიშნულების ადგილი. არა პანელზე დამატებით რუკასთან ერთად.</string>
+    <string name="cluster_guidance_destination">დანიშნულების ადგილი</string>
+    <string name="cluster_guidance_charge">დატენვა %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">კიდევ %d გაჩერება</item>
+        <item quantity="other">კიდევ %d გაჩერება</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">გაბუნდოვანებული კიდეები პანელზე</string>
+    <string name="dset_cluster_edge_fade_summary">დამატებითი რუკა და გაფართოებული ნავიგაცია პანელის ფონში რბილად გადადის. გამორთული: მკვეთრი კიდე მომრგვალებული კუთხეებით, როგორც მთავარ რუკაზე.</string>
+</resources>

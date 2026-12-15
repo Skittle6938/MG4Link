@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Dữ liệu trực tiếp tới ABRP</string>
+    <string name="dset_abrp_summary">Gửi mức sạc, công suất, tốc độ và vị trí tới A Better Routeplanner qua kết nối internet riêng của xe (T-box), để ABRP lập lộ trình theo mức pin thực. Khoảng 10 giây một lần khi lái, thưa hơn khi đỗ. Dùng dữ liệu di động của xe.</string>
+    <string name="dset_abrp_token">Token ABRP</string>
+    <string name="dset_abrp_token_summary">Trong ứng dụng ABRP: cài đặt xe của bạn, Live data, rồi Generic. Sao chép token hiển thị ở đó.</string>
+    <string name="dset_abrp_key">Khóa API ABRP</string>
+    <string name="dset_abrp_key_summary">Định danh MG4Link với ABRP. Giữ nguyên trừ khi bạn dùng khóa telemetry riêng. Nếu ABRP thường từ chối dữ liệu, hãy tạo khóa telemetry miễn phí của riêng bạn tại abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Chưa đặt</string>
+    <string name="dset_abrp_token_hint">Dán token ABRP vào đây</string>
+    <string name="dset_abrp_save">Lưu</string>
+    <string name="dset_abrp_test">Thử</string>
+    <string name="dset_abrp_token_empty">Hãy nhập token trước.</string>
+    <string name="dset_abrp_testing">Đang gửi một bản ghi tới ABRP…</string>
+    <string name="dset_abrp_test_ok">ABRP đã nhận bản ghi: ABRP giờ sẽ hiển thị dữ liệu trực tiếp của xe.</string>
+    <string name="dset_abrp_test_refused">ABRP đã từ chối bản ghi (%1$s). Hãy kiểm tra token.</string>
+    <string name="dset_abrp_test_rate">ABRP đang nhận quá nhiều bản ghi qua khóa của MG4Link. Hãy thử lại sau một phút hoặc dùng khóa telemetry riêng.</string>
+    <string name="dset_abrp_test_offline">Xe hiện không có internet (T-box mất sóng hoặc hết gói dữ liệu). Token vẫn được giữ và dữ liệu sẽ được gửi khi có kết nối.</string>
+    <string name="dset_abrp_test_no_soc">Xe chưa cung cấp mức sạc. Hãy thử lại sau vài giây.</string>
+</resources>

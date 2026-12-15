@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">即時資料傳送至 ABRP</string>
+    <string name="dset_abrp_summary">透過車輛本身的網路連線（T-box）將電量、功率、車速和位置傳送到 A Better Routeplanner，讓 ABRP 依實際電量規劃路線。行駛時約每 10 秒一次，停車時較少。會使用車輛的行動數據。</string>
+    <string name="dset_abrp_token">ABRP 權杖</string>
+    <string name="dset_abrp_token_summary">在 ABRP App 中：車輛設定 → Live data → Generic，複製顯示的權杖。</string>
+    <string name="dset_abrp_key">ABRP API 金鑰</string>
+    <string name="dset_abrp_key_summary">向 ABRP 識別 MG4Link。除非使用自己的遙測金鑰，否則請保持不變。若 ABRP 經常拒絕資料，請到 abetterrouteplanner.com/resources/api 建立自己的免費遙測金鑰。</string>
+    <string name="dset_abrp_not_set">未設定</string>
+    <string name="dset_abrp_token_hint">在此貼上 ABRP 權杖</string>
+    <string name="dset_abrp_save">儲存</string>
+    <string name="dset_abrp_test">測試</string>
+    <string name="dset_abrp_token_empty">請先輸入權杖。</string>
+    <string name="dset_abrp_testing">正在傳送一筆資料到 ABRP…</string>
+    <string name="dset_abrp_test_ok">ABRP 已接受資料：ABRP 現在應會顯示車輛的即時資料。</string>
+    <string name="dset_abrp_test_refused">ABRP 拒絕了資料（%1$s）。請檢查權杖。</string>
+    <string name="dset_abrp_test_rate">目前透過 MG4Link 金鑰傳到 ABRP 的資料過多。請一分鐘後再試，或使用自己的遙測金鑰。</string>
+    <string name="dset_abrp_test_offline">車輛目前沒有網路（T-box 無訊號或數據方案已用完）。權杖已保留，恢復連線後就會傳送資料。</string>
+    <string name="dset_abrp_test_no_soc">車輛尚未提供電量。請幾秒後再試。</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">Połącz telefon</string>
+    <string name="da_open">Otwórz Android Auto</string>
+    <string name="da_connecting">Łączenie z telefonem…</string>
+    <string name="da_waiting_after_disconnect">Przygotowanie ponownego połączenia… %1$ds</string>
+    <string name="da_wireless">BEZPRZEWODOWE ANDROID AUTO</string>
+    <string name="da_update">Aktualizacje</string>
+    <string name="da_update_install">Zainstaluj %1$s</string>
+    <string name="da_update_hint_checking">Szukanie aktualizacji…</string>
+    <string name="da_update_hint_current">Wersja %1$s</string>
+    <string name="da_update_hint_up_to_date">Wersja %1$s · aktualna</string>
+    <string name="da_update_hint_up_to_date_beta">Wersja %1$s · aktualna, łącznie z betami</string>
+    <string name="da_update_hint_available">Dostępna nowa wersja</string>
+    <string name="da_update_hint_available_beta">Dostępna nowa beta</string>
+    <string name="da_update_hint_failed">Wersja %1$s · nie udało się sprawdzić</string>
+    <string name="da_pair">Sparuj telefon</string>
+    <string name="da_no_paired">Najpierw sparuj telefon z Androidem z samochodem. Wróć tutaj po zakończeniu parowania.</string>
+    <string name="da_bluetooth_off">Włącz Bluetooth w ustawieniach samochodu, aby połączyć telefon.</string>
+    <string name="da_system_settings">Ustawienia Bluetooth</string>
+    <string name="da_device">Telefon z Androidem</string>
+    <string name="da_hybrid_bt_music_needed">Połącz telefon z Bluetooth samochodu dla muzyki i połączeń (tryb hybrydowy). W przeciwnym razie mogą pozostać w telefonie.</string>
+</resources>

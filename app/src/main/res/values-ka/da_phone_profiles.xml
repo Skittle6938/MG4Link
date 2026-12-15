@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">პარამეტრები თითოეული ტელეფონისთვის</string>
+    <string name="dset_phone_profiles_summary">თითოეული ტელეფონი ინახავს საკუთარ ეკრანის პარამეტრებს, უსადენო Android Auto-ს და „მანქანასთან ერთად გაშვებას“: აირჩიეთ ტელეფონი „კავშირის“, „ეკრანის“ და „Google Maps“-ის ზედა ნაწილში. ხმა და მანქანის Wi-Fi საერთო რჩება.</string>
+    <string name="dset_settings_of">პარამეტრები:</string>
+    <string name="dset_settings_of_connection_summary">„კავშირის“ განყოფილება აქ არჩეულ ტელეფონს ეკუთვნის. ამ გვერდის დანარჩენი ნაწილი ყველა ტელეფონისთვის ერთნაირია.</string>
+    <string name="dset_settings_of_display_summary">ეს მთელი გვერდი აქ არჩეულ ტელეფონს ეკუთვნის და მისი დაკავშირებისას ბრუნდება.</string>
+    <string name="dset_other_phones">სხვა ტელეფონები</string>
+    <string name="dset_other_phones_summary">სხვა ტელეფონები ისინია, რომლებსაც ჯერ საკუთარი პარამეტრები არ აქვთ: პირველად დაკავშირებული ტელეფონი ამ პარამეტრებით იწყებს.</string>
+    <string name="dset_phone_connected">%1$s (დაკავშირებულია)</string>
+    <string name="dset_phone_unnamed">უსახელო ტელეფონი</string>
+    <string name="dset_take_screen">Android Auto-ს ჩვენება დაკავშირებისას</string>
+    <string name="dhome_phones_usb_only">ეს ტელეფონები მხოლოდ USB-ზეა დაყენებული: პარამეტრები, კავშირი.</string>
+    <string name="dset_take_screen_summary">არა: Android Auto ფონურ რეჟიმში უკავშირდება ეკრანის დაკავების გარეშე და სხვა ლაუნჩერებში Android Auto-ს წყაროდ ჩანს. დიახ: ეკრანს იკავებს.</string>
+    <string name="dset_settings_of_maps_summary">დატენვის მარაგი და დამატებითი რუკა აქ არჩეულ ტელეფონს ეკუთვნის და მისი დაკავშირებისას ბრუნდება. ამ გვერდის დანარჩენი ნაწილი ყველა ტელეფონისთვის ერთნაირია.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">在儀表板顯示曲目（實驗性）</string>
+    <string name="dset_cluster_media_summary">在儀表板的媒體頁面顯示 Android Auto 正在播放的封面、標題和演出者。適用於儀表板有媒體頁面的車輛（#76）。</string>
+</resources>

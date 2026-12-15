@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Kiváló minőségű hang</string>
+    <string name="dset_voice_hq_summary">16 kHz helyett 48 kHz-en kéri a telefontól a navigációs utasításokat és az asszisztenst, ahogy az autó saját Android Autója is. A következő csatlakozástól.</string>
+    <string name="dset_voice_hq_refused">A telefon kétszer bontotta a kapcsolatot 48 kHz-es hanggal, ezért ismét 16 kHz-en kéri. A beállítás ki-, majd bekapcsolásával újra megpróbálhatja.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Voce Google</string>
+    <string name="dset_google_voice_install">Instalează</string>
+    <string name="dset_google_voice_installed">Instalată</string>
+    <string name="dset_google_voice_no_store">Aptoide nu este instalat în mașină.</string>
+    <string name="dset_assistant_voice">Vocea comenzilor din aplicații</string>
+    <string name="dset_assistant_voice_summary">Alege motorul care rostește comenzile trimise asistentului telefonului de aplicații precum MG4 Dash.</string>
+    <string name="dset_google_voice_recommended">Voce Google (recomandată)</string>
+    <string name="dset_google_voice_options">Instalează din Aptoide sau din alt magazin compatibil. Funcționează și o instalare existentă.</string>
+    <string name="dset_pico_voice_summary">Motor opțional de pe GitHub. Asistentul poate înțelege greșit unele destinații.</string>
+    <string name="dset_pico_voice_downloading">Se descarcă Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Pico TTS instalat.</string>
+    <string name="dset_pico_voice_failed">Pico TTS nu a putut fi instalat. Poți instala APK-ul său din GitHub Releases al MG4Link cu un stick USB.</string>
+    <string name="dset_section_app_voice">Comenzi vocale din aplicații</string>
+    <string name="dset_app_voice_note">Doar pentru aplicațiile care controlează vocal asistentul telefonului, cum ar fi MG4 Dash când trimite o destinație către Google Maps. Majoritatea șoferilor nu au nevoie de asta și nici să instaleze aceste voci.</string>
+    <string name="dset_app_voice_off">Oprit</string>
+</resources>

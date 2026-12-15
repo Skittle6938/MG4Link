@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">Opcje zaawansowane</string>
+    <string name="dset_battery_waiting">Oczekiwanie na samochód…</string>
+    <string name="dset_first_call_delay">Pierwsze wywołanie telefonu po</string>
+    <string name="dset_first_call_delay_summary">Gdy samochód startuje, a telefon nie jest jeszcze połączony przez Bluetooth, MG4Link wywołuje go po tym czasie. 15 s daje samochodowi czas na samodzielne ponowne połączenie; jeśli Twój samochód nigdy tego nie robi, krótszy czas łączy szybciej.</string>
+    <string name="dset_wait_bt_links">Czekaj na Bluetooth samochodu</string>
+    <string name="dset_wait_bt_links_summary">Przed uruchomieniem Android Auto czeka do 5 s, aż samochód zakończy łączenie telefonu przez Bluetooth, aby muzyka uruchamiana automatycznie grała w samochodzie, a nie z głośnika telefonu.</string>
+    <string name="dset_dongle_bt_guard">Pierwszeństwo dla adaptera Android Auto (eksperymentalne)</string>
+    <string name="dset_dongle_bt_guard_summary">Tylko dla bezprzewodowego adaptera Android Auto (dongla). Przy uruchomieniu samochód czeka (czas ustawiony poniżej) przed połączeniem telefonu przez Bluetooth, aby adapter połączył się z nim pierwszy. Bez adaptera zostaw wyłączone.</string>
+    <string name="dset_dongle_wait">Pierwszeństwo adaptera: jak długo</string>
+    <string name="dset_dongle_wait_summary">Jak długo samochód czeka na Android Auto przez adapter, zanim połączy telefon przez Bluetooth jak zwykle. Tylko z powyższą opcją.</string>
+    <string name="dset_keep_car_wifi">Zachowaj Wi-Fi samochodu (eksperymentalne)</string>
+    <string name="dset_keep_car_wifi_summary">Utrzymuje połączenie Wi-Fi samochodu z internetem podczas bezprzewodowego Android Auto, gdy pozwala na to jego sieć.</string>
+    <string name="dset_keep_car_wifi_explain">Gdy samochód jest połączony z siecią Wi-Fi 5 GHz na kanale od 36 do 48 (na przykład z domowym routerem), pozostaje połączony z internetem, a hotspot bezprzewodowego Android Auto otwiera się na tym samym kanale. Jedyny moduł Wi-Fi samochodu nie musi wtedy przełączać kanałów, co powoduje krótkie przycięcia.\n\nJeśli włączysz Wi-Fi samochodu podczas jazdy, ma ono 30 s na połączenie ze znaną siecią. Android Auto może zostać przerwane na kilka sekund podczas wyszukiwania i na około 15 s, jeśli hotspot musi przejść na kanał sieci. MG4Link zapamiętuje kanał tej sieci (na przykład hotspotu telefonu), więc kolejny hotspot od razu otwiera się na nim.\n\nNa innym kanale, na 2,4 GHz lub gdy tylko samochód straci sieć podczas jazdy, Wi-Fi samochodu wyłącza się jak zwykle. Android Auto może mieć nieco mniejszą przepustowość, gdy oba dzielą kanał.\n\nJeśli zauważysz inne niestabilności niż opisane powyżej (podczas łączenia), zgłoś je na GitHubie wraz z logiem.</string>
+    <string name="dset_keep_car_wifi_enable">Włącz</string>
+    <string name="dset_reset_settings">Ustawienia domyślne</string>
+    <string name="dset_reset_settings_summary">Przywraca wszystkie ustawienia MG4Link do wartości domyślnych.</string>
+    <string name="dset_reset_settings_button">Resetuj</string>
+    <string name="dset_reset_settings_message">Wszystkie ustawienia MG4Link wracają do wartości domyślnych, łącznie z opcjami eksperymentalnymi. Twoje telefony, kroki wykonane przy pierwszym uruchomieniu, to, czego MG4Link nauczył się o samochodzie, oraz token ABRP zostają zachowane.</string>
+    <string name="dset_reset_settings_done">Przywrócono ustawienia domyślne</string>
+</resources>

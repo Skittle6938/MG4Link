@@ -18,7 +18,7 @@
     <string name="dset_cluster_guidance">Guidage avancé sur le combiné</string>
     <string name="dset_cluster_guidance_summary">À la place des flèches de la voiture : la prochaine manœuvre, la prochaine recharge prévue par Maps avec ses batteries et ses temps, et la destination. Pas en même temps que la carte supplémentaire sur le combiné.</string>
     <string name="cluster_guidance_destination">Destination</string>
-    <string name="cluster_guidance_charge">charge %s</string>
+    <string name="cluster_guidance_charge">recharge %s</string>
     <plurals name="cluster_guidance_more_stops">
         <item quantity="one">%d autre étape</item>
         <item quantity="other">%d autres étapes</item>

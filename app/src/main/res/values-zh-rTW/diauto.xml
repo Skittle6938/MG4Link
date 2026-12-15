@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">連線手機</string>
+    <string name="da_open">開啟 Android Auto</string>
+    <string name="da_connecting">正在連線到手機…</string>
+    <string name="da_waiting_after_disconnect">正在準備重新連線… %1$ds</string>
+    <string name="da_wireless">無線 ANDROID AUTO</string>
+    <string name="da_update">更新</string>
+    <string name="da_update_install">安裝 %1$s</string>
+    <string name="da_update_hint_checking">正在檢查更新…</string>
+    <string name="da_update_hint_current">版本 %1$s</string>
+    <string name="da_update_hint_up_to_date">版本 %1$s · 已是最新</string>
+    <string name="da_update_hint_up_to_date_beta">版本 %1$s · 已是最新（含測試版）</string>
+    <string name="da_update_hint_available">有新版本可用</string>
+    <string name="da_update_hint_available_beta">有新測試版可用</string>
+    <string name="da_update_hint_failed">版本 %1$s · 無法檢查</string>
+    <string name="da_pair">配對手機</string>
+    <string name="da_no_paired">請先將 Android 手機與車輛配對，完成後再回到這裡。</string>
+    <string name="da_bluetooth_off">請在車輛設定中開啟藍牙以連線手機。</string>
+    <string name="da_system_settings">藍牙設定</string>
+    <string name="da_device">Android 手機</string>
+    <string name="da_hybrid_bt_music_needed">請將手機連線到車輛藍牙以使用音樂和通話（混合模式）。否則它們可能會留在手機上。</string>
+</resources>

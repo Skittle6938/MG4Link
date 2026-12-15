@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Giọng Google</string>
+    <string name="dset_google_voice_install">Cài đặt</string>
+    <string name="dset_google_voice_installed">Đã cài đặt</string>
+    <string name="dset_google_voice_no_store">Aptoide chưa được cài trên xe.</string>
+    <string name="dset_assistant_voice">Giọng cho lệnh từ ứng dụng</string>
+    <string name="dset_assistant_voice_summary">Chọn công cụ đọc các lệnh mà ứng dụng như MG4 Dash gửi tới trợ lý của điện thoại.</string>
+    <string name="dset_google_voice_recommended">Giọng Google (khuyên dùng)</string>
+    <string name="dset_google_voice_options">Cài từ Aptoide hoặc một kho ứng dụng tương thích khác. Bản đã cài sẵn cũng dùng được.</string>
+    <string name="dset_pico_voice_summary">Công cụ tùy chọn từ GitHub. Trợ lý có thể nghe nhầm một số điểm đến.</string>
+    <string name="dset_pico_voice_downloading">Đang tải Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Đã cài Pico TTS.</string>
+    <string name="dset_pico_voice_failed">Không thể cài Pico TTS. Bạn có thể cài APK của nó từ GitHub Releases của MG4Link bằng USB.</string>
+    <string name="dset_section_app_voice">Lệnh giọng nói từ ứng dụng</string>
+    <string name="dset_app_voice_note">Chỉ dành cho ứng dụng điều khiển trợ lý của điện thoại bằng giọng nói, như MG4 Dash gửi điểm đến tới Google Maps. Hầu hết người lái không cần nó, cũng không cần cài các giọng này.</string>
+    <string name="dset_app_voice_off">Tắt</string>
+</resources>

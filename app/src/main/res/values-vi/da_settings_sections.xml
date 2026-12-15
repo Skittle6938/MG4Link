@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Bản đồ phụ</string>
+    <string name="dset_section_cluster">Cụm đồng hồ</string>
+    <string name="dset_section_maps_battery">Pin và sạc</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Pin</string>
+    <string name="dset_car_pulldown_swi68">Trên SWI68, biểu ngữ cuộc gọi đến của xe sẽ lại hiện trên Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (tiêu chuẩn)</string>
+    <string name="dset_section_connection">Kết nối</string>
+    <string name="dset_section_phones">Điện thoại</string>
+    <string name="dset_section_car_wifi">Wi-Fi của xe</string>
+    <string name="dset_section_dongle">Bộ chuyển đổi không dây (dongle)</string>
+    <string name="dset_section_audio">Âm thanh</string>
+    <string name="dset_section_voice">Giọng nói</string>
+    <string name="dset_section_music">Nhạc</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Trợ giúp</string>
+    <string name="dset_section_reset">Đặt lại</string>
+</resources>

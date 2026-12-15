@@ -9,5 +9,5 @@
     <string name="dset_voice_experimental">A hangtisztaság és a magasak kísérleti beállítások: írja meg a GitHubon, melyik szól önnek a legjobban.</string>
     <string name="dset_wifi_channel">Wi-Fi csatorna</string>
     <string name="dset_wifi_channel_summary">Az autó hozzáférési pontjának csatornája. Az Auto a hozzáférési pont indulásakor a legkevésbé zsúfoltat választja, kapcsolat közben soha.</string>
-    <string name="dset_wifi_channel_auto">Auto</string>
+    <string name="dset_wifi_channel_auto">Automatikus</string>
 </resources>

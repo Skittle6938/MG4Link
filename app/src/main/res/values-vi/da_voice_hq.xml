@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Giọng chất lượng cao</string>
+    <string name="dset_voice_hq_summary">Yêu cầu điện thoại gửi lời nhắc và trợ lý ở 48 kHz như Android Auto gốc của xe, thay vì 16 kHz. Áp dụng từ lần kết nối sau.</string>
+    <string name="dset_voice_hq_refused">Điện thoại đã ngắt kết nối hai lần với giọng 48 kHz, nên đã quay lại yêu cầu 16 kHz. Tắt rồi bật lại tùy chọn này để thử lại.</string>
+</resources>

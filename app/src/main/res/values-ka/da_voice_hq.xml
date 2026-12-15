@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">მაღალი ხარისხის ხმა</string>
+    <string name="dset_voice_hq_summary">ტელეფონს მითითებებს და ასისტენტს 48 kHz-ზე სთხოვს, როგორც ამას მანქანის საკუთარი Android Auto აკეთებს, 16 kHz-ის ნაცვლად. შემდეგი დაკავშირებიდან.</string>
+    <string name="dset_voice_hq_refused">ტელეფონმა 48 kHz ხმით კავშირი ორჯერ გაწყვიტა, ამიტომ ხმა ისევ 16 kHz-ზე მოითხოვება. ხელახლა საცდელად ეს პარამეტრი გამორთეთ და ისევ ჩართეთ.</string>
+</resources>

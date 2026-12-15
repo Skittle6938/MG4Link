@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Bài hát trên đồng hồ (thử nghiệm)</string>
+    <string name="dset_cluster_media_summary">Hiển thị ảnh bìa, tên bài và nghệ sĩ đang phát qua Android Auto trên trang đa phương tiện của cụm đồng hồ. Dành cho xe có trang đa phương tiện trên đồng hồ (#76).</string>
+</resources>

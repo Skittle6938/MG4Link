@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">ABRP へのライブデータ</string>
+    <string name="dset_abrp_summary">充電量、出力、速度、位置を車自身のインターネット接続（T-box）経由で A Better Routeplanner に送信し、ABRP が実際のバッテリー残量からルートを計画できるようにします。走行中は約 10 秒ごと、駐車中はそれより少ない頻度です。車のモバイルデータを使用します。</string>
+    <string name="dset_abrp_token">ABRP トークン</string>
+    <string name="dset_abrp_token_summary">ABRP アプリで、車の設定 → ライブデータ → Generic を開き、表示されたトークンをコピーしてください。</string>
+    <string name="dset_abrp_key">ABRP API キー</string>
+    <string name="dset_abrp_key_summary">ABRP に対して MG4Link を識別します。独自のテレメトリキーを使う場合以外はそのままにしてください。ABRP がデータを頻繁に拒否する場合は、abetterrouteplanner.com/resources/api で無料のテレメトリキーを作成してください。</string>
+    <string name="dset_abrp_not_set">未設定</string>
+    <string name="dset_abrp_token_hint">ここに ABRP トークンを貼り付け</string>
+    <string name="dset_abrp_save">保存</string>
+    <string name="dset_abrp_test">テスト</string>
+    <string name="dset_abrp_token_empty">先にトークンを入力してください。</string>
+    <string name="dset_abrp_testing">ABRP にデータを 1 件送信中…</string>
+    <string name="dset_abrp_test_ok">ABRP がデータを受け付けました。ABRP に車のライブデータが表示されるはずです。</string>
+    <string name="dset_abrp_test_refused">ABRP がデータを拒否しました（%1$s）。トークンを確認してください。</string>
+    <string name="dset_abrp_test_rate">現在、MG4Link のキーで ABRP に届くデータが多すぎます。1 分後にもう一度試すか、独自のテレメトリキーを使ってください。</string>
+    <string name="dset_abrp_test_offline">現在、車はインターネットに接続されていません（T-box の電波なし、またはデータ通信量の上限）。トークンは保存され、接続が戻るとデータが送信されます。</string>
+    <string name="dset_abrp_test_no_soc">車からまだ充電量が届いていません。数秒後にもう一度試してください。</string>
+</resources>

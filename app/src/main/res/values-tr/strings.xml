@@ -145,21 +145,21 @@
 
 
 
-    <string name="perm_mic_title">Microphone</string>
-    <string name="perm_mic_help">Lets Android Auto use voice commands, the Google Assistant and phone calls.</string>
-    <string name="perm_location_title">Location</string>
-    <string name="perm_location_help">Sends GPS to the phone for navigation, scans for wireless connections and drives location based night mode.</string>
-    <string name="perm_nearby_title">Nearby devices</string>
-    <string name="perm_nearby_help">Needed to connect over Bluetooth and Wi-Fi, route Bluetooth audio and auto start on a paired device.</string>
-    <string name="perm_notifications_title">Notifications</string>
-    <string name="perm_notifications_help">Shows the ongoing notification while Android Auto is running.</string>
-    <string name="perm_overlay_title">Display over other apps</string>
-    <string name="perm_overlay_help">Lets the app open the car screen on top of other apps, including auto start.</string>
-    <string name="perm_write_settings_title">Modify system settings</string>
-    <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
-    <string name="perm_storage_title">Storage</string>
-    <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
-    <string name="hotspot_config_unreadable_toast">Can\'t read this device\'s hotspot name. Set it manually under Hotspot name/password in Settings.</string>
+    <string name="perm_mic_title">Mikrofon</string>
+    <string name="perm_mic_help">Android Auto\'nun sesli komutları, Google Asistan\'ı ve telefon aramalarını kullanmasını sağlar.</string>
+    <string name="perm_location_title">Konum</string>
+    <string name="perm_location_help">Navigasyon için GPS\'i telefona gönderir, kablosuz bağlantıları tarar ve konuma dayalı gece modunu yönetir.</string>
+    <string name="perm_nearby_title">Yakındaki cihazlar</string>
+    <string name="perm_nearby_help">Bluetooth ve Wi-Fi ile bağlanmak, Bluetooth sesini yönlendirmek ve eşleştirilmiş bir cihazda otomatik başlatmak için gerekir.</string>
+    <string name="perm_notifications_title">Bildirimler</string>
+    <string name="perm_notifications_help">Android Auto çalışırken sürekli bildirimi gösterir.</string>
+    <string name="perm_overlay_title">Diğer uygulamaların üzerinde göster</string>
+    <string name="perm_overlay_help">Uygulamanın, otomatik başlatma dahil, araç ekranını diğer uygulamaların üzerinde açmasını sağlar.</string>
+    <string name="perm_write_settings_title">Sistem ayarlarını değiştir</string>
+    <string name="perm_write_settings_help">Uygulamanın kablosuz bağlantılar için erişim noktasını otomatik olarak açmasını sağlar.</string>
+    <string name="perm_storage_title">Depolama</string>
+    <string name="perm_storage_help">Ayarlarınızı yedeklemek ve geri yüklemek ve özel bir yükleme görseli seçmek için gerekir.</string>
+    <string name="hotspot_config_unreadable_toast">Bu cihazın erişim noktası adı okunamıyor. Ayarlar\'da erişim noktası adı/şifresi bölümünden elle girin.</string>
 
     <string name="battery_value_percent">%%%1$s</string>
     <string name="battery_auto">Otomatik</string>

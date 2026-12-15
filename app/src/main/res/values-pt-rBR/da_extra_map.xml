@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Mapa extra</string>
+    <string name="dset_extra_map_summary">Um segundo mapa do Android Auto, menor, só com o mapa e a navegação, para o painel de instrumentos ou outro app. A partir da próxima conexão.</string>
+    <string name="dset_map_target">Onde mostrar</string>
+    <string name="dset_map_target_summary">Painel: na página de navegação do painel de instrumentos. Outro app: no bloco de outro app, como o MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Painel</string>
+    <string name="dset_map_target_dash">Outro app</string>
+    <string name="dset_map_theme">Tema do mapa extra</string>
+    <string name="dset_map_theme_summary">Auto segue o modo noturno do Android Auto, sem reconectar. O Waze sempre desenha este mapa escuro.</string>
+    <string name="dset_map_theme_auto">Auto</string>
+    <string name="dset_map_theme_light">Claro</string>
+    <string name="dset_map_theme_dark">Escuro</string>
+    <string name="dset_cluster_map_size">Tamanho do mapa extra</string>
+    <string name="dset_cluster_map_size_summary">Menor: painéis e textos menores, mais mapa visível. 120 e 160 dpi são os mais nítidos. Definido separadamente para o painel e para o outro app. A partir da próxima conexão.</string>
+    <string name="dset_cluster_arrival">Bateria na chegada</string>
+    <string name="dset_cluster_arrival_summary">Adiciona ao mapa extra a bateria prevista na próxima parada: a previsão do próprio Google Maps quando o Maps enviou uma, senão a estimativa do MG4Link pelo modelo de consumo que ele envia ao Maps.</string>
+    <string name="dset_cluster_guidance">Navegação avançada no painel</string>
+    <string name="dset_cluster_guidance_summary">No lugar das setas do carro: a próxima manobra, a próxima parada de recarga do Maps com baterias e horários, e o destino. Não junto com o mapa extra no painel.</string>
+    <string name="cluster_guidance_destination">Destino</string>
+    <string name="cluster_guidance_charge">recarga %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">mais %d parada</item>
+        <item quantity="many">mais %d paradas</item>
+        <item quantity="other">mais %d paradas</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">Bordas esmaecidas no painel</string>
+    <string name="dset_cluster_edge_fade_summary">O mapa extra e a navegação avançada se fundem ao fundo do painel. Desativado: borda nítida com cantos arredondados, como o mapa principal.</string>
+</resources>

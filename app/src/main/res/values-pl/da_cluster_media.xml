@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">Utwór na zestawie wskaźników (eksperymentalne)</string>
+    <string name="dset_cluster_media_summary">Pokazuje okładkę, tytuł i wykonawcę odtwarzanego przez Android Auto utworu na stronie multimediów zestawu wskaźników. Dla samochodów, których zestaw wskaźników ma stronę multimediów (#76).</string>
+</resources>

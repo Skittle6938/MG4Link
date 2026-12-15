@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Bản đồ phụ</string>
+    <string name="dset_extra_map_summary">Bản đồ Android Auto thứ hai, nhỏ hơn, chỉ có bản đồ và chỉ dẫn, cho cụm đồng hồ hoặc ứng dụng khác. Áp dụng từ lần kết nối sau.</string>
+    <string name="dset_map_target">Hiển thị ở đâu</string>
+    <string name="dset_map_target_summary">Đồng hồ: trên trang dẫn đường của cụm đồng hồ. Ứng dụng khác: trong ô của ứng dụng khác, như MG4 Dash.</string>
+    <string name="dset_map_target_cluster">Đồng hồ</string>
+    <string name="dset_map_target_dash">Ứng dụng khác</string>
+    <string name="dset_map_theme">Giao diện bản đồ phụ</string>
+    <string name="dset_map_theme_summary">Tự động theo chế độ ban đêm của Android Auto, không cần kết nối lại. Waze luôn vẽ bản đồ này màu tối.</string>
+    <string name="dset_map_theme_auto">Tự động</string>
+    <string name="dset_map_theme_light">Sáng</string>
+    <string name="dset_map_theme_dark">Tối</string>
+    <string name="dset_cluster_map_size">Kích thước bản đồ phụ</string>
+    <string name="dset_cluster_map_size_summary">Thấp hơn: bảng và chữ nhỏ hơn, thấy được nhiều bản đồ hơn. 120 và 160 dpi sắc nét nhất. Đặt riêng cho đồng hồ và cho ứng dụng khác. Áp dụng từ lần kết nối sau.</string>
+    <string name="dset_cluster_arrival">Pin khi đến</string>
+    <string name="dset_cluster_arrival_summary">Thêm vào bản đồ phụ mức pin dự kiến ở điểm dừng tiếp theo: dự báo của chính Google Maps khi Maps đã gửi, nếu không thì ước tính của MG4Link từ mô hình tiêu thụ mà nó gửi cho Maps.</string>
+    <string name="dset_cluster_guidance">Chỉ dẫn nâng cao trên đồng hồ</string>
+    <string name="dset_cluster_guidance_summary">Thay cho mũi tên của xe: lượt rẽ tiếp theo, trạm sạc tiếp theo của Maps kèm mức pin và thời gian, và điểm đến. Không dùng cùng bản đồ phụ trên đồng hồ.</string>
+    <string name="cluster_guidance_destination">Điểm đến</string>
+    <string name="cluster_guidance_charge">sạc %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="other">thêm %d điểm dừng</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">Làm mờ viền trên đồng hồ</string>
+    <string name="dset_cluster_edge_fade_summary">Bản đồ phụ và chỉ dẫn nâng cao hòa dần vào nền của đồng hồ. Tắt: viền sắc nét với góc bo tròn, giống bản đồ chính.</string>
+</resources>

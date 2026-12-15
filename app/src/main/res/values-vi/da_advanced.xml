@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">Tùy chọn nâng cao</string>
+    <string name="dset_battery_waiting">Đang chờ xe…</string>
+    <string name="dset_first_call_delay">Gọi điện thoại lần đầu sau</string>
+    <string name="dset_first_call_delay_summary">Khi xe khởi động mà điện thoại chưa kết nối Bluetooth, MG4Link sẽ gọi nó sau khoảng thời gian này. 15 giây cho xe thời gian tự kết nối lại; nếu xe của bạn không bao giờ tự làm, thời gian ngắn hơn sẽ kết nối sớm hơn.</string>
+    <string name="dset_wait_bt_links">Chờ Bluetooth của xe</string>
+    <string name="dset_wait_bt_links_summary">Trước khi khởi động Android Auto, chờ tối đa 5 giây để xe kết nối xong điện thoại qua Bluetooth, nhờ đó nhạc tự phát sẽ phát trên xe thay vì loa điện thoại.</string>
+    <string name="dset_dongle_bt_guard">Ưu tiên bộ chuyển đổi Android Auto (thử nghiệm)</string>
+    <string name="dset_dongle_bt_guard_summary">Chỉ dành cho bộ chuyển đổi Android Auto không dây (dongle). Khi khởi động, xe chờ (thời gian đặt bên dưới) rồi mới kết nối điện thoại qua Bluetooth, để bộ chuyển đổi kết nối trước. Hãy tắt nếu không có bộ chuyển đổi.</string>
+    <string name="dset_dongle_wait">Ưu tiên dongle: thời gian chờ</string>
+    <string name="dset_dongle_wait_summary">Thời gian xe chờ Android Auto qua dongle trước khi kết nối điện thoại qua Bluetooth như bình thường. Chỉ khi bật tùy chọn bên trên.</string>
+    <string name="dset_keep_car_wifi">Giữ Wi-Fi của xe (thử nghiệm)</string>
+    <string name="dset_keep_car_wifi_summary">Giữ Wi-Fi của xe kết nối để dùng internet trong khi dùng Android Auto không dây, khi mạng cho phép.</string>
+    <string name="dset_keep_car_wifi_explain">Khi xe kết nối với mạng Wi-Fi 5 GHz ở kênh 36 đến 48 (ví dụ bộ phát wifi ở nhà), xe vẫn giữ kết nối để dùng internet và điểm phát sóng Android Auto không dây mở trên cùng kênh đó. Khi đó, bộ phát Wi-Fi duy nhất của xe không bao giờ phải đổi kênh, vốn là nguyên nhân gây giật ngắn.\n\nNếu bạn bật Wi-Fi của xe khi đang lái, xe có 30 giây để kết nối một mạng đã biết. Android Auto có thể bị gián đoạn vài giây trong lúc tìm, và khoảng 15 giây nếu điểm phát sóng phải chuyển sang kênh của mạng đó. MG4Link ghi nhớ kênh của mạng đó (ví dụ điểm phát sóng của điện thoại), nên lần sau điểm phát sóng mở ngay trên kênh đó.\n\nỞ kênh khác, ở 2.4 GHz, hoặc ngay khi xe mất mạng lúc đang lái, Wi-Fi của xe sẽ tắt như bình thường. Android Auto có thể có ít băng thông hơn một chút khi cả hai dùng chung kênh.\n\nNếu bạn gặp các hiện tượng không ổn định khác ngoài những gì mô tả ở trên (trong lúc kết nối), vui lòng báo trên GitHub kèm nhật ký.</string>
+    <string name="dset_keep_car_wifi_enable">Bật</string>
+    <string name="dset_reset_settings">Cài đặt mặc định</string>
+    <string name="dset_reset_settings_summary">Đưa mọi cài đặt MG4Link về mặc định.</string>
+    <string name="dset_reset_settings_button">Đặt lại</string>
+    <string name="dset_reset_settings_message">Mọi cài đặt MG4Link trở về mặc định, kể cả các tùy chọn thử nghiệm. Điện thoại của bạn, các bước đã làm lúc khởi động lần đầu, những gì MG4Link đã học về xe và token ABRP vẫn được giữ.</string>
+    <string name="dset_reset_settings_done">Đã đặt lại cài đặt về mặc định</string>
+</resources>

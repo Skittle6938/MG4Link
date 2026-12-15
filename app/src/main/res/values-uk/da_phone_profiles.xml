@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Налаштування для кожного телефону</string>
+    <string name="dset_phone_profiles_summary">Кожен телефон зберігає власні налаштування екрана, бездротового Android Auto й запуску разом з автомобілем: виберіть телефон угорі розділів Підключення, Екран і Google Maps. Звук і Wi-Fi автомобіля залишаються спільними.</string>
+    <string name="dset_settings_of">Налаштування для</string>
+    <string name="dset_settings_of_connection_summary">Розділ Підключення належить вибраному тут телефону. Решта сторінки однакова для всіх телефонів.</string>
+    <string name="dset_settings_of_display_summary">Уся ця сторінка належить вибраному тут телефону й повертається, коли він підключається.</string>
+    <string name="dset_other_phones">Інші телефони</string>
+    <string name="dset_other_phones_summary">Інші телефони — це ті, що ще не мають власних налаштувань: телефон, який підключається вперше, починає з них.</string>
+    <string name="dset_phone_connected">%1$s (підключено)</string>
+    <string name="dset_phone_unnamed">Телефон без назви</string>
+    <string name="dset_take_screen">Показувати Android Auto під час підключення</string>
+    <string name="dhome_phones_usb_only">Ці телефони налаштовано лише на USB: Налаштування, Підключення.</string>
+    <string name="dset_take_screen_summary">Ні: Android Auto підключається у фоні, не займаючи екран, і з\'являється як джерело Android Auto в інших лаунчерах. Так: займає екран.</string>
+    <string name="dset_settings_of_maps_summary">Запаси заряду й додаткова карта належать вибраному тут телефону й повертаються, коли він підключається. Решта сторінки однакова для всіх телефонів.</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">추가 지도</string>
+    <string name="dset_section_cluster">계기판</string>
+    <string name="dset_section_maps_battery">배터리 및 충전</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">배터리</string>
+    <string name="dset_car_pulldown_swi68">SWI68에서는 차량의 수신 전화 배너가 다시 Android Auto 위에 표시됩니다.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi(표준)</string>
+    <string name="dset_section_connection">연결</string>
+    <string name="dset_section_phones">휴대전화</string>
+    <string name="dset_section_car_wifi">차량 Wi-Fi</string>
+    <string name="dset_section_dongle">무선 어댑터(동글)</string>
+    <string name="dset_section_audio">오디오</string>
+    <string name="dset_section_voice">음성</string>
+    <string name="dset_section_music">음악</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">도움말</string>
+    <string name="dset_section_reset">초기화</string>
+</resources>

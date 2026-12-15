@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Voz do Google</string>
+    <string name="dset_google_voice_install">Instalar</string>
+    <string name="dset_google_voice_installed">Instalada</string>
+    <string name="dset_google_voice_no_store">O Aptoide não está instalado no carro.</string>
+    <string name="dset_assistant_voice">Voz para comandos de apps</string>
+    <string name="dset_assistant_voice_summary">Escolha qual mecanismo fala os comandos enviados por apps como o MG4 Dash ao assistente do telefone.</string>
+    <string name="dset_google_voice_recommended">Voz do Google (recomendada)</string>
+    <string name="dset_google_voice_options">Instale pelo Aptoide ou por outra loja compatível. Uma instalação existente também funciona.</string>
+    <string name="dset_pico_voice_summary">Mecanismo opcional do GitHub. O assistente pode entender mal alguns destinos.</string>
+    <string name="dset_pico_voice_downloading">Baixando o Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Pico TTS instalado.</string>
+    <string name="dset_pico_voice_failed">Não foi possível instalar o Pico TTS. Você pode instalar o APK dele pelas GitHub Releases do MG4Link usando um pendrive.</string>
+    <string name="dset_section_app_voice">Comandos de voz de apps</string>
+    <string name="dset_app_voice_note">Só para apps que controlam o assistente do telefone por voz, como o MG4 Dash enviando um destino ao Google Maps. A maioria dos motoristas não precisa disso, nem de instalar estas vozes.</string>
+    <string name="dset_app_voice_off">Desativado</string>
+</resources>

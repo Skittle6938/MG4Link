@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Додаткова карта</string>
+    <string name="dset_section_cluster">Панель приладів</string>
+    <string name="dset_section_maps_battery">Батарея і зарядка</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Батарея</string>
+    <string name="dset_car_pulldown_swi68">На SWI68 банер вхідного дзвінка автомобіля тоді знову з\'являється поверх Android Auto.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (стандартно)</string>
+    <string name="dset_section_connection">Підключення</string>
+    <string name="dset_section_phones">Телефони</string>
+    <string name="dset_section_car_wifi">Wi-Fi автомобіля</string>
+    <string name="dset_section_dongle">Бездротовий адаптер (донгл)</string>
+    <string name="dset_section_audio">Аудіо</string>
+    <string name="dset_section_voice">Голос</string>
+    <string name="dset_section_music">Музика</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Довідка</string>
+    <string name="dset_section_reset">Скидання</string>
+</resources>

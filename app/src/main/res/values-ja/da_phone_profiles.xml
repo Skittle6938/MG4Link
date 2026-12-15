@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">スマートフォンごとの設定</string>
+    <string name="dset_phone_profiles_summary">表示設定、ワイヤレス Android Auto、車と一緒に起動はスマートフォンごとに保存されます。接続、表示、Google Maps の上部でスマートフォンを選んでください。サウンドと車の Wi-Fi は共通です。</string>
+    <string name="dset_settings_of">設定の対象</string>
+    <string name="dset_settings_of_connection_summary">接続セクションはここで選んだスマートフォンの設定です。このページのそれ以外はすべてのスマートフォンで共通です。</string>
+    <string name="dset_settings_of_display_summary">このページ全体がここで選んだスマートフォンの設定で、接続時に復元されます。</string>
+    <string name="dset_other_phones">その他のスマートフォン</string>
+    <string name="dset_other_phones_summary">まだ専用の設定がないスマートフォンです。初めて接続するスマートフォンはこの設定から始まります。</string>
+    <string name="dset_phone_connected">%1$s（接続中）</string>
+    <string name="dset_phone_unnamed">名前のないスマートフォン</string>
+    <string name="dset_take_screen">接続時に Android Auto を表示</string>
+    <string name="dhome_phones_usb_only">これらのスマートフォンは USB のみに設定されています：設定 → 接続。</string>
+    <string name="dset_take_screen_summary">いいえ：Android Auto は画面を切り替えずにバックグラウンドで接続し、他のランチャーで Android Auto ソースとして表示されます。はい：画面を切り替えます。</string>
+    <string name="dset_settings_of_maps_summary">充電マージンと追加マップはここで選んだスマートフォンの設定で、接続時に復元されます。このページのそれ以外はすべてのスマートフォンで共通です。</string>
+</resources>

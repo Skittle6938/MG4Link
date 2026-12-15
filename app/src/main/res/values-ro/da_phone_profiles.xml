@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Setări pentru fiecare telefon</string>
+    <string name="dset_phone_profiles_summary">Fiecare telefon își păstrează propriile setări de afișaj, Android Auto wireless și Pornește odată cu mașina: alege telefonul în partea de sus a secțiunilor Conexiune, Afișaj și Google Maps. Sunetul și Wi-Fi-ul mașinii rămân comune.</string>
+    <string name="dset_settings_of">Setări pentru</string>
+    <string name="dset_settings_of_connection_summary">Secțiunea Conexiune aparține telefonului ales aici. Restul paginii este la fel pentru toate telefoanele.</string>
+    <string name="dset_settings_of_display_summary">Toată această pagină aparține telefonului ales aici și revine când acesta se conectează.</string>
+    <string name="dset_other_phones">Alte telefoane</string>
+    <string name="dset_other_phones_summary">Alte telefoane sunt cele care nu au încă setări proprii: un telefon care se conectează pentru prima dată pornește de la acestea.</string>
+    <string name="dset_phone_connected">%1$s (conectat)</string>
+    <string name="dset_phone_unnamed">Telefon fără nume</string>
+    <string name="dset_take_screen">Afișează Android Auto la conectare</string>
+    <string name="dhome_phones_usb_only">Aceste telefoane sunt setate doar pe USB: Setări, Conexiune.</string>
+    <string name="dset_take_screen_summary">Nu: Android Auto se conectează în fundal, fără să preia ecranul, și apare ca sursă Android Auto în alte launchere. Da: preia ecranul.</string>
+    <string name="dset_settings_of_maps_summary">Marjele de încărcare și harta suplimentară aparțin telefonului ales aici și revin când acesta se conectează. Restul paginii este la fel pentru toate telefoanele.</string>
+</resources>

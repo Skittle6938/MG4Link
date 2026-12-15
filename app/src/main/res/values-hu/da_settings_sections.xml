@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_section_android_auto">Android Auto</string>
+    <string name="dset_section_extra_map">Kiegészítő térkép</string>
+    <string name="dset_section_cluster">Műszerfal</string>
+    <string name="dset_section_maps_battery">Akku és töltés</string>
+    <string name="dset_section_maps">Google Maps</string>
+    <string name="dset_section_abrp">ABRP</string>
+    <string name="dset_section_battery">Akkumulátor</string>
+    <string name="dset_car_pulldown_swi68">SWI68 esetén az autó bejövő hívás sávja ekkor ismét megjelenik az Android Auto fölött.</string>
+    <string name="dset_dpi">%1$d dpi</string>
+    <string name="dset_dpi_standard">%1$d dpi (normál)</string>
+    <string name="dset_section_connection">Kapcsolat</string>
+    <string name="dset_section_phones">Telefonok</string>
+    <string name="dset_section_car_wifi">Az autó Wi-Fi-je</string>
+    <string name="dset_section_dongle">Vezeték nélküli adapter (dongle)</string>
+    <string name="dset_section_audio">Hang</string>
+    <string name="dset_section_voice">Beszéd</string>
+    <string name="dset_section_music">Zene</string>
+    <string name="dset_section_app">MG4Link</string>
+    <string name="dset_section_help">Súgó</string>
+    <string name="dset_section_reset">Visszaállítás</string>
+</resources>

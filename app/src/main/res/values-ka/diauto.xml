@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">ტელეფონის დაკავშირება</string>
+    <string name="da_open">Android Auto-ს გახსნა</string>
+    <string name="da_connecting">ტელეფონთან დაკავშირება…</string>
+    <string name="da_waiting_after_disconnect">ხელახალი დაკავშირების მომზადება… %1$ds</string>
+    <string name="da_wireless">უსადენო ANDROID AUTO</string>
+    <string name="da_update">განახლებები</string>
+    <string name="da_update_install">%1$s-ის დაყენება</string>
+    <string name="da_update_hint_checking">განახლების ძიება…</string>
+    <string name="da_update_hint_current">ვერსია %1$s</string>
+    <string name="da_update_hint_up_to_date">ვერსია %1$s · უახლესია</string>
+    <string name="da_update_hint_up_to_date_beta">ვერსია %1$s · უახლესია, ბეტების ჩათვლით</string>
+    <string name="da_update_hint_available">ხელმისაწვდომია ახალი ვერსია</string>
+    <string name="da_update_hint_available_beta">ხელმისაწვდომია ახალი ბეტა</string>
+    <string name="da_update_hint_failed">ვერსია %1$s · შემოწმება ვერ მოხერხდა</string>
+    <string name="da_pair">ტელეფონის დაწყვილება</string>
+    <string name="da_no_paired">ჯერ დააწყვილეთ თქვენი Android ტელეფონი მანქანასთან. დაწყვილების დასრულების შემდეგ დაბრუნდით აქ.</string>
+    <string name="da_bluetooth_off">ტელეფონის დასაკავშირებლად ჩართეთ Bluetooth მანქანის პარამეტრებში.</string>
+    <string name="da_system_settings">Bluetooth-ის პარამეტრები</string>
+    <string name="da_device">Android ტელეფონი</string>
+    <string name="da_hybrid_bt_music_needed">მუსიკისა და ზარებისთვის დააკავშირეთ ტელეფონი მანქანის Bluetooth-თან (ჰიბრიდული რეჟიმი). წინააღმდეგ შემთხვევაში ისინი შეიძლება ტელეფონზე დარჩეს.</string>
+</resources>

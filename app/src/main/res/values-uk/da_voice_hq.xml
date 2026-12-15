@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Голос високої якості</string>
+    <string name="dset_voice_hq_summary">Запитує в телефону підказки й асистента з частотою 48 кГц, як штатний Android Auto автомобіля, замість 16 кГц. З наступного підключення.</string>
+    <string name="dset_voice_hq_refused">Телефон двічі розірвав з\'єднання з голосом 48 кГц, тому знову запитується 16 кГц. Вимкніть і ввімкніть цей параметр, щоб спробувати ще раз.</string>
+</resources>

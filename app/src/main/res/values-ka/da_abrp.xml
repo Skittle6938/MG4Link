@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">ცოცხალი მონაცემები ABRP-ში</string>
+    <string name="dset_abrp_summary">უგზავნის დამუხტვას, სიმძლავრეს, სიჩქარეს და მდებარეობას A Better Routeplanner-ს მანქანის საკუთარი ინტერნეტ-კავშირით (T-box), რათა ABRP ბატარეის რეალური დონით დაგეგმოს. მოძრაობისას დაახლოებით ყოველ 10 წმ-ში, დგომისას უფრო იშვიათად. იყენებს მანქანის მობილურ ინტერნეტს.</string>
+    <string name="dset_abrp_token">ABRP ტოკენი</string>
+    <string name="dset_abrp_token_summary">ABRP აპში: თქვენი მანქანის პარამეტრები, Live data, შემდეგ Generic. დააკოპირეთ იქ ნაჩვენები ტოკენი.</string>
+    <string name="dset_abrp_key">ABRP API გასაღები</string>
+    <string name="dset_abrp_key_summary">ABRP-სთვის MG4Link-ის იდენტიფიკაცია. დატოვეთ ისე, როგორც არის, თუ საკუთარ ტელემეტრიის გასაღებს არ იყენებთ. თუ ABRP ხშირად უარყოფს მონაცემებს, შექმენით საკუთარი უფასო ტელემეტრიის გასაღები მისამართზე abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">არ არის მითითებული</string>
+    <string name="dset_abrp_token_hint">ჩასვით ABRP ტოკენი აქ</string>
+    <string name="dset_abrp_save">შენახვა</string>
+    <string name="dset_abrp_test">ტესტი</string>
+    <string name="dset_abrp_token_empty">ჯერ შეიყვანეთ ტოკენი.</string>
+    <string name="dset_abrp_testing">ერთი ჩანაწერის გაგზავნა ABRP-ში…</string>
+    <string name="dset_abrp_test_ok">ABRP-მ მიიღო ჩანაწერი: თქვენი მანქანა ახლა ABRP-ში ცოცხალ მონაცემებს უნდა აჩვენებდეს.</string>
+    <string name="dset_abrp_test_refused">ABRP-მ უარყო ჩანაწერი (%1$s). შეამოწმეთ ტოკენი.</string>
+    <string name="dset_abrp_test_rate">ABRP ახლა MG4Link-ის გასაღებზე ზედმეტად ბევრ ჩანაწერს იღებს. სცადეთ ერთ წუთში ან გამოიყენეთ საკუთარი ტელემეტრიის გასაღები.</string>
+    <string name="dset_abrp_test_offline">მანქანაში ახლა ინტერნეტი არ არის (T-box სიგნალის გარეშეა ან მონაცემთა პაკეტი ამოიწურა). ტოკენი შენახულია და ჩანაწერები გაიგზავნება, როგორც კი კავშირი გაჩნდება.</string>
+    <string name="dset_abrp_test_no_soc">მანქანას ჯერ არ მოუწოდებია დამუხტვის დონე. სცადეთ რამდენიმე წამში.</string>
+</resources>

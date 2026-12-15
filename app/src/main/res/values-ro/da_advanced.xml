@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">Opțiuni avansate</string>
+    <string name="dset_battery_waiting">Se așteaptă mașina…</string>
+    <string name="dset_first_call_delay">Primul apel către telefon după</string>
+    <string name="dset_first_call_delay_summary">Când mașina pornește și telefonul nu este încă legat prin Bluetooth, MG4Link îl apelează după această întârziere. 15 s lasă mașinii timp să-l reconecteze singură; dacă mașina ta nu face asta niciodată, o întârziere mai scurtă conectează mai repede.</string>
+    <string name="dset_wait_bt_links">Așteaptă Bluetooth-ul mașinii</string>
+    <string name="dset_wait_bt_links_summary">Înainte de a porni Android Auto, așteaptă până la 5 s ca mașina să termine conectarea telefonului prin Bluetooth, astfel încât muzica pornită singură să se audă în mașină, nu în difuzorul telefonului.</string>
+    <string name="dset_dongle_bt_guard">Prioritate pentru adaptorul Android Auto (experimental)</string>
+    <string name="dset_dongle_bt_guard_summary">Doar pentru un adaptor Android Auto wireless (dongle). La pornire, mașina așteaptă (timpul setat mai jos) înainte de a conecta telefonul prin Bluetooth, ca adaptorul să ajungă primul la el. Lasă opțiunea oprită dacă nu ai adaptor.</string>
+    <string name="dset_dongle_wait">Prioritate adaptor: durată</string>
+    <string name="dset_dongle_wait_summary">Cât timp așteaptă mașina Android Auto prin adaptor înainte de a conecta telefonul prin Bluetooth ca de obicei. Doar cu opțiunea de mai sus.</string>
+    <string name="dset_keep_car_wifi">Păstrează Wi-Fi-ul mașinii (experimental)</string>
+    <string name="dset_keep_car_wifi_summary">Menține Wi-Fi-ul mașinii conectat la internet în timpul Android Auto wireless, când rețeaua permite.</string>
+    <string name="dset_keep_car_wifi_explain">Când mașina este conectată la o rețea Wi-Fi de 5 GHz pe canalele 36–48 (de exemplu, un router de acasă), rămâne conectată la internet, iar hotspotul Android Auto wireless se deschide pe același canal. Singurul modul radio Wi-Fi al mașinii nu mai trebuie astfel să schimbe canalul, lucru care provoacă scurte sacadări.\n\nDacă pornești Wi-Fi-ul mașinii în timpul mersului, are 30 s să se conecteze la o rețea cunoscută. Android Auto se poate întrerupe câteva secunde cât timp caută și circa 15 s dacă hotspotul trebuie să treacă pe canalul rețelei. MG4Link reține canalul acelei rețele (de exemplu, hotspotul unui telefon), astfel încât următorul hotspot se deschide direct pe el.\n\nPe alt canal, pe 2,4 GHz sau imediat ce mașina pierde rețeaua în timpul mersului, Wi-Fi-ul mașinii se oprește ca de obicei. Android Auto poate avea puțin mai puțină lățime de bandă cât timp cele două împart canalul.\n\nDacă observi alte instabilități decât cele descrise mai sus (în timpul conectării), te rugăm să le raportezi pe GitHub, împreună cu un jurnal.</string>
+    <string name="dset_keep_car_wifi_enable">Activează</string>
+    <string name="dset_reset_settings">Setări implicite</string>
+    <string name="dset_reset_settings_summary">Readuce toate setările MG4Link la valorile implicite.</string>
+    <string name="dset_reset_settings_button">Resetează</string>
+    <string name="dset_reset_settings_message">Toate setările MG4Link revin la valorile implicite, inclusiv opțiunile experimentale. Telefoanele tale, pașii deja parcurși la prima pornire, ce a învățat MG4Link despre mașina ta și tokenul ABRP sunt păstrate.</string>
+    <string name="dset_reset_settings_done">Setările au revenit la valorile implicite</string>
+</resources>

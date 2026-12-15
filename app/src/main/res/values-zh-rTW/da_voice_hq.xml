@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">高品質語音</string>
+    <string name="dset_voice_hq_summary">與車輛原廠 Android Auto 一樣，以 48 kHz 而非 16 kHz 向手機要求導航提示和助理語音。下次連線時生效。</string>
+    <string name="dset_voice_hq_refused">使用 48 kHz 語音時手機已兩次中斷連線，因此改回 16 kHz。若要再試一次，請關閉此選項後再開啟。</string>
+</resources>

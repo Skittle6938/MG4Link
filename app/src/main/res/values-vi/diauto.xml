@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">Kết nối điện thoại</string>
+    <string name="da_open">Mở Android Auto</string>
+    <string name="da_connecting">Đang kết nối với điện thoại…</string>
+    <string name="da_waiting_after_disconnect">Đang chuẩn bị kết nối lại… %1$ds</string>
+    <string name="da_wireless">ANDROID AUTO KHÔNG DÂY</string>
+    <string name="da_update">Cập nhật</string>
+    <string name="da_update_install">Cài %1$s</string>
+    <string name="da_update_hint_checking">Đang tìm bản cập nhật…</string>
+    <string name="da_update_hint_current">Phiên bản %1$s</string>
+    <string name="da_update_hint_up_to_date">Phiên bản %1$s · mới nhất</string>
+    <string name="da_update_hint_up_to_date_beta">Phiên bản %1$s · mới nhất, kể cả beta</string>
+    <string name="da_update_hint_available">Có phiên bản mới</string>
+    <string name="da_update_hint_available_beta">Có bản beta mới</string>
+    <string name="da_update_hint_failed">Phiên bản %1$s · không kiểm tra được</string>
+    <string name="da_pair">Ghép nối điện thoại</string>
+    <string name="da_no_paired">Hãy ghép nối điện thoại Android với xe trước. Quay lại đây khi ghép nối xong.</string>
+    <string name="da_bluetooth_off">Bật Bluetooth trong cài đặt của xe để kết nối điện thoại.</string>
+    <string name="da_system_settings">Cài đặt Bluetooth</string>
+    <string name="da_device">Điện thoại Android</string>
+    <string name="da_hybrid_bt_music_needed">Kết nối điện thoại với Bluetooth của xe để nghe nhạc và gọi điện (chế độ kết hợp). Nếu không, chúng có thể vẫn ở trên điện thoại.</string>
+</resources>

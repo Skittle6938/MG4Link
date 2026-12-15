@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">進階選項</string>
+    <string name="dset_battery_waiting">正在等待車輛…</string>
+    <string name="dset_first_call_delay">首次呼叫手機的延遲</string>
+    <string name="dset_first_call_delay_summary">車輛啟動時若手機尚未透過藍牙連線，MG4Link 會在此延遲後呼叫手機。15 秒可讓車輛自行重新連線；若您的車輛從不自行連線，較短的延遲可更快連線。</string>
+    <string name="dset_wait_bt_links">等待車輛藍牙</string>
+    <string name="dset_wait_bt_links_summary">啟動 Android Auto 前，最多等待 5 秒讓車輛完成手機的藍牙連線，使自動播放的音樂從車內播放，而不是從手機喇叭播放。</string>
+    <string name="dset_dongle_bt_guard">優先使用 Android Auto 轉接器（實驗性）</string>
+    <string name="dset_dongle_bt_guard_summary">僅適用於無線 Android Auto 轉接器（dongle）。啟動時，車輛會等待（下方設定的時間）再透過藍牙連線手機，讓轉接器先連上。沒有轉接器時請保持關閉。</string>
+    <string name="dset_dongle_wait">轉接器優先：等待時間</string>
+    <string name="dset_dongle_wait_summary">車輛在照常透過藍牙連線手機前，等待經由轉接器連線 Android Auto 的時間。僅在啟用上方選項時有效。</string>
+    <string name="dset_keep_car_wifi">保留車輛 Wi-Fi（實驗性）</string>
+    <string name="dset_keep_car_wifi_summary">在網路允許時，於無線 Android Auto 期間保持車輛 Wi-Fi 連線以使用網路。</string>
+    <string name="dset_keep_car_wifi_explain">當車輛連線到頻道 36 至 48 的 5 GHz Wi-Fi 網路（例如家中的路由器）時，會保持連線以使用網路，無線 Android Auto 熱點也會在同一頻道開啟。如此車輛唯一的 Wi-Fi 無線電就不必切換頻道，而切換頻道正是造成短暫卡頓的原因。\n\n若在行駛中開啟車輛 Wi-Fi，車輛有 30 秒時間連上已知網路。搜尋期間 Android Auto 可能中斷幾秒；若熱點必須移到該網路的頻道，則約中斷 15 秒。MG4Link 會記住該網路（例如手機熱點）的頻道，下次熱點會直接在該頻道開啟。\n\n若是其他頻道或 2.4 GHz，或行駛中車輛一失去網路，車輛 Wi-Fi 就會照常關閉。兩者共用頻道時，Android Auto 的頻寬可能略少。\n\n若發現上述以外的不穩定情況（連線期間），請在 GitHub 附上記錄回報。</string>
+    <string name="dset_keep_car_wifi_enable">啟用</string>
+    <string name="dset_reset_settings">預設設定</string>
+    <string name="dset_reset_settings_summary">將所有 MG4Link 設定恢復為預設值。</string>
+    <string name="dset_reset_settings_button">重設</string>
+    <string name="dset_reset_settings_message">所有 MG4Link 設定（包括實驗性選項）都會恢復為預設值。您的手機、首次啟動時已完成的步驟、MG4Link 學到的車輛資訊以及 ABRP 權杖都會保留。</string>
+    <string name="dset_reset_settings_done">設定已恢復為預設值</string>
+</resources>

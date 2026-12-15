@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">ABRP로 실시간 데이터 전송</string>
+    <string name="dset_abrp_summary">충전량, 출력, 속도, 위치를 차량 자체 인터넷 연결(T-box)을 통해 A Better Routeplanner로 보내 ABRP가 실제 배터리 잔량으로 경로를 계획하도록 합니다. 주행 중에는 약 10초마다, 주차 중에는 더 드물게 전송합니다. 차량의 모바일 데이터를 사용합니다.</string>
+    <string name="dset_abrp_token">ABRP 토큰</string>
+    <string name="dset_abrp_token_summary">ABRP 앱에서 차량 설정 → 실시간 데이터(Live data) → Generic으로 이동한 뒤 표시된 토큰을 복사하세요.</string>
+    <string name="dset_abrp_key">ABRP API 키</string>
+    <string name="dset_abrp_key_summary">ABRP에서 MG4Link를 식별하는 키입니다. 자신의 텔레메트리 키를 사용하지 않는다면 그대로 두세요. ABRP가 데이터를 자주 거부하면 abetterrouteplanner.com/resources/api에서 무료 텔레메트리 키를 직접 만드세요.</string>
+    <string name="dset_abrp_not_set">설정 안 됨</string>
+    <string name="dset_abrp_token_hint">여기에 ABRP 토큰 붙여넣기</string>
+    <string name="dset_abrp_save">저장</string>
+    <string name="dset_abrp_test">테스트</string>
+    <string name="dset_abrp_token_empty">먼저 토큰을 입력하세요.</string>
+    <string name="dset_abrp_testing">ABRP로 데이터 1건 전송 중…</string>
+    <string name="dset_abrp_test_ok">ABRP가 데이터를 수락했습니다. 이제 ABRP에 차량의 실시간 데이터가 표시됩니다.</string>
+    <string name="dset_abrp_test_refused">ABRP가 데이터를 거부했습니다(%1$s). 토큰을 확인하세요.</string>
+    <string name="dset_abrp_test_rate">지금 MG4Link 키로 ABRP에 들어오는 데이터가 너무 많습니다. 1분 후 다시 시도하거나 자신의 텔레메트리 키를 사용하세요.</string>
+    <string name="dset_abrp_test_offline">현재 차량에 인터넷 연결이 없습니다(T-box 신호 없음 또는 데이터 요금제 소진). 토큰은 저장되며 연결되면 데이터가 전송됩니다.</string>
+    <string name="dset_abrp_test_no_soc">차량이 아직 충전량을 보내지 않았습니다. 몇 초 후 다시 시도하세요.</string>
+</resources>

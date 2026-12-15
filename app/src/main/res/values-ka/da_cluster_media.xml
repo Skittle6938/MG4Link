@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">ტრეკი ხელსაწყოთა პანელზე (ექსპერიმენტული)</string>
+    <string name="dset_cluster_media_summary">Android Auto-თი დაკრულ გარეკანს, სათაურს და შემსრულებელს ხელსაწყოთა პანელის მედია გვერდზე აჩვენებს. მანქანებისთვის, რომელთა პანელს მედია გვერდი აქვს (#76).</string>
+</resources>

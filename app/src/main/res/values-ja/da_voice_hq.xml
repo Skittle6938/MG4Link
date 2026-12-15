@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">高音質の音声</string>
+    <string name="dset_voice_hq_summary">車純正の Android Auto と同じく、案内とアシスタントの音声を 16 kHz ではなく 48 kHz でスマートフォンに要求します。次回の接続から反映されます。</string>
+    <string name="dset_voice_hq_refused">48 kHz の音声でスマートフォンが接続を 2 回切断したため、16 kHz に戻しました。もう一度試すには、このオプションをオフにしてからオンにしてください。</string>
+</resources>

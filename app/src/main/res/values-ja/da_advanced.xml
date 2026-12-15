@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">詳細オプション</string>
+    <string name="dset_battery_waiting">車を待っています…</string>
+    <string name="dset_first_call_delay">スマートフォンへの最初の呼び出しまで</string>
+    <string name="dset_first_call_delay_summary">車の起動時にスマートフォンがまだ Bluetooth で接続されていない場合、MG4Link はこの時間の後に呼び出します。15 秒あれば車が自分で再接続できます。車が再接続しない場合は、短くすると早く接続します。</string>
+    <string name="dset_wait_bt_links">車の Bluetooth を待つ</string>
+    <string name="dset_wait_bt_links_summary">Android Auto を開始する前に、車がスマートフォンの Bluetooth 接続を終えるまで最大 5 秒待ちます。自動で再生が始まる音楽がスマートフォンのスピーカーではなく車で流れるようにします。</string>
+    <string name="dset_dongle_bt_guard">Android Auto アダプターを優先（試験的）</string>
+    <string name="dset_dongle_bt_guard_summary">ワイヤレス Android Auto アダプター（ドングル）専用です。起動時、車は下で設定した時間だけ待ってからスマートフォンを Bluetooth で接続し、アダプターが先に接続できるようにします。アダプターがない場合はオフのままにしてください。</string>
+    <string name="dset_dongle_wait">ドングル優先：待機時間</string>
+    <string name="dset_dongle_wait_summary">通常どおりスマートフォンを Bluetooth で接続する前に、車がドングル経由の Android Auto を待つ時間です。上のオプションがオンのときのみ。</string>
+    <string name="dset_keep_car_wifi">車の Wi-Fi を維持（試験的）</string>
+    <string name="dset_keep_car_wifi_summary">ネットワークが対応していれば、ワイヤレス Android Auto 中も車の Wi-Fi をインターネット用に接続したままにします。</string>
+    <string name="dset_keep_car_wifi_explain">車がチャンネル 36～48 の 5 GHz Wi-Fi ネットワーク（自宅のルーターなど）に接続している場合、インターネット用の接続を維持したまま、ワイヤレス Android Auto のホットスポットを同じチャンネルで開きます。車の Wi-Fi 無線は 1 つしかないため、短い途切れの原因となるチャンネル切り替えが不要になります。\n\n走行中に車の Wi-Fi をオンにすると、既知のネットワークに接続するまで 30 秒の猶予があります。検索中は Android Auto が数秒途切れることがあり、ホットスポットをネットワークのチャンネルに移す必要がある場合は約 15 秒途切れます。MG4Link はそのネットワーク（スマートフォンのテザリングなど）のチャンネルを記憶するので、次回からホットスポットは最初からそのチャンネルで開きます。\n\n別のチャンネルや 2.4 GHz の場合、または走行中に車がネットワークを失った時点で、車の Wi-Fi は通常どおりオフになります。チャンネルを共有している間は、Android Auto の帯域が少し減ることがあります。\n\n上記以外の不安定な動作（接続中など）に気づいた場合は、ログを添えて GitHub で報告してください。</string>
+    <string name="dset_keep_car_wifi_enable">有効にする</string>
+    <string name="dset_reset_settings">デフォルト設定</string>
+    <string name="dset_reset_settings_summary">MG4Link のすべての設定をデフォルトに戻します。</string>
+    <string name="dset_reset_settings_button">リセット</string>
+    <string name="dset_reset_settings_message">試験的なオプションを含め、MG4Link のすべての設定がデフォルトに戻ります。スマートフォン、初回起動時に済ませた手順、MG4Link が車について学習した内容、ABRP トークンは保持されます。</string>
+    <string name="dset_reset_settings_done">設定をデフォルトに戻しました</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Élő adatok az ABRP-nek</string>
+    <string name="dset_abrp_summary">Az autó saját internetkapcsolatán (T-box) elküldi a töltöttséget, a teljesítményt, a sebességet és a pozíciót az A Better Routeplannernek, így az ABRP a valós akkuszintből tervez. Vezetés közben kb. 10 másodpercenként, parkoláskor ritkábban. Az autó mobiladatait használja.</string>
+    <string name="dset_abrp_token">ABRP-token</string>
+    <string name="dset_abrp_token_summary">Az ABRP alkalmazásban: az autó beállításai, Live data, majd Generic. Másolja ki az ott látható tokent.</string>
+    <string name="dset_abrp_key">ABRP API-kulcs</string>
+    <string name="dset_abrp_key_summary">Azonosítja az MG4Linket az ABRP felé. Hagyja változatlanul, hacsak nem saját telemetriakulcsot használ. Ha az ABRP gyakran elutasítja az adatokat, hozzon létre saját ingyenes telemetriakulcsot itt: abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Nincs megadva</string>
+    <string name="dset_abrp_token_hint">Illessze be ide az ABRP-tokent</string>
+    <string name="dset_abrp_save">Mentés</string>
+    <string name="dset_abrp_test">Teszt</string>
+    <string name="dset_abrp_token_empty">Előbb adja meg a tokent.</string>
+    <string name="dset_abrp_testing">Egy mérés küldése az ABRP-nek…</string>
+    <string name="dset_abrp_test_ok">Az ABRP elfogadta a mérést: az autónak most már élő adatokkal kell megjelennie az ABRP-ben.</string>
+    <string name="dset_abrp_test_refused">Az ABRP elutasította a mérést (%1$s). Ellenőrizze a tokent.</string>
+    <string name="dset_abrp_test_rate">Az ABRP most túl sok mérést kap az MG4Link kulcsán. Próbálja újra egy perc múlva, vagy használjon saját telemetriakulcsot.</string>
+    <string name="dset_abrp_test_offline">Az autóban most nincs internet (a T-boxnak nincs térereje, vagy elfogyott az adatkeret). A token megmarad, a mérések pedig elmennek, amint lesz kapcsolat.</string>
+    <string name="dset_abrp_test_no_soc">Az autó még nem adta meg a töltöttségi szintet. Próbálja újra néhány másodperc múlva.</string>
+</resources>

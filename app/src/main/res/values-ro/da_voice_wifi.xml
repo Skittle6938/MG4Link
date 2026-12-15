@@ -9,5 +9,5 @@
     <string name="dset_voice_experimental">Claritatea și înaltele vocii sunt experimentale: spune-ne pe GitHub ce setare îți sună cel mai bine.</string>
     <string name="dset_wifi_channel">Canal Wi-Fi</string>
     <string name="dset_wifi_channel_summary">Canalul punctului de acces al mașinii. Auto îl alege pe cel mai puțin aglomerat la pornirea punctului de acces, niciodată în timpul unei conexiuni.</string>
-    <string name="dset_wifi_channel_auto">Auto</string>
+    <string name="dset_wifi_channel_auto">Automat</string>
 </resources>

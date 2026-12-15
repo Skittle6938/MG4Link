@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_hq">Voce de înaltă calitate</string>
+    <string name="dset_voice_hq_summary">Cere telefonului indicațiile și asistentul la 48 kHz, ca Android Auto original al mașinii, în loc de 16 kHz. De la următoarea conexiune.</string>
+    <string name="dset_voice_hq_refused">Telefonul a închis de două ori conexiunea cu vocea la 48 kHz, așa că se cere din nou 16 kHz. Dezactivează și reactivează această opțiune pentru a încerca din nou.</string>
+</resources>

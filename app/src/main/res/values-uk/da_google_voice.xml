@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Голос Google</string>
+    <string name="dset_google_voice_install">Установити</string>
+    <string name="dset_google_voice_installed">Установлено</string>
+    <string name="dset_google_voice_no_store">Aptoide не встановлено в автомобілі.</string>
+    <string name="dset_assistant_voice">Голос для команд застосунків</string>
+    <string name="dset_assistant_voice_summary">Виберіть рушій, який озвучує команди, що їх застосунки на кшталт MG4 Dash надсилають асистенту телефону.</string>
+    <string name="dset_google_voice_recommended">Голос Google (рекомендовано)</string>
+    <string name="dset_google_voice_options">Установіть з Aptoide або іншого сумісного магазину. Наявне встановлення теж підходить.</string>
+    <string name="dset_pico_voice_summary">Необов\'язковий рушій із GitHub. Асистент може неправильно розпізнавати деякі пункти призначення.</string>
+    <string name="dset_pico_voice_downloading">Завантаження Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Pico TTS установлено.</string>
+    <string name="dset_pico_voice_failed">Не вдалося встановити Pico TTS. Його APK можна встановити з GitHub Releases MG4Link за допомогою USB-накопичувача.</string>
+    <string name="dset_section_app_voice">Голосові команди застосунків</string>
+    <string name="dset_app_voice_note">Лише для застосунків, що керують асистентом телефону голосом, наприклад коли MG4 Dash надсилає пункт призначення в Google Maps. Більшості водіїв це не потрібно, як і встановлювати ці голоси.</string>
+    <string name="dset_app_voice_off">Вимк.</string>
+</resources>

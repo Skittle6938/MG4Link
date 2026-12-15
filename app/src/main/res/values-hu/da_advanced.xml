@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_advanced">Speciális beállítások</string>
+    <string name="dset_battery_waiting">Várakozás az autóra…</string>
+    <string name="dset_first_call_delay">Első hívás a telefon felé ennyi idő után</string>
+    <string name="dset_first_call_delay_summary">Ha az autó indulásakor a telefon még nincs Bluetoothon csatlakoztatva, az MG4Link ennyi idő után hívja meg. A 15 s időt hagy az autónak, hogy magától újracsatlakoztassa; ha az autója ezt sosem teszi meg, rövidebb késleltetéssel hamarabb csatlakozik.</string>
+    <string name="dset_wait_bt_links">Várakozás az autó Bluetooth-kapcsolatára</string>
+    <string name="dset_wait_bt_links_summary">Az Android Auto indítása előtt legfeljebb 5 s-ig vár, hogy az autó befejezze a telefon Bluetooth-csatlakoztatását, így a magától induló zene az autóban szól, nem a telefon hangszóróján.</string>
+    <string name="dset_dongle_bt_guard">Elsőbbség az Android Auto adapternek (kísérleti)</string>
+    <string name="dset_dongle_bt_guard_summary">Csak vezeték nélküli Android Auto adapterhez (dongle). Induláskor az autó vár (az alább beállított ideig), mielőtt Bluetoothon csatlakoztatná a telefont, így az adapter éri el elsőként. Adapter nélkül hagyja kikapcsolva.</string>
+    <string name="dset_dongle_wait">Adapter elsőbbsége: időtartam</string>
+    <string name="dset_dongle_wait_summary">Mennyi ideig vár az autó az adapteren keresztüli Android Autóra, mielőtt a szokásos módon Bluetoothon csatlakoztatná a telefont. Csak a fenti beállítással.</string>
+    <string name="dset_keep_car_wifi">Az autó Wi-Fi-jének megtartása (kísérleti)</string>
+    <string name="dset_keep_car_wifi_summary">Vezeték nélküli Android Auto közben is csatlakoztatva tartja az autó Wi-Fi-jét az internethez, ha a hálózata ezt lehetővé teszi.</string>
+    <string name="dset_keep_car_wifi_explain">Ha az autó egy 5 GHz-es Wi-Fi-hálózathoz csatlakozik a 36–48. csatornán (például egy otthoni routerhez), csatlakozva marad az internethez, és a vezeték nélküli Android Auto hotspotja ugyanazon a csatornán nyílik meg. Az autó egyetlen Wi-Fi-rádiójának így soha nem kell csatornát váltania, ami a rövid akadozásokat okozza.\n\nHa vezetés közben kapcsolja be az autó Wi-Fi-jét, 30 s-a van egy ismert hálózathoz csatlakozni. Keresés közben az Android Auto néhány másodpercre megszakadhat, és kb. 15 s-ra, ha a hotspotnak át kell váltania a hálózat csatornájára. Az MG4Link megjegyzi a hálózat csatornáját (például egy telefon hotspotjáét), így a következő hotspot azonnal azon nyílik meg.\n\nMás csatornán, 2,4 GHz-en, vagy amint az autó vezetés közben elveszíti a hálózatot, az autó Wi-Fi-je a szokásos módon kikapcsol. Amíg a kettő osztozik a csatornán, az Android Autónak valamivel kisebb sávszélesség juthat.\n\nHa a fent leírtakon kívül más instabilitást tapasztal (a csatlakozás során), kérjük, jelezze a GitHubon egy naplóval.</string>
+    <string name="dset_keep_car_wifi_enable">Bekapcsolás</string>
+    <string name="dset_reset_settings">Alapértelmezett beállítások</string>
+    <string name="dset_reset_settings_summary">Az MG4Link minden beállítását visszaállítja az alapértékre.</string>
+    <string name="dset_reset_settings_button">Visszaállítás</string>
+    <string name="dset_reset_settings_message">Az MG4Link minden beállítása visszaáll az alapértékre, a kísérleti beállításokkal együtt. A telefonjai, az első indításkor már elvégzett lépések, amit az MG4Link megtanult az autójáról, és az ABRP-token megmaradnak.</string>
+    <string name="dset_reset_settings_done">Beállítások visszaállítva az alapértékekre</string>
+</resources>

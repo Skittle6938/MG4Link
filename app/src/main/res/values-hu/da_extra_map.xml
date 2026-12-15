@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Kiegészítő térkép</string>
+    <string name="dset_extra_map_summary">Egy második, kisebb Android Auto térkép csak a térképpel és a navigációval, a műszerfalra vagy egy másik alkalmazásba. A következő csatlakozástól.</string>
+    <string name="dset_map_target">Hol jelenjen meg</string>
+    <string name="dset_map_target_summary">Műszerfal: a műszerfal navigációs oldalán. Másik alkalmazás: egy másik alkalmazás csempéjében, például az MG4 Dashben.</string>
+    <string name="dset_map_target_cluster">Műszerfal</string>
+    <string name="dset_map_target_dash">Másik alkalmazás</string>
+    <string name="dset_map_theme">Kiegészítő térkép témája</string>
+    <string name="dset_map_theme_summary">Az Automatikus az Android Auto éjszakai módját követi, újracsatlakozás nélkül. A Waze ezt a térképet mindig sötéten rajzolja.</string>
+    <string name="dset_map_theme_auto">Automatikus</string>
+    <string name="dset_map_theme_light">Világos</string>
+    <string name="dset_map_theme_dark">Sötét</string>
+    <string name="dset_cluster_map_size">Kiegészítő térkép mérete</string>
+    <string name="dset_cluster_map_size_summary">Kisebb érték: kisebb panelek és szöveg, több látható térkép. A 120 és 160 dpi a legélesebb. Külön állítható a műszerfalhoz és a másik alkalmazáshoz. A következő csatlakozástól.</string>
+    <string name="dset_cluster_arrival">Akku érkezéskor</string>
+    <string name="dset_cluster_arrival_summary">A kiegészítő térképen megjeleníti a következő megállóhoz várható akkuszintet: a Google Maps saját előrejelzését, ha a Maps küldött ilyet, különben az MG4Link becslését abból a fogyasztási modellből, amelyet a Maps-nek küld.</string>
+    <string name="dset_cluster_guidance">Bővített navigáció a műszerfalon</string>
+    <string name="dset_cluster_guidance_summary">Az autó nyilai helyett: a következő kanyar, a Maps következő töltőmegállója az akkuszintekkel és időpontokkal, valamint az úti cél. Nem használható a műszerfalon megjelenő kiegészítő térképpel együtt.</string>
+    <string name="cluster_guidance_destination">Úti cél</string>
+    <string name="cluster_guidance_charge">töltés: %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">még %d megálló</item>
+        <item quantity="other">még %d megálló</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">Elhalványuló szélek a műszerfalon</string>
+    <string name="dset_cluster_edge_fade_summary">A kiegészítő térkép és a bővített navigáció beleolvad a műszerfal hátterébe. Kikapcsolva: éles szél lekerekített sarkokkal, mint a fő térképen.</string>
+</resources>

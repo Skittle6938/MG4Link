@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">每支手機的設定</string>
+    <string name="dset_phone_profiles_summary">每支手機各自保留顯示設定、無線 Android Auto 和隨車啟動：在「連線」、「顯示」和「Google Maps」頂端選擇手機。音效和車輛 Wi-Fi 為共用設定。</string>
+    <string name="dset_settings_of">設定對象</string>
+    <string name="dset_settings_of_connection_summary">「連線」區段屬於此處選擇的手機。此頁其餘部分對所有手機相同。</string>
+    <string name="dset_settings_of_display_summary">整個頁面都屬於此處選擇的手機，連線時會自動套用。</string>
+    <string name="dset_other_phones">其他手機</string>
+    <string name="dset_other_phones_summary">其他手機是指尚無專屬設定的手機：首次連線的手機會從這些設定開始。</string>
+    <string name="dset_phone_connected">%1$s（已連線）</string>
+    <string name="dset_phone_unnamed">未命名的手機</string>
+    <string name="dset_take_screen">連線時顯示 Android Auto</string>
+    <string name="dhome_phones_usb_only">這些手機設定為僅限 USB：設定 → 連線。</string>
+    <string name="dset_take_screen_summary">否：Android Auto 在背景連線，不佔用螢幕，並在其他啟動器中顯示為 Android Auto 音源。是：佔用螢幕。</string>
+    <string name="dset_settings_of_maps_summary">充電餘量和附加地圖屬於此處選擇的手機，連線時會自動套用。此頁其餘部分對所有手機相同。</string>
+</resources>

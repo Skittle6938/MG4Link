@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Google の音声</string>
+    <string name="dset_google_voice_install">インストール</string>
+    <string name="dset_google_voice_installed">インストール済み</string>
+    <string name="dset_google_voice_no_store">車に Aptoide がインストールされていません。</string>
+    <string name="dset_assistant_voice">アプリのコマンド用の音声</string>
+    <string name="dset_assistant_voice_summary">MG4 Dash などのアプリがスマートフォンのアシスタントに送るコマンドを読み上げるエンジンを選びます。</string>
+    <string name="dset_google_voice_recommended">Google の音声（推奨）</string>
+    <string name="dset_google_voice_options">Aptoide または互換性のある別のストアからインストールしてください。既存のインストールも使えます。</string>
+    <string name="dset_pico_voice_summary">GitHub から入手する任意のエンジンです。アシスタントが一部の目的地を聞き間違えることがあります。</string>
+    <string name="dset_pico_voice_downloading">Pico TTS をダウンロード中…</string>
+    <string name="dset_pico_voice_installed">Pico TTS をインストールしました。</string>
+    <string name="dset_pico_voice_failed">Pico TTS をインストールできませんでした。MG4Link の GitHub Releases から APK を USB メモリでインストールできます。</string>
+    <string name="dset_section_app_voice">アプリの音声コマンド</string>
+    <string name="dset_app_voice_note">MG4 Dash が Google Maps に目的地を送る場合など、音声でスマートフォンのアシスタントを操作するアプリ専用です。ほとんどのドライバーには不要で、これらの音声をインストールする必要もありません。</string>
+    <string name="dset_app_voice_off">オフ</string>
+</resources>

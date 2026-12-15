@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<resources>
+    <string name="da_brand">MG4Link</string>
+    <string name="da_connect">Telefon csatlakoztatása</string>
+    <string name="da_open">Android Auto megnyitása</string>
+    <string name="da_connecting">Csatlakozás a telefonhoz…</string>
+    <string name="da_waiting_after_disconnect">Újracsatlakozás előkészítése… %1$ds</string>
+    <string name="da_wireless">VEZETÉK NÉLKÜLI ANDROID AUTO</string>
+    <string name="da_update">Frissítések</string>
+    <string name="da_update_install">%1$s telepítése</string>
+    <string name="da_update_hint_checking">Frissítés keresése…</string>
+    <string name="da_update_hint_current">Verzió: %1$s</string>
+    <string name="da_update_hint_up_to_date">Verzió: %1$s · naprakész</string>
+    <string name="da_update_hint_up_to_date_beta">Verzió: %1$s · naprakész, bétákkal együtt</string>
+    <string name="da_update_hint_available">Új verzió érhető el</string>
+    <string name="da_update_hint_available_beta">Új béta érhető el</string>
+    <string name="da_update_hint_failed">Verzió: %1$s · nem sikerült ellenőrizni</string>
+    <string name="da_pair">Telefon párosítása</string>
+    <string name="da_no_paired">Előbb párosítsa Android telefonját az autóval. A párosítás után térjen vissza ide.</string>
+    <string name="da_bluetooth_off">A telefon csatlakoztatásához kapcsolja be a Bluetooth-t az autó beállításaiban.</string>
+    <string name="da_system_settings">Bluetooth-beállítások</string>
+    <string name="da_device">Android telefon</string>
+    <string name="da_hybrid_bt_music_needed">Zenéhez és hívásokhoz csatlakoztassa a telefont az autó Bluetooth-jához (hibrid mód). Különben a telefonon maradhatnak.</string>
+</resources>

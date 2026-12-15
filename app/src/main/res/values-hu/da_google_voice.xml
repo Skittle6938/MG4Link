@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Google-hang</string>
+    <string name="dset_google_voice_install">Telepítés</string>
+    <string name="dset_google_voice_installed">Telepítve</string>
+    <string name="dset_google_voice_no_store">Az Aptoide nincs telepítve az autón.</string>
+    <string name="dset_assistant_voice">Hang az alkalmazásparancsokhoz</string>
+    <string name="dset_assistant_voice_summary">Válassza ki, melyik motor mondja ki az olyan alkalmazások által a telefon asszisztensének küldött parancsokat, mint az MG4 Dash.</string>
+    <string name="dset_google_voice_recommended">Google-hang (ajánlott)</string>
+    <string name="dset_google_voice_options">Telepítés az Aptoide-ból vagy más kompatibilis áruházból. Egy meglévő telepítés is megfelel.</string>
+    <string name="dset_pico_voice_summary">Opcionális motor a GitHubról. Az asszisztens egyes úti célokat félreérthet.</string>
+    <string name="dset_pico_voice_downloading">A Pico TTS letöltése…</string>
+    <string name="dset_pico_voice_installed">A Pico TTS telepítve.</string>
+    <string name="dset_pico_voice_failed">A Pico TTS telepítése nem sikerült. Az APK-ja USB-kulccsal is telepíthető az MG4Link GitHub Releases oldaláról.</string>
+    <string name="dset_section_app_voice">Alkalmazások hangparancsai</string>
+    <string name="dset_app_voice_note">Csak olyan alkalmazásokhoz, amelyek hanggal vezérlik a telefon asszisztensét, például ha az MG4 Dash úti célt küld a Google Mapsnek. A legtöbb sofőrnek erre nincs szüksége, és ezeket a hangokat sem kell telepítenie.</string>
+    <string name="dset_app_voice_off">Ki</string>
+</resources>

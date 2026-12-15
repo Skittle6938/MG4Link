@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_cluster_media">계기판에 곡 표시(실험적)</string>
+    <string name="dset_cluster_media_summary">Android Auto에서 재생 중인 앨범 커버, 제목, 아티스트를 계기판의 미디어 페이지에 표시합니다. 계기판에 미디어 페이지가 있는 차량용입니다(#76).</string>
+</resources>

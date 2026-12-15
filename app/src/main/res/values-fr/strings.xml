@@ -5,31 +5,31 @@
 
 
     <string name="perm_mic_title">Microphone</string>
-    <string name="perm_mic_help">Lets Android Auto use voice commands, the Google Assistant and phone calls.</string>
-    <string name="perm_location_title">Location</string>
-    <string name="perm_location_help">Sends GPS to the phone for navigation, scans for wireless connections and drives location based night mode.</string>
-    <string name="perm_nearby_title">Nearby devices</string>
-    <string name="perm_nearby_help">Needed to connect over Bluetooth and Wi-Fi, route Bluetooth audio and auto start on a paired device.</string>
+    <string name="perm_mic_help">Permet à Android Auto d’utiliser les commandes vocales, l’Assistant Google et les appels.</string>
+    <string name="perm_location_title">Position</string>
+    <string name="perm_location_help">Envoie le GPS au téléphone pour la navigation, recherche les connexions sans fil et gère le mode nuit selon la position.</string>
+    <string name="perm_nearby_title">Appareils à proximité</string>
+    <string name="perm_nearby_help">Nécessaire pour se connecter en Bluetooth et en Wi-Fi, diriger l’audio Bluetooth et démarrer automatiquement sur un appareil associé.</string>
     <string name="perm_notifications_title">Notifications</string>
-    <string name="perm_notifications_help">Shows the ongoing notification while Android Auto is running.</string>
-    <string name="perm_overlay_title">Display over other apps</string>
-    <string name="perm_overlay_help">Lets the app open the car screen on top of other apps, including auto start.</string>
-    <string name="perm_write_settings_title">Modify system settings</string>
-    <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
-    <string name="perm_storage_title">Storage</string>
-    <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
+    <string name="perm_notifications_help">Affiche la notification permanente pendant qu’Android Auto fonctionne.</string>
+    <string name="perm_overlay_title">Affichage par-dessus les autres applis</string>
+    <string name="perm_overlay_help">Permet à l’appli d’ouvrir l’écran de la voiture par-dessus les autres applis, y compris au démarrage automatique.</string>
+    <string name="perm_write_settings_title">Modifier les paramètres système</string>
+    <string name="perm_write_settings_help">Permet à l’appli d’activer automatiquement le point d’accès pour les connexions sans fil.</string>
+    <string name="perm_storage_title">Stockage</string>
+    <string name="perm_storage_help">Nécessaire pour sauvegarder et restaurer les réglages, et pour choisir une image de chargement personnalisée.</string>
 
 
 
     <!-- First-projection renderer confirmation (issue #767) -->
-    <string name="renderer_confirm_question">Do you see the Android Auto screen?</string>
+    <string name="renderer_confirm_question">Voyez-vous l’écran d’Android Auto ?</string>
     <string name="renderer_confirm_yes">Yes</string>
-    <string name="renderer_confirm_switch">Switch renderer</string>
-    <string name="renderer_switched_to">Renderer: %1$s</string>
+    <string name="renderer_confirm_switch">Changer de moteur de rendu</string>
+    <string name="renderer_switched_to">Moteur de rendu : %1$s</string>
     <!-- Compact size abbreviations shown on the DPI preset buttons. Kept identical in every
          locale (globally recognized apparel sizing) so they never truncate. -->
 
-    <string name="exit">Exit</string>
+    <string name="exit">Quitter</string>
     <string name="video">Android Auto</string>
 
 
@@ -53,14 +53,14 @@
 
     <string name="connection_failed">Échec de la connexion. Réessayez.</string>
     <string name="connection_retry_limit_reached">Reconnexion automatique arrêtée. Connectez-vous manuellement pour réessayer.</string>
-    <string name="press_back_again_to_exit">Press back again to exit</string>
+    <string name="press_back_again_to_exit">Appuyez à nouveau sur Retour pour quitter</string>
 
 
 
 
 
-    <string name="auto_start_bt_label">Auto-start on Bluetooth</string>
-    <string name="launcher_aa_click_service_label">MG4Link launcher Android Auto shortcut</string>
+    <string name="auto_start_bt_label">Démarrage auto en Bluetooth</string>
+    <string name="launcher_aa_click_service_label">Raccourci Android Auto du lanceur MG4Link</string>
     <string name="launcher_aa_click_service_description">Opens MG4Link when the inactive Android Auto button on the MG4 launcher is tapped.</string>
 
 
@@ -102,30 +102,30 @@
 
 
     <string name="close">Fermer</string>
-    <string name="requesting_usb_permission">Requesting USB Permission…</string>
-    <string name="android_auto_starting">Android Auto is starting…</string>
-    <string name="connection_interrupted">Connection lost</string>
-    <string name="connection_interrupted_detail">Retrying…</string>
-    <string name="renderer_fallback_surface">The video kept freezing, so the display was switched to SurfaceView for this session. If it is stable, set View mode to SurfaceView in Settings.</string>
-    <string name="wifi_disconnect_toast">Android Auto disconnected: If using wireless AA, disable \"Switch between networks\" or \"Network acceleration\" in phone WiFi settings</string>
-    <string name="notification_service_running">Open Headunit is running</string>
-    <string name="notification_projection_active">Android Auto is projected</string>
-    <string name="shortcut_connect_title">Connect</string>
-    <string name="shortcut_connect_desc">Auto-connect to last phone</string>
-    <string name="shortcut_selfmode_title">Self Mode</string>
-    <string name="shortcut_selfmode_desc">Start Android Auto on this device</string>
-    <string name="shortcut_disconnect_title">Disconnect</string>
-    <string name="shortcut_disconnect_desc">End current session</string>
-    <string name="shortcut_exit_title">Exit App</string>
-    <string name="shortcut_exit_desc">Stop all services and close the app</string>
-    <string name="shortcut_night_mode_auto_title">Mode: Auto</string>
-    <string name="shortcut_night_mode_auto_desc">Restore automatic night mode</string>
-    <string name="shortcut_night_mode_day_title">Mode: Day</string>
-    <string name="shortcut_night_mode_day_desc">Force day mode</string>
-    <string name="shortcut_night_mode_night_title">Mode: Night</string>
-    <string name="shortcut_night_mode_night_desc">Force night mode</string>
+    <string name="requesting_usb_permission">Demande d’autorisation USB…</string>
+    <string name="android_auto_starting">Démarrage d’Android Auto…</string>
+    <string name="connection_interrupted">Connexion perdue</string>
+    <string name="connection_interrupted_detail">Nouvel essai…</string>
+    <string name="renderer_fallback_surface">La vidéo se figeait sans cesse, l’affichage est donc passé en SurfaceView pour cette session. Si c’est stable, réglez le mode d’affichage sur SurfaceView dans les Réglages.</string>
+    <string name="wifi_disconnect_toast">Android Auto déconnecté : en sans fil, désactivez « Basculer entre les réseaux » ou « Accélération réseau » dans les réglages Wi-Fi du téléphone</string>
+    <string name="notification_service_running">Open Headunit est en marche</string>
+    <string name="notification_projection_active">Android Auto est projeté</string>
+    <string name="shortcut_connect_title">Connecter</string>
+    <string name="shortcut_connect_desc">Connexion auto au dernier téléphone</string>
+    <string name="shortcut_selfmode_title">Mode autonome</string>
+    <string name="shortcut_selfmode_desc">Lancer Android Auto sur cet appareil</string>
+    <string name="shortcut_disconnect_title">Déconnecter</string>
+    <string name="shortcut_disconnect_desc">Terminer la session en cours</string>
+    <string name="shortcut_exit_title">Quitter l’appli</string>
+    <string name="shortcut_exit_desc">Arrêter tous les services et fermer l’appli</string>
+    <string name="shortcut_night_mode_auto_title">Mode : auto</string>
+    <string name="shortcut_night_mode_auto_desc">Rétablir le mode nuit automatique</string>
+    <string name="shortcut_night_mode_day_title">Mode : jour</string>
+    <string name="shortcut_night_mode_day_desc">Forcer le mode jour</string>
+    <string name="shortcut_night_mode_night_title">Mode : nuit</string>
+    <string name="shortcut_night_mode_night_desc">Forcer le mode nuit</string>
 
-    <string name="media_session_aa_status_placeholder">Connected</string>
+    <string name="media_session_aa_status_placeholder">Connecté</string>
     <string name="nav_action_unknown">Action</string>
     <string name="nav_action_depart">Départ</string>
     <string name="nav_action_name_change">Changement de route</string>
@@ -147,11 +147,11 @@
          failure paths can be exercised on a unit that is working correctly. Not translated on
          purpose - it is a developer tool and the terms are protocol terms. -->
 
-    <string name="usb_permission_denied">USB permission denied. Please allow USB access to connect automatically.</string>
+    <string name="usb_permission_denied">Autorisation USB refusée. Autorisez l’accès USB pour vous connecter automatiquement.</string>
 
 
 
-    <string name="bt_permission_denied">Bluetooth permission denied. Cannot scan for devices.</string>
+    <string name="bt_permission_denied">Autorisation Bluetooth refusée. Impossible de rechercher des appareils.</string>
 
 
 
@@ -161,21 +161,21 @@
 
     <string name="gesture_hint">Astuce : 2 doigts depuis le bord gauche ouvrent le menu de sortie ; 3 doigts vers le bas reviennent à l’écran principal.</string>
 
-    <string name="media_action_previous">Previous</string>
-    <string name="media_action_play">Play</string>
+    <string name="media_action_previous">Précédent</string>
+    <string name="media_action_play">Lecture</string>
     <string name="media_action_pause">Pause</string>
-    <string name="media_action_next">Next</string>
-    <string name="error_usb_permission_failed">System error: Failed to request USB permission dialog.</string>
-    <string name="wifi_autostart_content">Connected to %s. Tap to start Android Auto.</string>
+    <string name="media_action_next">Suivant</string>
+    <string name="error_usb_permission_failed">Erreur système : impossible d’afficher la demande d’autorisation USB.</string>
+    <string name="wifi_autostart_content">Connecté à %s. Touchez pour lancer Android Auto.</string>
 
-    <string name="hotspot_config_unreadable_toast">Can\'t read this device\'s hotspot name. Set it manually under Hotspot name/password in Settings.</string>
+    <string name="hotspot_config_unreadable_toast">Impossible de lire le nom du point d’accès de cet appareil. Saisissez-le à la main dans les Réglages.</string>
     <!-- QR Code Generator -->
-    <string name="share_hotspot_qr_title">Configure Wireless Helper</string>
-    <string name="hotspot_qr_description">Wireless Helper Configuration QR Code</string>
-    <string name="scan_with_wireless_helper">Scan this QR Code using the QR Scanner in Wireless Helper on your phone.</string>
-    <string name="share_hotspot_qr_error">Could not retrieve active Wi-Fi hotspot credentials. Please ensure your hotspot is turned on and Location is enabled.</string>
+    <string name="share_hotspot_qr_title">Configurer Wireless Helper</string>
+    <string name="hotspot_qr_description">QR code de configuration de Wireless Helper</string>
+    <string name="scan_with_wireless_helper">Scannez ce QR code avec le lecteur QR de Wireless Helper sur votre téléphone.</string>
+    <string name="share_hotspot_qr_error">Impossible de récupérer les identifiants du point d’accès Wi-Fi actif. Vérifiez que le point d’accès et la localisation sont activés.</string>
 
-    <string name="btn_show_qr">Show QR Code</string>
+    <string name="btn_show_qr">Afficher le QR code</string>
 
 
 
@@ -186,7 +186,7 @@
          and the new name ("Open Headunit") are hardcoded on purpose, so the message reads clearly
          even before the app name resource changes. -->
 
-    <string name="crash_report_title">Previous crash report</string>
-    <string name="crash_report_empty">No crash details available.</string>
-    <string name="crash_report_clear">Clear</string>
+    <string name="crash_report_title">Rapport du dernier plantage</string>
+    <string name="crash_report_empty">Aucun détail de plantage disponible.</string>
+    <string name="crash_report_clear">Effacer</string>
 </resources>
