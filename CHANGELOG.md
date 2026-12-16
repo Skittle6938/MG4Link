@@ -1,3 +1,8 @@
+# MG4Link 2.3.1-beta13
+
+- **Consumption learning is now on by default.** It compares Google Maps' arrival forecast with the real battery on each guided trip and corrects what MG4Link sends to Maps; the first 5 trips are only observed. Share your learning in #113 to help set a better start for every MG4 version.
+- New *Full screen* setting in *Display → Android Auto*, thanks to @lukeet332 (#112). Android Auto now takes the whole screen by default; choose *Car's top bar* to keep the car's status strip.
+
 # MG4Link 2.3.1-beta12
 
 - The extra map can be lent by any app that asks for it, not only MG4 Dash (#107).
