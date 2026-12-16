@@ -195,50 +195,19 @@ stop with the battery on arrival and on leaving, the charging time, and the dest
 on the cluster's dark background. When few stops are left, the text gets bigger. The cluster shows
 either the extra map or the advanced guidance: turning one on turns the other off.
 
-### Share your trips to improve the forecasts
+### Consumption learning
 
 The battery figure Google Maps shows at arrival depends on the description of your car that MG4Link
-sends it. That description is an estimate, and the only way to check it is to compare Maps' forecast
-with what really happens on real trips. **Record trips** does exactly that, and
-[issue #14, *Share your trips*](https://github.com/Skittle6938/MG4Link/issues/14) collects them.
+sends it. *Settings → Google Maps → Consumption learning* (on by default) compares Maps' forecast with
+the battery you really have at arrival on each guided trip, and corrects that description little by
+little. The first 5 trips are only observed: nothing changes for Maps before that. On fast roads it
+also follows your own pace against Google's during the trip.
 
-**What to expect.** With trips from more drivers (MG4 versions and batteries, temperatures, roads,
-driving styles) we can see where the forecast is already close, where it is too optimistic or too
-pessimistic, and correct the model for everyone. Some trips we have seen are already within a point
-or two; others are not, and we don't know enough yet. A forecast can't be exact: traffic, wind, rain
-and driving style change consumption a lot.
-
-**How to record trips**
-
-1. Update MG4Link, then turn on *Settings → Google Maps → Record trips for Maps* (off by default).
-2. Drive as usual, with Google Maps guiding you. MG4Link records each drive by itself, with the
-   battery forecasts Maps sends along the way, and keeps the ones that can check them. There is
-   nothing to start, stop or type.
-
-**Which trips are kept:** guided by Google Maps to the place where you stop, at least 10 km or 8 %
-of battery from Maps' first forecast, no charging on the way. A drive ends after 5 minutes parked,
-when you start charging or when you switch the car off. The longer the better. Heating and air
-conditioning are fine, they are recorded.
-
-**How to share it**
-
-1. Plug in a USB stick and tap *Settings → Google Maps → Copy to USB*. The files go to the
-   `MG4Link-trips` folder of the stick and are then removed from the car.
-2. Attach them in a comment on [issue #14](https://github.com/Skittle6938/MG4Link/issues/14), with:
-
-```text
-MG4 version and battery:
-Mostly motorway, road or town:
-Passengers or heavy load:
-Anything unusual (traffic, wind, rain, long stop):
-```
-
-**What a recording contains:** the battery forecasts Google Maps sent along the way (energy at the
-next stop and at the destination, distances, planned charges), the start and arrival battery %,
-distance, time, speeds, battery power, climate and temperatures, climbs and descents, tyre pressures
-when the car reports them, the MG4 version, firmware, MG4Link version, and the date and hour. It holds
-**no position, route, destination or phone name**. Please don't add your address or number plate to
-your comment.
+**Share your learning.** With exports from many cars we can set a better starting point for each MG4
+version. After a few trips, tap *Share the learning → Export* (advanced settings), scan the QR code
+with your phone and paste the text in
+[issue #113](https://github.com/Skittle6938/MG4Link/issues/113), with your MG4 version and wheel size.
+The export holds no position, trip or name.
 
 ### Live data to ABRP
 *Settings → Car → Live data to ABRP* (off by default) sends the charge, power, speed and position to
