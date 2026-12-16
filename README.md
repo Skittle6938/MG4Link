@@ -166,8 +166,8 @@ All these features need *Settings → Google Maps → Range in Google Maps*, on 
 - **Consumption model for Maps:** instead of the car's average consumption, Maps gets a description
   of the car: rolling and air resistance, outside temperature and climate power, refreshed every
   30 s. Google's servers then work out each part of the route with the expected speed, traffic and
-  climb. The figures are estimates: help tune them by
-  [sharing your trips](#share-your-trips-to-improve-the-forecasts).
+  climb. The figures are estimates, corrected for your car by the
+  [consumption learning](#consumption-learning).
 - The battery level and the car's own range are also offered to the other Android Auto apps that
   ask for them.
 
