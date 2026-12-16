@@ -341,9 +341,9 @@ class DaSettingsActivity : BaseActivity() {
                 sendBroadcast(Intent(com.andrerinas.openheadunit.aap.AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).setPackage(packageName))
             })
         // Full screen: the same setting the two-finger swipe changes, exposed in the UI. Default is
-        // NAV_ONLY (keeps the car's top strip), which reserves space even when the bars are hidden.
+        // IMMERSIVE (the whole screen); NAV_ONLY keeps the car's top strip above Android Auto.
         val fullscreenModes = listOf(Settings.FullscreenMode.IMMERSIVE, Settings.FullscreenMode.NAV_ONLY)
-        val fullscreen = fullscreenModes.indexOf(phone.fullscreenMode).takeIf { it >= 0 } ?: 1
+        val fullscreen = fullscreenModes.indexOf(phone.fullscreenMode).takeIf { it >= 0 } ?: 0
         row(R.string.dset_fullscreen, R.string.dset_fullscreen_summary,
             choices(listOf(getString(R.string.dset_fullscreen_whole), getString(R.string.dset_fullscreen_car_bar)), fullscreen) {
                 phone.fullscreenMode = fullscreenModes[it]

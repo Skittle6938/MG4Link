@@ -69,7 +69,7 @@ the new APK once by hand. At first start it takes over the old settings, then re
 | --- | --- |
 | One finger from the **left or right** edge, swipe towards the centre | Back to the car's home screen while Android Auto stays connected. A diagonal swipe also works. |
 | Two fingers from the **left** edge, slide right | Menu with **Disconnect** and **Settings** |
-| Two fingers from the **right** edge, slide left | Toggles full screen and the car's top strip. Android Auto reconnects briefly to use the new height. |
+| Two fingers from the **right** edge, slide left | Toggles full screen (the default) and the car's top strip, also in *Settings → Display → Full screen*. Android Auto reconnects briefly to use the new height. |
 | Two fingers from the **top** edge, slide down | Back to the car's home screen while Android Auto stays connected, when **Car pull-down over Android Auto** is off. In MG4 Dash, the same gesture opens Android Auto again. |
 | One finger from the very **top** edge, slide down | With [MG4 Dash](https://github.com/Skittle6938/MG4Dash) and its shortcuts menu on (full screen), and **Car pull-down over Android Auto** off: opens MG4 Dash's shortcuts menu over Android Auto. Without MG4 Dash, nothing changes. |
 | Three fingers **down** | Disconnects Android Auto and goes back to MG4Link's home screen |

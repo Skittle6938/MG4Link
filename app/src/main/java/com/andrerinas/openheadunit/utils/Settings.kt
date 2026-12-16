@@ -492,9 +492,9 @@ class Settings(private val context: Context, private val store: SharedPreference
                 prefs.edit().putInt("fullscreen-mode", migrated.value).apply()
                 return migrated
             }
-            // Default: hide the left (nav) bar only — keeps the top status strip on MG4.
-            val value = prefs.getInt("fullscreen-mode", FullscreenMode.NAV_ONLY.value)
-            return FullscreenMode.fromInt(value) ?: FullscreenMode.NAV_ONLY
+            // Default: the whole screen, the car's top status strip hidden while Android Auto shows.
+            val value = prefs.getInt("fullscreen-mode", FullscreenMode.IMMERSIVE.value)
+            return FullscreenMode.fromInt(value) ?: FullscreenMode.IMMERSIVE
         }
         set(value) { prefs.edit().putInt("fullscreen-mode", value.value).apply() }
 
