@@ -27,6 +27,10 @@
     <string name="dset_night_car">Ca mașina</string>
     <string name="dset_day">Zi</string>
     <string name="dset_night_only">Noapte</string>
+    <string name="dset_fullscreen">Ecran complet</string>
+    <string name="dset_fullscreen_summary">Ascunde bara de sus a mașinii și folosește tot ecranul. De la următoarea conexiune.</string>
+    <string name="dset_fullscreen_whole">Tot ecranul</string>
+    <string name="dset_fullscreen_car_bar">Bara de sus a mașinii</string>
     <string name="dset_separate">Fluxuri audio separate</string>
     <string name="dset_separate_summary">Indicațiile de navigare au propriul canal și se aud chiar și peste radio. De la următoarea conexiune.</string>
     <string name="dset_voice_volume">Volumul indicațiilor și al asistentului</string>

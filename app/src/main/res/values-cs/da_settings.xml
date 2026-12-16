@@ -27,6 +27,10 @@
     <string name="dset_night_car">Podle vozu</string>
     <string name="dset_day">Den</string>
     <string name="dset_night_only">Noc</string>
+    <string name="dset_fullscreen">Celá obrazovka</string>
+    <string name="dset_fullscreen_summary">Skryje horní lištu auta a využije celou obrazovku. Od příštího připojení.</string>
+    <string name="dset_fullscreen_whole">Celá obrazovka</string>
+    <string name="dset_fullscreen_car_bar">Horní lišta auta</string>
     <string name="dset_separate">Oddělené zvukové kanály</string>
     <string name="dset_separate_summary">Navigační pokyny mají vlastní kanál a jsou slyšet i přes rádio. Od příštího připojení.</string>
     <string name="dset_voice_volume">Hlasitost pokynů a asistenta</string>

@@ -27,6 +27,10 @@
     <string name="dset_night_car">მანქანის მიხედვით</string>
     <string name="dset_day">დღე</string>
     <string name="dset_night_only">ღამე</string>
+    <string name="dset_fullscreen">სრული ეკრანი</string>
+    <string name="dset_fullscreen_summary">მალავს მანქანის ზედა ზოლს და იყენებს მთელ ეკრანს. შემდეგი დაკავშირებიდან.</string>
+    <string name="dset_fullscreen_whole">მთელი ეკრანი</string>
+    <string name="dset_fullscreen_car_bar">მანქანის ზედა ზოლი</string>
     <string name="dset_separate">ცალკე აუდიო ნაკადები</string>
     <string name="dset_separate_summary">ნავიგაციის მითითებებს საკუთარი არხი აქვს და რადიოს ფონზეც ისმის. შემდეგი დაკავშირებიდან.</string>
     <string name="dset_voice_volume">მითითებებისა და ასისტენტის ხმა</string>

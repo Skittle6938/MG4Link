@@ -27,6 +27,10 @@
     <string name="dset_night_car">Araçla aynı</string>
     <string name="dset_day">Gündüz</string>
     <string name="dset_night_only">Gece</string>
+    <string name="dset_fullscreen">Tam ekran</string>
+    <string name="dset_fullscreen_summary">Aracın üst çubuğunu gizler ve tüm ekranı kullanır. Bir sonraki bağlantıdan itibaren.</string>
+    <string name="dset_fullscreen_whole">Tüm ekran</string>
+    <string name="dset_fullscreen_car_bar">Aracın üst çubuğu</string>
     <string name="dset_separate">Ayrı ses akışları</string>
     <string name="dset_separate_summary">Navigasyon yönlendirmeleri kendi kanalını alır ve radyo açıkken bile duyulur. Bir sonraki bağlantıdan itibaren.</string>
     <string name="dset_voice_volume">Yönlendirme ve asistan ses düzeyi</string>

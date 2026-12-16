@@ -27,6 +27,10 @@
     <string name="dset_night_car">차량 설정에 따름</string>
     <string name="dset_day">주간</string>
     <string name="dset_night_only">야간</string>
+    <string name="dset_fullscreen">전체 화면</string>
+    <string name="dset_fullscreen_summary">차량 상단 바를 숨기고 화면 전체를 사용합니다. 다음 연결부터 적용됩니다.</string>
+    <string name="dset_fullscreen_whole">화면 전체</string>
+    <string name="dset_fullscreen_car_bar">차량 상단 바</string>
     <string name="dset_separate">오디오 스트림 분리</string>
     <string name="dset_separate_summary">내비게이션 안내가 별도 채널을 사용해 라디오 위로도 들립니다. 다음 연결부터 적용됩니다.</string>
     <string name="dset_voice_volume">안내 및 어시스턴트 볼륨</string>

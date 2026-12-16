@@ -27,6 +27,10 @@
     <string name="dset_night_car">Zoals de auto</string>
     <string name="dset_day">Dag</string>
     <string name="dset_night_only">Nacht</string>
+    <string name="dset_fullscreen">Volledig scherm</string>
+    <string name="dset_fullscreen_summary">Verbergt de bovenbalk van de auto en gebruikt het hele scherm. Vanaf de volgende verbinding.</string>
+    <string name="dset_fullscreen_whole">Hele scherm</string>
+    <string name="dset_fullscreen_car_bar">Bovenbalk van de auto</string>
     <string name="dset_separate">Aparte audiostromen</string>
     <string name="dset_separate_summary">Navigatie-aanwijzingen krijgen een eigen kanaal en zijn zelfs boven de radio uit te horen. Vanaf de volgende verbinding.</string>
     <string name="dset_voice_volume">Volume van aanwijzingen en assistent</string>

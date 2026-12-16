@@ -27,6 +27,10 @@
     <string name="dset_night_car">跟随车辆</string>
     <string name="dset_day">日间</string>
     <string name="dset_night_only">夜间</string>
+    <string name="dset_fullscreen">全屏</string>
+    <string name="dset_fullscreen_summary">隐藏车辆顶部栏，使用整个屏幕。下次连接时生效。</string>
+    <string name="dset_fullscreen_whole">整个屏幕</string>
+    <string name="dset_fullscreen_car_bar">车辆顶部栏</string>
     <string name="dset_separate">分离音频流</string>
     <string name="dset_separate_summary">导航提示使用独立声道，即使在播放收音机时也能听到。下次连接时生效。</string>
     <string name="dset_voice_volume">导航提示与助理音量</string>

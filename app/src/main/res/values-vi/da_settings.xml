@@ -27,6 +27,10 @@
     <string name="dset_night_car">Theo xe</string>
     <string name="dset_day">Ngày</string>
     <string name="dset_night_only">Đêm</string>
+    <string name="dset_fullscreen">Toàn màn hình</string>
+    <string name="dset_fullscreen_summary">Ẩn thanh trên cùng của xe và dùng toàn bộ màn hình. Áp dụng từ lần kết nối sau.</string>
+    <string name="dset_fullscreen_whole">Toàn bộ màn hình</string>
+    <string name="dset_fullscreen_car_bar">Thanh trên cùng của xe</string>
     <string name="dset_separate">Tách luồng âm thanh</string>
     <string name="dset_separate_summary">Lời nhắc dẫn đường có kênh riêng và vẫn nghe được cả khi đang mở radio. Áp dụng từ lần kết nối sau.</string>
     <string name="dset_voice_volume">Âm lượng lời nhắc và trợ lý</string>

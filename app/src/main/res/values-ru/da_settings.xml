@@ -27,6 +27,10 @@
     <string name="dset_night_car">Как в автомобиле</string>
     <string name="dset_day">День</string>
     <string name="dset_night_only">Ночь</string>
+    <string name="dset_fullscreen">Полный экран</string>
+    <string name="dset_fullscreen_summary">Скрывает верхнюю панель автомобиля и использует весь экран. Со следующего подключения.</string>
+    <string name="dset_fullscreen_whole">Весь экран</string>
+    <string name="dset_fullscreen_car_bar">Верхняя панель автомобиля</string>
     <string name="dset_separate">Раздельные аудиопотоки</string>
     <string name="dset_separate_summary">Подсказки навигации получают свой канал и слышны даже поверх радио. Со следующего подключения.</string>
     <string name="dset_voice_volume">Громкость подсказок и ассистента</string>

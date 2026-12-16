@@ -27,6 +27,10 @@
     <string name="dset_night_car">Jak samochód</string>
     <string name="dset_day">Dzień</string>
     <string name="dset_night_only">Noc</string>
+    <string name="dset_fullscreen">Pełny ekran</string>
+    <string name="dset_fullscreen_summary">Ukrywa górny pasek samochodu i wykorzystuje cały ekran. Od następnego połączenia.</string>
+    <string name="dset_fullscreen_whole">Cały ekran</string>
+    <string name="dset_fullscreen_car_bar">Górny pasek samochodu</string>
     <string name="dset_separate">Osobne strumienie audio</string>
     <string name="dset_separate_summary">Komunikaty nawigacji mają własny kanał i są słyszalne nawet przy włączonym radiu. Od następnego połączenia.</string>
     <string name="dset_voice_volume">Głośność komunikatów i asystenta</string>

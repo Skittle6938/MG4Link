@@ -27,6 +27,10 @@
     <string name="dset_night_car">車に合わせる</string>
     <string name="dset_day">昼</string>
     <string name="dset_night_only">夜</string>
+    <string name="dset_fullscreen">全画面</string>
+    <string name="dset_fullscreen_summary">車の上部バーを隠して画面全体を使います。次回の接続から反映されます。</string>
+    <string name="dset_fullscreen_whole">画面全体</string>
+    <string name="dset_fullscreen_car_bar">車の上部バー</string>
     <string name="dset_separate">オーディオストリームを分ける</string>
     <string name="dset_separate_summary">ナビ音声に専用チャンネルを割り当て、ラジオの上からでも聞こえるようにします。次回の接続から反映されます。</string>
     <string name="dset_voice_volume">案内とアシスタントの音量</string>

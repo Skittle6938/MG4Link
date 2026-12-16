@@ -27,6 +27,10 @@
     <string name="dset_night_car">Wie das Auto</string>
     <string name="dset_day">Tag</string>
     <string name="dset_night_only">Nacht</string>
+    <string name="dset_fullscreen">Vollbild</string>
+    <string name="dset_fullscreen_summary">Blendet die obere Leiste des Autos aus und nutzt den ganzen Bildschirm. Ab der nächsten Verbindung.</string>
+    <string name="dset_fullscreen_whole">Ganzer Bildschirm</string>
+    <string name="dset_fullscreen_car_bar">Obere Leiste des Autos</string>
     <string name="dset_separate">Getrennte Audiokanäle</string>
     <string name="dset_separate_summary">Navigationsansagen erhalten einen eigenen Kanal und sind sogar über dem Radio zu hören. Ab der nächsten Verbindung.</string>
     <string name="dset_voice_volume">Lautstärke von Ansagen und Assistent</string>

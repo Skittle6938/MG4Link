@@ -27,6 +27,10 @@
     <string name="dset_night_car">Ahogy az autó</string>
     <string name="dset_day">Nappal</string>
     <string name="dset_night_only">Éjszaka</string>
+    <string name="dset_fullscreen">Teljes képernyő</string>
+    <string name="dset_fullscreen_summary">Elrejti az autó felső sávját, és a teljes képernyőt használja. A következő csatlakozástól.</string>
+    <string name="dset_fullscreen_whole">Teljes képernyő</string>
+    <string name="dset_fullscreen_car_bar">Az autó felső sávja</string>
     <string name="dset_separate">Külön hangcsatornák</string>
     <string name="dset_separate_summary">A navigációs utasítások saját csatornát kapnak, és a rádió mellett is hallhatók. A következő csatlakozástól.</string>
     <string name="dset_voice_volume">Utasítások és asszisztens hangereje</string>

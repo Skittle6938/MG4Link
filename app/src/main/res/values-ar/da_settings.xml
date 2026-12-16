@@ -27,6 +27,10 @@
     <string name="dset_night_car">مثل السيارة</string>
     <string name="dset_day">نهاري</string>
     <string name="dset_night_only">ليلي</string>
+    <string name="dset_fullscreen">ملء الشاشة</string>
+    <string name="dset_fullscreen_summary">يُخفي الشريط العلوي للسيارة ويستخدم الشاشة كاملة. بدءًا من الاتصال التالي.</string>
+    <string name="dset_fullscreen_whole">الشاشة كاملة</string>
+    <string name="dset_fullscreen_car_bar">شريط السيارة العلوي</string>
     <string name="dset_separate">فصل مسارات الصوت</string>
     <string name="dset_separate_summary">تحصل إرشادات التنقل على قناة خاصة بها وتُسمع حتى فوق الراديو. بدءًا من الاتصال التالي.</string>
     <string name="dset_voice_volume">مستوى صوت الإرشادات والمساعد</string>

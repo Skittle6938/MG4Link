@@ -27,6 +27,10 @@
     <string name="dset_night_car">Comme la voiture</string>
     <string name="dset_day">Jour</string>
     <string name="dset_night_only">Nuit</string>
+    <string name="dset_fullscreen">Plein écran</string>
+    <string name="dset_fullscreen_summary">Masque la barre du haut de la voiture et utilise tout l’écran. À la prochaine connexion.</string>
+    <string name="dset_fullscreen_whole">Écran entier</string>
+    <string name="dset_fullscreen_car_bar">Barre du haut de la voiture</string>
     <string name="dset_separate">Séparer les flux audio</string>
     <string name="dset_separate_summary">Le guidage a son propre canal et s’entend même sur la radio. À la prochaine connexion.</string>
     <string name="dset_voice_volume">Volume du guidage et de l’assistant</string>
