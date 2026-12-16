@@ -206,7 +206,7 @@ also follows your own pace against Google's during the trip.
 **Share your learning.** With exports from many cars we can set a better starting point for each MG4
 version. After a few trips, tap *Share the learning → Export* (advanced settings), scan the QR code
 with your phone and paste the text in
-[issue #113](https://github.com/Skittle6938/MG4Link/issues/113), with your MG4 version and wheel size.
+[issue #113](https://github.com/Skittle6938/MG4Link/issues/113).
 The export holds no position, trip or name.
 
 ### Live data to ABRP
