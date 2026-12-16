@@ -270,9 +270,10 @@ class Settings(private val context: Context, private val store: SharedPreference
     /**
      * The consumption learning (vehicle/ConsumptionLearning): Maps' forecasts on guided trips against
      * the battery really used correct the model sent to Maps. One for the car, whichever phone.
+     * On by default: the first trips are only observed, and its exports set each version's start.
      */
     var consumptionLearning: Boolean
-        get() = prefs.getBoolean("consumption-learning", false)
+        get() = prefs.getBoolean("consumption-learning", true)
         set(value) { prefs.edit().putBoolean("consumption-learning", value).apply() }
 
     /** The consumption learning's safety margin on everything it sends, % (0 to 5). */

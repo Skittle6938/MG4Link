@@ -215,7 +215,7 @@ and driving style change consumption a lot.
    battery forecasts Maps sends along the way, and keeps the ones that can check them. There is
    nothing to start, stop or type.
 
-**Which trips are kept:** guided by Google Maps to the place where you stop, at least 10 km and 8 %
+**Which trips are kept:** guided by Google Maps to the place where you stop, at least 10 km or 8 %
 of battery from Maps' first forecast, no charging on the way. A drive ends after 5 minutes parked,
 when you start charging or when you switch the car off. The longer the better. Heating and air
 conditioning are fine, they are recorded.
