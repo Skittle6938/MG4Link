@@ -27,6 +27,10 @@
     <string name="dset_night_car">Come l’auto</string>
     <string name="dset_day">Giorno</string>
     <string name="dset_night_only">Notte</string>
+    <string name="dset_fullscreen">Schermo intero</string>
+    <string name="dset_fullscreen_summary">Nasconde la barra superiore dell’auto e usa tutto lo schermo. Dalla prossima connessione.</string>
+    <string name="dset_fullscreen_whole">Schermo intero</string>
+    <string name="dset_fullscreen_car_bar">Barra dell’auto</string>
     <string name="dset_separate">Separa i flussi audio</string>
     <string name="dset_separate_summary">Le indicazioni di navigazione hanno un canale tutto loro e si sentono anche sopra la radio. Dalla prossima connessione.</string>
     <string name="dset_voice_volume">Volume di indicazioni e assistente</string>

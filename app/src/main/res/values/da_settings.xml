@@ -27,6 +27,10 @@
     <string name="dset_night_car">Like the car</string>
     <string name="dset_day">Day</string>
     <string name="dset_night_only">Night</string>
+    <string name="dset_fullscreen">Full screen</string>
+    <string name="dset_fullscreen_summary">Hide the car’s top bar and use the whole screen. From the next connection.</string>
+    <string name="dset_fullscreen_whole">Whole screen</string>
+    <string name="dset_fullscreen_car_bar">Car’s top bar</string>
     <string name="dset_separate">Separate audio streams</string>
     <string name="dset_separate_summary">Navigation prompts get their own channel and are heard even over the radio. From the next connection.</string>
     <string name="dset_voice_volume">Prompt and assistant volume</string>
