@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Tanult utak a Maps számára: %1$d · a többi alkalmazás számára: %2$d · akkumulátormérések: %3$d</string>
     <string name="backup_restored">Konfiguráció visszaállítva</string>
     <string name="backup_restore_failed">Ez a fájl nem olvasható: nem MG4Link biztonsági mentés, vagy sérült.</string>
+    <string name="backup_restore_partly">A konfiguráció csak részben állt vissza: az autó nem tudott mindent tárolni. Próbálja újra.</string>
     <string name="backup_newer">Ezt a biztonsági mentést az MG4Link egy újabb verziója készítette: előbb frissítse az MG4Linket.</string>
 </resources>

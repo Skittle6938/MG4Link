@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Călătorii învățate pentru Maps: %1$d · pentru celelalte aplicații: %2$d · măsurători ale bateriei: %3$d</string>
     <string name="backup_restored">Configurație restaurată</string>
     <string name="backup_restore_failed">Acest fișier nu a putut fi citit: nu este un backup MG4Link sau este deteriorat.</string>
+    <string name="backup_restore_partly">Configurație restaurată doar parțial: mașina nu a putut salva tot. Încearcă din nou.</string>
     <string name="backup_newer">Acest backup a fost făcut de o versiune mai nouă de MG4Link: actualizează mai întâi MG4Link.</string>
 </resources>

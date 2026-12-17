@@ -20,6 +20,9 @@ object BatteryCapacityMeter {
     const val MIN_DROP = 15f
     private const val MONTH_MS = 30L * 24 * 3600_000L
     private const val MAX_SAMPLES = 300
+    /** Usable capacities a measurement can give: anything else is a faulty one. */
+    private const val MIN_KWH = 30f
+    private const val MAX_KWH = 100f
     /** Readings further apart than this are a gap, not a stretch of driving. */
     private const val MAX_STEP_MS = 5_000L
 
@@ -70,7 +73,7 @@ object BatteryCapacityMeter {
             return
         }
         val kwh = accKwh / accDrop * 100f
-        if (accKwh >= 3f && kwh in 30f..100f) {
+        if (accKwh >= 3f && kwh in MIN_KWH..MAX_KWH) {
             val odometer = runCatching { com.evsuite.hardware.EVHardware.getOdometerKm() }.getOrNull()
             // Distance driven over the sample, as MG4 Dash records it ("m").
             val startKm = prefs(context).getFloat("acc_start_km", -1f).takeIf { it >= 0f }
@@ -150,15 +153,19 @@ object BatteryCapacityMeter {
     /** For a backup of MG4Link's configuration: the samples, as they are kept. */
     fun backup(context: Context): JSONArray = JSONArray(toJson(samples(context)))
 
+    /** Whether [restore] can read [samples]: a backup is checked whole before any of it is put back. */
+    fun readable(samples: JSONArray?): Boolean = runCatching { samples?.let(::parse) }.isSuccess
+
     /**
      * The samples of a backup ([samples], from [backup]; null for none) in place of these. The drop
      * building up towards the next sample starts again: the driving since the backup is not in it.
      * What was last seen of MG4 Dash's list stays, so its next reading is not taken for a reset.
+     * A sample the measurement itself would not have kept is left out.
      */
     @Synchronized
     fun restore(context: Context, samples: JSONArray?): Boolean {
         val list = runCatching { samples?.let(::parse).orEmpty() }.getOrNull() ?: return false
-        val valid = list.filter { it.kwh.isFinite() && it.drop.isFinite() && it.drop > 0f }.takeLast(MAX_SAMPLES)
+        val valid = list.filter { it.kwh in MIN_KWH..MAX_KWH && it.drop.isFinite() && it.drop > 0f }.takeLast(MAX_SAMPLES)
         prefs(context).edit().remove("acc_kwh").remove("acc_drop").remove("acc_start_km")
             .putString("samples", toJson(valid)).commit()
         accKwh = 0f

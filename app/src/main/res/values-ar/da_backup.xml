@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">الرحلات المتعلَّمة لـ Maps: %1$d · للتطبيقات الأخرى: %2$d · قياسات البطارية: %3$d</string>
     <string name="backup_restored">تمت استعادة التكوين</string>
     <string name="backup_restore_failed">تعذّرت قراءة هذا الملف: إما أنه ليس نسخة احتياطية من MG4Link، أو أنه تالف.</string>
+    <string name="backup_restore_partly">لم تُستعد الإعدادات إلا جزئيًا: تعذّر على السيارة حفظها كلها. حاول مرة أخرى.</string>
     <string name="backup_newer">أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من MG4Link: حدِّث MG4Link أولًا.</string>
 </resources>

@@ -400,6 +400,10 @@ abstract class GuidedLearning(
         .put("state", ConsumptionLearner.toJson(state(context)).also(::extraToJson))
         .put("journal", JSONArray().also { a -> journal(context).forEach { a.put(it.toJson()) } })
 
+    /** Whether [restore] can read [json]: a backup is checked whole before any of it is put back. */
+    fun readable(json: JSONObject?): Boolean =
+        json?.optJSONObject("state")?.let { ConsumptionLearner.fromJson(it) != null } ?: true
+
     /**
      * What a backup held ([json], from [backup]) in place of what is learned now; null for nothing
      * learned. Its stamp is moved past the current one: a trip under way teaches nothing. False, and

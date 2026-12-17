@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Maps için öğrenilen yolculuklar: %1$d · diğer uygulamalar için: %2$d · batarya ölçümleri: %3$d</string>
     <string name="backup_restored">Yapılandırma geri yüklendi</string>
     <string name="backup_restore_failed">Bu dosya okunamadı: bir MG4Link yedeği değil ya da bozuk.</string>
+    <string name="backup_restore_partly">Yapılandırma yalnızca kısmen geri yüklendi: araç her şeyi kaydedemedi. Tekrar deneyin.</string>
     <string name="backup_newer">Bu yedek daha yeni bir MG4Link sürümüyle oluşturuldu: önce MG4Link\'i güncelleyin.</string>
 </resources>

@@ -1843,27 +1843,34 @@ class DaSettingsActivity : BaseActivity() {
         if (parts.isEmpty()) return
         val withSettings = com.andrerinas.openheadunit.utils.ConfigBackup.Part.SETTINGS in parts
         // The dongle option holds the car's Bluetooth back while it is on: given back, then taken
-        // again if the backup has it on.
-        val guard = withSettings && settings.dongleBluetoothGuard
-        if (guard) com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, false)
-        val ok = runCatching { com.andrerinas.openheadunit.utils.ConfigBackup.restore(this, found.json, parts) }
-            .onFailure { AppLog.w("ConfigBackup: not restored: ${it.message}") }.getOrDefault(false)
-        if (!ok) {
-            if (guard) com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, true)
-            Toast.makeText(this, R.string.backup_restore_failed, Toast.LENGTH_LONG).show()
-            return
+        // again if the settings have it on.
+        if (withSettings && settings.dongleBluetoothGuard) {
+            com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, false)
         }
+        val outcome = runCatching { com.andrerinas.openheadunit.utils.ConfigBackup.restore(this, found.json, parts) }
+            .onFailure { AppLog.w("ConfigBackup: not restored: ${it.message}") }
+            .getOrDefault(com.andrerinas.openheadunit.utils.ConfigBackup.Outcome.PARTLY)
         if (withSettings) {
+            // Whatever came of it, what keeps a copy of the settings follows them as they are now.
             if (settings.dongleBluetoothGuard) com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, true)
             Settings.syncAutoStartOnBootToDeviceStorage(this, Settings.startsWithCar(this))
             Settings.syncAutoStartOnUsbToDeviceStorage(this, settings.autoStartOnUsb)
             Settings.syncAutoStartBtMacsToDeviceStorage(this, settings.autoStartBluetoothDeviceMacs)
             AppLog.init(settings, applicationContext)
+        }
+        if (outcome == com.andrerinas.openheadunit.utils.ConfigBackup.Outcome.NOT_READ) {
+            Toast.makeText(this, R.string.backup_restore_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (withSettings) {
             appliesOnReconnect()
+            // With every option that records trips off, the trip under way goes, as when they are turned off.
+            learningOptionOff(false)
         }
         com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.refresh()
         com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
-        Toast.makeText(this, R.string.backup_restored, Toast.LENGTH_LONG).show()
+        val restored = outcome == com.andrerinas.openheadunit.utils.ConfigBackup.Outcome.RESTORED
+        Toast.makeText(this, if (restored) R.string.backup_restored else R.string.backup_restore_partly, Toast.LENGTH_LONG).show()
         recreate()
     }
 

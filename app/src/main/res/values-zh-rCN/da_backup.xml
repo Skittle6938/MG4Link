@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">已学习行程：Maps %1$d · 其他应用 %2$d · 电池测量：%3$d</string>
     <string name="backup_restored">配置已恢复</string>
     <string name="backup_restore_failed">无法读取此文件：它不是 MG4Link 备份，或已损坏。</string>
+    <string name="backup_restore_partly">配置仅部分恢复：车辆未能保存全部内容。请重试。</string>
     <string name="backup_newer">此备份由更新版本的 MG4Link 创建：请先更新 MG4Link。</string>
 </resources>

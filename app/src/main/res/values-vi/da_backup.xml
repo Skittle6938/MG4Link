@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Chuyến đã học: Maps %1$d · ứng dụng khác %2$d · lần đo pin: %3$d</string>
     <string name="backup_restored">Đã khôi phục cấu hình</string>
     <string name="backup_restore_failed">Không đọc được tệp này: đây không phải bản sao lưu MG4Link, hoặc tệp đã bị hỏng.</string>
+    <string name="backup_restore_partly">Chỉ khôi phục được một phần cấu hình: xe không lưu được tất cả. Hãy thử lại.</string>
     <string name="backup_newer">Bản sao lưu này được tạo bằng MG4Link mới hơn: hãy cập nhật MG4Link trước.</string>
 </resources>

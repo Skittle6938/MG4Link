@@ -104,7 +104,7 @@ object LocaleHelper {
     private const val MIGRATED = "app-language-platform-migrated"
 
     private fun preferences(context: Context) =
-        context.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE)
+        SafePreferences.of(context.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE))
 
     /** Android 13 settings and the in-app picker share the same source of truth. */
     fun preference(context: Context): String {

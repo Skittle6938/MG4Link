@@ -5,6 +5,7 @@ import com.andrerinas.openheadunit.vehicle.BatteryCapacityMeter
 import com.andrerinas.openheadunit.vehicle.ConsumptionLearning
 import com.andrerinas.openheadunit.vehicle.GuidedTrips
 import com.andrerinas.openheadunit.vehicle.OwnLearning
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -124,7 +125,7 @@ class ConfigBackupTest {
         // Set after the backup: goes back to its default. Only of this install: stays.
         prefs(Settings.PREFS_NAME).edit().putBoolean("cluster-media", true).putFloat("last-loc-latitude", 45f).commit()
 
-        assertTrue(ConfigBackup.restore(app, backup, ConfigBackup.Part.values().toSet()))
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, ConfigBackup.Part.values().toSet()))
 
         val settingsAfter = prefs(Settings.PREFS_NAME).all
         assertEquals(settingsBefore + ("last-loc-latitude" to 45f), settingsAfter)
@@ -160,7 +161,7 @@ class ConfigBackupTest {
         // The settings alone: what was learned is left as it is.
         wipe()
         prefs(Settings.PREFS_NAME).edit().putInt("wifi-auto-channel", 36).commit()
-        assertTrue(ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.SETTINGS)))
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.SETTINGS)))
         assertEquals("token", prefs(Settings.PREFS_NAME).getString("abrp-token", null))
         assertEquals(36, prefs(Settings.PREFS_NAME).getInt("wifi-auto-channel", 0))
         assertEquals("Pixel", prefs("phone_profiles").getString("bt:AA:BB:CC:DD:EE:FF/name", null))
@@ -170,7 +171,7 @@ class ConfigBackupTest {
         // What was learned alone: the settings are left as they are.
         wipe()
         prefs(Settings.PREFS_NAME).edit().putString("abrp-token", "other").commit()
-        assertTrue(ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.LEARNED)))
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.LEARNED)))
         assertEquals("other", prefs(Settings.PREFS_NAME).getString("abrp-token", null))
         assertEquals(149, prefs(Settings.PREFS_NAME).getInt("wifi-auto-channel", 0))
         assertTrue(prefs("phone_profiles").all.isEmpty())
@@ -185,7 +186,7 @@ class ConfigBackupTest {
         val backup = throughFile(ConfigBackup.create(app, 1_766_000_000_000L))
         val header = ConsumptionLearning.tripHeader(app)!!
         val stamp = ConsumptionLearning.snapshot(app).stamp
-        assertTrue(ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.LEARNED)))
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.LEARNED)))
         assertTrue(ConsumptionLearning.snapshot(app).stamp > stamp)
         val learned = ConsumptionLearning.snapshot(app).learned
         val trip = GuidedTrips.drive(GuidedTrips.town(40) + GuidedTrips.motorway(20))
@@ -199,7 +200,7 @@ class ConfigBackupTest {
         configure()
         val backup = throughFile(ConfigBackup.create(app, 1_766_000_000_000L))
         learn()
-        assertTrue(ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.LEARNED)))
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.LEARNED)))
         assertEquals(0, ConsumptionLearning.snapshot(app).learned)
         assertTrue(ConsumptionLearning.entries(app).isEmpty())
         assertEquals(0, OwnLearning.snapshot(app).learned)
@@ -224,13 +225,13 @@ class ConfigBackupTest {
         val before = prefs(Settings.PREFS_NAME).all
         val other = JSONObject().put("app", "Other").put("settings", JSONObject())
         assertNull(ConfigBackup.summary(other))
-        assertFalse(ConfigBackup.restore(app, other, ConfigBackup.Part.values().toSet()))
+        assertEquals(ConfigBackup.Outcome.NOT_READ, ConfigBackup.restore(app, other, ConfigBackup.Part.values().toSet()))
         assertEquals(before, prefs(Settings.PREFS_NAME).all)
         // A later MG4Link's file: listed, but not put back.
         val newer = throughFile(ConfigBackup.create(app, 1_766_000_000_000L)).put("format", ConfigBackup.FORMAT + 1)
         assertTrue(ConfigBackup.summary(newer)!!.newer)
         prefs(Settings.PREFS_NAME).edit().clear().commit()
-        assertFalse(ConfigBackup.restore(app, newer, ConfigBackup.Part.values().toSet()))
+        assertEquals(ConfigBackup.Outcome.NOT_READ, ConfigBackup.restore(app, newer, ConfigBackup.Part.values().toSet()))
         assertTrue(prefs(Settings.PREFS_NAME).all.isEmpty())
     }
 
@@ -247,6 +248,100 @@ class ConfigBackupTest {
         val found = ConfigBackup.found(app)
         assertEquals(listOf(second.name, first.name), found.map { it.file.name })
         assertEquals(1_766_100_000_000L, found[0].summary.savedAt)
+    }
+
+    /** As a later MG4Link, or a hand, could have kept them: put back as they are, read safely. */
+    @Test fun aValueOfAnotherTypeReadsSafely() {
+        configure()
+        val backup = ConfigBackup.create(app, 1_766_000_000_000L)
+            .put("settings", ConfigBackup.toJson(mapOf(
+                "resolutionId" to 3f,
+                "battery-net-capacity-v2-kwh" to 62,
+                "auto-start-on-boot" to "no",
+                "abrp-token" to 5,
+                "allow-devices" to "phone-a",
+                "night-mode" to setOf("2"),
+                Settings.KEY_PHONE_PROFILES to 1,
+            )))
+            .put("phones", ConfigBackup.toJson(mapOf("bt:AA:BB:CC:DD:EE:FF/known" to "yes", "bt:AA:BB:CC:DD:EE:FF/name" to 7, "last" to 1)))
+            .put("phoneIdentity", ConfigBackup.toJson(mapOf("id:42" to 3)))
+        wipe()
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, throughFile(backup), ConfigBackup.Part.values().toSet()))
+        assertTrue(prefs(Settings.PREFS_NAME).all["resolutionId"] is Float)
+        val settings = Settings(app)
+        assertEquals(3, settings.resolutionId)
+        assertEquals(62f, settings.batteryNetCapacityKwh)
+        assertEquals("", settings.abrpToken)
+        assertTrue(settings.allowedDevices.isEmpty())
+        assertEquals(Settings.NightMode.AUTO, settings.nightMode)
+        assertFalse(settings.phoneProfiles)
+        assertTrue(Settings.startsWithCar(app))
+        // A phone connecting finds nothing that stops it.
+        assertNull(PhoneIdentity.learned(app, "id:42"))
+        prefs(Settings.PREFS_NAME).edit().putBoolean(Settings.KEY_PHONE_PROFILES, true).commit()
+        PhoneProfiles.sessionStarted(app, "AA:BB:CC:DD:EE:FF", "42", "Pixel", null)
+        assertTrue(PhoneProfiles.phones(app).isNotEmpty())
+        PhoneProfiles.sessionEnded(app)
+    }
+
+    /** One part the backup holds can't be read: nothing changes, and the other parts still come back. */
+    @Test fun aDamagedPartChangesNothing() {
+        configure()
+        learn()
+        val backup = throughFile(ConfigBackup.create(app, 1_766_000_000_000L))
+        backup.getJSONObject("learned").getJSONObject("otherApps").getJSONObject("state").put("theta", JSONArray().put(1.0))
+        wipe()
+        prefs(Settings.PREFS_NAME).edit().putString("abrp-token", "other").commit()
+        assertEquals(ConfigBackup.Outcome.NOT_READ, ConfigBackup.restore(app, backup, ConfigBackup.Part.values().toSet()))
+        assertEquals(mapOf("abrp-token" to "other"), prefs(Settings.PREFS_NAME).all)
+        assertTrue(prefs("phone_profiles").all.isEmpty())
+        assertEquals(0, ConsumptionLearning.snapshot(app).learned)
+        assertTrue(BatteryCapacityMeter.samples(app).isEmpty())
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.SETTINGS)))
+        assertEquals("token", prefs(Settings.PREFS_NAME).getString("abrp-token", null))
+    }
+
+    /** A measurement the meter itself would not have kept is left out. */
+    @Test fun capacitiesOutOfBoundsAreLeftOut() {
+        val backup = throughFile(ConfigBackup.create(app, 1_766_000_000_000L))
+        backup.getJSONObject("learned").put("batteryCapacity",
+            JSONArray("""[{"t":1,"k":150.0,"d":20.0},{"t":2,"k":61.8,"d":20.0},{"t":3,"k":12.0,"d":20.0},{"t":4,"k":62.0,"d":0.0}]"""))
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.LEARNED)))
+        assertEquals(listOf(61.8f), BatteryCapacityMeter.samples(app).map { it.kwh })
+    }
+
+    /** The settings alone put back: what the learnings apply may change, so a trip under way teaches nothing. */
+    @Test fun settingsAloneStopATripFromTeaching() {
+        configure()
+        learn()
+        val backup = throughFile(ConfigBackup.create(app, 1_766_000_000_000L))
+        val mapsHeader = ConsumptionLearning.tripHeader(app)!!
+        val ownHeader = OwnLearning.tripHeader(app)!!
+        val maps = ConsumptionLearning.snapshot(app).learned
+        val own = OwnLearning.snapshot(app).learned
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.SETTINGS)))
+        val trip = GuidedTrips.drive(GuidedTrips.town(40) + GuidedTrips.motorway(20))
+        trip.header.put(ConsumptionLearning.HEADER, mapsHeader)
+        ConsumptionLearning.onTripEnd(app, trip)
+        OwnLearning.onTripEnd(app, GuidedTrips.ownTrip(ownHeader, GuidedTrips.town(30) + GuidedTrips.motorway(30), 1.06, 0.95))
+        assertEquals(maps, ConsumptionLearning.snapshot(app).learned)
+        assertEquals(own, OwnLearning.snapshot(app).learned)
+        assertEquals(ConsumptionLearning.Outcome.CHANGED, ConsumptionLearning.entries(app).last().outcome)
+    }
+
+    /** Put back during a session: its phone gets its own settings at once, and its changes are kept again. */
+    @Test fun aRunningSessionsPhoneKeepsItsProfile() {
+        val settings = Settings(app)
+        settings.phoneProfiles = true
+        PhoneProfiles.sessionStarted(app, "AA:BB:CC:DD:EE:FF", null, "Pixel", null)
+        settings.nightMode = Settings.NightMode.NIGHT
+        val backup = throughFile(ConfigBackup.create(app, 1_766_000_000_000L))
+        settings.nightMode = Settings.NightMode.DAY
+        assertEquals(ConfigBackup.Outcome.RESTORED, ConfigBackup.restore(app, backup, setOf(ConfigBackup.Part.SETTINGS)))
+        assertEquals(Settings.NightMode.NIGHT, settings.nightMode)
+        settings.nightMode = Settings.NightMode.AUTO
+        assertEquals(Settings.NightMode.AUTO.value, prefs("phone_profiles").getInt("bt:AA:BB:CC:DD:EE:FF/night-mode", -1))
+        PhoneProfiles.sessionEnded(app)
     }
 
     @Test fun typesAndOddValues() {

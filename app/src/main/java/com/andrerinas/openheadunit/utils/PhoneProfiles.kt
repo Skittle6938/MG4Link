@@ -85,7 +85,7 @@ object PhoneProfiles {
     /** Kept here: SharedPreferences only holds its listeners weakly. */
     private val mirror = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         val id = active ?: return@OnSharedPreferenceChangeListener
-        if (key != null && key in KEYS && prefs.getBoolean(Settings.KEY_PHONE_PROFILES, false)) {
+        if (key != null && key in KEYS && SafePreferences.of(prefs).getBoolean(Settings.KEY_PHONE_PROFILES, false)) {
             store(watched ?: return@OnSharedPreferenceChangeListener, prefs, id, key)
         }
     }
@@ -93,10 +93,10 @@ object PhoneProfiles {
     fun enabled(context: Context): Boolean = car(context).getBoolean(Settings.KEY_PHONE_PROFILES, false)
 
     private fun car(context: Context): SharedPreferences =
-        context.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE)
+        SafePreferences.of(context.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE))
 
     private fun profiles(context: Context): SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        SafePreferences.of(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
 
     /** A phone's profile id by its Bluetooth address. */
     fun addressId(address: String): String = "bt:" + address.trim().uppercase()
@@ -181,6 +181,20 @@ object PhoneProfiles {
         current = null
         wirelessPhone = null
     }
+
+    /**
+     * A configuration backup's settings and profiles are about to be put back (ConfigBackup): the
+     * session's phone does not take them into its profile.
+     */
+    @Synchronized
+    fun beforeRestore(context: Context) = stopWatching(context)
+
+    /**
+     * They were put back: as when the option is turned on, a running session's phone gets its own
+     * settings from them at once, and its changes go to its profile again.
+     */
+    @Synchronized
+    fun restored(context: Context) = optionChanged(context, enabled(context))
 
     /**
      * The option was turned on or off: [OTHERS] starts from the settings as they are, and a running

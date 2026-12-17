@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Geleerde ritten voor Maps: %1$d · voor andere apps: %2$d · accumetingen: %3$d</string>
     <string name="backup_restored">Configuratie teruggezet</string>
     <string name="backup_restore_failed">Dit bestand kon niet worden gelezen: het is geen back-up van MG4Link of het is beschadigd.</string>
+    <string name="backup_restore_partly">Configuratie maar gedeeltelijk teruggezet: de auto kon niet alles opslaan. Probeer opnieuw.</string>
     <string name="backup_newer">Deze back-up is gemaakt met een nieuwere versie van MG4Link: werk MG4Link eerst bij.</string>
 </resources>

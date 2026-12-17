@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">ნასწავლი მოგზაურობები Maps-ისთვის: %1$d · სხვა აპებისთვის: %2$d · ბატარეის გაზომვები: %3$d</string>
     <string name="backup_restored">კონფიგურაცია აღდგენილია</string>
     <string name="backup_restore_failed">ამ ფაილის წაკითხვა ვერ მოხერხდა: ეს არ არის MG4Link-ის სარეზერვო ასლი, ან დაზიანებულია.</string>
+    <string name="backup_restore_partly">კონფიგურაცია მხოლოდ ნაწილობრივ აღდგა: მანქანამ ყველაფრის შენახვა ვერ შეძლო. სცადეთ თავიდან.</string>
     <string name="backup_newer">ეს სარეზერვო ასლი MG4Link-ის უფრო ახალი ვერსიით შეიქმნა: ჯერ განაახლეთ MG4Link.</string>
 </resources>

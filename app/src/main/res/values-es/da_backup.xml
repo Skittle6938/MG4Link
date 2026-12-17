@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Viajes aprendidos para Maps: %1$d · para otras apps: %2$d · mediciones de la batería: %3$d</string>
     <string name="backup_restored">Configuración restaurada</string>
     <string name="backup_restore_failed">No se pudo leer este archivo: no es una copia de seguridad de MG4Link o está dañado.</string>
+    <string name="backup_restore_partly">Configuración restaurada solo en parte: el coche no pudo guardarla entera. Inténtelo de nuevo.</string>
     <string name="backup_newer">Esta copia de seguridad se hizo con una versión más reciente de MG4Link: actualice primero MG4Link.</string>
 </resources>

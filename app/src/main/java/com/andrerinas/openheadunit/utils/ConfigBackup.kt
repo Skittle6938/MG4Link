@@ -119,44 +119,84 @@ object ConfigBackup {
         )
     }
 
+    /** What [restore] did. */
+    enum class Outcome {
+        /** Not a backup this version can read, or a part asked for can't be read: nothing changed. */
+        NOT_READ,
+        RESTORED,
+        /** Read, but the car did not store all of it (see the log): what it stored stays. */
+        PARTLY,
+    }
+
     /**
      * [parts] of the backup [json] in place of what MG4Link has now. A setting it does not hold goes
-     * back to its default; what was never saved ([NEVER]) stays as it is. False, with nothing
-     * changed, when [json] is not a backup this version can read.
+     * back to its default; what was never saved ([NEVER]) stays as it is. Every part asked for is
+     * read before anything changes: a damaged one changes nothing. A value of another type than
+     * this version keeps (a backup of a later one) reads safely ([SafePreferences]).
      */
-    fun restore(context: Context, json: JSONObject, parts: Set<Part>): Boolean {
-        val summary = summary(json) ?: return false
-        if (summary.newer) return false
+    fun restore(context: Context, json: JSONObject, parts: Set<Part>): Outcome {
+        val summary = summary(json) ?: return Outcome.NOT_READ
+        if (summary.newer) return Outcome.NOT_READ
+        val learned = json.optJSONObject("learned")
+        val maps = learned?.optJSONObject("maps")
+        val otherApps = learned?.optJSONObject("otherApps")
+        val capacity = learned?.optJSONArray("batteryCapacity")
+        if (Part.LEARNED in parts && !(ConsumptionLearning.readable(maps) && OwnLearning.readable(otherApps) &&
+                BatteryCapacityMeter.readable(capacity))) {
+            AppLog.w("ConfigBackup: not restored, what was learned in the backup of ${summary.version} can't be read")
+            return Outcome.NOT_READ
+        }
         val values = fromJson(json.optJSONObject("settings"))
         fun ours(key: String) = key !in NEVER &&
             (if (key in LEARNED_KEYS) Part.LEARNED in parts else Part.SETTINGS in parts)
-        if (Part.SETTINGS in parts) {
-            // The session's phone no longer copies the settings into its profile: the profiles come
-            // from the backup, and the phone gets its own back when it connects again.
-            PhoneProfiles.sessionEnded(context)
-            replace(prefs(context, PHONES), fromJson(json.optJSONObject("phones")))
-            replace(prefs(context, IDENTITY), fromJson(json.optJSONObject("phoneIdentity")))
+        val failed = mutableListOf<String>()
+        fun step(what: String, write: () -> Boolean) {
+            val stored = runCatching(write).onFailure { AppLog.w("ConfigBackup: $what: ${it.message}") }.getOrDefault(false)
+            if (!stored) failed += what
         }
-        val settings = prefs(context, Settings.PREFS_NAME)
-        val editor = settings.edit()
-        settings.all.keys.filter(::ours).forEach { editor.remove(it) }
-        values.filterKeys(::ours).forEach { (k, v) -> put(editor, k, v) }
-        editor.commit()
-        if (Part.LEARNED in parts) {
-            val learned = json.optJSONObject("learned")
-            ConsumptionLearning.restore(context, learned?.optJSONObject("maps"))
-            OwnLearning.restore(context, learned?.optJSONObject("otherApps"))
-            BatteryCapacityMeter.restore(context, learned?.optJSONArray("batteryCapacity"))
+        val withSettings = Part.SETTINGS in parts
+        // The session's phone does not take what is put back into its profile.
+        if (withSettings) PhoneProfiles.beforeRestore(context)
+        try {
+            if (withSettings) {
+                step("phones") { replace(prefs(context, PHONES), fromJson(json.optJSONObject("phones"))) }
+                step("phone identities") { replace(prefs(context, IDENTITY), fromJson(json.optJSONObject("phoneIdentity"))) }
+            }
+            step("settings") {
+                val settings = prefs(context, Settings.PREFS_NAME)
+                val editor = settings.edit()
+                settings.all.keys.filter(::ours).forEach { editor.remove(it) }
+                values.filterKeys(::ours).forEach { (k, v) -> put(editor, k, v) }
+                editor.commit()
+            }
+            if (Part.LEARNED in parts) {
+                // Each moves its stamp on: a trip under way teaches nothing.
+                step("Maps learning") { ConsumptionLearning.restore(context, maps) }
+                step("other apps' learning") { OwnLearning.restore(context, otherApps) }
+                step("battery measurements") { BatteryCapacityMeter.restore(context, capacity) }
+            } else {
+                // What the learnings apply may have changed with the settings: a trip under way teaches nothing.
+                step("learning stamps") {
+                    ConsumptionLearning.onSettingsChanged(context)
+                    OwnLearning.onSettingsChanged(context)
+                    true
+                }
+            }
+        } finally {
+            // A running session's phone gets its own settings from the profiles put back.
+            if (withSettings) runCatching { PhoneProfiles.restored(context) }
+                .onFailure { AppLog.w("ConfigBackup: the phone's own settings not applied: ${it.message}") }
         }
         AppLog.i("ConfigBackup: ${parts.joinToString { it.name.lowercase(Locale.US) }} restored from a backup of " +
-            "${summary.version} (${values.count { ours(it.key) }} settings)")
-        return true
+            "${summary.version} (${values.count { ours(it.key) }} settings)" +
+            if (failed.isEmpty()) "" else ", not stored: ${failed.joinToString()}")
+        return if (failed.isEmpty()) Outcome.RESTORED else Outcome.PARTLY
     }
 
-    private fun replace(prefs: SharedPreferences, values: Map<String, Any>) {
+    private fun replace(prefs: SharedPreferences, values: Map<String, Any>): Boolean {
         val editor = prefs.edit().clear()
         values.forEach { (k, v) -> put(editor, k, v) }
-        editor.commit()
+        return editor.commit()
     }
 
     private fun put(editor: SharedPreferences.Editor, key: String, value: Any) {

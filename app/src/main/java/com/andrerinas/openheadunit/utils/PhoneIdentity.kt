@@ -87,5 +87,5 @@ object PhoneIdentity {
         AppLog.i("PhoneIdentity: phone of this projection remembered ($why) (#59)")
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = SafePreferences.of(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
 }

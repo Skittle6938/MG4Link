@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Враховано поїздок для Maps: %1$d · для інших застосунків: %2$d · вимірювань батареї: %3$d</string>
     <string name="backup_restored">Конфігурацію відновлено</string>
     <string name="backup_restore_failed">Не вдалося прочитати цей файл: це не резервна копія MG4Link, або його пошкоджено.</string>
+    <string name="backup_restore_partly">Конфігурацію відновлено лише частково: автомобіль не зміг усе зберегти. Спробуйте ще раз.</string>
     <string name="backup_newer">Цю резервну копію створено новішою версією MG4Link: спершу оновіть MG4Link.</string>
 </resources>

@@ -21,20 +21,28 @@ import com.andrerinas.openheadunit.connection.UsbDeviceCompat
  */
 class Settings(private val context: Context, private val store: SharedPreferences? = null) {
 
-    // Do not cache a failed open: Direct Boot can create Settings before unlock, and a
-    // one-shot null would keep failing after the user unlocks for the rest of the process.
+    /** The store last read, read safely: a value kept with another type never stops MG4Link. */
+    @Volatile private var safe: SafePreferences? = null
+
     private val prefs: SharedPreferences
         get() {
-            store?.let { return it }
-            try {
-                return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            } catch (e: Exception) {
-                throw IllegalStateException(
-                    "SharedPreferences in credential encrypted storage are not available until after user is unlocked",
-                    e
-                )
-            }
+            val raw = store ?: open()
+            safe?.takeIf { it.raw === raw }?.let { return it }
+            return SafePreferences.of(raw).also { safe = it }
         }
+
+    // Do not cache a failed open: Direct Boot can create Settings before unlock, and a
+    // one-shot null would keep failing after the user unlocks for the rest of the process.
+    private fun open(): SharedPreferences {
+        try {
+            return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        } catch (e: Exception) {
+            throw IllegalStateException(
+                "SharedPreferences in credential encrypted storage are not available until after user is unlocked",
+                e
+            )
+        }
+    }
 
     /**
      * Every setting back to its default ("Reset settings" in About). What is not a choice stays:
@@ -1136,7 +1144,7 @@ class Settings(private val context: Context, private val store: SharedPreference
          * for each phone (#90), a phone of its own that connects wirelessly by itself.
          */
         fun startsWithCar(context: Context): Boolean =
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_AUTO_START_ON_BOOT, true) ||
+            SafePreferences.of(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)).getBoolean(KEY_AUTO_START_ON_BOOT, true) ||
                 PhoneProfiles.anyStartsWireless(context)
 
         /**

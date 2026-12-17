@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">学習した走行：Maps %1$d · 他のアプリ %2$d · バッテリー測定：%3$d</string>
     <string name="backup_restored">設定を復元しました</string>
     <string name="backup_restore_failed">このファイルを読み取れませんでした。MG4Link のバックアップではないか、破損しています。</string>
+    <string name="backup_restore_partly">設定は一部しか復元できませんでした。車がすべてを保存できませんでした。もう一度お試しください。</string>
     <string name="backup_newer">このバックアップは新しいバージョンの MG4Link で作成されています。先に MG4Link をアップデートしてください。</string>
 </resources>

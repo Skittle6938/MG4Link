@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Naučené jízdy pro Maps: %1$d · pro ostatní aplikace: %2$d · měření baterie: %3$d</string>
     <string name="backup_restored">Konfigurace obnovena</string>
     <string name="backup_restore_failed">Tento soubor nelze přečíst: není to záloha MG4Link, nebo je poškozený.</string>
+    <string name="backup_restore_partly">Konfigurace obnovena jen zčásti: vůz nedokázal vše uložit. Zkuste to znovu.</string>
     <string name="backup_newer">Tuto zálohu vytvořila novější verze MG4Link: nejprve MG4Link aktualizujte.</string>
 </resources>

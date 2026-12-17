@@ -50,7 +50,7 @@ open class App : Application() {
             // Once per install: back to hardware video decoding, the FFmpeg decoder is gone.
             runCatching {
                 val removed = com.andrerinas.openheadunit.utils.HardwareDecodingMigration.apply(
-                    getSharedPreferences(Settings.PREFS_NAME, MODE_PRIVATE))
+                    com.andrerinas.openheadunit.utils.SafePreferences.of(getSharedPreferences(Settings.PREFS_NAME, MODE_PRIVATE)))
                 if (removed.isNotEmpty()) {
                     AppLog.i("Settings: software video decoding removed ($removed) - hardware decoding from now on")
                 }

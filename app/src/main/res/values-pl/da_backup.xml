@@ -22,5 +22,6 @@
     <string name="backup_part_learned_detail">Nauczone trasy dla Maps: %1$d · dla innych aplikacji: %2$d · pomiary baterii: %3$d</string>
     <string name="backup_restored">Konfiguracja przywrócona</string>
     <string name="backup_restore_failed">Nie udało się odczytać tego pliku: to nie jest kopia zapasowa MG4Link albo jest uszkodzony.</string>
+    <string name="backup_restore_partly">Konfiguracja przywrócona tylko częściowo: samochód nie mógł zapisać wszystkiego. Spróbuj ponownie.</string>
     <string name="backup_newer">Ta kopia zapasowa pochodzi z nowszej wersji MG4Link: najpierw zaktualizuj MG4Link.</string>
 </resources>

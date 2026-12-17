@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.utils
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,16 +74,20 @@ class SettingsUpgradeTest {
         val edit = prefs().edit().clear()
         for ((key, types) in history) {
             val choices = values.getValue(types[pass % types.size])
-            when (val value = choices[pass % choices.size]) {
-                is Boolean -> edit.putBoolean(key, value)
-                is Int -> edit.putInt(key, value)
-                is Long -> edit.putLong(key, value)
-                is Float -> edit.putFloat(key, value)
-                is String -> edit.putString(key, value)
-                is Set<*> -> edit.putStringSet(key, value.map { it as String }.toSet())
-            }
+            put(edit, key, choices[pass % choices.size])
         }
         edit.commit()
+    }
+
+    private fun put(edit: SharedPreferences.Editor, key: String, value: Any) {
+        when (value) {
+            is Boolean -> edit.putBoolean(key, value)
+            is Int -> edit.putInt(key, value)
+            is Long -> edit.putLong(key, value)
+            is Float -> edit.putFloat(key, value)
+            is String -> edit.putString(key, value)
+            is Set<*> -> edit.putStringSet(key, value.map { it as String }.toSet())
+        }
     }
 
     /** What MG4Link does with the settings at its start, then every setting read: the errors. */
@@ -98,7 +103,7 @@ class SettingsUpgradeTest {
             }
         }
         attempt("retireVideoTestOptions") { Settings(context).retireVideoTestOptions() }
-        attempt("HardwareDecodingMigration") { HardwareDecodingMigration.apply(prefs()) }
+        attempt("HardwareDecodingMigration") { HardwareDecodingMigration.apply(SafePreferences.of(prefs())) }
         val settings = Settings(context)
         for (getter in getters) attempt(getter.name) { getter.invoke(settings) }
         attempt("startsWithCar") { Settings.startsWithCar(context) }
@@ -123,6 +128,31 @@ class SettingsUpgradeTest {
         assertEquals(mapOf(24 to 25, -1 to 5, 3 to -1), Settings(context).keyCodes)
         prefs().edit().putStringSet("key-codes", setOf("24-25", "x", "7", "", "1-2-3", "99999999999-1")).commit()
         assertEquals(mapOf(24 to 25), Settings(context).keyCodes)
+    }
+
+    /**
+     * A backup made by a later version, or a file edited by hand, can give any setting any type
+     * (ConfigBackup): every setting still reads, as its default or as the number converted.
+     */
+    @Test
+    fun `a setting kept with any type reads without an error`() {
+        val errors = mutableListOf<String>()
+        for ((type, choices) in values) {
+            for ((i, value) in choices.withIndex()) {
+                val edit = prefs().edit().clear()
+                for (key in history.keys) put(edit, key, value)
+                edit.commit()
+                errors += readAll().map { "every setting a $type ($i): $it" }
+            }
+        }
+        assertTrue(errors.take(40).joinToString("\n"), errors.isEmpty())
+        // A number kept as another kind of number keeps its value.
+        prefs().edit().clear().putFloat("resolutionId", 3f).putInt("battery-net-capacity-v2-kwh", 62)
+            .putInt("battery-state-of-health-percent", 93).commit()
+        val settings = Settings(context)
+        assertEquals(3, settings.resolutionId)
+        assertEquals(62f, settings.batteryNetCapacityKwh)
+        assertEquals(93f, settings.batteryStateOfHealthPercent)
     }
 
     @Test
