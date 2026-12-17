@@ -13,7 +13,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -22,6 +24,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 /** MG4Dash's True SOC applies only with MG4Dash installed and enabled, and follows its key. */
 @RunWith(RobolectricTestRunner::class)
@@ -90,6 +94,49 @@ class TrueSocKeyTest {
             assertFalse(TrueSoc.refresh(context))
             assertEquals(value, why, TrueSoc.refusal)
         }
+    }
+
+    @Test fun `the same value read again keeps its table, a trip comparing it by identity`() {
+        installDash(enabled = true)
+        put(key(CURVED))
+        assertTrue(TrueSoc.refresh(context))
+        val first = TrueSoc.table
+        assertFalse(TrueSoc.refresh(context))
+        assertSame(first, TrueSoc.table)
+        put(key(CURVED.toMutableList().also { it[10] += 0.5 }))
+        assertTrue(TrueSoc.refresh(context))
+        assertNotSame(first, TrueSoc.table)
+    }
+
+    @Test fun `MG4Dash missing for a moment keeps its table, disabled drops it at once`() {
+        installDash(enabled = true)
+        put(key(CURVED))
+        assertTrue(TrueSoc.refresh(context))
+        val table = TrueSoc.table
+        // Being updated: missing a moment, the table stays.
+        shadowOf(context.packageManager).removePackage(Mg4DashContract.MG4DASH_PACKAGE)
+        assertFalse(TrueSoc.refresh(context))
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TrueSoc.DASH_GONE_MS - 60_000L))
+        assertFalse(TrueSoc.refresh(context))
+        assertSame(table, TrueSoc.table)
+        // Back in time: still the same table.
+        installDash(enabled = true)
+        assertFalse(TrueSoc.refresh(context))
+        assertSame(table, TrueSoc.table)
+        // Gone for good: the car's percent once the time is over, counted from when it went.
+        shadowOf(context.packageManager).removePackage(Mg4DashContract.MG4DASH_PACKAGE)
+        assertFalse(TrueSoc.refresh(context))
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TrueSoc.DASH_GONE_MS))
+        assertTrue(TrueSoc.refresh(context))
+        assertNull(TrueSoc.table)
+        assertEquals(Refusal.NO_DASH, TrueSoc.refusal)
+        // Disabled, read without an error: dropped at once.
+        installDash(enabled = true)
+        assertTrue(TrueSoc.refresh(context))
+        installDash(enabled = false)
+        assertTrue(TrueSoc.refresh(context))
+        assertNull(TrueSoc.table)
+        assertEquals(Refusal.NO_DASH, TrueSoc.refusal)
     }
 
     @Test fun `followed, a new value applies when the key changes`() {

@@ -215,7 +215,8 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
             estimatedArrival = estimatedArrival,
             // The battery at that same stop, as the extra map's drop shows it (#92).
             arrivalBatteryPercent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(car = car),
-            // Maps' figures are in the scale of the energy it is sent: MG4Dash's True SOC or the car's %.
+            // Maps' figures are in the scale of the energy it is sent: MG4Dash's True SOC or the car's %
+            // (its last forecast, up to a minute old, may still be in the other one just after a switch).
             batteryScale = if (car?.scale != null) NavigationUpdateIntent.BATTERY_SCALE_TRUE else NavigationUpdateIntent.BATTERY_SCALE_CAR,
             // Maps' planned stops with their times and batteries, for MG4Dash's guidance.
             routeStops = stops?.let { com.andrerinas.openheadunit.hud.RouteStops.json(it) },

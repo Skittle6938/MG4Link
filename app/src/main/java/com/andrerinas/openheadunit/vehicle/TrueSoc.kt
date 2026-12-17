@@ -1,7 +1,9 @@
 package com.andrerinas.openheadunit.vehicle
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.ContentObserver
+import android.os.SystemClock
 import com.andrerinas.openheadunit.aap.Mg4DashContract
 import com.andrerinas.openheadunit.utils.AppLog
 import java.util.Locale
@@ -30,6 +32,11 @@ object TrueSoc {
      * energy in another scale on the way, so the trip teaches the learnings nothing.
      */
     const val MOVE_LIMIT = 2.0
+    /**
+     * MG4Dash missing for this long drops its table: while it is being updated it can be missing
+     * for a moment, and Maps would get its energy in the car's % and back, losing the trip.
+     */
+    const val DASH_GONE_MS = 3 * 60_000L
 
     /** Why the car's own % applies: no key, a value that can't be read, another version, the option off, no MG4Dash. */
     enum class Refusal { ABSENT, UNREADABLE, VERSION, OFF, NO_DASH }
@@ -106,6 +113,11 @@ object TrueSoc {
 
     @Volatile private var watching = false
 
+    /** Since when MG4Dash has been missing (elapsed realtime); 0 while it is there. */
+    private var dashMissingSince = 0L
+
+    private enum class Dash { ENABLED, DISABLED, MISSING }
+
     /** The car's [carPercent] in the scale MG4Link shows and sends: the true SOC while it applies. */
     fun shown(carPercent: Double): Double = table?.shown(carPercent) ?: carPercent
 
@@ -135,19 +147,33 @@ object TrueSoc {
 
     /**
      * Reads the key and whether MG4Dash is installed and enabled; true when what applies changed,
-     * and then the energy figures are made again and Maps gets them at once.
+     * and then the energy figures are made again and Maps gets them at once. The same table read
+     * again keeps its instance (a trip compares them by identity); a key that can't be read changes
+     * nothing; MG4Dash missing keeps its table [DASH_GONE_MS], disabled drops it at once.
      */
     @Synchronized
     fun refresh(context: Context): Boolean {
-        val reading = parse(runCatching {
+        val value = try {
             android.provider.Settings.Global.getString(context.contentResolver, Mg4DashContract.GLOBAL_TRUE_SOC)
-        }.getOrNull())
-        val dash = reading.table == null || dashEnabled(context)
-        val next = reading.table?.takeIf { dash }
+        } catch (e: Exception) {
+            AppLog.w("$TAG True SOC key not read: ${e.message}")
+            return false
+        }
+        val reading = parse(value)
         val before = table
+        val dash = if (reading.table != null) dash(context) else Dash.ENABLED
+        val now = SystemClock.elapsedRealtime()
+        if (dash != Dash.MISSING) dashMissingSince = 0L else if (dashMissingSince == 0L) dashMissingSince = now
+        val same = before != null && before.raw == reading.table?.raw
+        val next = when {
+            reading.table == null -> null
+            dash == Dash.ENABLED -> if (same) before else reading.table
+            dash == Dash.MISSING && same && now - dashMissingSince < DASH_GONE_MS -> before
+            else -> null
+        }
         table = next
-        refusal = reading.refusal ?: if (dash) null else Refusal.NO_DASH
-        if (before?.raw == next?.raw) return false
+        refusal = if (next != null) null else reading.refusal ?: Refusal.NO_DASH
+        if (before === next) return false
         AppLog.i("$TAG True SOC ${describe()}")
         Mg4EnergyProvider.onScaleChanged()
         return true
@@ -157,9 +183,14 @@ object TrueSoc {
     fun describe(): String =
         table?.let { "on: $it" } ?: "off, car % (${(refusal ?: Refusal.ABSENT).name.lowercase(Locale.ROOT)})"
 
-    private fun dashEnabled(context: Context): Boolean = runCatching {
-        context.packageManager.getApplicationInfo(Mg4DashContract.MG4DASH_PACKAGE, 0).enabled
-    }.getOrDefault(false)
+    private fun dash(context: Context): Dash = try {
+        if (context.packageManager.getApplicationInfo(Mg4DashContract.MG4DASH_PACKAGE, 0).enabled) Dash.ENABLED else Dash.DISABLED
+    } catch (_: PackageManager.NameNotFoundException) {
+        Dash.MISSING
+    } catch (e: Exception) {
+        AppLog.w("$TAG MG4Dash not read: ${e.message}")
+        Dash.MISSING
+    }
 
     /** For tests: back to the car's %, the key followed again at the next [watch]. */
     @Synchronized
@@ -167,5 +198,6 @@ object TrueSoc {
         table = null
         refusal = Refusal.ABSENT
         watching = false
+        dashMissingSince = 0L
     }
 }
