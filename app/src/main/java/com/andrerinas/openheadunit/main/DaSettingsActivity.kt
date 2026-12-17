@@ -1065,7 +1065,7 @@ class DaSettingsActivity : BaseActivity() {
             .onFailure { AppLog.w("MG4Link consumption learning export failed: ${it.message}") }.getOrNull() ?: return
         com.andrerinas.openheadunit.utils.CompatibilityReport.dialog(this, export.toString(1), R.string.learn_share,
             export.toString(), R.string.learn_share_copied, qrDp = com.andrerinas.openheadunit.vehicle.ConsumptionExport.QR_DP).apply {
-            show()
+            showFullScreen(this)
             largeTitle(this)
         }
     }
@@ -1388,7 +1388,7 @@ class DaSettingsActivity : BaseActivity() {
                 }.apply { isDaemon = true }.start()
             }
         }
-        dialog.show()
+        showFullScreen(dialog)
         largeTitle(dialog)
     }
 
@@ -1891,19 +1891,7 @@ class DaSettingsActivity : BaseActivity() {
      * Shows a dialog without bringing back the status bar and the car's sidebar: its window is
      * made full screen before it can take the focus, as the settings screen itself is.
      */
-    private fun MaterialAlertDialogBuilder.showImmersive(): androidx.appcompat.app.AlertDialog {
-        val dialog = create()
-        val window = dialog.window
-        window?.setFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-        dialog.show()
-        largeTitle(dialog)
-        window?.let {
-            SystemUI.applyWindow(it, Settings.FullscreenMode.IMMERSIVE)
-            it.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-        }
-        return dialog
-    }
+    private fun MaterialAlertDialogBuilder.showImmersive(): androidx.appcompat.app.AlertDialog = showLarge()
 
     private fun yesNo(on: Boolean, onChange: (Boolean) -> Unit): View =
         choices(listOf(getString(R.string.dset_no), getString(R.string.dset_yes)), if (on) 1 else 0) { onChange(it == 1) }
@@ -2073,9 +2061,27 @@ internal fun largeTitle(dialog: android.app.Dialog) {
     dialog.findViewById<android.widget.TextView>(androidx.appcompat.R.id.alertTitle)?.textSize = 32f
 }
 
-/** Shows the dialog with a title sized for the car's screen. */
+/**
+ * Shows the dialog with a title sized for the car's screen, without bringing back the status bar
+ * and the car's sidebar.
+ */
 internal fun com.google.android.material.dialog.MaterialAlertDialogBuilder.showLarge(): androidx.appcompat.app.AlertDialog =
-    show().also { largeTitle(it) }
+    create().also { showFullScreen(it); largeTitle(it) }
+
+/**
+ * Shows [dialog] full screen, as the settings screen is: its window is made immersive before it
+ * can take the focus, so the bars never come back while it is open.
+ */
+internal fun showFullScreen(dialog: android.app.Dialog) {
+    val window = dialog.window
+    window?.setFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+        android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+    dialog.show()
+    window?.let {
+        SystemUI.applyWindow(it, Settings.FullscreenMode.IMMERSIVE)
+        it.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+    }
+}
 
 /** A learning's popup, as a share of the screen's width. */
 private const val POPUP_WIDTH = 0.94f
