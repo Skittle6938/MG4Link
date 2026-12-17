@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Tamanho do mapa extra</string>
     <string name="dset_cluster_map_size_summary">Menor: painéis e textos menores, mais mapa visível. 120 e 160 dpi são os mais nítidos. Definido separadamente para o painel e para o outro app. A partir da próxima conexão.</string>
     <string name="dset_cluster_arrival">Bateria na chegada</string>
-    <string name="dset_cluster_arrival_summary">Adiciona ao mapa extra a bateria prevista na próxima parada: a previsão do próprio Google Maps quando o Maps enviou uma, senão a estimativa do MG4Link pelo modelo de consumo que ele envia ao Maps.</string>
+    <string name="dset_cluster_arrival_summary">Adiciona ao mapa extra a bateria prevista na próxima parada: a previsão do próprio Google Maps quando o Maps enviou uma, senão a estimativa do próprio MG4Link, corrigida pelo aprendizado para outros apps.</string>
     <string name="dset_cluster_guidance">Navegação avançada no painel</string>
     <string name="dset_cluster_guidance_summary">No lugar das setas do carro: a próxima manobra, a próxima parada de recarga do Maps com baterias e horários, e o destino. Não junto com o mapa extra no painel.</string>
     <string name="cluster_guidance_destination">Destino</string>

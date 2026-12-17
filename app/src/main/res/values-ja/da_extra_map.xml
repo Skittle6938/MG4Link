@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">追加マップのサイズ</string>
     <string name="dset_cluster_map_size_summary">小さい値：パネルと文字が小さくなり、地図が広く表示されます。120 と 160 dpi が最も鮮明です。メーター用と他のアプリ用で別々に設定します。次回の接続から反映されます。</string>
     <string name="dset_cluster_arrival">到着時のバッテリー</string>
-    <string name="dset_cluster_arrival_summary">次の目的地での予想バッテリー残量を追加マップに表示します。Maps が予測を送っていればその値、なければ MG4Link が Maps に送る消費モデルからの推定値です。</string>
+    <string name="dset_cluster_arrival_summary">次の目的地での予想バッテリー残量を追加マップに表示します。Maps が予測を送っていれば Google Maps 自身の予測、なければ他のアプリ向けの学習で補正した MG4Link 自身の推定値です。</string>
     <string name="dset_cluster_guidance">メーターの詳細案内</string>
     <string name="dset_cluster_guidance_summary">車の矢印の代わりに、次の曲がり角、Maps の次の充電スポット（バッテリー残量と時刻）、目的地を表示します。メーターに追加マップを表示している場合は使えません。</string>
     <string name="cluster_guidance_destination">目的地</string>

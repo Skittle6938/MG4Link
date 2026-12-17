@@ -30,9 +30,9 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * The consumption learning in the Google Maps tab, advanced options on, as the MG4 panel shows it
- * (1920 × 720, French, dark): off, only its switch; on, what it learned and its actions. Written to
- * app/build/screenshots/.
+ * The two consumption learnings in the Google Maps tab, advanced options on, as the MG4 panel shows
+ * them (1920 × 720, French, dark): off, only their switches; on, a line each and their popups with
+ * what they learned and their actions (#114). Written to app/build/screenshots/.
  */
 @ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(RobolectricTestRunner::class)
@@ -46,6 +46,7 @@ class LearningShotTest {
         controller?.pause()?.stop()?.destroy()
         controller = null
         ConsumptionLearning.forget()
+        com.andrerinas.openheadunit.vehicle.OwnLearning.forget()
         File(app.filesDir, "consumption").deleteRecursively()
     }
 
@@ -61,6 +62,7 @@ class LearningShotTest {
         app.getSharedPreferences("phone_profiles", Context.MODE_PRIVATE).edit().clear().commit()
         File(app.filesDir, "consumption").deleteRecursively()
         ConsumptionLearning.forget()
+        com.andrerinas.openheadunit.vehicle.OwnLearning.forget()
         prepare(Settings(app))
         val activity = Robolectric.buildActivity(DaSettingsActivity::class.java, DaSettingsActivity.intent(app, 4))
             .setup().also { controller = it }.get()
@@ -76,7 +78,7 @@ class LearningShotTest {
     /** The screen scrolled to the learning's section, [below] further down, drawn. */
     private fun shot(activity: DaSettingsActivity, name: String, below: Int = 0) {
         val list = activity.findViewById<ViewGroup>(R.id.settings_list)
-        val section = activity.getString(R.string.learn_section)
+        val section = activity.getString(R.string.learn_section_maps)
         val header = all(list).filterIsInstance<TextView>().first { it.text.toString() == section }
         val root = activity.window.decorView
         repeat(2) {
@@ -98,38 +100,112 @@ class LearningShotTest {
     }
 
     @Test fun learningOff() {
-        val activity = mapsTab { it.consumptionLearning = false }
-        // Off: the switch alone.
+        val activity = mapsTab {
+            it.consumptionLearning = false
+            it.otherAppsLearning = false
+        }
+        // Off: the switches alone.
         val names = titles(activity)
         assertTrue(activity.getString(R.string.learn_option) in names)
+        assertTrue(activity.getString(R.string.learn_other_option) in names)
         assertTrue(activity.getString(R.string.learn_margin) !in names)
+        assertTrue(activity.getString(R.string.learn_state) !in names)
         shot(activity, "learning_off.png")
     }
 
-    @Test fun learningOn() {
-        val activity = mapsTab { settings ->
-            settings.consumptionLearning = true
-            // Twelve guided trips of 20 km in town and 40 on the motorway.
-            repeat(12) {
-                val header = ConsumptionLearning.tripHeader(app)!!
-                val trip = GuidedTrips.drive(GuidedTrips.town(40) + GuidedTrips.motorway(20))
-                trip.header.put(ConsumptionLearning.HEADER, header)
-                ConsumptionLearning.onTripEnd(app, trip)
-            }
+    /** The screen as it is, dimmed, with [dialog] over it in the middle, as the car shows a popup. */
+    private fun popupShot(activity: DaSettingsActivity, dialog: android.app.Dialog, name: String, width: Int = (1920 * 0.94f).toInt()) {
+        val root = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        root.draw(canvas)
+        canvas.drawColor(0x99000000.toInt())
+        val decor = dialog.window!!.decorView
+        repeat(2) {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.AT_MOST))
+            decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
+            shadowOf(Looper.getMainLooper()).idle()
         }
+        canvas.save()
+        canvas.translate((1920 - decor.measuredWidth) / 2f, (720 - decor.measuredHeight) / 2f)
+        decor.draw(canvas)
+        canvas.restore()
+        File(File("build/screenshots").apply { mkdirs() }, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** The details button of the line that follows [sectionTitle]. */
+    private fun details(activity: DaSettingsActivity, sectionTitle: Int): View {
+        val list = activity.findViewById<ViewGroup>(R.id.settings_list)
+        val views = all(list)
+        val header = views.filterIsInstance<TextView>().first { it.text.toString() == activity.getString(sectionTitle) }
+        val label = activity.getString(R.string.learn_details)
+        return views.drop(views.indexOf(header)).filterIsInstance<android.widget.Button>().first { it.text.toString() == label }
+    }
+
+    /**
+     * Twelve trips guided by Maps, 20 km in town and 40 on the motorway, and seven guided by Waze
+     * (#114): four of town then motorway, three of town then road, on a car whose rolling
+     * resistance is 6 % above MG4Link's model and its air drag 5 % below.
+     */
+    private fun learnTrips(settings: Settings) {
+        settings.consumptionLearning = true
+        settings.otherAppsLearning = true
+        repeat(12) {
+            val header = ConsumptionLearning.tripHeader(app)!!
+            val trip = GuidedTrips.drive(GuidedTrips.town(40) + GuidedTrips.motorway(20))
+            trip.header.put(ConsumptionLearning.HEADER, header)
+            ConsumptionLearning.onTripEnd(app, trip)
+        }
+        repeat(7) { i ->
+            val header = com.andrerinas.openheadunit.vehicle.OwnLearning.tripHeader(app)!!
+            val minutes = if (i % 2 == 0) GuidedTrips.town(30) + GuidedTrips.motorway(30) else GuidedTrips.town(50) + GuidedTrips.road(10)
+            com.andrerinas.openheadunit.vehicle.OwnLearning.onTripEnd(app, GuidedTrips.ownTrip(header, minutes, 1.06, 0.95))
+        }
+    }
+
+    @Test fun twoLearnings() {
+        val activity = mapsTab { learnTrips(it) }
         assertEquals(12, ConsumptionLearning.snapshot(app).learned)
+        assertEquals(7, com.andrerinas.openheadunit.vehicle.OwnLearning.snapshot(app).learned)
         val names = titles(activity)
-        for (title in listOf(R.string.learn_option, R.string.learn_state, R.string.learn_accuracy, R.string.learn_margin, R.string.learn_rolling,
-            R.string.learn_reserve, R.string.learn_pace, R.string.learn_actions, R.string.learn_share))
+        for (title in listOf(R.string.learn_option, R.string.learn_margin, R.string.learn_other_option))
             assertTrue(activity.getString(title), activity.getString(title) in names)
-        shot(activity, "learning_on.png")
-        shot(activity, "learning_on_2.png", below = 560)
-        shot(activity, "learning_on_3.png", below = 1_000)
+        // The figures are in the popups, not in the settings.
+        assertTrue(activity.getString(R.string.learn_rolling) !in names)
+        shot(activity, "learning_two.png")
+        shot(activity, "learning_two_2.png", below = 400)
+        details(activity, R.string.learn_section_maps).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        popupShot(activity, activity.lastPopup!!, "learning_two_maps.png")
+        activity.lastPopup!!.dismiss()
+        details(activity, R.string.learn_section_other).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        popupShot(activity, activity.lastPopup!!, "learning_two_other.png")
+        // The speed mix's sheet, from its row: to read, nothing to change.
+        val popup = activity.lastPopup!!
+        all(popup.window!!.decorView as ViewGroup).filterIsInstance<TextView>()
+            .first { it.text.toString().startsWith(activity.getString(R.string.learn_details)) }.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertTrue(sheet !== popup)
+        popupShot(activity, sheet, "learning_two_mix.png", width = 1250)
+        // Lines as far apart as their size wants: Material's line height made them overlap.
+        sheet.findViewById<TextView>(android.R.id.message)!!.let { assertTrue("${it.lineHeight}", it.lineHeight >= it.textSize * 1.2f) }
+        sheet.dismiss()
+        popup.dismiss()
+    }
+
+    @Test fun learningExport() {
+        val activity = mapsTab { learnTrips(it) }
         // The export, for a car as the compatibility report's screenshot shows one.
         val battery = BatteryCapacityResolver.Resolved(49f, BatteryCapacityResolver.Source.CAR, 51, 96.5f,
             BatteryCapacityResolver.Source.MEASURED, 47.3f)
         val export = ConsumptionExport.build(ConsumptionLearning.snapshot(app), ConsumptionLearning.entries(app),
-            ConsumptionExport.Car("SWI69-29958-1100R45", "EH32_CR EUUK", 16, battery), 2, "FR", "2026-12", "2.3.1-beta10")
+            ConsumptionExport.Car("SWI69-29958-1100R45", "EH32_CR EUUK", 16, battery), 2, "FR", "2026-12", "2.3.1-beta10",
+            com.andrerinas.openheadunit.vehicle.OwnLearning.both(app).let { (state, entries) ->
+                ConsumptionExport.Other(state, entries, com.andrerinas.openheadunit.vehicle.OwnLearning.mixSnapshot(app), 2)
+            })
+        assertEquals(7, export.getJSONObject("other").getInt("trips"))
         val text = export.toString()
         File(File("build/screenshots").apply { mkdirs() }, "learning_export.json").writeText(export.toString(1))
         val dialog = CompatibilityReport.dialog(activity, export.toString(1), R.string.learn_share, text, R.string.learn_share_copied,

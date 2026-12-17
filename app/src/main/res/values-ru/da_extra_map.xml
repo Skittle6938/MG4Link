@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Размер дополнительной карты</string>
     <string name="dset_cluster_map_size_summary">Ниже: меньше панели и текст, больше видно карты. 120 и 160 dpi самые чёткие. Задаётся отдельно для приборной панели и для другого приложения. Со следующего подключения.</string>
     <string name="dset_cluster_arrival">Заряд по прибытии</string>
-    <string name="dset_cluster_arrival_summary">Показывает на дополнительной карте ожидаемый заряд в следующей точке: прогноз Google Карт, если Карты его прислали, иначе оценку MG4Link по модели расхода, которую он отправляет Картам.</string>
+    <string name="dset_cluster_arrival_summary">Показывает на дополнительной карте ожидаемый заряд в следующей точке: собственный прогноз Google Maps, когда Maps его присылает, иначе оценку самого MG4Link с поправкой обучения для других приложений.</string>
     <string name="dset_cluster_guidance">Расширенная навигация на приборной панели</string>
     <string name="dset_cluster_guidance_summary">Вместо стрелок автомобиля: следующий манёвр, следующая зарядка по плану Карт с зарядом и временем, и пункт назначения. Не вместе с дополнительной картой на панели.</string>
     <string name="cluster_guidance_destination">Пункт назначения</string>

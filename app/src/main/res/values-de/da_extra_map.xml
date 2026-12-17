@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Größe der zusätzlichen Karte</string>
     <string name="dset_cluster_map_size_summary">Niedriger: kleinere Felder und Texte, mehr Karte sichtbar. 120 und 160 dpi sind am schärfsten. Getrennt für das Kombiinstrument und die andere App. Ab der nächsten Verbindung.</string>
     <string name="dset_cluster_arrival">Akku bei Ankunft</string>
-    <string name="dset_cluster_arrival_summary">Zeigt auf der zusätzlichen Karte den erwarteten Akkustand am nächsten Halt: die Prognose von Google Maps, wenn Maps eine gesendet hat, sonst die Schätzung von MG4Link mit dem Verbrauchsmodell, das es an Maps sendet.</string>
+    <string name="dset_cluster_arrival_summary">Zeigt auf der zusätzlichen Karte den erwarteten Akkustand am nächsten Halt: die Prognose von Google Maps, wenn Maps eine gesendet hat, sonst die eigene Schätzung von MG4Link, korrigiert durch das Lernen für andere Apps.</string>
     <string name="dset_cluster_guidance">Erweiterte Zielführung im Kombiinstrument</string>
     <string name="dset_cluster_guidance_summary">Statt der Pfeile des Autos: das nächste Manöver, der nächste von Maps geplante Ladestopp mit Akkustand und Zeiten, und das Ziel. Nicht zusammen mit der zusätzlichen Karte im Kombiinstrument.</string>
     <string name="cluster_guidance_destination">Ziel</string>

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Fogyasztás tanulása</string>
-    <string name="learn_option">Tanulás a navigált útjaimból</string>
-    <string name="learn_option_summary">Összeveti a Maps által előre jelzett érkezési akkuszintet a valódival, és apránként javítja a modellt. Más alkalmazással (Waze…) helyette az MG4Link saját előrejelzését veti össze.</string>
+    <string name="learn_option">Tanulás a Maps által navigált útjaimból</string>
+    <string name="learn_option_summary">Összeveti a Maps által előre jelzett érkezési akkuszintet a valódival, és apránként javítja az autó Maps-nek küldött leírását.</string>
     <string name="learn_state">Állapot</string>
     <string name="learn_state_active">Aktív</string>
     <string name="learn_state_observing">Megfigyelés %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Klíma</string>
     <string name="learn_reserve">Indulási tartalék</string>
     <string name="learn_coef_summary">Bizonytalanság ±%1$d%% · utak: %2$d</string>
-    <string name="learn_coef_few">Bizonytalanság ±%1$d%% · kevés adat</string>
-    <string name="learn_coef_none">Bizonytalanság ±%1$d%% · nincs adat</string>
     <string name="learn_rolling_detail">Gumik és út: a fogyasztásnak a megtett távval arányos része, sebességtől függetlenül.</string>
     <string name="learn_cold_detail">A gördülés többletfogyasztása hidegben (gumik, olajok, akkumulátor), 20 °C alatt.</string>
     <string name="learn_air_detail">Légellenállás: a sebesség négyzetével növekvő rész, autópályán a legnagyobb.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Általában %1$s a Google-höz képest. Most %2$s, küldött légellenállás %3$s</string>
     <string name="learn_pace_usual">Általában %1$s a Google-höz képest. Gyorsforgalmi utakon mérve, navigáció közben.</string>
     <string name="learn_pace_none">Gyorsforgalmi utakon mérve, navigáció közben. Még nem ismert.</string>
-    <string name="learn_actions">Utak és együtthatók</string>
-    <string name="learn_actions_summary">A Befagyasztás megtartja az együtthatókat további tanulás nélkül. A Visszaállítás mindent ×1-re állít.</string>
-    <string name="learn_detail">Részletek</string>
     <string name="learn_freeze">Befagyasztás</string>
     <string name="learn_resume">Folytatás</string>
     <string name="learn_reset">Visszaállítás</string>
@@ -62,10 +56,43 @@
     <string name="learn_out_test">kihagyva: tesztértékek</string>
     <string name="learn_out_elsewhere">kihagyva: nincs előrejelzés az érkezés helyére</string>
     <string name="learn_share">Tanulás megosztása</string>
-    <string name="learn_share_summary">Autó, akkumulátor, együtthatók, kilométerek és hőmérsékletek, személyes adatok nélkül: tedd közzé a GitHubon, hogy javuljon minden MG4-változat kiinduló modellje.</string>
     <string name="learn_export">Exportálás</string>
     <string name="learn_share_copied">Tanulási adatok másolva</string>
     <string name="learn_out_no_power">kihagyva: az akkumulátor teljesítménye nem olvasható</string>
     <string name="learn_out_other_version">kihagyva: másik MG4 változat olvasva</string>
     <string name="learn_note_unreadable">olvashatatlan tanulási fájl: újrakezdve</string>
+    <string name="learn_section_maps">Tanulás a Google Maps számára</string>
+    <string name="learn_section_other">Tanulás más alkalmazások számára</string>
+    <string name="learn_other_option">Tanulás a más alkalmazás által navigált útjaimból</string>
+    <string name="learn_other_option_summary">Waze vagy más, előrejelzést nem küldő alkalmazás esetén az MG4Link maga számolja ki az érkezési akkuszintet (kiegészítő térkép, MG4Dash). Összeveti a valódival, és javítja. A Maps-nek semmit sem küld.</string>
+    <string name="learn_details">Részletek</string>
+    <string name="learn_close">Bezárás</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · %2$d út · %3$s km</item>
+        <item quantity="other">%1$s · %2$d út · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · átlagos eltérés érkezéskor %2$s</string>
+    <string name="learn_line_none">%1$s · még nincs tanult út</string>
+    <string name="learn_coef_short">±%1$d%% · %2$d út</string>
+    <string name="learn_coef_short_few">±%1$d%% · kevés adat</string>
+    <string name="learn_coef_short_none">±%1$d%% · nincs adat</string>
+    <string name="learn_other_state_none">Még nincs tanult út. Az első %1$d utat csak megfigyeli: addig az MG4Link becslését nem javítja.</string>
+    <string name="learn_other_accuracy">Az MG4Link becslésének pontossága</string>
+    <string name="learn_other_accuracy_summary">Átlagos eltérés érkezéskor az utolsó %1$d úton (valós mínusz előre jelzett). Tanulás nélkül: %2$s</string>
+    <string name="learn_other_pace_summary">Általában %1$s az alkalmazás menetidejéhez képest. Most %2$s, légellenállás %3$s</string>
+    <string name="learn_other_pace_usual">Általában %1$s az alkalmazás menetidejéhez képest. Gyorsforgalmi utakon mérve, navigáció közben.</string>
+    <string name="learn_other_reset_confirm">Minden együttható és a sebességmix visszaáll ×1-re, a tanult utak és a szokásos tempó pedig törlődnek.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Hozzáadódik az MG4Link által előre jelzett fogyasztáshoz, az alapmodell 5%-a helyett.</string>
+    <string name="learn_other_state_check_summary">A korrekciók túllépték a biztonsági határokat: az MG4Link becslését már nem javítja. Az újrakezdéshez Visszaállítás szükséges.</string>
+    <string name="learn_heat_detail_other">A fűtési teljesítmény az MG4Link klímatáblázatában, 20 °C alatt.</string>
+    <string name="learn_cool_detail_other">A klíma teljesítménye az MG4Link klímatáblázatában, 20 °C felett.</string>
+    <string name="learn_mix">Sebességmix</string>
+    <string name="learn_mix_summary">60 km/h alatt %1$s · 60–100 %2$s · 100 felett %3$s</string>
+    <string name="learn_mix_detail">Az MG4Link az alkalmazástól csak a hátralévő távot és időt kapja meg, ezért az átlagsebességgel számolja a légellenállást. A várost és gyorsforgalmi utakat vegyítő vagy megállásokkal járó út többet fogyaszt, mint amit ez az átlag mutat. Ez a tényező, amelyet útról útra tanul az előre jelzett átlagsebesség minden sávjára, a légellenállási részt szorozza. A Maps-nek soha nem küldi el.</string>
+    <string name="learn_mix_band_low">60 km/h alatt</string>
+    <string name="learn_mix_band_mid">60–100 km/h</string>
+    <string name="learn_mix_band_high">100 km/h felett</string>
+    <string name="learn_mix_line">%1$s: %2$s · %3$d út</string>
+    <string name="learn_mix_bounds">%1$s és %2$s között marad.</string>
 </resources>

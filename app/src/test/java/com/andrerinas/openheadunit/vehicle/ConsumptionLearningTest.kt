@@ -411,11 +411,24 @@ class ConsumptionLearningTest {
         }
         val battery = BatteryCapacityResolver.Resolved(72.5f, BatteryCapacityResolver.Source.MANUAL, 77, 100f,
             BatteryCapacityResolver.Source.MEASURED, 70.25f)
-        val text = ConsumptionExport.build(s, entries, ConsumptionExport.Car("SWI69-29958-1100R45", "EH32_CR EUUK", 255, battery),
-            5, "FR", "2026-12", "2.3.10-beta100").toString()
+        // And the other apps' learning, at its longest too.
+        val o = ConsumptionLearner.State(learned = 9_999, km = 999_999.0, frozen = true, paceHabit = 1.234567)
+        o.theta.fill(-0.123456789)
+        val other = ConsumptionExport.Other(o, entries, OwnLearning.Mix(DoubleArray(3) { 2.987654321 }, IntArray(3) { 9_999 }), 5)
+        val car = ConsumptionExport.Car("SWI69-29958-1100R45", "EH32_CR EUUK", 255, battery)
+        val text = ConsumptionExport.build(s, entries, car, 5, "FR", "2026-12", "2.3.10-beta100", other).toString()
         assertTrue("${text.length} characters", text.length < ConsumptionExport.MAX_CHARS)
         // Version 22 at most: 3 pixels per module in the export's QR code on the car's screen.
         assertTrue(com.andrerinas.openheadunit.utils.QrCodeGenerator.modules(text) <= 105)
+        // Beside a learning for Maps of a usual size, the other apps' keeps its coefficients and
+        // its speed mix at least: its other figures go first.
+        val usual = ConsumptionLearner.State(learned = 25, km = 1_234.0, capacityWh = 49_000, variant = Mg4Variant.STANDARD.key)
+        val both = org.json.JSONObject(ConsumptionExport.build(usual, entries.take(30), car, 2, "FR", "2026-12", "2.3.10-beta100", other).toString())
+        assertTrue("${both.toString().length} characters", both.toString().length < ConsumptionExport.MAX_CHARS)
+        val block = both.getJSONObject("other")
+        assertEquals(ConsumptionLearner.N, block.getJSONArray("x").length())
+        assertEquals(exp(-0.123456789), block.getJSONArray("x").getDouble(0), 0.01)
+        assertEquals(2.99, block.getJSONArray("mix").getDouble(1), 0.001)
     }
 
     @Test fun `the export of a learning not started yet, read from the head unit`() {

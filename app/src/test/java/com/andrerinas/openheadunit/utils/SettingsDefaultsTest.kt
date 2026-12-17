@@ -64,8 +64,12 @@ class SettingsDefaultsTest {
     }
 
     @Test
-    fun `consumption learning off by default, its margin 2 percent and kept within 0 to 5`() {
+    fun `both consumption learnings on by default, each margin 2 percent and kept within 0 to 5`() {
         assertTrue(settings.consumptionLearning)
+        assertTrue(settings.otherAppsLearning)
+        assertEquals(2, settings.otherAppsMarginPercent)
+        settings.otherAppsMarginPercent = 7
+        assertEquals(5, settings.otherAppsMarginPercent)
         assertEquals(2, settings.consumptionMarginPercent)
         settings.consumptionMarginPercent = 9
         assertEquals(5, settings.consumptionMarginPercent)

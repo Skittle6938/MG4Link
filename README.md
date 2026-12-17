@@ -198,19 +198,26 @@ either the extra map or the advanced guidance: turning one on turns the other of
 ### Consumption learning
 
 The battery figure Google Maps shows at arrival depends on the description of your car that MG4Link
-sends it. *Settings → Google Maps → Consumption learning* (on by default) compares Maps' forecast with
-the battery you really have at arrival on each guided trip, and corrects that description little by
-little. The first 5 trips are only observed: nothing changes for Maps before that. On fast roads it
+sends it. *Settings → Google Maps → Learning for Google Maps* (on by default) compares Maps' forecast
+with the battery you really have at arrival on each guided trip, and corrects that description little
+by little. The first 5 trips are only observed: nothing changes for Maps before that. On fast roads it
 also follows your own pace against Google's during the trip.
 
-With Waze or another navigation app, which sends no forecast, MG4Link's own battery at arrival
-(the extra map's drop, MG4Dash's guidance) is compared instead, so these trips teach it too. That
-figure is worked out the way Maps does it, but from the average speed to the destination only: on
-a route that mixes town and motorway it can be a few points optimistic until a few trips are learned.
+With Waze or another navigation app, which sends no forecast, MG4Link works out the battery at
+arrival itself (the extra map's drop, MG4Dash's guidance), from the average speed to the destination.
+*Learning for other apps* (on by default) compares that figure with the battery you really have at
+arrival and corrects it, after 5 observed trips too. It has its own six coefficients, learned the
+same way as for Maps, and a speed mix: one factor for each band of average speed (under 60, 60 to
+100, over 100 km/h), because a route that mixes town and fast roads uses more than its average
+speed shows. It is kept apart from the learning for Maps: these trips never change what Maps is
+sent.
+
+Each learning has its own safety margin, added to the consumption it forecasts (2 % by default, up
+to 5 %), and shows what it found under *Details*.
 
 **Share your learning.** With exports from many cars we can set a better starting point for each MG4
-version. After a few trips, tap *Share the learning → Export* (advanced settings), scan the QR code
-with your phone and paste the text in
+version. After a few trips, tap *Details → Export* (advanced settings), scan the QR code with your
+phone and paste the text in
 [issue #113](https://github.com/Skittle6938/MG4Link/issues/113).
 The export holds no position, trip or name.
 

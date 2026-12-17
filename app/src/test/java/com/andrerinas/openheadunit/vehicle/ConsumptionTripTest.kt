@@ -3,8 +3,10 @@ package com.andrerinas.openheadunit.vehicle
 import com.andrerinas.openheadunit.vehicle.ConsumptionTrip.Skip
 import com.andrerinas.openheadunit.vehicle.GuidedTrips.drive
 import com.andrerinas.openheadunit.vehicle.GuidedTrips.motorway
+import com.andrerinas.openheadunit.vehicle.GuidedTrips.physical
 import com.andrerinas.openheadunit.vehicle.GuidedTrips.road
 import com.andrerinas.openheadunit.vehicle.GuidedTrips.town
+import com.andrerinas.openheadunit.vehicle.GuidedTrips.warm
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -52,20 +54,38 @@ class ConsumptionTripTest {
         assertTrue(r.heated && !r.cooled)
     }
 
-    @Test fun `while another app guides, MG4Link's own forecasts are measured as Maps' would be`() {
-        // #114: Waze sends no forecast; MG4Link's own, made with Google's losses, take its place.
-        val maps = measure(drive(town(40, heatW = 600f) + motorway(20)))
-        val own = measure(drive(town(40, heatW = 600f) + motorway(20), own = { true }))
-        assertNull(own.skip)
-        assertEquals(maps.measurements.map { it.band }, own.measurements.map { it.band })
-        for ((a, b) in maps.measurements.zip(own.measurements)) {
-            assertEquals(a.predictedWh, b.predictedWh, 0.5)
-            assertEquals(a.realWh, b.realWh, 0.5)
-        }
-        // Maps' forecasts, when there are some, are the only ones read.
-        val mixed = measure(drive(town(40, heatW = 600f) + motorway(20), own = { it < 30 }))
+    @Test fun `MG4Link's own forecasts are measured apart from Maps', by the model replayed on the real driving`() {
+        // #114: Waze sends no forecast. The other apps' learning replays the model MG4Link used on
+        // how the car was really driven, stretch by stretch: a battery that gives exactly that
+        // matches it in each band.
+        fun waze(rolling: Double, air: Double, rawShift: Int = 0) =
+            drive(physical(town(30) + motorway(30), rolling, air), own = { true }, rawShift = rawShift) { _, s -> warm(s) }
+        val exact = ConsumptionTrip.measure(waze(1.0, 1.0), today, cap, own = true)
+        assertNull(exact.skip)
+        assertEquals(listOf(0, 2), exact.measurements.map { it.band })
+        for (m in exact.measurements) assertEquals(m.realWh, m.predictedWh, m.realWh * 0.01)
+        // Twice the air drag really given: the motorway's band shows it, the town's hardly.
+        val windy = ConsumptionTrip.measure(waze(1.0, 2.0), today, cap, own = true).measurements
+        assertTrue("${windy[1].realWh / windy[1].predictedWh}", windy[1].realWh / windy[1].predictedWh > 1.6)
+        assertTrue("${windy[0].realWh / windy[0].predictedWh}", windy[0].realWh / windy[0].predictedWh < 1.15)
+        // The forecast at the start is kept for the journal, with the same figure without the learning.
+        val shifted = ConsumptionTrip.measure(waze(1.0, 1.0, rawShift = 300), today, cap, own = true)
+        assertEquals(shifted.whole!!.predictedWh - 300, shifted.rawPredictedWh!!, 0.5)
+        // The speed mix: at the start, 75 km in an hour (the middle band) where 15 km of town and 60
+        // of motorway were driven; from the 22nd minute, 64 km in 38 minutes (101 km/h).
+        fun v2(kmh: Double) = (kmh / 3.6) * (kmh / 3.6)
+        val mix = exact.mix!!
+        assertTrue(mix[0].isNaN())
+        assertEquals((15 * v2(30.0) + 60 * v2(120.0)) / 75 / v2(75.0), mix[1], 0.01)
+        assertEquals((4 * v2(30.0) + 60 * v2(120.0)) / 64 / v2(64.0 * 60 / 38), mix[2], 0.01)
+        // MG4Link's own never teach the learning for Maps.
+        assertEquals(Skip.NO_FORECAST, measure(waze(1.0, 1.0)).skip)
+        assertNull(measure(waze(1.0, 1.0)).mix)
+        // Maps took over after 30 minutes: each learning reads only its own part of the trip.
+        val mixed = drive(town(40, heatW = 600f) + motorway(20), own = { it < 30 })
         // From the 30th minute: 15 km of town behind, 45 km to go.
-        assertEquals(45.0, mixed.km, 0.5)
+        assertEquals(45.0, measure(mixed).km, 0.5)
+        assertEquals(60.0, ConsumptionTrip.measure(mixed, today, cap, own = true).km, 0.5)
     }
 
     @Test fun `a band needs enough energy, and two bands, else the whole trip is the measurement`() {

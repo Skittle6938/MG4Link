@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">소비량 학습</string>
-    <string name="learn_option">안내 주행으로 학습</string>
-    <string name="learn_option_summary">Maps가 예측한 도착 시 배터리를 실제 값과 비교해 모델을 조금씩 보정합니다. 다른 앱(Waze 등)으로 안내받을 때는 MG4Link 자체 예측과 비교합니다.</string>
+    <string name="learn_option">Maps 안내 주행으로 학습</string>
+    <string name="learn_option_summary">Maps가 예측한 도착 시 배터리를 실제 값과 비교해, Maps로 보내는 차량 정보를 조금씩 보정합니다.</string>
     <string name="learn_state">상태</string>
     <string name="learn_state_active">활성</string>
     <string name="learn_state_observing">관찰 중 %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">에어컨</string>
     <string name="learn_reserve">출발 예비량</string>
     <string name="learn_coef_summary">오차 ±%1$d%% · 주행: %2$d</string>
-    <string name="learn_coef_few">오차 ±%1$d%% · 데이터 적음</string>
-    <string name="learn_coef_none">오차 ±%1$d%% · 데이터 없음</string>
     <string name="learn_rolling_detail">타이어와 노면: 속도와 관계없이 거리에 따라 늘어나는 소비량 부분입니다.</string>
     <string name="learn_cold_detail">저온에서 늘어나는 구름 소비량(타이어, 오일, 배터리), 20 °C 미만.</string>
     <string name="learn_air_detail">공기 저항: 속도의 제곱에 비례해 커지는 부분으로, 고속도로에서 가장 큽니다.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">평소 Google 대비 %1$s. 현재 %2$s, 전송된 공기 저항 %3$s</string>
     <string name="learn_pace_usual">평소 Google 대비 %1$s. 안내 중 고속 구간에서 측정합니다.</string>
     <string name="learn_pace_none">안내 중 고속 구간에서 측정합니다. 아직 알 수 없습니다.</string>
-    <string name="learn_actions">주행 및 계수</string>
-    <string name="learn_actions_summary">‘고정’은 더 학습하지 않고 계수를 유지합니다. ‘재설정’은 모두 ×1로 되돌립니다.</string>
-    <string name="learn_detail">자세히</string>
     <string name="learn_freeze">고정</string>
     <string name="learn_resume">재개</string>
     <string name="learn_reset">재설정</string>
@@ -62,10 +56,42 @@
     <string name="learn_out_test">제외: 테스트 값</string>
     <string name="learn_out_elsewhere">제외: 도착 지점 예측 없음</string>
     <string name="learn_share">학습 데이터 공유</string>
-    <string name="learn_share_summary">차량, 배터리, 계수, 주행 거리, 기온(개인 정보 없음): GitHub에 올리면 MG4 각 버전의 초기 모델을 개선하는 데 쓰입니다.</string>
     <string name="learn_export">내보내기</string>
     <string name="learn_share_copied">학습 데이터가 복사되었습니다</string>
     <string name="learn_out_no_power">제외: 배터리 출력 읽기 실패</string>
     <string name="learn_out_other_version">제외: 다른 MG4 버전 감지됨</string>
     <string name="learn_note_unreadable">학습 파일을 읽을 수 없음: 처음부터 다시 학습</string>
+    <string name="learn_section_maps">Google Maps용 학습</string>
+    <string name="learn_section_other">다른 앱용 학습</string>
+    <string name="learn_other_option">다른 앱 안내 주행으로 학습</string>
+    <string name="learn_other_option_summary">Waze 등 예측을 보내지 않는 앱에서는 MG4Link가 도착 시 배터리를 직접 계산합니다(추가 지도, MG4Dash). 이 값을 실제 값과 비교해 보정합니다. Maps로는 아무것도 보내지 않습니다.</string>
+    <string name="learn_details">자세히</string>
+    <string name="learn_close">닫기</string>
+    <plurals name="learn_line">
+        <item quantity="other">%1$s · 주행 %2$d회 · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · 도착 시 평균 차이 %2$s</string>
+    <string name="learn_line_none">%1$s · 아직 학습한 주행 없음</string>
+    <string name="learn_coef_short">±%1$d%% · 주행 %2$d회</string>
+    <string name="learn_coef_short_few">±%1$d%% · 데이터 적음</string>
+    <string name="learn_coef_short_none">±%1$d%% · 데이터 없음</string>
+    <string name="learn_other_state_none">아직 학습한 주행이 없습니다. 처음 %1$d회는 관찰만 하며, 그때까지 MG4Link 예측값은 보정되지 않습니다.</string>
+    <string name="learn_other_accuracy">MG4Link 예측값 정확도</string>
+    <string name="learn_other_accuracy_summary">최근 %1$d회 주행의 도착 시 평균 차이(실제 − 예측). 학습하지 않은 경우: %2$s</string>
+    <string name="learn_other_pace_summary">평소 앱 예상 시간 대비 %1$s. 현재 %2$s, 공기 저항 %3$s</string>
+    <string name="learn_other_pace_usual">평소 앱 예상 시간 대비 %1$s. 안내 중 고속 구간에서 측정합니다.</string>
+    <string name="learn_other_reset_confirm">모든 계수와 속도 혼합이 ×1로 돌아가고, 학습한 주행과 평소 페이스가 삭제됩니다.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">기본 모델의 5% 대신 MG4Link가 예측하는 소비량에 더해집니다.</string>
+    <string name="learn_other_state_check_summary">보정값이 안전 한계를 벗어나 MG4Link 예측값을 더 이상 보정하지 않습니다. 재설정하면 다시 시작합니다.</string>
+    <string name="learn_heat_detail_other">MG4Link 공조 표의 난방 출력, 20 °C 미만.</string>
+    <string name="learn_cool_detail_other">MG4Link 공조 표의 에어컨 출력, 20 °C 초과.</string>
+    <string name="learn_mix">속도 혼합</string>
+    <string name="learn_mix_summary">60 km/h 미만 %1$s · 60~100 %2$s · 100 초과 %3$s</string>
+    <string name="learn_mix_detail">MG4Link는 앱에서 남은 거리와 시간만 받으므로 평균 속도로 공기 저항을 계산합니다. 시내와 고속 구간이 섞이거나 정차가 있는 경로는 그 평균 속도로 계산한 것보다 더 많이 소비합니다. 이 배율은 예측 평균 속도 구간별로 주행할 때마다 학습되며, 공기 저항 부분에 곱해집니다. Maps로는 절대 보내지 않습니다.</string>
+    <string name="learn_mix_band_low">60 km/h 미만</string>
+    <string name="learn_mix_band_mid">60~100 km/h</string>
+    <string name="learn_mix_band_high">100 km/h 초과</string>
+    <string name="learn_mix_line">%1$s: %2$s · 주행 %3$d회</string>
+    <string name="learn_mix_bounds">%1$s~%2$s 범위에서 유지됩니다.</string>
 </resources>

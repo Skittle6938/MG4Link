@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Học mức tiêu thụ</string>
-    <string name="learn_option">Học từ các chuyến đi có dẫn đường của tôi</string>
-    <string name="learn_option_summary">So sánh mức pin khi đến nơi do Maps dự báo với mức thực tế, rồi điều chỉnh mô hình từng chút một. Với ứng dụng khác (Waze…), dự báo riêng của MG4Link sẽ được so sánh thay thế.</string>
+    <string name="learn_option">Học từ các chuyến đi của tôi do Maps dẫn đường</string>
+    <string name="learn_option_summary">So sánh mức pin khi đến nơi do Maps dự báo với mức thực tế, rồi điều chỉnh dần thông tin về xe gửi tới Maps.</string>
     <string name="learn_state">Trạng thái</string>
     <string name="learn_state_active">Đang hoạt động</string>
     <string name="learn_state_observing">Đang quan sát %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Điều hòa</string>
     <string name="learn_reserve">Dự trữ khởi hành</string>
     <string name="learn_coef_summary">Sai số ±%1$d%% · chuyến: %2$d</string>
-    <string name="learn_coef_few">Sai số ±%1$d%% · ít dữ liệu</string>
-    <string name="learn_coef_none">Sai số ±%1$d%% · chưa có dữ liệu</string>
     <string name="learn_rolling_detail">Lốp và mặt đường: phần tiêu thụ tăng theo quãng đường, bất kể tốc độ.</string>
     <string name="learn_cold_detail">Phần tiêu thụ lăn bánh tăng thêm khi trời lạnh (lốp, dầu, pin), dưới 20 °C.</string>
     <string name="learn_air_detail">Lực cản không khí: phần tăng theo bình phương tốc độ, lớn nhất trên đường cao tốc.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Thường %1$s so với Google. Hiện %2$s, lực cản không khí đã gửi %3$s</string>
     <string name="learn_pace_usual">Thường %1$s so với Google. Đo trên đường tốc độ cao khi dẫn đường.</string>
     <string name="learn_pace_none">Đo trên đường tốc độ cao khi dẫn đường. Chưa xác định.</string>
-    <string name="learn_actions">Chuyến đi và hệ số</string>
-    <string name="learn_actions_summary">“Đóng băng” giữ nguyên các hệ số mà không học thêm. “Đặt lại” đưa mọi thứ về ×1.</string>
-    <string name="learn_detail">Chi tiết</string>
     <string name="learn_freeze">Đóng băng</string>
     <string name="learn_resume">Tiếp tục</string>
     <string name="learn_reset">Đặt lại</string>
@@ -62,10 +56,42 @@
     <string name="learn_out_test">bị loại: giá trị thử nghiệm</string>
     <string name="learn_out_elsewhere">bị loại: không có dự báo cho nơi kết thúc</string>
     <string name="learn_share">Chia sẻ dữ liệu học</string>
-    <string name="learn_share_summary">Xe, pin, hệ số, quãng đường và nhiệt độ, không có dữ liệu cá nhân: đăng lên GitHub để cải thiện mô hình ban đầu của từng phiên bản MG4.</string>
     <string name="learn_export">Xuất</string>
     <string name="learn_share_copied">Đã sao chép dữ liệu học</string>
     <string name="learn_out_no_power">bị loại: không đọc được công suất pin</string>
     <string name="learn_out_other_version">bị loại: đọc được phiên bản MG4 khác</string>
     <string name="learn_note_unreadable">không đọc được tệp học: học lại từ đầu</string>
+    <string name="learn_section_maps">Học cho Google Maps</string>
+    <string name="learn_section_other">Học cho các ứng dụng khác</string>
+    <string name="learn_other_option">Học từ các chuyến đi của tôi do ứng dụng khác dẫn đường</string>
+    <string name="learn_other_option_summary">Với Waze hoặc ứng dụng nào không gửi dự báo, MG4Link tự tính mức pin khi đến nơi (bản đồ phụ, MG4Dash), so sánh với mức thực tế rồi điều chỉnh. Không gửi gì tới Maps.</string>
+    <string name="learn_details">Chi tiết</string>
+    <string name="learn_close">Đóng</string>
+    <plurals name="learn_line">
+        <item quantity="other">%1$s · %2$d chuyến · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · chênh lệch trung bình khi đến %2$s</string>
+    <string name="learn_line_none">%1$s · chưa học chuyến đi nào</string>
+    <string name="learn_coef_short">±%1$d%% · %2$d chuyến</string>
+    <string name="learn_coef_short_few">±%1$d%% · ít dữ liệu</string>
+    <string name="learn_coef_short_none">±%1$d%% · chưa có dữ liệu</string>
+    <string name="learn_other_state_none">Chưa học chuyến đi nào. %1$d chuyến đầu tiên chỉ được quan sát: trước đó, dự báo của MG4Link chưa được điều chỉnh.</string>
+    <string name="learn_other_accuracy">Độ chính xác dự báo của MG4Link</string>
+    <string name="learn_other_accuracy_summary">Chênh lệch trung bình khi đến nơi trong %1$d chuyến gần nhất (thực tế trừ dự báo). Không học: %2$s</string>
+    <string name="learn_other_pace_summary">Thường %1$s so với thời gian của ứng dụng. Hiện %2$s, lực cản không khí %3$s</string>
+    <string name="learn_other_pace_usual">Thường %1$s so với thời gian của ứng dụng. Đo trên đường tốc độ cao khi dẫn đường.</string>
+    <string name="learn_other_reset_confirm">Mọi hệ số và pha trộn tốc độ trở về ×1, các chuyến đã học và nhịp độ thường lệ bị xóa.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Cộng vào mức tiêu thụ do MG4Link dự báo, thay cho 5% của mô hình cơ bản.</string>
+    <string name="learn_other_state_check_summary">Các hiệu chỉnh đã vượt giới hạn an toàn: dự báo của MG4Link không còn được điều chỉnh. Đặt lại để bắt đầu lại.</string>
+    <string name="learn_heat_detail_other">Công suất sưởi trong bảng điều hòa nhiệt độ của MG4Link, dưới 20 °C.</string>
+    <string name="learn_cool_detail_other">Công suất điều hòa trong bảng điều hòa nhiệt độ của MG4Link, trên 20 °C.</string>
+    <string name="learn_mix">Pha trộn tốc độ</string>
+    <string name="learn_mix_summary">Dưới 60 km/h %1$s · 60 đến 100 %2$s · trên 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link chỉ nhận từ ứng dụng quãng đường và thời gian còn lại, nên tính lực cản không khí theo tốc độ trung bình. Lộ trình xen lẫn đường phố và đường tốc độ cao, hoặc có dừng xe, tiêu thụ nhiều hơn mức mà tốc độ trung bình đó cho thấy. Hệ số nhân này, học qua từng chuyến cho mỗi dải tốc độ trung bình dự báo, được nhân vào phần lực cản không khí. Không bao giờ gửi tới Maps.</string>
+    <string name="learn_mix_band_low">Dưới 60 km/h</string>
+    <string name="learn_mix_band_mid">60 đến 100 km/h</string>
+    <string name="learn_mix_band_high">Trên 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · %3$d chuyến</string>
+    <string name="learn_mix_bounds">Giữ trong khoảng %1$s đến %2$s.</string>
 </resources>

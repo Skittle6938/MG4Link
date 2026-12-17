@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">能耗学习</string>
-    <string name="learn_option">从我的导航行程中学习</string>
-    <string name="learn_option_summary">将 Maps 预测的到达电量与实际电量比较，并逐步修正模型。使用其他应用（如 Waze）导航时，改为比较 MG4Link 自己的预测。</string>
+    <string name="learn_option">从我用 Maps 导航的行程中学习</string>
+    <string name="learn_option_summary">将 Maps 预测的到达电量与实际电量比较，并逐步修正发送给 Maps 的车辆信息。</string>
     <string name="learn_state">状态</string>
     <string name="learn_state_active">已启用</string>
     <string name="learn_state_observing">观察中 %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">空调</string>
     <string name="learn_reserve">起步预留</string>
     <string name="learn_coef_summary">误差 ±%1$d%% · 行程：%2$d</string>
-    <string name="learn_coef_few">误差 ±%1$d%% · 数据较少</string>
-    <string name="learn_coef_none">误差 ±%1$d%% · 无数据</string>
     <string name="learn_rolling_detail">轮胎与路面：能耗中随距离增加、与车速无关的部分。</string>
     <string name="learn_cold_detail">低温时额外的滚动能耗（轮胎、油液、电池），低于 20 °C。</string>
     <string name="learn_air_detail">空气阻力：随车速平方增长的部分，在高速公路上最大。</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">通常相对 Google %1$s。当前 %2$s，已发送空气阻力 %3$s</string>
     <string name="learn_pace_usual">通常相对 Google %1$s。在导航时于快速道路上测量。</string>
     <string name="learn_pace_none">在导航时于快速道路上测量。尚不清楚。</string>
-    <string name="learn_actions">行程与系数</string>
-    <string name="learn_actions_summary">冻结：保留系数，不再继续学习。重置：全部恢复为 ×1。</string>
-    <string name="learn_detail">详情</string>
     <string name="learn_freeze">冻结</string>
     <string name="learn_resume">继续</string>
     <string name="learn_reset">重置</string>
@@ -62,10 +56,42 @@
     <string name="learn_out_test">已排除：测试值</string>
     <string name="learn_out_elsewhere">已排除：终点无预测</string>
     <string name="learn_share">分享学习数据</string>
-    <string name="learn_share_summary">车辆、电池、系数、里程和气温，不含个人数据：发布到 GitHub，用于改进每个 MG4 版本的初始模型。</string>
     <string name="learn_export">导出</string>
     <string name="learn_share_copied">学习数据已复制</string>
     <string name="learn_out_no_power">已排除：未读取到电池功率</string>
     <string name="learn_out_other_version">已排除：读取到另一个 MG4 版本</string>
     <string name="learn_note_unreadable">学习文件无法读取：重新开始学习</string>
+    <string name="learn_section_maps">用于 Google Maps 的学习</string>
+    <string name="learn_section_other">用于其他应用的学习</string>
+    <string name="learn_other_option">从我用其他应用导航的行程中学习</string>
+    <string name="learn_other_option_summary">使用 Waze 或其他不发送预测的应用时，MG4Link 会自行计算到达电量（附加地图、MG4Dash），再与实际电量比较并修正。不会向 Maps 发送任何内容。</string>
+    <string name="learn_details">详情</string>
+    <string name="learn_close">关闭</string>
+    <plurals name="learn_line">
+        <item quantity="other">%1$s · %2$d 次行程 · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · 到达平均偏差 %2$s</string>
+    <string name="learn_line_none">%1$s · 尚未学习任何行程</string>
+    <string name="learn_coef_short">±%1$d%% · %2$d 次行程</string>
+    <string name="learn_coef_short_few">±%1$d%% · 数据较少</string>
+    <string name="learn_coef_short_none">±%1$d%% · 无数据</string>
+    <string name="learn_other_state_none">尚未学习任何行程。前 %1$d 次行程仅作观察：在此之前不会修正 MG4Link 的预测值。</string>
+    <string name="learn_other_accuracy">MG4Link 预测值准确度</string>
+    <string name="learn_other_accuracy_summary">最近 %1$d 次行程的到达平均偏差（实际减预测）。不学习时：%2$s</string>
+    <string name="learn_other_pace_summary">通常相对应用的预计时间 %1$s。当前 %2$s，空气阻力 %3$s</string>
+    <string name="learn_other_pace_usual">通常相对应用的预计时间 %1$s。在导航时于快速道路上测量。</string>
+    <string name="learn_other_reset_confirm">所有系数和速度混合都将恢复为 ×1，已学习的行程和平常车速将被清除。</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">加到 MG4Link 预测的能耗上，取代基础模型的 5%。</string>
+    <string name="learn_other_state_check_summary">修正超出了安全范围：不再修正 MG4Link 的预测值。重置后即可重新开始。</string>
+    <string name="learn_heat_detail_other">MG4Link 空调表中的暖风功率，低于 20 °C。</string>
+    <string name="learn_cool_detail_other">MG4Link 空调表中的空调制冷功率，高于 20 °C。</string>
+    <string name="learn_mix">速度混合</string>
+    <string name="learn_mix_summary">低于 60 km/h %1$s · 60 到 100 %2$s · 高于 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link 只从应用获得剩余距离和时间，因此按平均车速计算空气阻力。混合市区和快速道路、或有停车的路线，实际能耗会高于按该平均车速算出的值。该因子按预测平均车速分区间，随每次行程逐步学习，并乘到空气阻力部分上。绝不发送给 Maps。</string>
+    <string name="learn_mix_band_low">低于 60 km/h</string>
+    <string name="learn_mix_band_mid">60 到 100 km/h</string>
+    <string name="learn_mix_band_high">高于 100 km/h</string>
+    <string name="learn_mix_line">%1$s：%2$s · %3$d 次行程</string>
+    <string name="learn_mix_bounds">保持在 %1$s 到 %2$s 之间。</string>
 </resources>

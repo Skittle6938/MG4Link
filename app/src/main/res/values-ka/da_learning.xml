@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">მოხმარების სწავლა</string>
-    <string name="learn_option">სწავლა ჩემი ნავიგაციით გავლილი მოგზაურობებიდან</string>
-    <string name="learn_option_summary">Maps-ის პროგნოზს ჩასვლისას ბატარეის შესახებ ადარებს რეალურ მნიშვნელობას და მოდელს თანდათან ასწორებს. სხვა აპით (Waze…) ნავიგაციისას ნაცვლად MG4Link-ის საკუთარი პროგნოზი შეედრება.</string>
+    <string name="learn_option">სწავლა Maps-ის ნავიგაციით გავლილი ჩემი მოგზაურობებიდან</string>
+    <string name="learn_option_summary">Maps-ის პროგნოზს ჩასვლისას ბატარეის შესახებ ადარებს რეალურ მნიშვნელობას და Maps-ისთვის გაგზავნილ მანქანის აღწერას თანდათან ასწორებს.</string>
     <string name="learn_state">მდგომარეობა</string>
     <string name="learn_state_active">აქტიური</string>
     <string name="learn_state_observing">დაკვირვება %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">კონდიციონერი</string>
     <string name="learn_reserve">საწყისი რეზერვი</string>
     <string name="learn_coef_summary">ცდომილება ±%1$d%% · მოგზაურობები: %2$d</string>
-    <string name="learn_coef_few">ცდომილება ±%1$d%% · ცოტა მონაცემი</string>
-    <string name="learn_coef_none">ცდომილება ±%1$d%% · მონაცემები არ არის</string>
     <string name="learn_rolling_detail">საბურავები და გზა: მოხმარების ის ნაწილი, რომელიც მანძილს მიჰყვება, სიჩქარის მიუხედავად.</string>
     <string name="learn_cold_detail">გორვის დამატებითი მოხმარება სიცივეში (საბურავები, ზეთები, ბატარეა), 20 °C-ზე დაბლა.</string>
     <string name="learn_air_detail">ჰაერის წინააღმდეგობა: ნაწილი, რომელიც სიჩქარის კვადრატთან ერთად იზრდება, ყველაზე დიდი ავტომაგისტრალზე.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">ჩვეულებრივ %1$s Google-თან შედარებით. ახლა %2$s, გაგზავნილი ჰაერის წინააღმდეგობა %3$s</string>
     <string name="learn_pace_usual">ჩვეულებრივ %1$s Google-თან შედარებით. იზომება ჩქაროსნულ გზებზე ნავიგაციისას.</string>
     <string name="learn_pace_none">იზომება ჩქაროსნულ გზებზე ნავიგაციისას. ჯერ უცნობია.</string>
-    <string name="learn_actions">მოგზაურობები და კოეფიციენტები</string>
-    <string name="learn_actions_summary">„გაყინვა“ ინახავს კოეფიციენტებს სწავლის გაგრძელების გარეშე. „გადატვირთვა“ ყველაფერს ×1-ზე აბრუნებს.</string>
-    <string name="learn_detail">დეტალები</string>
     <string name="learn_freeze">გაყინვა</string>
     <string name="learn_resume">გაგრძელება</string>
     <string name="learn_reset">გადატვირთვა</string>
@@ -62,10 +56,43 @@
     <string name="learn_out_test">გამოტოვებულია: სატესტო მნიშვნელობები</string>
     <string name="learn_out_elsewhere">გამოტოვებულია: დასრულების ადგილისთვის პროგნოზი არ არის</string>
     <string name="learn_share">სწავლის გაზიარება</string>
-    <string name="learn_share_summary">მანქანა, ბატარეა, კოეფიციენტები, კილომეტრები და ტემპერატურები, პირადი მონაცემების გარეშე: გამოაქვეყნეთ GitHub-ზე, რათა გაუმჯობესდეს MG4-ის თითოეული ვერსიის საწყისი მოდელი.</string>
     <string name="learn_export">ექსპორტი</string>
     <string name="learn_share_copied">სწავლის მონაცემები დაკოპირდა</string>
     <string name="learn_out_no_power">გამოტოვებულია: ბატარეის სიმძლავრე ვერ წაიკითხა</string>
     <string name="learn_out_other_version">გამოტოვებულია: წაკითხულია MG4-ის სხვა ვერსია</string>
     <string name="learn_note_unreadable">სწავლის ფაილი ვერ წაიკითხა: სწავლა თავიდან დაიწყო</string>
+    <string name="learn_section_maps">სწავლა Google Maps-ისთვის</string>
+    <string name="learn_section_other">სწავლა სხვა აპებისთვის</string>
+    <string name="learn_other_option">სწავლა სხვა აპის ნავიგაციით გავლილი ჩემი მოგზაურობებიდან</string>
+    <string name="learn_other_option_summary">Waze-ით ან ნებისმიერი აპით, რომელიც პროგნოზს არ აგზავნის, MG4Link ჩასვლისას ბატარეას თავად ითვლის (დამატებითი რუკა, MG4Dash). შემდეგ მას რეალურს ადარებს და ასწორებს. Maps-ში არაფერი იგზავნება.</string>
+    <string name="learn_details">დეტალები</string>
+    <string name="learn_close">დახურვა</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · მოგზაურობები: %2$d · %3$s km</item>
+        <item quantity="other">%1$s · მოგზაურობები: %2$d · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · საშუალო სხვაობა ჩასვლისას: %2$s</string>
+    <string name="learn_line_none">%1$s · ჯერ არცერთი მოგზაურობა არ არის ნასწავლი</string>
+    <string name="learn_coef_short">±%1$d%% · მოგზაურობები: %2$d</string>
+    <string name="learn_coef_short_few">±%1$d%% · ცოტა მონაცემი</string>
+    <string name="learn_coef_short_none">±%1$d%% · მონაცემები არ არის</string>
+    <string name="learn_other_state_none">ჯერ არცერთი მოგზაურობა არ არის ნასწავლი. პირველ %1$d მოგზაურობას მხოლოდ აკვირდება: მანამდე MG4Link-ის პროგნოზი არ სწორდება.</string>
+    <string name="learn_other_accuracy">MG4Link-ის პროგნოზის სიზუსტე</string>
+    <string name="learn_other_accuracy_summary">ჩასვლისას საშუალო სხვაობა ბოლო %1$d მოგზაურობაზე (რეალური მინუს პროგნოზი). სწავლის გარეშე: %2$s</string>
+    <string name="learn_other_pace_summary">ჩვეულებრივ %1$s აპის დროსთან შედარებით. ახლა %2$s, ჰაერის წინააღმდეგობა %3$s</string>
+    <string name="learn_other_pace_usual">ჩვეულებრივ %1$s აპის დროსთან შედარებით. იზომება ჩქაროსნულ გზებზე ნავიგაციისას.</string>
+    <string name="learn_other_reset_confirm">ყველა კოეფიციენტი და სიჩქარეების შერევა ×1-ს უბრუნდება, ნასწავლი მოგზაურობები და ჩვეული ტემპი კი იშლება.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">ემატება MG4Link-ის მიერ პროგნოზირებულ მოხმარებას, საბაზისო მოდელის 5%-ის ნაცვლად.</string>
+    <string name="learn_other_state_check_summary">შესწორებებმა უსაფრთხოების ზღვრებს გადააჭარბა: MG4Link-ის პროგნოზი აღარ სწორდება. თავიდან დასაწყებად საჭიროა გადატვირთვა.</string>
+    <string name="learn_heat_detail_other">გათბობის სიმძლავრე MG4Link-ის კლიმატის ცხრილში, 20 °C-ზე დაბლა.</string>
+    <string name="learn_cool_detail_other">კონდიციონერის სიმძლავრე MG4Link-ის კლიმატის ცხრილში, 20 °C-ზე მაღლა.</string>
+    <string name="learn_mix">სიჩქარეების შერევა</string>
+    <string name="learn_mix_summary">60 km/h-მდე %1$s · 60-დან 100-მდე %2$s · 100-ზე მეტი %3$s</string>
+    <string name="learn_mix_detail">MG4Link აპისგან მხოლოდ დარჩენილ მანძილსა და დროს იღებს, ამიტომ ჰაერის წინააღმდეგობას საშუალო სიჩქარით ითვლის. მარშრუტი, სადაც ქალაქი და ჩქაროსნული გზები ერთმანეთში ერევა ან გაჩერებებია, იმაზე მეტს მოიხმარს, ვიდრე ამ საშუალოდან ჩანს. ეს კოეფიციენტი პროგნოზირებული საშუალო სიჩქარის თითოეული დიაპაზონისთვის მოგზაურობიდან მოგზაურობამდე ისწავლება და ჰაერის წინააღმდეგობის ნაწილს ამრავლებს. Maps-ში არასდროს იგზავნება.</string>
+    <string name="learn_mix_band_low">60 km/h-მდე</string>
+    <string name="learn_mix_band_mid">60-დან 100 km/h-მდე</string>
+    <string name="learn_mix_band_high">100 km/h-ზე მეტი</string>
+    <string name="learn_mix_line">%1$s: %2$s · მოგზაურობები: %3$d</string>
+    <string name="learn_mix_bounds">რჩება დიაპაზონში %1$s – %2$s.</string>
 </resources>

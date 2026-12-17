@@ -30,6 +30,14 @@ object Mg4EnergyReporter {
     @Volatile private var heldTemp: Float? = null
     @Volatile private var lastModel: Mg4MapsEnergyModel.Model? = null
     @Volatile private var lastModelAt = 0L
+    /**
+     * The models for MG4Link's own battery at arrival, never Maps' learned one (#114): the base one
+     * and the one with the other apps' learning ([ownLearned], live pace correction aside).
+     */
+    @Volatile private var baseModel: Mg4MapsEnergyModel.Model? = null
+    @Volatile private var ownModel: Mg4MapsEnergyModel.Model? = null
+    @Volatile private var ownLearned: Mg4MapsEnergyModel.Learned? = null
+    @Volatile private var ownModelAt = 0L
 
     /** How often MG4Link's own battery-at-arrival figure gets a new model and start reserve (#92). */
     private const val ARRIVAL_REFRESH_MS = 5_000L
@@ -216,9 +224,9 @@ object Mg4EnergyReporter {
         App.instance?.let { app -> runCatching { ConsumptionLearning.learned(app) }.getOrNull() }
 
     /**
-     * While guided, the model Maps is sent and the start reserve for the next stop, for
-     * MG4Link's own battery at arrival (#92): the model last sent when it is recent, a new one
-     * otherwise (the phone may not ask for the energy model at all).
+     * While guided, the model and the start reserve for the next stop, for MG4Link's own battery at
+     * arrival (#92): never Maps' learned model (#114), but the other apps' learning's (OwnLearning),
+     * with its live pace correction and speed mix, and the same without it for the learning.
      */
     private fun refreshArrival() {
         val now = SystemClock.elapsedRealtime()
@@ -226,12 +234,29 @@ object Mg4EnergyReporter {
         if (now - arrivalRefreshedAt < ARRIVAL_REFRESH_MS) return
         arrivalRefreshedAt = now
         val snap = Mg4EnergyProvider.snapshot() ?: return
-        val learned = learned()
-        val model = lastModel?.takeIf { now - lastModelAt <= 2 * INTERVAL_MS }
-            ?: buildModel(variant(snap), null, learned).also { lastModel = it; lastModelAt = now }
-        DriveStart.heatPump = Mg4MapsEnergyModel.hasHeatPump(variant(snap))
-        val reserveWh = ConsumptionLearning.reserveWh(DriveStart.reserveWh(now, meters / 1000f), learned)
-        com.andrerinas.openheadunit.hud.ArrivalBattery.onCar(model, reserveWh, now)
+        val variant = variant(snap)
+        val app = App.instance
+        val learned = app?.let { runCatching { OwnLearning.learned(it) }.getOrNull() }
+        // The models ask the car for its climate: built again every minute or when the learning moved.
+        val steadyLearned = learned?.copy(live = 1f)
+        if (now - ownModelAt > 2 * INTERVAL_MS || steadyLearned != ownLearned || baseModel == null || ownModel == null) {
+            val base = buildModel(variant, null, null)
+            baseModel = base
+            ownModel = if (steadyLearned != null) buildModel(variant, null, steadyLearned) else base
+            ownLearned = steadyLearned
+            ownModelAt = now
+        }
+        val base = baseModel!!
+        val steady = ownModel!!
+        val live = learned?.live ?: 1f
+        val model = if (live != 1f) steady.copy(c = steady.c * live) else steady
+        DriveStart.heatPump = Mg4MapsEnergyModel.hasHeatPump(variant)
+        val baseReserveWh = DriveStart.reserveWh(now, meters / 1000f)
+        val reserveWh = OwnLearning.reserveWh(baseReserveWh, learned)
+        val mix = app?.let { runCatching { OwnLearning.mix(it) }.getOrNull() }
+        val raw = if (learned != null) com.andrerinas.openheadunit.hud.ArrivalBattery.Inputs(base, baseReserveWh) else null
+        com.andrerinas.openheadunit.hud.ArrivalBattery.onInputs(
+            com.andrerinas.openheadunit.hud.ArrivalBattery.Inputs(model, reserveWh, mix?.toList(), raw, live), now)
         // Figures only, never the place: logs are posted on GitHub.
         MapsEnergyForecast.current(now)?.let { f ->
             val line = MapsEnergyForecast.summary(f, snap.capacityWh)
@@ -247,7 +272,9 @@ object Mg4EnergyReporter {
             val seconds = com.andrerinas.openheadunit.hud.ArrivalBattery.remainingSeconds(now)
             AppLog.i("$TAG arrival $percent% at the next stop (${if (maps) "Maps" else "model"}): ${meters / 1000} km in ${seconds?.div(60) ?: "?"} min, " +
                 "battery ${"%.1f".format(snap.batteryPercent)}% ${snap.currentWh}/${snap.capacityWh}Wh, reserve ${reserveWh}Wh, " +
-                "model A=%.0fN C=%.3f temp=%s climate=%s ac=%s".format(model.a, model.c, model.tempC ?: "-", model.climateOn ?: "-", model.acOn ?: "-"))
+                "model A=%.0fN C=%.3f temp=%s climate=%s ac=%s, other apps' learning %s".format(model.a, model.c, model.tempC ?: "-",
+                    model.climateOn ?: "-", model.acOn ?: "-",
+                    if (learned == null) "off" else "on, mix " + (mix?.joinToString("/") { "%.2f".format(java.util.Locale.US, it) } ?: "-")))
         }
     }
 

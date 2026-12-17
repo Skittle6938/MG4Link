@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Consumption learning</string>
-    <string name="learn_option">Learn from my guided trips</string>
-    <string name="learn_option_summary">Compares the battery at arrival Maps forecast with the real one, and corrects the model little by little. With another app (Waze…), MG4Link\'s own forecast is compared instead.</string>
+    <string name="learn_option">Learn from my trips guided by Maps</string>
+    <string name="learn_option_summary">Compares the battery at arrival Maps forecast with the real one, and corrects little by little the description of the car sent to Maps.</string>
     <string name="learn_state">Status</string>
     <string name="learn_state_active">Active</string>
     <string name="learn_state_observing">Observing %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">A/C</string>
     <string name="learn_reserve">Start reserve</string>
     <string name="learn_coef_summary">Confidence ±%1$d%% · trips: %2$d</string>
-    <string name="learn_coef_few">Confidence ±%1$d%% · little data</string>
-    <string name="learn_coef_none">Confidence ±%1$d%% · no data</string>
     <string name="learn_rolling_detail">Tyres and road: the part of the consumption that follows the distance, whatever the speed.</string>
     <string name="learn_cold_detail">The extra rolling consumption in the cold (tyres, oils, battery), below 20 °C.</string>
     <string name="learn_air_detail">Air drag: the part that grows with the square of the speed, the largest on the motorway.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Usually %1$s against Google. Now %2$s, air sent %3$s</string>
     <string name="learn_pace_usual">Usually %1$s against Google. Measured on fast roads during guidance.</string>
     <string name="learn_pace_none">Measured on fast roads during guidance. Not known yet.</string>
-    <string name="learn_actions">Trips and coefficients</string>
-    <string name="learn_actions_summary">Freeze keeps the coefficients without learning more. Reset puts everything back to ×1.</string>
-    <string name="learn_detail">Detail</string>
     <string name="learn_freeze">Freeze</string>
     <string name="learn_resume">Resume</string>
     <string name="learn_reset">Reset</string>
@@ -62,10 +56,43 @@
     <string name="learn_out_test">left out: test values</string>
     <string name="learn_out_elsewhere">left out: no forecast for where it ended</string>
     <string name="learn_share">Share the learning</string>
-    <string name="learn_share_summary">Car, battery, coefficients, distance and temperatures, with no personal data: post it on GitHub to improve the starting model of each MG4 version.</string>
     <string name="learn_export">Export</string>
     <string name="learn_share_copied">Learning data copied</string>
     <string name="learn_out_no_power">left out: battery power not read</string>
     <string name="learn_out_other_version">left out: another car version read</string>
     <string name="learn_note_unreadable">learning file unreadable: started again</string>
+    <string name="learn_section_maps">Learning for Google Maps</string>
+    <string name="learn_section_other">Learning for other apps</string>
+    <string name="learn_other_option">Learn from my trips guided by another app</string>
+    <string name="learn_other_option_summary">With Waze or any app that sends no forecast, MG4Link works out the battery at arrival itself (extra map, MG4Dash). It compares it with the real one and corrects it. Nothing is sent to Maps.</string>
+    <string name="learn_details">Details</string>
+    <string name="learn_close">Close</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · %2$d trip · %3$s km</item>
+        <item quantity="other">%1$s · %2$d trips · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · mean gap at arrival %2$s</string>
+    <string name="learn_line_none">%1$s · no trip learned yet</string>
+    <string name="learn_coef_short">±%1$d%% · %2$d trips</string>
+    <string name="learn_coef_short_few">±%1$d%% · little data</string>
+    <string name="learn_coef_short_none">±%1$d%% · no data</string>
+    <string name="learn_other_state_none">No trip learned yet. The first %1$d are only observed: MG4Link\'s figure is not corrected until then.</string>
+    <string name="learn_other_accuracy">Accuracy of MG4Link\'s figure</string>
+    <string name="learn_other_accuracy_summary">Average gap at arrival over the last %1$d trips (real minus forecast). Without the learning: %2$s</string>
+    <string name="learn_other_pace_summary">Usually %1$s against the app\'s time. Now %2$s, air %3$s</string>
+    <string name="learn_other_pace_usual">Usually %1$s against the app\'s time. Measured on fast roads during guidance.</string>
+    <string name="learn_other_reset_confirm">Every coefficient and the speed mix go back to ×1, and the trips learned and the usual pace are erased.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Added to the consumption MG4Link forecasts, in place of the base model\'s 5 %.</string>
+    <string name="learn_other_state_check_summary">The corrections went past the safety limits: MG4Link\'s figure is no longer corrected. Reset to start again.</string>
+    <string name="learn_heat_detail_other">The heating power in MG4Link\'s climate table, below 20 °C.</string>
+    <string name="learn_cool_detail_other">The A/C power in MG4Link\'s climate table, above 20 °C.</string>
+    <string name="learn_mix">Speed mix</string>
+    <string name="learn_mix_summary">Under 60 km/h %1$s · 60 to 100 %2$s · over 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link only gets the distance and time left from the app, so it works out the air drag at the average speed. A route that mixes town and fast roads, or stops, uses more than that average shows. This factor, learned trip after trip for each band of the forecast average speed, multiplies the air drag part. Never sent to Maps.</string>
+    <string name="learn_mix_band_low">Under 60 km/h</string>
+    <string name="learn_mix_band_mid">60 to 100 km/h</string>
+    <string name="learn_mix_band_high">Over 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · trips: %3$d</string>
+    <string name="learn_mix_bounds">Kept between %1$s and %2$s.</string>
 </resources>

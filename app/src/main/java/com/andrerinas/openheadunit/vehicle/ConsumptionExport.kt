@@ -52,7 +52,18 @@ object ConsumptionExport {
         val battery: BatteryCapacityResolver.Resolved? = null,
     )
 
-    /** The export of [state] and its [entries] (the journal), for [car] in [country]. */
+    /** The other apps' learning for the export: its state, journal, speed mix and margin. */
+    class Other(
+        val state: ConsumptionLearner.State,
+        val entries: List<ConsumptionLearning.Entry>,
+        val mix: OwnLearning.Mix,
+        val marginPercent: Int,
+    )
+
+    /**
+     * The export of [state] and its [entries] (the journal), for [car] in [country]; with the other
+     * apps' learning ([other]) once it learned or tried something.
+     */
     fun build(
         state: ConsumptionLearner.State,
         entries: List<ConsumptionLearning.Entry>,
@@ -61,6 +72,7 @@ object ConsumptionExport {
         country: String?,
         month: String?,
         app: String,
+        other: Other? = null,
     ): JSONObject = JSONObject().apply {
         put("format", FORMAT)
         put("app", app)
@@ -86,12 +98,7 @@ object ConsumptionExport {
             }
         })
         put("learning", JSONObject().apply {
-            put("state", when {
-                state.check -> "check"
-                state.frozen -> "frozen"
-                state.observing -> "observing"
-                else -> "active"
-            })
+            put("state", stateName(state))
             put("base", state.base)
             put("margin", marginPercent)
             put("trips", state.learned)
@@ -127,6 +134,44 @@ object ConsumptionExport {
                 entries.groupingBy { it.outcome }.eachCount().toSortedMap().forEach { (outcome, n) -> put(outcome, n) }
             })
         }
+        // MG4Link's own figure with the other apps (#114): its coefficients in NAMES' order, its
+        // speed mix per band of the average speed and how it came out, as much as the QR code holds.
+        other?.takeIf { it.state.learned > 0 || it.entries.isNotEmpty() }?.let { o ->
+            val s = o.state
+            put("other", JSONObject().apply {
+                put("state", stateName(s))
+                put("trips", s.learned)
+                put("km", Math.round(s.km))
+                put("margin", o.marginPercent)
+                put("x", JSONArray().also { a -> s.theta.forEach { a.put(round(exp(it), 100)) } })
+                put("sd", JSONArray().also { a -> (0 until ConsumptionLearner.N).forEach { a.put(round(s.sigma(it), 100)) } })
+                put("mix", JSONArray().also { a -> o.mix.factors.forEach { a.put(round(it, 100)) } })
+                put("mixTrips", JSONArray().also { a -> o.mix.trips.forEach { a.put(it) } })
+                if (s.paceHabit > 0) put("pace", round(sqrt(s.paceHabit), 1000))
+                OwnLearning.accuracy(o.entries)?.let { (gap, without) ->
+                    put("gap", round(gap, 100))
+                    without?.let { put("without", round(it, 100)) }
+                }
+            })
+        }
+        fit(this)
+    }
+
+    private fun stateName(state: ConsumptionLearner.State): String = when {
+        state.check -> "check"
+        state.frozen -> "frozen"
+        state.observing -> "observing"
+        else -> "active"
+    }
+
+    /** The other apps' figures dropped, least needed first, until the export fits [MAX_CHARS]. */
+    private fun fit(export: JSONObject) {
+        val other = export.optJSONObject("other") ?: return
+        for (key in listOf("without", "pace", "km", "sd", "mixTrips", "margin", "state", "gap", "trips")) {
+            if (export.toString().length < MAX_CHARS) return
+            other.remove(key)
+        }
+        if (export.toString().length >= MAX_CHARS) export.remove("other")
     }
 
     /** The export as it stands now. */
@@ -139,7 +184,9 @@ object ConsumptionExport {
             battery = runCatching { BatteryCapacityResolver.current(context) }.getOrNull(),
         )
         val (state, entries) = ConsumptionLearning.both(context)
-        return build(state, entries, car, settings.consumptionMarginPercent, country(), month(), BuildConfig.VERSION_NAME)
+        val (otherState, otherEntries) = OwnLearning.both(context)
+        val other = Other(otherState, otherEntries, OwnLearning.mixSnapshot(context), settings.otherAppsMarginPercent)
+        return build(state, entries, car, settings.consumptionMarginPercent, country(), month(), BuildConfig.VERSION_NAME, other)
     }
 
     /** The country of the head unit's time zone, else of its language; no finer. */

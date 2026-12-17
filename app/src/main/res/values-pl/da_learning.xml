@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Nauka zużycia</string>
-    <string name="learn_option">Ucz się z moich tras z nawigacją</string>
-    <string name="learn_option_summary">Porównuje prognozowany przez Maps poziom baterii po dojeździe z rzeczywistym i stopniowo poprawia model. Z inną aplikacją (Waze…) porównywana jest zamiast tego własna prognoza MG4Link.</string>
+    <string name="learn_option">Ucz się z moich tras z nawigacją Maps</string>
+    <string name="learn_option_summary">Porównuje prognozowany przez Maps poziom baterii po dojeździe z rzeczywistym i stopniowo poprawia opis samochodu wysyłany do Maps.</string>
     <string name="learn_state">Stan</string>
     <string name="learn_state_active">Aktywna</string>
     <string name="learn_state_observing">Obserwacja %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Klimatyzacja</string>
     <string name="learn_reserve">Rezerwa na start</string>
     <string name="learn_coef_summary">Niepewność ±%1$d%% · trasy: %2$d</string>
-    <string name="learn_coef_few">Niepewność ±%1$d%% · mało danych</string>
-    <string name="learn_coef_none">Niepewność ±%1$d%% · brak danych</string>
     <string name="learn_rolling_detail">Opony i droga: część zużycia, która rośnie z dystansem, niezależnie od prędkości.</string>
     <string name="learn_cold_detail">Dodatkowe zużycie na toczenie w zimnie (opony, oleje, bateria), poniżej 20 °C.</string>
     <string name="learn_air_detail">Opór powietrza: część rosnąca z kwadratem prędkości, największa na autostradzie.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Zwykle %1$s względem Google. Teraz %2$s, wysłany opór powietrza %3$s</string>
     <string name="learn_pace_usual">Zwykle %1$s względem Google. Mierzone na drogach szybkiego ruchu podczas nawigacji.</string>
     <string name="learn_pace_none">Mierzone na drogach szybkiego ruchu podczas nawigacji. Jeszcze nieznane.</string>
-    <string name="learn_actions">Trasy i współczynniki</string>
-    <string name="learn_actions_summary">„Zamroź” zachowuje współczynniki bez dalszej nauki. „Resetuj” przywraca wszystko do ×1.</string>
-    <string name="learn_detail">Szczegóły</string>
     <string name="learn_freeze">Zamroź</string>
     <string name="learn_resume">Wznów</string>
     <string name="learn_reset">Resetuj</string>
@@ -62,10 +56,45 @@
     <string name="learn_out_test">pominięta: wartości testowe</string>
     <string name="learn_out_elsewhere">pominięta: brak prognozy dla miejsca zakończenia</string>
     <string name="learn_share">Udostępnij dane nauki</string>
-    <string name="learn_share_summary">Samochód, akumulator, współczynniki, kilometry i temperatury, bez danych osobowych: do opublikowania na GitHub, aby ulepszyć model początkowy każdej wersji MG4.</string>
     <string name="learn_export">Eksportuj</string>
     <string name="learn_share_copied">Dane nauki skopiowane</string>
     <string name="learn_out_no_power">pominięta: nie odczytano mocy baterii</string>
     <string name="learn_out_other_version">pominięta: odczytano inną wersję MG4</string>
     <string name="learn_note_unreadable">nieczytelny plik nauki: nauka od nowa</string>
+    <string name="learn_section_maps">Nauka dla Google Maps</string>
+    <string name="learn_section_other">Nauka dla innych aplikacji</string>
+    <string name="learn_other_option">Ucz się z moich tras z nawigacją innej aplikacji</string>
+    <string name="learn_other_option_summary">Przy Waze lub innej aplikacji, która nie wysyła prognozy, MG4Link sam oblicza poziom baterii po dojeździe (dodatkowa mapa, MG4Dash). Porównuje go z rzeczywistym i poprawia. Nic nie jest wysyłane do Maps.</string>
+    <string name="learn_details">Szczegóły</string>
+    <string name="learn_close">Zamknij</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · trasy: %2$d · %3$s km</item>
+        <item quantity="few">%1$s · trasy: %2$d · %3$s km</item>
+        <item quantity="many">%1$s · trasy: %2$d · %3$s km</item>
+        <item quantity="other">%1$s · trasy: %2$d · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · średnia różnica po dojeździe %2$s</string>
+    <string name="learn_line_none">%1$s · brak nauczonych tras</string>
+    <string name="learn_coef_short">±%1$d%% · trasy: %2$d</string>
+    <string name="learn_coef_short_few">±%1$d%% · mało danych</string>
+    <string name="learn_coef_short_none">±%1$d%% · brak danych</string>
+    <string name="learn_other_state_none">Brak nauczonych tras. Pierwsze trasy (%1$d) są tylko obserwowane: do tego czasu oszacowanie MG4Link nie jest korygowane.</string>
+    <string name="learn_other_accuracy">Dokładność oszacowania MG4Link</string>
+    <string name="learn_other_accuracy_summary">Średnia różnica po dojeździe z ostatnich %1$d tras (rzeczywista minus prognoza). Bez nauki: %2$s</string>
+    <string name="learn_other_pace_summary">Zwykle %1$s względem czasu aplikacji. Teraz %2$s, opór powietrza %3$s</string>
+    <string name="learn_other_pace_usual">Zwykle %1$s względem czasu aplikacji. Mierzone na drogach szybkiego ruchu podczas nawigacji.</string>
+    <string name="learn_other_reset_confirm">Wszystkie współczynniki i mieszanka prędkości wracają do ×1, a nauczone trasy i zwykłe tempo zostają usunięte.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Dodawany do zużycia prognozowanego przez MG4Link, zamiast 5% modelu bazowego.</string>
+    <string name="learn_other_state_check_summary">Korekty wyszły poza granice bezpieczeństwa: oszacowanie MG4Link nie jest już korygowane. Resetuj, aby zacząć od nowa.</string>
+    <string name="learn_heat_detail_other">Moc ogrzewania w tabeli klimatu MG4Link, poniżej 20 °C.</string>
+    <string name="learn_cool_detail_other">Moc klimatyzacji w tabeli klimatu MG4Link, powyżej 20 °C.</string>
+    <string name="learn_mix">Mieszanka prędkości</string>
+    <string name="learn_mix_summary">Poniżej 60 km/h %1$s · 60–100 %2$s · powyżej 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link dostaje od aplikacji tylko pozostały dystans i czas, więc oblicza opór powietrza przy średniej prędkości. Trasa łącząca miasto z drogami szybkiego ruchu albo z postojami zużywa więcej, niż pokazuje ta średnia. Ten współczynnik, uczony z trasy na trasę osobno dla każdego przedziału prognozowanej średniej prędkości, mnoży część oporu powietrza. Nigdy nie jest wysyłany do Maps.</string>
+    <string name="learn_mix_band_low">Poniżej 60 km/h</string>
+    <string name="learn_mix_band_mid">60–100 km/h</string>
+    <string name="learn_mix_band_high">Powyżej 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · trasy: %3$d</string>
+    <string name="learn_mix_bounds">Utrzymywany między %1$s a %2$s.</string>
 </resources>

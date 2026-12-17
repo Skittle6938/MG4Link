@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Grootte extra kaart</string>
     <string name="dset_cluster_map_size_summary">Lager: kleinere vlakken en tekst, meer kaart in beeld. 120 en 160 dpi zijn het scherpst. Apart in te stellen voor het paneel en voor de andere app. Vanaf de volgende verbinding.</string>
     <string name="dset_cluster_arrival">Accu bij aankomst</string>
-    <string name="dset_cluster_arrival_summary">Toont op de extra kaart de verwachte accu bij de volgende stop: de voorspelling van Google Maps als Maps die heeft gestuurd, anders de schatting van MG4Link met het verbruiksmodel dat het naar Maps stuurt.</string>
+    <string name="dset_cluster_arrival_summary">Toont op de extra kaart de verwachte accu bij de volgende stop: de voorspelling van Google Maps als Maps die heeft gestuurd, anders de eigen schatting van MG4Link, gecorrigeerd door het leren voor andere apps.</string>
     <string name="dset_cluster_guidance">Uitgebreide navigatie op het instrumentenpaneel</string>
     <string name="dset_cluster_guidance_summary">In plaats van de pijlen van de auto: de volgende manoeuvre, de volgende laadstop van Maps met accu en tijden, en de bestemming. Niet samen met de extra kaart op het paneel.</string>
     <string name="cluster_guidance_destination">Bestemming</string>

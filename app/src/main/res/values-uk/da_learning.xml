@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Навчання моделі споживання</string>
-    <string name="learn_option">Навчатися на моїх поїздках з навігацією</string>
-    <string name="learn_option_summary">Порівнює заряд після прибуття, передбачений Maps, із фактичним і потроху виправляє модель. З іншим застосунком (Waze…) натомість порівнюється власний прогноз MG4Link.</string>
+    <string name="learn_option">Навчатися на моїх поїздках з навігацією в Maps</string>
+    <string name="learn_option_summary">Порівнює заряд після прибуття, передбачений Maps, із фактичним і потроху виправляє опис автомобіля, що надсилається в Maps.</string>
     <string name="learn_state">Стан</string>
     <string name="learn_state_active">Активне</string>
     <string name="learn_state_observing">Спостереження %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Кондиціонер</string>
     <string name="learn_reserve">Стартовий резерв</string>
     <string name="learn_coef_summary">Похибка ±%1$d%% · поїздок: %2$d</string>
-    <string name="learn_coef_few">Похибка ±%1$d%% · мало даних</string>
-    <string name="learn_coef_none">Похибка ±%1$d%% · немає даних</string>
     <string name="learn_rolling_detail">Шини й дорога: частина споживання, що зростає з відстанню незалежно від швидкості.</string>
     <string name="learn_cold_detail">Додаткове споживання на кочення в холод (шини, мастила, батарея), нижче 20 °C.</string>
     <string name="learn_air_detail">Опір повітря: частина, що зростає з квадратом швидкості, найбільша на автомагістралі.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Зазвичай %1$s відносно Google. Зараз %2$s, надіслано опір повітря %3$s</string>
     <string name="learn_pace_usual">Зазвичай %1$s відносно Google. Вимірюється на швидкісних дорогах під час навігації.</string>
     <string name="learn_pace_none">Вимірюється на швидкісних дорогах під час навігації. Поки невідомо.</string>
-    <string name="learn_actions">Поїздки й коефіцієнти</string>
-    <string name="learn_actions_summary">«Заморозити» зберігає коефіцієнти без подальшого навчання. «Скинути» повертає все до ×1.</string>
-    <string name="learn_detail">Докладніше</string>
     <string name="learn_freeze">Заморозити</string>
     <string name="learn_resume">Відновити</string>
     <string name="learn_reset">Скинути</string>
@@ -62,10 +56,45 @@
     <string name="learn_out_test">відкинута: тестові значення</string>
     <string name="learn_out_elsewhere">відкинута: немає прогнозу для місця прибуття</string>
     <string name="learn_share">Поділитися даними навчання</string>
-    <string name="learn_share_summary">Автомобіль, батарея, коефіцієнти, кілометри й температури, без особистих даних: для публікації на GitHub, щоб покращити початкову модель кожної версії MG4.</string>
     <string name="learn_export">Експортувати</string>
     <string name="learn_share_copied">Дані навчання скопійовано</string>
     <string name="learn_out_no_power">відкинута: потужність батареї не прочитано</string>
     <string name="learn_out_other_version">відкинута: прочитано іншу версію MG4</string>
     <string name="learn_note_unreadable">файл навчання не читається: навчання заново</string>
+    <string name="learn_section_maps">Навчання для Google Maps</string>
+    <string name="learn_section_other">Навчання для інших застосунків</string>
+    <string name="learn_other_option">Навчатися на моїх поїздках з навігацією в іншому застосунку</string>
+    <string name="learn_other_option_summary">З Waze або будь-яким застосунком, що не надсилає прогнозу, MG4Link сам розраховує заряд після прибуття (додаткова карта, MG4Dash). Потім порівнює його з фактичним і виправляє. У Maps нічого не надсилається.</string>
+    <string name="learn_details">Докладніше</string>
+    <string name="learn_close">Закрити</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · поїздок: %2$d · %3$s km</item>
+        <item quantity="few">%1$s · поїздок: %2$d · %3$s km</item>
+        <item quantity="many">%1$s · поїздок: %2$d · %3$s km</item>
+        <item quantity="other">%1$s · поїздок: %2$d · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · середня різниця після прибуття: %2$s</string>
+    <string name="learn_line_none">%1$s · ще немає врахованих поїздок</string>
+    <string name="learn_coef_short">±%1$d%% · поїздок: %2$d</string>
+    <string name="learn_coef_short_few">±%1$d%% · мало даних</string>
+    <string name="learn_coef_short_none">±%1$d%% · немає даних</string>
+    <string name="learn_other_state_none">Ще немає врахованих поїздок. Перші %1$d лише спостерігаються: доти прогноз MG4Link не коригується.</string>
+    <string name="learn_other_accuracy">Точність прогнозу MG4Link</string>
+    <string name="learn_other_accuracy_summary">Середня різниця після прибуття за останніми поїздками (%1$d): факт мінус прогноз. Без навчання: %2$s</string>
+    <string name="learn_other_pace_summary">Зазвичай %1$s відносно часу застосунку. Зараз %2$s, опір повітря %3$s</string>
+    <string name="learn_other_pace_usual">Зазвичай %1$s відносно часу застосунку. Вимірюється на швидкісних дорогах під час навігації.</string>
+    <string name="learn_other_reset_confirm">Усі коефіцієнти й змішування швидкостей повернуться до ×1, а враховані поїздки й звичний темп буде стерто.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Додається до споживання, яке прогнозує MG4Link, замість 5% базової моделі.</string>
+    <string name="learn_other_state_check_summary">Поправки вийшли за межі безпеки: прогноз MG4Link більше не коригується. Щоб почати знову, потрібне скидання.</string>
+    <string name="learn_heat_detail_other">Потужність опалення в кліматичній таблиці MG4Link, нижче 20 °C.</string>
+    <string name="learn_cool_detail_other">Потужність кондиціонера в кліматичній таблиці MG4Link, вище 20 °C.</string>
+    <string name="learn_mix">Змішування швидкостей</string>
+    <string name="learn_mix_summary">До 60 km/h %1$s · від 60 до 100 %2$s · понад 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link отримує від застосунку лише відстань і час, що залишилися, тому розраховує опір повітря за середньою швидкістю. Маршрут, де змішані місто й швидкісні дороги або є зупинки, споживає більше, ніж випливає з цієї середньої швидкості. Цей коефіцієнт уточнюється від поїздки до поїздки для кожного діапазону прогнозованої середньої швидкості й множить частину, що припадає на опір повітря. Ніколи не надсилається в Maps.</string>
+    <string name="learn_mix_band_low">До 60 km/h</string>
+    <string name="learn_mix_band_mid">Від 60 до 100 km/h</string>
+    <string name="learn_mix_band_high">Понад 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · поїздок: %3$d</string>
+    <string name="learn_mix_bounds">Тримається між %1$s і %2$s.</string>
 </resources>

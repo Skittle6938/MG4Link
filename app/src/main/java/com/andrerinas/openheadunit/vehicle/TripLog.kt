@@ -125,16 +125,17 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
     }
 
     /**
-     * MG4Link's own forecast while another app guides (Waze...), for the consumption learning (#114):
-     * [arrivalWh] left [meters] and [seconds] away, in the same row as Maps' with "own" set.
+     * MG4Link's own forecast while another app guides (Waze...), for the other apps' learning (#114):
+     * [arrivalWh] left [meters] and [seconds] away, in the same row as Maps' with "own" set, and
+     * [rawWh] the same without the learning.
      */
-    fun addOwnForecast(percent: Float?, sentWh: Int?, meters: Int, seconds: Long, arrivalWh: Int, sent: Sent?) {
-        addRow(percent, sentWh, meters, arrivalWh, meters, arrivalWh, 0, seconds, sent, own = true)
+    fun addOwnForecast(percent: Float?, sentWh: Int?, meters: Int, seconds: Long, arrivalWh: Int, sent: Sent?, rawWh: Int? = null) {
+        addRow(percent, sentWh, meters, arrivalWh, meters, arrivalWh, 0, seconds, sent, own = true, rawWh)
     }
 
     private fun addRow(
         percent: Float?, sentWh: Int?, nextMeters: Int?, nextWh: Int?, destMeters: Int, destWh: Int?, charges: Int,
-        nextSeconds: Long?, sent: Sent?, own: Boolean,
+        nextSeconds: Long?, sent: Sent?, own: Boolean, rawWh: Int? = null,
     ) {
         if (mapsForecasts.size >= MAX_FORECASTS) return
         val t = totals
@@ -148,7 +149,7 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
             sent?.c?.let { Math.round(it * 10_000.0) / 10_000.0 } ?: -1.0, (sent?.auxW ?: -1).toDouble(),
             sent?.tempC?.let { round1(it.toDouble()) } ?: NO_TEMP,
             (nextSeconds ?: -1).toDouble(), sent?.live?.let { Math.round(it * 1000.0) / 1000.0 } ?: -1.0,
-            if (own) 1.0 else 0.0,
+            if (own) 1.0 else 0.0, (rawWh ?: -1).toDouble(),
         )
     }
 
@@ -396,7 +397,7 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
         private const val ARRIVAL_TOLERANCE = 0.05
         val FORECAST_FIELDS = listOf("s", "km", "percent", "sentWh", "nextKm", "nextWh", "destKm", "destWh", "charges",
             "netWh", "v2Km", "movingS", "heatWs", "coolWs", "reserveWh", "aSentN", "cSent", "auxSentW", "tempSentC", "nextS", "live",
-            "own")
+            "own", "rawWh")
         /** The fields up to schema 3; rows of older trips stop there. */
         const val BASE_FIELDS = 9
         const val F_S = 0
@@ -422,6 +423,8 @@ class TripLog(val header: JSONObject, val typedForecast: Int?, val startPercent:
         const val F_LIVE = 20
         /** 1: MG4Link's own forecast while another app guided (2.3.1-beta14 on). */
         const val F_OWN = 21
+        /** MG4Link's own forecast: the energy left at arrival without the other apps' learning (Wh). */
+        const val F_RAW_WH = 22
         /** No temperature was sent: -1 is a temperature. */
         const val NO_TEMP = 999.0
         val SPEED_EDGES = intArrayOf(0, 30, 50, 70, 90, 110, 130)

@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">附加地图大小</string>
     <string name="dset_cluster_map_size_summary">越低：面板和文字越小，可见地图越多。120 和 160 dpi 最清晰。仪表盘和其他应用分别设置。下次连接时生效。</string>
     <string name="dset_cluster_arrival">到达时电量</string>
-    <string name="dset_cluster_arrival_summary">在附加地图上显示到达下一站时的预计电量：地图已发送预测时使用 Google 地图自己的预测，否则使用 MG4Link 根据其发送给地图的能耗模型得出的估算。</string>
+    <string name="dset_cluster_arrival_summary">在附加地图上显示到达下一站时的预计电量：Maps 已发送预测时使用 Google Maps 自己的预测，否则使用 MG4Link 自己的估算，并经“用于其他应用的学习”修正。</string>
     <string name="dset_cluster_guidance">仪表盘高级导航</string>
     <string name="dset_cluster_guidance_summary">代替车辆自带的箭头：下一个操作、地图计划的下一次充电（含电量和时间）以及目的地。不能与仪表盘上的附加地图同时使用。</string>
     <string name="cluster_guidance_destination">目的地</string>

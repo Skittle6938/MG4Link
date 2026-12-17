@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Učení spotřeby</string>
-    <string name="learn_option">Učit se z mých jízd s navigací</string>
-    <string name="learn_option_summary">Porovná stav baterie v cíli předpovězený Maps se skutečným a postupně opravuje model. S jinou aplikací (Waze…) se místo toho porovnává vlastní předpověď MG4Link.</string>
+    <string name="learn_option">Učit se z mých jízd s navigací Maps</string>
+    <string name="learn_option_summary">Porovná stav baterie v cíli předpovězený Maps se skutečným a postupně opravuje popis vozu posílaný do Maps.</string>
     <string name="learn_state">Stav</string>
     <string name="learn_state_active">Aktivní</string>
     <string name="learn_state_observing">Pozorování %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Klimatizace</string>
     <string name="learn_reserve">Rezerva na start</string>
     <string name="learn_coef_summary">Nejistota ±%1$d %% · jízdy: %2$d</string>
-    <string name="learn_coef_few">Nejistota ±%1$d %% · málo dat</string>
-    <string name="learn_coef_none">Nejistota ±%1$d %% · žádná data</string>
     <string name="learn_rolling_detail">Pneumatiky a silnice: část spotřeby, která roste se vzdáleností bez ohledu na rychlost.</string>
     <string name="learn_cold_detail">Vyšší valivá spotřeba v chladu (pneumatiky, oleje, baterie), pod 20 °C.</string>
     <string name="learn_air_detail">Odpor vzduchu: část, která roste s druhou mocninou rychlosti, největší na dálnici.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Obvykle %1$s oproti tempu Google. Teď %2$s, odeslaný odpor vzduchu %3$s</string>
     <string name="learn_pace_usual">Obvykle %1$s oproti tempu Google. Měří se na rychlostních silnicích během navigace.</string>
     <string name="learn_pace_none">Měří se na rychlostních silnicích během navigace. Zatím neznámé.</string>
-    <string name="learn_actions">Jízdy a koeficienty</string>
-    <string name="learn_actions_summary">„Zmrazit“ ponechá koeficienty bez dalšího učení. „Obnovit“ vrátí vše na ×1.</string>
-    <string name="learn_detail">Podrobnosti</string>
     <string name="learn_freeze">Zmrazit</string>
     <string name="learn_resume">Pokračovat</string>
     <string name="learn_reset">Obnovit</string>
@@ -62,10 +56,45 @@
     <string name="learn_out_test">vyřazeno: testovací hodnoty</string>
     <string name="learn_out_elsewhere">vyřazeno: chybí předpověď pro místo příjezdu</string>
     <string name="learn_share">Sdílet učení</string>
-    <string name="learn_share_summary">Vůz, baterie, koeficienty, kilometry a teploty, bez osobních údajů: ke zveřejnění na GitHubu pro zlepšení výchozího modelu každé verze MG4.</string>
     <string name="learn_export">Exportovat</string>
     <string name="learn_share_copied">Data učení zkopírována</string>
     <string name="learn_out_no_power">vyřazeno: výkon baterie nenačten</string>
     <string name="learn_out_other_version">vyřazeno: načtena jiná verze MG4</string>
     <string name="learn_note_unreadable">soubor učení nečitelný: učení od začátku</string>
+    <string name="learn_section_maps">Učení pro Google Maps</string>
+    <string name="learn_section_other">Učení pro jiné aplikace</string>
+    <string name="learn_other_option">Učit se z mých jízd s navigací jiné aplikace</string>
+    <string name="learn_other_option_summary">S Waze nebo jinou aplikací, která neposílá předpověď, si MG4Link sám spočítá stav baterie v cíli (doplňková mapa, MG4Dash). Porovná ho se skutečným a opraví ho. Do Maps se nic neposílá.</string>
+    <string name="learn_details">Podrobnosti</string>
+    <string name="learn_close">Zavřít</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · jízdy: %2$d · %3$s km</item>
+        <item quantity="few">%1$s · jízdy: %2$d · %3$s km</item>
+        <item quantity="many">%1$s · jízdy: %2$d · %3$s km</item>
+        <item quantity="other">%1$s · jízdy: %2$d · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · průměrná odchylka v cíli %2$s</string>
+    <string name="learn_line_none">%1$s · zatím žádná naučená jízda</string>
+    <string name="learn_coef_short">±%1$d %% · jízdy: %2$d</string>
+    <string name="learn_coef_short_few">±%1$d %% · málo dat</string>
+    <string name="learn_coef_short_none">±%1$d %% · žádná data</string>
+    <string name="learn_other_state_none">Zatím žádná naučená jízda. První jízdy (%1$d) se jen sledují: do té doby se odhad MG4Link neopravuje.</string>
+    <string name="learn_other_accuracy">Přesnost odhadu MG4Link</string>
+    <string name="learn_other_accuracy_summary">Průměrná odchylka v cíli z posledních %1$d jízd (skutečnost minus předpověď). Bez učení: %2$s</string>
+    <string name="learn_other_pace_summary">Obvykle %1$s oproti času aplikace. Teď %2$s, odpor vzduchu %3$s</string>
+    <string name="learn_other_pace_usual">Obvykle %1$s oproti času aplikace. Měří se na rychlostních silnicích během navigace.</string>
+    <string name="learn_other_reset_confirm">Všechny koeficienty i mix rychlostí se vrátí na ×1 a naučené jízdy i obvyklé tempo se smažou.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Přičítá se ke spotřebě, kterou předpovídá MG4Link, místo 5 % základního modelu.</string>
+    <string name="learn_other_state_check_summary">Korekce překročily bezpečnostní meze: odhad MG4Link se už neopravuje. Obnovením se začne znovu.</string>
+    <string name="learn_heat_detail_other">Výkon topení v tabulce klimatu MG4Link, pod 20 °C.</string>
+    <string name="learn_cool_detail_other">Výkon klimatizace v tabulce klimatu MG4Link, nad 20 °C.</string>
+    <string name="learn_mix">Mix rychlostí</string>
+    <string name="learn_mix_summary">Pod 60 km/h %1$s · 60–100 %2$s · nad 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link dostává z aplikace jen zbývající vzdálenost a čas, a proto počítá odpor vzduchu při průměrné rychlosti. Trasa, která kombinuje město s rychlostními silnicemi nebo má zastávky, spotřebuje víc, než odpovídá tomuto průměru. Tento faktor se učí jízdu po jízdě zvlášť pro každé pásmo předpovězené průměrné rychlosti a násobí část odporu vzduchu. Nikdy se neposílá do Maps.</string>
+    <string name="learn_mix_band_low">Pod 60 km/h</string>
+    <string name="learn_mix_band_mid">60–100 km/h</string>
+    <string name="learn_mix_band_high">Nad 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · jízdy: %3$d</string>
+    <string name="learn_mix_bounds">Drží se mezi %1$s a %2$s.</string>
 </resources>

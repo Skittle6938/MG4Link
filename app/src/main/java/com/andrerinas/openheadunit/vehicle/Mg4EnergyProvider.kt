@@ -171,7 +171,9 @@ object Mg4EnergyProvider {
                 runCatching { SharedBattery.sync(ctx) }
             }
             // Every drive while trips or the consumption learning are on; Maps' forecasts need its range from MG4Link.
-            val recording = App.provide(ctx).settings.let { (it.tripRecording || it.consumptionLearning) && it.batteryForGoogleMaps }
+            val recording = App.provide(ctx).settings.let {
+                (it.tripRecording || it.consumptionLearning || it.otherAppsLearning) && it.batteryForGoogleMaps
+            }
             val r = EVHardware.getCapacityReading()
             // Also when MG4 Dash measures (its value is the one used): both are in the log, to compare.
             BatteryCapacityMeter.reading(ctx, r.powerW, r.percent, r.precisePercent, r.plugged, now)

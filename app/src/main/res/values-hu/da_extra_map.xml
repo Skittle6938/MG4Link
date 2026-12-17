@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Kiegészítő térkép mérete</string>
     <string name="dset_cluster_map_size_summary">Kisebb érték: kisebb panelek és szöveg, több látható térkép. A 120 és 160 dpi a legélesebb. Külön állítható a műszerfalhoz és a másik alkalmazáshoz. A következő csatlakozástól.</string>
     <string name="dset_cluster_arrival">Akku érkezéskor</string>
-    <string name="dset_cluster_arrival_summary">A kiegészítő térképen megjeleníti a következő megállóhoz várható akkuszintet: a Google Maps saját előrejelzését, ha a Maps küldött ilyet, különben az MG4Link becslését abból a fogyasztási modellből, amelyet a Maps-nek küld.</string>
+    <string name="dset_cluster_arrival_summary">A kiegészítő térképen megjeleníti a következő megállóhoz várható akkuszintet: a Google Maps saját előrejelzését, ha a Maps küldött ilyet, különben az MG4Link saját becslését, a más alkalmazások számára végzett tanulással javítva.</string>
     <string name="dset_cluster_guidance">Bővített navigáció a műszerfalon</string>
     <string name="dset_cluster_guidance_summary">Az autó nyilai helyett: a következő kanyar, a Maps következő töltőmegállója az akkuszintekkel és időpontokkal, valamint az úti cél. Nem használható a műszerfalon megjelenő kiegészítő térképpel együtt.</string>
     <string name="cluster_guidance_destination">Úti cél</string>

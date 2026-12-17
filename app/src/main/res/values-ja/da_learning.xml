@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">電費の学習</string>
-    <string name="learn_option">案内された走行から学習</string>
-    <string name="learn_option_summary">Maps が予測した到着時のバッテリー残量を実際の値と比べ、モデルを少しずつ補正します。ほかのアプリ（Waze など）では、代わりに MG4Link 自身の予測と比べます。</string>
+    <string name="learn_option">Maps で案内された走行から学習</string>
+    <string name="learn_option_summary">Maps が予測した到着時のバッテリー残量を実際の値と比べ、Maps に送る車の情報を少しずつ補正します。</string>
     <string name="learn_state">状態</string>
     <string name="learn_state_active">有効</string>
     <string name="learn_state_observing">観察中 %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">冷房</string>
     <string name="learn_reserve">出発時の予備</string>
     <string name="learn_coef_summary">誤差 ±%1$d%% · 走行：%2$d</string>
-    <string name="learn_coef_few">誤差 ±%1$d%% · データ少</string>
-    <string name="learn_coef_none">誤差 ±%1$d%% · データなし</string>
     <string name="learn_rolling_detail">タイヤと路面：速度に関係なく、走行距離に比例する電費の部分です。</string>
     <string name="learn_cold_detail">低温時に増える転がりの消費（タイヤ、オイル、バッテリー）。20 °C 未満。</string>
     <string name="learn_air_detail">空気抵抗：速度の 2 乗に比例して増える部分で、高速道路で最も大きくなります。</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">通常は Google 比 %1$s。現在 %2$s、送信中の空気抵抗 %3$s</string>
     <string name="learn_pace_usual">通常は Google 比 %1$s。案内中に高速道路で測定します。</string>
     <string name="learn_pace_none">案内中に高速道路で測定します。まだ不明です。</string>
-    <string name="learn_actions">走行と係数</string>
-    <string name="learn_actions_summary">「固定」は係数を保ったまま学習を止めます。「リセット」はすべてを ×1 に戻します。</string>
-    <string name="learn_detail">詳細</string>
     <string name="learn_freeze">固定</string>
     <string name="learn_resume">再開</string>
     <string name="learn_reset">リセット</string>
@@ -62,10 +56,42 @@
     <string name="learn_out_test">除外：テスト値</string>
     <string name="learn_out_elsewhere">除外：到着地点の予測なし</string>
     <string name="learn_share">学習データを共有</string>
-    <string name="learn_share_summary">車両、バッテリー、係数、走行距離、気温（個人データなし）。GitHub に投稿すると、MG4 の各バージョンの初期モデルの改善に役立ちます。</string>
     <string name="learn_export">エクスポート</string>
     <string name="learn_share_copied">学習データをコピーしました</string>
     <string name="learn_out_no_power">除外：バッテリー出力を読み取れず</string>
     <string name="learn_out_other_version">除外：別の MG4 バージョンを検出</string>
     <string name="learn_note_unreadable">学習ファイルを読み取れず：最初からやり直し</string>
+    <string name="learn_section_maps">Google Maps 向けの学習</string>
+    <string name="learn_section_other">他のアプリ向けの学習</string>
+    <string name="learn_other_option">他のアプリで案内された走行から学習</string>
+    <string name="learn_other_option_summary">Waze など予測を送らないアプリでは、MG4Link が到着時のバッテリー残量を自分で計算します（追加マップ、MG4Dash）。その値を実際の値と比べて補正します。Maps には何も送信しません。</string>
+    <string name="learn_details">詳細</string>
+    <string name="learn_close">閉じる</string>
+    <plurals name="learn_line">
+        <item quantity="other">%1$s · 走行 %2$d 件 · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · 到着時の平均差 %2$s</string>
+    <string name="learn_line_none">%1$s · 学習した走行はまだありません</string>
+    <string name="learn_coef_short">±%1$d%% · 走行 %2$d 件</string>
+    <string name="learn_coef_short_few">±%1$d%% · データ少</string>
+    <string name="learn_coef_short_none">±%1$d%% · データなし</string>
+    <string name="learn_other_state_none">学習した走行はまだありません。最初の %1$d 件は観察のみで、それまで MG4Link の予測値は補正されません。</string>
+    <string name="learn_other_accuracy">MG4Link の予測値の精度</string>
+    <string name="learn_other_accuracy_summary">直近 %1$d 件の走行での到着時の平均差（実際 − 予測）。学習なしの場合：%2$s</string>
+    <string name="learn_other_pace_summary">通常はアプリの予想時間比 %1$s。現在 %2$s、空気抵抗 %3$s</string>
+    <string name="learn_other_pace_usual">通常はアプリの予想時間比 %1$s。案内中に高速道路で測定します。</string>
+    <string name="learn_other_reset_confirm">すべての係数と速度の混在が ×1 に戻り、学習した走行と通常のペースは消去されます。</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">基本モデルの 5% の代わりに、MG4Link が予測する電費に加算されます。</string>
+    <string name="learn_other_state_check_summary">補正が安全範囲を超えたため、MG4Link の予測値は補正されなくなりました。リセットするとやり直せます。</string>
+    <string name="learn_heat_detail_other">MG4Link の空調テーブルの暖房出力。20 °C 未満。</string>
+    <string name="learn_cool_detail_other">MG4Link の空調テーブルの冷房出力。20 °C 超。</string>
+    <string name="learn_mix">速度の混在</string>
+    <string name="learn_mix_summary">60 km/h 未満 %1$s · 60〜100 %2$s · 100 超 %3$s</string>
+    <string name="learn_mix_detail">MG4Link はアプリから残りの距離と時間しか受け取らないため、平均速度で空気抵抗を計算します。市街地と高速道路が混ざるルートや停車のあるルートでは、その平均速度から見込まれるより多く消費します。この倍率は予測平均速度の速度帯ごとに走行のたびに学習され、空気抵抗の部分に掛けられます。Maps には一切送信しません。</string>
+    <string name="learn_mix_band_low">60 km/h 未満</string>
+    <string name="learn_mix_band_mid">60〜100 km/h</string>
+    <string name="learn_mix_band_high">100 km/h 超</string>
+    <string name="learn_mix_line">%1$s：%2$s · 走行 %3$d 件</string>
+    <string name="learn_mix_bounds">%1$s〜%2$s の範囲に保たれます。</string>
 </resources>

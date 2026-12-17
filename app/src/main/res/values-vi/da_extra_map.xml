@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Kích thước bản đồ phụ</string>
     <string name="dset_cluster_map_size_summary">Thấp hơn: bảng và chữ nhỏ hơn, thấy được nhiều bản đồ hơn. 120 và 160 dpi sắc nét nhất. Đặt riêng cho đồng hồ và cho ứng dụng khác. Áp dụng từ lần kết nối sau.</string>
     <string name="dset_cluster_arrival">Pin khi đến</string>
-    <string name="dset_cluster_arrival_summary">Thêm vào bản đồ phụ mức pin dự kiến ở điểm dừng tiếp theo: dự báo của chính Google Maps khi Maps đã gửi, nếu không thì ước tính của MG4Link từ mô hình tiêu thụ mà nó gửi cho Maps.</string>
+    <string name="dset_cluster_arrival_summary">Thêm vào bản đồ phụ mức pin dự kiến ở điểm dừng tiếp theo: dự báo của chính Google Maps khi Maps đã gửi, nếu không thì ước tính riêng của MG4Link, được điều chỉnh nhờ phần học cho các ứng dụng khác.</string>
     <string name="dset_cluster_guidance">Chỉ dẫn nâng cao trên đồng hồ</string>
     <string name="dset_cluster_guidance_summary">Thay cho mũi tên của xe: lượt rẽ tiếp theo, trạm sạc tiếp theo của Maps kèm mức pin và thời gian, và điểm đến. Không dùng cùng bản đồ phụ trên đồng hồ.</string>
     <string name="cluster_guidance_destination">Điểm đến</string>

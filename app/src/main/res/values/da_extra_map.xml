@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Extra map size</string>
     <string name="dset_cluster_map_size_summary">Lower: smaller panels and text, more map in view. 120 and 160 dpi are the sharpest. Set apart for the cluster and for the other app. From the next connection.</string>
     <string name="dset_cluster_arrival">Battery at arrival</string>
-    <string name="dset_cluster_arrival_summary">Adds to the extra map the battery expected at the next stop: Google Maps\' own forecast when Maps has sent one, otherwise MG4Link\'s estimate from the consumption model it sends Maps.</string>
+    <string name="dset_cluster_arrival_summary">Adds to the extra map the battery expected at the next stop: Google Maps\' own forecast when Maps has sent one, otherwise MG4Link\'s own estimate, corrected by the learning for other apps.</string>
     <string name="dset_cluster_guidance">Advanced guidance on the cluster</string>
     <string name="dset_cluster_guidance_summary">In place of the car\'s arrows: the next turn, Maps\' next charging stop with its batteries and times, and the destination. Not with the extra map on the cluster.</string>
     <string name="cluster_guidance_destination">Destination</string>

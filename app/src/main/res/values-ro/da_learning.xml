@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Învățarea consumului</string>
-    <string name="learn_option">Învață din călătoriile mele ghidate</string>
-    <string name="learn_option_summary">Compară bateria la sosire prevăzută de Maps cu cea reală și corectează modelul treptat. Cu altă aplicație (Waze…), se compară în schimb prognoza proprie a MG4Link.</string>
+    <string name="learn_option">Învață din călătoriile mele ghidate de Maps</string>
+    <string name="learn_option_summary">Compară bateria la sosire prevăzută de Maps cu cea reală și corectează treptat descrierea mașinii trimisă către Maps.</string>
     <string name="learn_state">Stare</string>
     <string name="learn_state_active">Activă</string>
     <string name="learn_state_observing">Observare %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Aer condiționat</string>
     <string name="learn_reserve">Rezervă de pornire</string>
     <string name="learn_coef_summary">Încredere ±%1$d %% · călătorii: %2$d</string>
-    <string name="learn_coef_few">Încredere ±%1$d %% · puține date</string>
-    <string name="learn_coef_none">Încredere ±%1$d %% · fără date</string>
     <string name="learn_rolling_detail">Anvelope și drum: partea din consum care urmează distanța, oricare ar fi viteza.</string>
     <string name="learn_cold_detail">Consumul suplimentar de rulare pe frig (anvelope, uleiuri, baterie), sub 20 °C.</string>
     <string name="learn_air_detail">Rezistența aerului: partea care crește cu pătratul vitezei, cea mai mare pe autostradă.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">De obicei %1$s față de Google. Acum %2$s, rezistența aerului trimisă %3$s</string>
     <string name="learn_pace_usual">De obicei %1$s față de Google. Măsurat pe drumuri rapide în timpul ghidării.</string>
     <string name="learn_pace_none">Măsurat pe drumuri rapide în timpul ghidării. Încă necunoscut.</string>
-    <string name="learn_actions">Călătorii și coeficienți</string>
-    <string name="learn_actions_summary">„Îngheață” păstrează coeficienții fără a mai învăța. „Resetează” readuce totul la ×1.</string>
-    <string name="learn_detail">Detalii</string>
     <string name="learn_freeze">Îngheață</string>
     <string name="learn_resume">Reia</string>
     <string name="learn_reset">Resetează</string>
@@ -62,10 +56,44 @@
     <string name="learn_out_test">exclusă: valori de test</string>
     <string name="learn_out_elsewhere">exclusă: fără prognoză pentru sosire</string>
     <string name="learn_share">Distribuie învățarea</string>
-    <string name="learn_share_summary">Mașină, baterie, coeficienți, kilometri și temperaturi, fără date personale: de publicat pe GitHub pentru a îmbunătăți modelul de pornire al fiecărei versiuni MG4.</string>
     <string name="learn_export">Exportă</string>
     <string name="learn_share_copied">Datele învățării au fost copiate</string>
     <string name="learn_out_no_power">exclusă: puterea bateriei nu a fost citită</string>
     <string name="learn_out_other_version">exclusă: a fost citită altă versiune MG4</string>
     <string name="learn_note_unreadable">fișierul de învățare nu poate fi citit: învățare reluată de la zero</string>
+    <string name="learn_section_maps">Învățare pentru Google Maps</string>
+    <string name="learn_section_other">Învățare pentru alte aplicații</string>
+    <string name="learn_other_option">Învață din călătoriile mele ghidate de altă aplicație</string>
+    <string name="learn_other_option_summary">Cu Waze sau orice aplicație care nu trimite o prognoză, MG4Link calculează singur bateria la sosire (harta suplimentară, MG4Dash). O compară cu cea reală și o corectează. Nu se trimite nimic către Maps.</string>
+    <string name="learn_details">Detalii</string>
+    <string name="learn_close">Închide</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · călătorii: %2$d · %3$s km</item>
+        <item quantity="few">%1$s · călătorii: %2$d · %3$s km</item>
+        <item quantity="other">%1$s · călătorii: %2$d · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · abatere medie la sosire %2$s</string>
+    <string name="learn_line_none">%1$s · nicio călătorie învățată încă</string>
+    <string name="learn_coef_short">±%1$d %% · călătorii: %2$d</string>
+    <string name="learn_coef_short_few">±%1$d %% · puține date</string>
+    <string name="learn_coef_short_none">±%1$d %% · fără date</string>
+    <string name="learn_other_state_none">Nicio călătorie învățată încă. Primele %1$d sunt doar observate: până atunci estimarea MG4Link nu este corectată.</string>
+    <string name="learn_other_accuracy">Precizia estimării MG4Link</string>
+    <string name="learn_other_accuracy_summary">Abaterea medie la sosire în ultimele călătorii (%1$d): real minus prevăzut. Fără învățare: %2$s</string>
+    <string name="learn_other_pace_summary">De obicei %1$s față de timpul aplicației. Acum %2$s, rezistența aerului %3$s</string>
+    <string name="learn_other_pace_usual">De obicei %1$s față de timpul aplicației. Măsurat pe drumuri rapide în timpul ghidării.</string>
+    <string name="learn_other_reset_confirm">Toți coeficienții și amestecul de viteze revin la ×1, iar călătoriile învățate și ritmul obișnuit sunt șterse.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Adăugată la consumul prevăzut de MG4Link, în locul celor 5 % din modelul de bază.</string>
+    <string name="learn_other_state_check_summary">Corecțiile au depășit limitele de siguranță: estimarea MG4Link nu mai este corectată. Resetează pentru a o lua de la capăt.</string>
+    <string name="learn_heat_detail_other">Puterea de încălzire din tabelul de climatizare MG4Link, sub 20 °C.</string>
+    <string name="learn_cool_detail_other">Puterea aerului condiționat din tabelul de climatizare MG4Link, peste 20 °C.</string>
+    <string name="learn_mix">Amestec de viteze</string>
+    <string name="learn_mix_summary">Sub 60 km/h %1$s · 60–100 %2$s · peste 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link primește de la aplicație doar distanța și timpul rămase, așa că calculează rezistența aerului la viteza medie. Un traseu care combină orașul cu drumurile rapide, sau cu opriri, consumă mai mult decât arată această medie. Acest factor, învățat călătorie după călătorie pentru fiecare interval al vitezei medii prevăzute, înmulțește partea rezistenței aerului. Nu este trimis niciodată către Maps.</string>
+    <string name="learn_mix_band_low">Sub 60 km/h</string>
+    <string name="learn_mix_band_mid">60–100 km/h</string>
+    <string name="learn_mix_band_high">Peste 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · călătorii: %3$d</string>
+    <string name="learn_mix_bounds">Păstrat între %1$s și %2$s.</string>
 </resources>

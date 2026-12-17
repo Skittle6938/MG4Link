@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Velikost doplňkové mapy</string>
     <string name="dset_cluster_map_size_summary">Nižší hodnota: menší panely a text, větší zobrazená část mapy. Nejostřejší obraz poskytuje 120 a 160 dpi. Nastavuje se zvlášť pro přístrojový displej a pro jinou aplikaci. Platí od příštího připojení.</string>
     <string name="dset_cluster_arrival">Stav nabití v cíli</string>
-    <string name="dset_cluster_arrival_summary">Přidá na doplňkovou mapu očekávanou baterii v příští zastávce: předpověď Map Google, pokud ji Mapy poslaly, jinak odhad MG4Link z modelu spotřeby, který Mapám posílá.</string>
+    <string name="dset_cluster_arrival_summary">Přidá na doplňkovou mapu očekávaný stav baterie v příští zastávce: vlastní předpověď Google Maps, pokud ji Maps posílá, jinak vlastní odhad MG4Link opravený učením pro jiné aplikace.</string>
     <string name="dset_cluster_guidance">Rozšířená navigace na přístrojovém panelu</string>
     <string name="dset_cluster_guidance_summary">Místo šipek vozu: další manévr, příští nabíjení naplánované Mapami s baterií a časy a cíl. Ne současně s doplňkovou mapou na panelu.</string>
     <string name="cluster_guidance_destination">Cíl</string>

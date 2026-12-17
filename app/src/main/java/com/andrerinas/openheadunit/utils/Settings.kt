@@ -276,6 +276,20 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("consumption-learning", true)
         set(value) { prefs.edit().putBoolean("consumption-learning", value).apply() }
 
+    /**
+     * The other apps' learning (vehicle/OwnLearning): MG4Link's own battery at arrival, shown when
+     * Maps sends no forecast (Waze...), against the battery really used corrects that figure only,
+     * never what Maps is sent (#114). On by default: the first trips are only observed.
+     */
+    var otherAppsLearning: Boolean
+        get() = prefs.getBoolean("other-apps-learning", true)
+        set(value) { prefs.edit().putBoolean("other-apps-learning", value).apply() }
+
+    /** The other apps' learning's margin of caution, %, as [consumptionMarginPercent] is Maps'. */
+    var otherAppsMarginPercent: Int
+        get() = prefs.getInt("other-apps-margin-percent", CONSUMPTION_MARGIN_DEFAULT).coerceIn(0, CONSUMPTION_MARGIN_MAX)
+        set(value) { prefs.edit().putInt("other-apps-margin-percent", value.coerceIn(0, CONSUMPTION_MARGIN_MAX)).apply() }
+
     /** The consumption learning's safety margin on everything it sends, % (0 to 5). */
     var consumptionMarginPercent: Int
         get() = prefs.getInt("consumption-margin-percent", CONSUMPTION_MARGIN_DEFAULT).coerceIn(0, CONSUMPTION_MARGIN_MAX)

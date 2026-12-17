@@ -21,8 +21,8 @@ import java.util.Locale
  * charging or switched off; it is saved along the way, once Maps has forecast something, so a car
  * switched off loses nothing.
  *
- * Also records while the consumption learning is on ([ConsumptionLearning]), which reads each trip
- * at its end; the trip is then only kept as a file when trips are recorded.
+ * Also records while either consumption learning is on ([ConsumptionLearning], [OwnLearning]),
+ * which read each trip at its end; the trip is then only kept as a file when trips are recorded.
  */
 object TripRecorder {
     private const val TAG = "MG4Link"
@@ -142,6 +142,8 @@ object TripRecorder {
         }
         // What the consumption learning sends during the trip, when it is on.
         runCatching { ConsumptionLearning.tripHeader(context, variant) }.getOrNull()?.let { header.put(ConsumptionLearning.HEADER, it) }
+        // And the other apps' learning's, for a trip another app guides (#114).
+        runCatching { OwnLearning.tripHeader(context, variant) }.getOrNull()?.let { header.put(OwnLearning.HEADER, it) }
         ConsumptionLearning.drainPace()
         lastTickMs = 0L
         lastSaveMs = 0L
@@ -228,8 +230,8 @@ object TripRecorder {
         ownAtMs = nowMs
         val m = own.inputs.model
         // The model and reserve the estimate was made with, as a Maps forecast records what Maps was sent.
-        val sent = TripLog.Sent(own.inputs.reserveWh, m.a, m.c, m.aux.sumOf { it.second }, m.tempC, Mg4EnergyReporter.lastSent?.live)
-        trip.addOwnForecast(percent, StartReserve.sentWh(snap.currentWh, own.inputs.reserveWh), meters, seconds, own.wh, sent)
+        val sent = TripLog.Sent(own.inputs.reserveWh, m.a, m.c, m.aux.sumOf { it.second }, m.tempC, own.inputs.live)
+        trip.addOwnForecast(percent, StartReserve.sentWh(snap.currentWh, own.inputs.reserveWh), meters, seconds, own.wh, sent, own.rawWh)
     }
 
     private fun saveEvery(context: Context): Long =
@@ -263,6 +265,7 @@ object TripRecorder {
         val active = File(dir(context), ACTIVE)
         // New corrections go to Maps now: the next trip's first forecasts are made with them, as its header says.
         if (ConsumptionLearning.onTripEnd(context, trip)) runCatching { Mg4EnergyReporter.resend() }
+        OwnLearning.onTripEnd(context, trip)
         val rejection = trip.rejection()
         if (rejection != null || !(keep ?: App.provide(context).settings.tripRecording)) {
             active.delete()

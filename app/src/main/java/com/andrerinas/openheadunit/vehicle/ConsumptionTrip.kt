@@ -13,6 +13,7 @@ import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_KM
 import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_MOVING_S
 import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_NET_WH
 import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_NEXT_KM
+import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_NEXT_S
 import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_NEXT_WH
 import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_PERCENT
 import com.andrerinas.openheadunit.vehicle.TripLog.Companion.F_RESERVE_WH
@@ -27,8 +28,9 @@ import kotlin.math.exp
  * What one recorded trip tells the consumption learning (study of 13 Dec 2026, A.4): Maps' forecast
  * of the energy to the place the trip ended against the energy the battery really gave, for the
  * whole trip, and for each speed band (town, road, motorway) the stretches between two forecasts of
- * Maps add up to. MG4Link's own model only splits each forecast into its six parts. While another
- * app guides (Waze...), MG4Link's own forecasts take Maps' place (#114): made with Google's losses too.
+ * Maps add up to. MG4Link's own model only splits each forecast into its six parts. The other
+ * apps' learning ([OwnLearning]) measures MG4Link's own forecasts the same way, recorded while
+ * another app guided (#114); it only reads the whole trip.
  */
 object ConsumptionTrip {
 
@@ -37,7 +39,8 @@ object ConsumptionTrip {
 
     /**
      * The trip as seen by the learning: its [measurements] (the speed bands, or the whole trip),
-     * the [whole] trip's own figures for the journal, or why it was left out ([skip]).
+     * the [whole] trip's own figures for the journal (the forecast at the start against the
+     * battery), or why it was left out ([skip]).
      */
     class Result(
         val measurements: List<Measurement>,
@@ -49,6 +52,10 @@ object ConsumptionTrip {
         val tempC: Double?,
         val heated: Boolean,
         val cooled: Boolean,
+        /** MG4Link's own forecasts: the energy the start's forecast gave without the learning (Wh). */
+        val rawPredictedWh: Double? = null,
+        /** MG4Link's own forecasts: the speed mix measured per band of the app's average speed ([mixOf]). */
+        val mix: DoubleArray? = null,
     )
 
     /** Town below this average speed between two forecasts, motorway from [MOTORWAY_KMH]. */
@@ -80,6 +87,9 @@ object ConsumptionTrip {
     const val END_KM = 1.0
     const val END_SHARE = 0.05
 
+    /** The speed mix is measured over this much of the trip left at least, km. */
+    const val MIX_MIN_KM = 10.0
+
     /** Maps' own losses on the road load and on the auxiliaries (bench of 12 Dec 2026). */
     const val GOOGLE_ROAD = 1.08
     const val GOOGLE_AUX = 1.02
@@ -87,12 +97,17 @@ object ConsumptionTrip {
     /**
      * The measurements of [trip], made with what was sent against the base model ([offsets], log
      * per part: ConsumptionLearner.offsets or TODAY) on a battery of [capacityWh] as sent to Maps.
+     *
+     * [own]: from MG4Link's own forecasts, made while another app guided (the other apps' learning,
+     * #114). Its forecasts, worked out at the average speed left, can't be compared stretch by
+     * stretch: each stretch compares instead the model as it was, replayed on how the car was
+     * really driven, with the battery. The forecast at the start is still the journal's [Result.whole].
      */
-    fun measure(trip: TripLog, offsets: DoubleArray, capacityWh: Int, testValues: Boolean = false): Result {
+    fun measure(trip: TripLog, offsets: DoubleArray, capacityWh: Int, testValues: Boolean = false, own: Boolean = false): Result {
         val endKm = trip.totalKm.toDouble()
-        // Maps' forecasts when it sent any, else MG4Link's own while another app guided.
-        val all = trip.mapsForecasts.filter { it.size > TripLog.F_LIVE }
-        val rows = all.filter { !trip.isOwn(it) }.ifEmpty { all }
+        val rows = trip.mapsForecasts.filter { it.size > TripLog.F_LIVE && trip.isOwn(it) == own }
+        var raw: Double? = null
+        var mix: DoubleArray? = null
         fun result(skip: Skip?, measurements: List<Measurement> = emptyList(), whole: Measurement? = null, start: DoubleArray? = null): Result {
             val km = endKm - (start?.get(F_KM) ?: 0.0)
             val fast = trip.segments.sumOf { s -> (TripLog.bucketOf(90f) until s.speedKm.size).sumOf { s.speedKm[it].toDouble() } }
@@ -100,7 +115,7 @@ object ConsumptionTrip {
             val temp = start?.get(F_TEMP)?.takeIf { it != TripLog.NO_TEMP }
             val heated = start != null && trip.totals.heatWs - start[F_HEAT_WS] > 0
             val cooled = start != null && trip.totals.coolWs - start[F_COOL_WS] > 0
-            return Result(measurements, whole, skip, km, if (all > 0) fast / all else 0.0, temp, heated, cooled)
+            return Result(measurements, whole, skip, km, if (all > 0) fast / all else 0.0, temp, heated, cooled, raw, mix)
         }
         if (rows.isEmpty() || trip.typedForecast != null || capacityWh <= 0) return result(Skip.NO_FORECAST)
         if (testValues) return result(Skip.TEST_VALUES)
@@ -139,6 +154,10 @@ object ConsumptionTrip {
             t.heatWs - start[F_HEAT_WS], t.coolWs - start[F_COOL_WS], start[F_RESERVE_WH], offsets)
         val whole = Measurement(predicted, realWhole, shares(wholeParts))
         if (predicted <= 0) return result(Skip.ELSEWHERE, start = start)
+        if (own) {
+            raw = start.getOrNull(TripLog.F_RAW_WH)?.takeIf { it >= 0 }?.let { energy(start)!! - it }
+            mix = mixOf(rows, first, endKm, t.v2Km) { target(it)?.second }
+        }
         // The battery's own measurement against its %: a jump of the gauge (LFP) teaches nothing.
         val measured = t.netAtMoveWh - start[F_NET_WH]
         // A trip this long that the power hardly moved: the power was not read, the gauge did not jump.
@@ -153,6 +172,19 @@ object ConsumptionTrip {
         for (i in first until rows.size - 1) {
             val a = rows[i]
             val b = rows[i + 1]
+            if (own) {
+                // The model as it was at the stretch's start, on what the car did over it.
+                val seconds = b[F_S] - a[F_S]
+                val km = b[F_KM] - a[F_KM]
+                if (!sent(a) || seconds <= 0 || seconds > MAX_STRETCH_S || km <= 0) continue
+                val band = band(km / (seconds / 3600.0))
+                val p = parts(a, km, b[F_V2_KM] - a[F_V2_KM], b[F_MOVING_S] - a[F_MOVING_S], b[F_HEAT_WS] - a[F_HEAT_WS],
+                    b[F_COOL_WS] - a[F_COOL_WS], (a[F_RESERVE_WH] - b[F_RESERVE_WH]).coerceAtLeast(0.0), offsets, replay = true)
+                bandPredicted[band] += replayed(p)
+                bandReal[band] += (b[F_NET_WH] - a[F_NET_WH]) * scale
+                for (k in 0 until PARTS) bandParts[band][k] += p[k]
+                continue
+            }
             val ta = target(a) ?: continue
             val tb = target(b) ?: continue
             val ea = energy(a) ?: continue
@@ -174,8 +206,40 @@ object ConsumptionTrip {
         }
         val bands = (0 until 3).filter { bandPredicted[it] >= MIN_BAND_WH && bandReal[it] >= MIN_BAND_WH }
             .map { Measurement(bandPredicted[it], bandReal[it], shares(bandParts[it]), it) }
-        val measurements = if (bands.size >= MIN_BANDS) bands else listOf(whole)
+        // MG4Link's own: the whole trip replayed too, its own forecast only for the journal.
+        val fallback = if (own) {
+            val replay = parts(start, endKm - start[F_KM], t.v2Km - start[F_V2_KM], t.movingS - start[F_MOVING_S],
+                t.heatWs - start[F_HEAT_WS], t.coolWs - start[F_COOL_WS], start[F_RESERVE_WH], offsets, replay = true)
+            Measurement(replayed(replay), realWhole, shares(replay))
+        } else whole
+        val measurements = if (bands.size >= MIN_BANDS) bands else listOf(fallback)
         return result(null, measurements, whole, start)
+    }
+
+    /** The energy of the model replayed: its parts, the cold one being already in the rolling one. */
+    private fun replayed(parts: DoubleArray): Double = parts.indices.filter { it != ConsumptionLearner.COLD }.sumOf { parts[it] }
+
+    /**
+     * The speed mix of a trip MG4Link forecast itself: from forecasts that knew its end, the first
+     * in each band of the app's average speed to the end ([band]) with [MIX_MIN_KM] still to go, the
+     * mean square speed the car then drove to the end ([endV2Km]: the trip's sum of v² × km) against
+     * that average speed squared. NaN for a band no forecast measured.
+     */
+    internal fun mixOf(rows: List<DoubleArray>, first: Int, endKm: Double, endV2Km: Double, leftKm: (DoubleArray) -> Double?): DoubleArray {
+        val out = DoubleArray(3) { Double.NaN }
+        for (i in first until rows.size) {
+            val f = rows[i]
+            val forecastKm = leftKm(f) ?: continue
+            val left = endKm - f[F_KM]
+            val seconds = f[F_NEXT_S]
+            if (left < MIX_MIN_KM || forecastKm <= 0 || seconds <= 0) continue
+            val average = forecastKm * 1000 / seconds
+            val b = band(average * 3.6)
+            if (!out[b].isNaN()) continue
+            val m = (endV2Km - f[F_V2_KM]) / left / (average * average)
+            if (m.isFinite() && m > 0) out[b] = m
+        }
+        return out
     }
 
     fun band(kmh: Double): Int = when {
@@ -190,11 +254,12 @@ object ConsumptionTrip {
     /**
      * How Maps' forecast over a stretch splits (Wh): rolling (cold included), cold, air, heating,
      * A/C, start reserve, then the electronics, with the model sent at the stretch's start ([f]) and
-     * what that model held against the base ([offsets]).
+     * what that model held against the base ([offsets]). [replay]: the model on what the car really
+     * did, without the live pace correction, which only foresees the driver's speeds.
      */
     internal fun parts(
         f: DoubleArray, km: Double, v2Km: Double, movingS: Double, heatWs: Double, coolWs: Double, reserveWh: Double,
-        offsets: DoubleArray,
+        offsets: DoubleArray, replay: Boolean = false,
     ): DoubleArray {
         val temp = f[F_TEMP].takeIf { it != TripLog.NO_TEMP }?.toFloat() ?: 20f
         val rolling = f[F_A] / Mg4MapsEnergyModel.DRIVETRAIN * km * GOOGLE_ROAD / 3.6
@@ -202,7 +267,8 @@ object ConsumptionTrip {
         val surcharge = 1.0 / Mg4MapsEnergyModel.coldFactor(temp) - 1.0
         val cold = exp(offsets[ConsumptionLearner.COLD]) * surcharge
         val coldPart = rolling * cold / (1.0 + cold)
-        val air = f[F_C] / Mg4MapsEnergyModel.DRIVETRAIN * v2Km * GOOGLE_ROAD / 3.6
+        val live = if (replay) f[TripLog.F_LIVE].takeIf { it > 0 } ?: 1.0 else 1.0
+        val air = f[F_C] / live / Mg4MapsEnergyModel.DRIVETRAIN * v2Km * GOOGLE_ROAD / 3.6
         val heat = heatWs * exp(offsets[ConsumptionLearner.HEAT]) * GOOGLE_AUX / 3600.0
         val cool = coolWs * exp(offsets[ConsumptionLearner.COOL]) * GOOGLE_AUX / 3600.0
         val electronics = Mg4MapsEnergyModel.ELECTRONICS_W * movingS * GOOGLE_AUX / 3600.0

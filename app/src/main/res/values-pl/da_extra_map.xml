@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Rozmiar dodatkowej mapy</string>
     <string name="dset_cluster_map_size_summary">Niżej: mniejsze panele i tekst, więcej widocznej mapy. 120 i 160 dpi są najostrzejsze. Ustawiane osobno dla zestawu wskaźników i innej aplikacji. Od następnego połączenia.</string>
     <string name="dset_cluster_arrival">Bateria po dotarciu</string>
-    <string name="dset_cluster_arrival_summary">Dodaje do dodatkowej mapy przewidywany poziom baterii na następnym postoju: prognozę Google Maps, jeśli Maps ją przesłało, w przeciwnym razie szacunek MG4Link z modelu zużycia, który wysyła do Maps.</string>
+    <string name="dset_cluster_arrival_summary">Dodaje do dodatkowej mapy przewidywany poziom baterii na następnym postoju: własną prognozę Google Maps, jeśli Maps ją przesłało, w przeciwnym razie własne oszacowanie MG4Link, poprawione przez naukę dla innych aplikacji.</string>
     <string name="dset_cluster_guidance">Rozszerzona nawigacja na zestawie wskaźników</string>
     <string name="dset_cluster_guidance_summary">Zamiast strzałek samochodu: następny skręt, następny postój na ładowanie w Maps z poziomami baterii i godzinami oraz cel podróży. Niedostępne przy dodatkowej mapie na zestawie wskaźników.</string>
     <string name="cluster_guidance_destination">Cel</string>

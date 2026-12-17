@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Verbruik leren</string>
-    <string name="learn_option">Leren van mijn begeleide ritten</string>
-    <string name="learn_option_summary">Vergelijkt de door Maps voorspelde accu bij aankomst met de echte en corrigeert het model beetje bij beetje. Met een andere app (Waze…) wordt in plaats daarvan de eigen voorspelling van MG4Link vergeleken.</string>
+    <string name="learn_option">Leren van mijn door Maps begeleide ritten</string>
+    <string name="learn_option_summary">Vergelijkt de door Maps voorspelde accu bij aankomst met de echte en corrigeert beetje bij beetje de beschrijving van de auto die naar Maps gaat.</string>
     <string name="learn_state">Status</string>
     <string name="learn_state_active">Actief</string>
     <string name="learn_state_observing">Observatie %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Airco</string>
     <string name="learn_reserve">Startreserve</string>
     <string name="learn_coef_summary">Onzekerheid ±%1$d%% · ritten: %2$d</string>
-    <string name="learn_coef_few">Onzekerheid ±%1$d%% · weinig gegevens</string>
-    <string name="learn_coef_none">Onzekerheid ±%1$d%% · geen gegevens</string>
     <string name="learn_rolling_detail">Banden en weg: het deel van het verbruik dat met de afstand meegaat, ongeacht de snelheid.</string>
     <string name="learn_cold_detail">Het extra rolverbruik bij kou (banden, oliën, accu), onder 20 °C.</string>
     <string name="learn_air_detail">Luchtweerstand: het deel dat met het kwadraat van de snelheid groeit, het grootst op de snelweg.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Meestal %1$s ten opzichte van Google. Nu %2$s, verstuurde luchtweerstand %3$s</string>
     <string name="learn_pace_usual">Meestal %1$s ten opzichte van Google. Gemeten op snelle wegen tijdens navigatie.</string>
     <string name="learn_pace_none">Gemeten op snelle wegen tijdens navigatie. Nog niet bekend.</string>
-    <string name="learn_actions">Ritten en coëfficiënten</string>
-    <string name="learn_actions_summary">Bevriezen behoudt de coëfficiënten zonder verder te leren. Herstellen zet alles terug op ×1.</string>
-    <string name="learn_detail">Details</string>
     <string name="learn_freeze">Bevriezen</string>
     <string name="learn_resume">Hervatten</string>
     <string name="learn_reset">Herstellen</string>
@@ -62,10 +56,43 @@
     <string name="learn_out_test">weggelaten: testwaarden</string>
     <string name="learn_out_elsewhere">weggelaten: geen voorspelling voor het eindpunt</string>
     <string name="learn_share">Leergegevens delen</string>
-    <string name="learn_share_summary">Auto, accu, coëfficiënten, kilometers en temperaturen, zonder persoonlijke gegevens: om op GitHub te plaatsen en het startmodel van elke MG4-versie te verbeteren.</string>
     <string name="learn_export">Exporteren</string>
     <string name="learn_share_copied">Leergegevens gekopieerd</string>
     <string name="learn_out_no_power">weggelaten: accuvermogen niet gelezen</string>
     <string name="learn_out_other_version">weggelaten: andere MG4-versie gelezen</string>
     <string name="learn_note_unreadable">leerbestand onleesbaar: opnieuw begonnen</string>
+    <string name="learn_section_maps">Leren voor Google Maps</string>
+    <string name="learn_section_other">Leren voor andere apps</string>
+    <string name="learn_other_option">Leren van mijn door een andere app begeleide ritten</string>
+    <string name="learn_other_option_summary">Met Waze of een andere app die geen voorspelling stuurt, berekent MG4Link zelf de accu bij aankomst (extra kaart, MG4Dash). Het vergelijkt die met de echte en corrigeert hem. Er gaat niets naar Maps.</string>
+    <string name="learn_details">Details</string>
+    <string name="learn_close">Sluiten</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · %2$d rit · %3$s km</item>
+        <item quantity="other">%1$s · %2$d ritten · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · gemiddeld verschil bij aankomst %2$s</string>
+    <string name="learn_line_none">%1$s · nog geen rit geleerd</string>
+    <string name="learn_coef_short">±%1$d%% · %2$d ritten</string>
+    <string name="learn_coef_short_few">±%1$d%% · weinig gegevens</string>
+    <string name="learn_coef_short_none">±%1$d%% · geen gegevens</string>
+    <string name="learn_other_state_none">Nog geen rit geleerd. De eerste %1$d worden alleen geobserveerd: tot dan wordt de voorspelling van MG4Link niet gecorrigeerd.</string>
+    <string name="learn_other_accuracy">Nauwkeurigheid van de MG4Link-voorspelling</string>
+    <string name="learn_other_accuracy_summary">Gemiddeld verschil bij aankomst over de laatste %1$d ritten (echt min voorspeld). Zonder leren: %2$s</string>
+    <string name="learn_other_pace_summary">Meestal %1$s ten opzichte van de reistijd van de app. Nu %2$s, luchtweerstand %3$s</string>
+    <string name="learn_other_pace_usual">Meestal %1$s ten opzichte van de reistijd van de app. Gemeten op snelle wegen tijdens navigatie.</string>
+    <string name="learn_other_reset_confirm">Alle coëfficiënten en de snelheidsmix gaan terug naar ×1, en de geleerde ritten en het gebruikelijke tempo worden gewist.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Opgeteld bij het verbruik dat MG4Link voorspelt, in plaats van de 5% van het basismodel.</string>
+    <string name="learn_other_state_check_summary">De correcties zijn buiten de veiligheidsgrenzen geraakt: de voorspelling van MG4Link wordt niet meer gecorrigeerd. Herstellen om opnieuw te beginnen.</string>
+    <string name="learn_heat_detail_other">Het verwarmingsvermogen in de klimaattabel van MG4Link, onder 20 °C.</string>
+    <string name="learn_cool_detail_other">Het vermogen van de airco in de klimaattabel van MG4Link, boven 20 °C.</string>
+    <string name="learn_mix">Snelheidsmix</string>
+    <string name="learn_mix_summary">Onder 60 km/h %1$s · 60 tot 100 %2$s · boven 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link krijgt van de app alleen de resterende afstand en tijd en berekent de luchtweerstand dus bij de gemiddelde snelheid. Een route die stad en snelle wegen afwisselt, of stops heeft, verbruikt meer dan dat gemiddelde doet vermoeden. Deze factor wordt rit na rit geleerd voor elk bereik van de voorspelde gemiddelde snelheid en vermenigvuldigt het deel van de luchtweerstand. Hij gaat nooit naar Maps.</string>
+    <string name="learn_mix_band_low">Onder 60 km/h</string>
+    <string name="learn_mix_band_mid">60 tot 100 km/h</string>
+    <string name="learn_mix_band_high">Boven 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · ritten: %3$d</string>
+    <string name="learn_mix_bounds">Blijft tussen %1$s en %2$s.</string>
 </resources>

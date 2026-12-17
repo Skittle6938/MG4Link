@@ -100,6 +100,8 @@
     <style name="DialogBodyText" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:textColor">@color/da_muted</item>
         <item name="android:textSize">24sp</item>
+        <!-- Material's 20sp line height is for its 14sp text: with ours, the lines overlapped. -->
+        <item name="lineHeight">32sp</item>
     </style>
     <style name="DialogButton.Negative" parent="DialogButton.Positive" />
     <style name="DialogWindowTitle" parent="android:Widget.TextView">

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">تعلّم الاستهلاك</string>
-    <string name="learn_option">التعلّم من رحلاتي الموجّهة</string>
-    <string name="learn_option_summary">يقارن البطارية عند الوصول التي توقعتها Maps بالبطارية الفعلية، ويصحّح النموذج شيئًا فشيئًا. مع تطبيق آخر (Waze…) تُقارَن توقعات MG4Link نفسها بدلًا منها.</string>
+    <string name="learn_option">التعلّم من رحلاتي الموجّهة بواسطة Maps</string>
+    <string name="learn_option_summary">يقارن البطارية عند الوصول التي توقعتها Maps بالبطارية الفعلية، ويصحّح شيئًا فشيئًا وصف السيارة المُرسَل إلى Maps.</string>
     <string name="learn_state">الحالة</string>
     <string name="learn_state_active">نشط</string>
     <string name="learn_state_observing">مراقبة %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">التكييف</string>
     <string name="learn_reserve">احتياطي الانطلاق</string>
     <string name="learn_coef_summary">هامش الخطأ ±%1$d%% · الرحلات: %2$d</string>
-    <string name="learn_coef_few">هامش الخطأ ±%1$d%% · بيانات قليلة</string>
-    <string name="learn_coef_none">هامش الخطأ ±%1$d%% · لا بيانات</string>
     <string name="learn_rolling_detail">الإطارات والطريق: جزء الاستهلاك الذي يتبع المسافة مهما كانت السرعة.</string>
     <string name="learn_cold_detail">الاستهلاك الإضافي للدحرجة في البرد (الإطارات والزيوت والبطارية)، تحت 20 °C.</string>
     <string name="learn_air_detail">مقاومة الهواء: الجزء الذي يزداد مع مربع السرعة، وهو الأكبر على الطريق السريع.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">عادةً %1$s مقارنةً بـ Google. الآن %2$s، ومقاومة الهواء المُرسَلة %3$s</string>
     <string name="learn_pace_usual">عادةً %1$s مقارنةً بـ Google. تُقاس على الطرق السريعة أثناء التوجيه.</string>
     <string name="learn_pace_none">تُقاس على الطرق السريعة أثناء التوجيه. غير معروفة بعد.</string>
-    <string name="learn_actions">الرحلات والمعاملات</string>
-    <string name="learn_actions_summary">«تجميد» يحتفظ بالمعاملات دون مزيد من التعلّم. «إعادة الضبط» تُرجع كل شيء إلى ×1.</string>
-    <string name="learn_detail">التفاصيل</string>
     <string name="learn_freeze">تجميد</string>
     <string name="learn_resume">استئناف</string>
     <string name="learn_reset">إعادة الضبط</string>
@@ -62,10 +56,47 @@
     <string name="learn_out_test">مستبعدة: قيم اختبار</string>
     <string name="learn_out_elsewhere">مستبعدة: لا توقع لمكان الوصول</string>
     <string name="learn_share">مشاركة التعلّم</string>
-    <string name="learn_share_summary">السيارة والبطارية والمعاملات والمسافة ودرجات الحرارة، بدون بيانات شخصية: لنشرها على GitHub وتحسين نموذج البداية لكل إصدار من MG4.</string>
     <string name="learn_export">تصدير</string>
     <string name="learn_share_copied">تم نسخ بيانات التعلّم</string>
     <string name="learn_out_no_power">مستبعدة: لم تُقرأ قدرة البطارية</string>
     <string name="learn_out_other_version">مستبعدة: قُرئ إصدار آخر من MG4</string>
     <string name="learn_note_unreadable">ملف التعلّم غير مقروء: بدأ التعلّم من جديد</string>
+    <string name="learn_section_maps">التعلّم لـ Google Maps</string>
+    <string name="learn_section_other">التعلّم للتطبيقات الأخرى</string>
+    <string name="learn_other_option">التعلّم من رحلاتي الموجّهة بواسطة تطبيق آخر</string>
+    <string name="learn_other_option_summary">مع Waze أو أي تطبيق لا يرسل توقعًا، يحسب MG4Link بنفسه البطارية عند الوصول (الخريطة الإضافية، MG4Dash). ثم يقارنها بالبطارية الفعلية ويصحّحها. لا يُرسَل شيء إلى Maps.</string>
+    <string name="learn_details">التفاصيل</string>
+    <string name="learn_close">إغلاق</string>
+    <plurals name="learn_line">
+        <item quantity="zero">%1$s · الرحلات: %2$d · %3$s km</item>
+        <item quantity="one">%1$s · الرحلات: %2$d · %3$s km</item>
+        <item quantity="two">%1$s · الرحلات: %2$d · %3$s km</item>
+        <item quantity="few">%1$s · الرحلات: %2$d · %3$s km</item>
+        <item quantity="many">%1$s · الرحلات: %2$d · %3$s km</item>
+        <item quantity="other">%1$s · الرحلات: %2$d · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · متوسط الفرق عند الوصول: %2$s</string>
+    <string name="learn_line_none">%1$s · لم تُتعلَّم أي رحلة بعد</string>
+    <string name="learn_coef_short">±%1$d%% · الرحلات: %2$d</string>
+    <string name="learn_coef_short_few">±%1$d%% · بيانات قليلة</string>
+    <string name="learn_coef_short_none">±%1$d%% · لا بيانات</string>
+    <string name="learn_other_state_none">لم تُتعلَّم أي رحلة بعد. الرحلات الأولى (%1$d) للمراقبة فقط: لا يُصحَّح توقع MG4Link حتى ذلك الحين.</string>
+    <string name="learn_other_accuracy">دقة توقع MG4Link</string>
+    <string name="learn_other_accuracy_summary">متوسط الفرق عند الوصول في آخر الرحلات (%1$d): الفعلي ناقص المتوقع. دون تعلّم: %2$s</string>
+    <string name="learn_other_pace_summary">عادةً %1$s مقارنةً بوقت التطبيق. الآن %2$s، ومقاومة الهواء %3$s</string>
+    <string name="learn_other_pace_usual">عادةً %1$s مقارنةً بوقت التطبيق. تُقاس على الطرق السريعة أثناء التوجيه.</string>
+    <string name="learn_other_reset_confirm">تعود كل المعاملات ومزيج السرعات إلى ×1، وتُمحى الرحلات المتعلَّمة والوتيرة المعتادة.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">يُضاف إلى الاستهلاك الذي يتوقعه MG4Link، بدلًا من 5% في النموذج الأساسي.</string>
+    <string name="learn_other_state_check_summary">تجاوزت التصحيحات حدود الأمان: لم يعد توقع MG4Link يُصحَّح. للبدء من جديد تلزم إعادة الضبط.</string>
+    <string name="learn_heat_detail_other">قدرة التدفئة في جدول المناخ الخاص بـ MG4Link، تحت 20 °C.</string>
+    <string name="learn_cool_detail_other">قدرة التكييف في جدول المناخ الخاص بـ MG4Link، فوق 20 °C.</string>
+    <string name="learn_mix">مزيج السرعات</string>
+    <string name="learn_mix_summary">أقل من 60 km/h %1$s · من 60 إلى 100 %2$s · أكثر من 100 %3$s</string>
+    <string name="learn_mix_detail">لا يتلقى MG4Link من التطبيق إلا المسافة والوقت المتبقيين، لذا يحسب مقاومة الهواء على أساس السرعة المتوسطة. المسار الذي يمزج بين المدينة والطرق السريعة، أو فيه توقفات، يستهلك أكثر مما يُظهره هذا المتوسط. يُتعلَّم هذا المعامل رحلةً بعد رحلة لكل نطاق من السرعة المتوسطة المتوقعة، ويُضرب فيه جزء مقاومة الهواء. لا يُرسَل أبدًا إلى Maps.</string>
+    <string name="learn_mix_band_low">أقل من 60 km/h</string>
+    <string name="learn_mix_band_mid">من 60 إلى 100 km/h</string>
+    <string name="learn_mix_band_high">أكثر من 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · الرحلات: %3$d</string>
+    <string name="learn_mix_bounds">يبقى بين %1$s و%2$s.</string>
 </resources>

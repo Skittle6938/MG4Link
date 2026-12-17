@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">დამატებითი რუკის ზომა</string>
     <string name="dset_cluster_map_size_summary">ნაკლები: უფრო პატარა პანელები და ტექსტი, მეტი რუკა ჩანს. 120 და 160 dpi ყველაზე მკვეთრია. ცალკე ეყენება პანელისთვის და სხვა აპისთვის. შემდეგი დაკავშირებიდან.</string>
     <string name="dset_cluster_arrival">ბატარეა ჩასვლისას</string>
-    <string name="dset_cluster_arrival_summary">დამატებით რუკას უმატებს მოსალოდნელ ბატარეას შემდეგ გაჩერებაზე: Google Maps-ის საკუთარ პროგნოზს, თუ Maps-მა გამოგზავნა, თორემ MG4Link-ის შეფასებას მოხმარების მოდელით, რომელსაც ის Maps-ს უგზავნის.</string>
+    <string name="dset_cluster_arrival_summary">დამატებით რუკას უმატებს მოსალოდნელ ბატარეას შემდეგ გაჩერებაზე: Google Maps-ის საკუთარ პროგნოზს, თუ Maps-მა გამოგზავნა, თორემ MG4Link-ის საკუთარ შეფასებას, რომელსაც სხვა აპებისთვის სწავლა ასწორებს.</string>
     <string name="dset_cluster_guidance">გაფართოებული ნავიგაცია პანელზე</string>
     <string name="dset_cluster_guidance_summary">მანქანის ისრების ნაცვლად: შემდეგი მოხვევა, Maps-ის შემდეგი დატენვის გაჩერება ბატარეებითა და დროებით, და დანიშნულების ადგილი. არა პანელზე დამატებით რუკასთან ერთად.</string>
     <string name="cluster_guidance_destination">დანიშნულების ადგილი</string>

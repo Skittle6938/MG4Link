@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Aprendizaje del consumo</string>
-    <string name="learn_option">Aprender de mis viajes guiados</string>
-    <string name="learn_option_summary">Compara la batería a la llegada prevista por Maps con la real y corrige el modelo poco a poco. Con otra app (Waze…), se compara en su lugar la previsión propia de MG4Link.</string>
+    <string name="learn_option">Aprender de mis viajes guiados por Maps</string>
+    <string name="learn_option_summary">Compara la batería a la llegada prevista por Maps con la real y corrige poco a poco la descripción del coche enviada a Maps.</string>
     <string name="learn_state">Estado</string>
     <string name="learn_state_active">Activo</string>
     <string name="learn_state_observing">Observación %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Aire acondicionado</string>
     <string name="learn_reserve">Reserva de salida</string>
     <string name="learn_coef_summary">Confianza ±%1$d %% · viajes: %2$d</string>
-    <string name="learn_coef_few">Confianza ±%1$d %% · pocos datos</string>
-    <string name="learn_coef_none">Confianza ±%1$d %% · sin datos</string>
     <string name="learn_rolling_detail">Neumáticos y carretera: la parte del consumo que sigue a la distancia, sea cual sea la velocidad.</string>
     <string name="learn_cold_detail">El consumo extra de rodadura con frío (neumáticos, aceites, batería), por debajo de 20 °C.</string>
     <string name="learn_air_detail">Resistencia del aire: la parte que crece con el cuadrado de la velocidad, la mayor en autopista.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Normalmente %1$s respecto a Google. Ahora %2$s, resistencia del aire enviada %3$s</string>
     <string name="learn_pace_usual">Normalmente %1$s respecto a Google. Medido en vías rápidas durante el guiado.</string>
     <string name="learn_pace_none">Medido en vías rápidas durante el guiado. Todavía desconocido.</string>
-    <string name="learn_actions">Viajes y coeficientes</string>
-    <string name="learn_actions_summary">Congelar conserva los coeficientes sin aprender más. Restablecer devuelve todo a ×1.</string>
-    <string name="learn_detail">Detalle</string>
     <string name="learn_freeze">Congelar</string>
     <string name="learn_resume">Reanudar</string>
     <string name="learn_reset">Restablecer</string>
@@ -62,10 +56,43 @@
     <string name="learn_out_test">descartado: valores de prueba</string>
     <string name="learn_out_elsewhere">descartado: sin previsión para la llegada</string>
     <string name="learn_share">Compartir el aprendizaje</string>
-    <string name="learn_share_summary">Coche, batería, coeficientes, kilómetros y temperaturas, sin datos personales: para publicar en GitHub y mejorar el modelo inicial de cada versión del MG4.</string>
     <string name="learn_export">Exportar</string>
     <string name="learn_share_copied">Datos de aprendizaje copiados</string>
     <string name="learn_out_no_power">descartado: no se ha leído la potencia de la batería</string>
     <string name="learn_out_other_version">descartado: se ha leído otra versión del MG4</string>
     <string name="learn_note_unreadable">archivo de aprendizaje ilegible: aprendizaje reiniciado</string>
+    <string name="learn_section_maps">Aprendizaje para Google Maps</string>
+    <string name="learn_section_other">Aprendizaje para otras apps</string>
+    <string name="learn_other_option">Aprender de mis viajes guiados por otra app</string>
+    <string name="learn_other_option_summary">Con Waze o cualquier app que no envíe previsión, MG4Link calcula por sí mismo la batería a la llegada (mapa adicional, MG4Dash). La compara con la real y la corrige. No se envía nada a Maps.</string>
+    <string name="learn_details">Detalles</string>
+    <string name="learn_close">Cerrar</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · %2$d viaje · %3$s km</item>
+        <item quantity="other">%1$s · %2$d viajes · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · desviación media a la llegada %2$s</string>
+    <string name="learn_line_none">%1$s · todavía no hay viajes aprendidos</string>
+    <string name="learn_coef_short">±%1$d %% · %2$d viajes</string>
+    <string name="learn_coef_short_few">±%1$d %% · pocos datos</string>
+    <string name="learn_coef_short_none">±%1$d %% · sin datos</string>
+    <string name="learn_other_state_none">Todavía no hay viajes aprendidos. Los %1$d primeros solo se observan: hasta entonces no se corrige la previsión de MG4Link.</string>
+    <string name="learn_other_accuracy">Precisión de la previsión de MG4Link</string>
+    <string name="learn_other_accuracy_summary">Desviación media a la llegada en los últimos %1$d viajes (real menos prevista). Sin aprendizaje: %2$s</string>
+    <string name="learn_other_pace_summary">Normalmente %1$s respecto al tiempo de la app. Ahora %2$s, resistencia del aire %3$s</string>
+    <string name="learn_other_pace_usual">Normalmente %1$s respecto al tiempo de la app. Medido en vías rápidas durante el guiado.</string>
+    <string name="learn_other_reset_confirm">Todos los coeficientes y la mezcla de velocidades vuelven a ×1, y se borran los viajes aprendidos y el ritmo habitual.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Se suma al consumo que prevé MG4Link, en lugar del 5 % del modelo base.</string>
+    <string name="learn_other_state_check_summary">Las correcciones han superado los límites de seguridad: la previsión de MG4Link ya no se corrige. Restablecer para volver a empezar.</string>
+    <string name="learn_heat_detail_other">La potencia de calefacción en la tabla de climatización de MG4Link, por debajo de 20 °C.</string>
+    <string name="learn_cool_detail_other">La potencia del aire acondicionado en la tabla de climatización de MG4Link, por encima de 20 °C.</string>
+    <string name="learn_mix">Mezcla de velocidades</string>
+    <string name="learn_mix_summary">Menos de 60 km/h %1$s · de 60 a 100 %2$s · más de 100 %3$s</string>
+    <string name="learn_mix_detail">MG4Link solo recibe de la app la distancia y el tiempo restantes, así que calcula la resistencia del aire a la velocidad media. Una ruta que combina ciudad y vías rápidas, o que tiene paradas, consume más de lo que deja ver esa media. Este factor, aprendido viaje tras viaje para cada franja de velocidad media prevista, multiplica la parte de la resistencia del aire. Nunca se envía a Maps.</string>
+    <string name="learn_mix_band_low">Menos de 60 km/h</string>
+    <string name="learn_mix_band_mid">De 60 a 100 km/h</string>
+    <string name="learn_mix_band_high">Más de 100 km/h</string>
+    <string name="learn_mix_line">%1$s: %2$s · viajes: %3$d</string>
+    <string name="learn_mix_bounds">Se mantiene entre %1$s y %2$s.</string>
 </resources>

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="learn_section">Tüketim öğrenimi</string>
-    <string name="learn_option">Yönlendirmeli yolculuklarımdan öğren</string>
-    <string name="learn_option_summary">Maps\'in öngördüğü varış bataryasını gerçek değerle karşılaştırır ve modeli azar azar düzeltir. Başka bir uygulamayla (Waze…) bunun yerine MG4Link\'in kendi tahmini karşılaştırılır.</string>
+    <string name="learn_option">Maps ile yönlendirilen yolculuklarımdan öğren</string>
+    <string name="learn_option_summary">Maps\'in öngördüğü varış bataryasını gerçek değerle karşılaştırır ve Maps\'e gönderilen araç tanımını azar azar düzeltir.</string>
     <string name="learn_state">Durum</string>
     <string name="learn_state_active">Etkin</string>
     <string name="learn_state_observing">Gözlem %1$d/%2$d</string>
@@ -25,8 +24,6 @@
     <string name="learn_cool">Klima</string>
     <string name="learn_reserve">Başlangıç rezervi</string>
     <string name="learn_coef_summary">Belirsizlik ±%%%1$d · yolculuk: %2$d</string>
-    <string name="learn_coef_few">Belirsizlik ±%%%1$d · az veri</string>
-    <string name="learn_coef_none">Belirsizlik ±%%%1$d · veri yok</string>
     <string name="learn_rolling_detail">Lastikler ve yol: tüketimin, hız ne olursa olsun mesafeyle artan kısmı.</string>
     <string name="learn_cold_detail">Soğukta ek yuvarlanma tüketimi (lastikler, yağlar, batarya), 20 °C altında.</string>
     <string name="learn_air_detail">Hava direnci: hızın karesiyle artan kısım, otoyolda en büyüğü.</string>
@@ -38,9 +35,6 @@
     <string name="learn_pace_summary">Genelde Google\'a göre %1$s. Şu an %2$s, gönderilen hava direnci %3$s</string>
     <string name="learn_pace_usual">Genelde Google\'a göre %1$s. Yönlendirme sırasında hızlı yollarda ölçülür.</string>
     <string name="learn_pace_none">Yönlendirme sırasında hızlı yollarda ölçülür. Henüz bilinmiyor.</string>
-    <string name="learn_actions">Yolculuklar ve katsayılar</string>
-    <string name="learn_actions_summary">“Dondur” katsayıları daha fazla öğrenmeden korur. “Sıfırla” her şeyi ×1\'e döndürür.</string>
-    <string name="learn_detail">Ayrıntılar</string>
     <string name="learn_freeze">Dondur</string>
     <string name="learn_resume">Sürdür</string>
     <string name="learn_reset">Sıfırla</string>
@@ -62,10 +56,43 @@
     <string name="learn_out_test">elendi: test değerleri</string>
     <string name="learn_out_elsewhere">elendi: bitiş yeri için tahmin yok</string>
     <string name="learn_share">Öğrenimi paylaş</string>
-    <string name="learn_share_summary">Araç, batarya, katsayılar, kilometre ve sıcaklıklar, kişisel veri olmadan: her MG4 sürümünün başlangıç modelini iyileştirmek için GitHub’da paylaşın.</string>
     <string name="learn_export">Dışa aktar</string>
     <string name="learn_share_copied">Öğrenim verileri kopyalandı</string>
     <string name="learn_out_no_power">elendi: batarya gücü okunamadı</string>
     <string name="learn_out_other_version">elendi: başka bir MG4 sürümü okundu</string>
     <string name="learn_note_unreadable">öğrenme dosyası okunamadı: baştan başlandı</string>
+    <string name="learn_section_maps">Google Maps için öğrenim</string>
+    <string name="learn_section_other">Diğer uygulamalar için öğrenim</string>
+    <string name="learn_other_option">Başka bir uygulamayla yönlendirilen yolculuklarımdan öğren</string>
+    <string name="learn_other_option_summary">Waze veya tahmin göndermeyen herhangi bir uygulamayla MG4Link varıştaki bataryayı kendisi hesaplar (ek harita, MG4Dash). Bunu gerçek değerle karşılaştırır ve düzeltir. Maps\'e hiçbir şey gönderilmez.</string>
+    <string name="learn_details">Ayrıntılar</string>
+    <string name="learn_close">Kapat</string>
+    <plurals name="learn_line">
+        <item quantity="one">%1$s · %2$d yolculuk · %3$s km</item>
+        <item quantity="other">%1$s · %2$d yolculuk · %3$s km</item>
+    </plurals>
+    <string name="learn_line_gap">%1$s · varışta ortalama fark: %2$s</string>
+    <string name="learn_line_none">%1$s · henüz öğrenilen yolculuk yok</string>
+    <string name="learn_coef_short">±%%%1$d · %2$d yolculuk</string>
+    <string name="learn_coef_short_few">±%%%1$d · az veri</string>
+    <string name="learn_coef_short_none">±%%%1$d · veri yok</string>
+    <string name="learn_other_state_none">Henüz öğrenilen yolculuk yok. İlk %1$d yolculuk yalnızca gözlenir: o zamana kadar MG4Link\'in tahmini düzeltilmez.</string>
+    <string name="learn_other_accuracy">MG4Link tahmininin doğruluğu</string>
+    <string name="learn_other_accuracy_summary">Son %1$d yolculukta varıştaki ortalama fark (gerçek eksi tahmin). Öğrenme olmadan: %2$s</string>
+    <string name="learn_other_pace_summary">Genelde uygulamanın süresine göre %1$s. Şu an %2$s, hava direnci %3$s</string>
+    <string name="learn_other_pace_usual">Genelde uygulamanın süresine göre %1$s. Yönlendirme sırasında hızlı yollarda ölçülür.</string>
+    <string name="learn_other_reset_confirm">Tüm katsayılar ve hız karışımı ×1\'e döner; öğrenilen yolculuklar ve olağan tempo silinir.</string>
+    <string name="learn_journal_gap_other">MG4Link %1$s</string>
+    <string name="learn_other_margin_summary" formatted="false">Temel modelin %5\'i yerine MG4Link\'in öngördüğü tüketime eklenir.</string>
+    <string name="learn_other_state_check_summary">Düzeltmeler güvenlik sınırlarını aştı: MG4Link\'in tahmini artık düzeltilmiyor. Yeniden başlamak için Sıfırla.</string>
+    <string name="learn_heat_detail_other">MG4Link\'in klima tablosundaki ısıtma gücü, 20 °C altında.</string>
+    <string name="learn_cool_detail_other">MG4Link\'in klima tablosundaki klima gücü, 20 °C üstünde.</string>
+    <string name="learn_mix">Hız karışımı</string>
+    <string name="learn_mix_summary">60 km/h altı %1$s · 60 ile 100 arası %2$s · 100 üstü %3$s</string>
+    <string name="learn_mix_detail">MG4Link uygulamadan yalnızca kalan mesafeyi ve süreyi alır, bu yüzden hava direncini ortalama hıza göre hesaplar. Şehir içi ile hızlı yolları karıştıran ya da duraklamalar içeren bir rota, bu ortalamanın gösterdiğinden fazla tüketir. Bu katsayı, öngörülen ortalama hızın her aralığı için yolculuktan yolculuğa öğrenilir ve hava direnci kısmını çarpar. Maps\'e asla gönderilmez.</string>
+    <string name="learn_mix_band_low">60 km/h altı</string>
+    <string name="learn_mix_band_mid">60 ile 100 km/h arası</string>
+    <string name="learn_mix_band_high">100 km/h üstü</string>
+    <string name="learn_mix_line">%1$s: %2$s · %3$d yolculuk</string>
+    <string name="learn_mix_bounds">%1$s ile %2$s arasında tutulur.</string>
 </resources>

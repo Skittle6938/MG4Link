@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Taille de la carte supplémentaire</string>
     <string name="dset_cluster_map_size_summary">Plus bas : panneaux et textes plus petits, plus de carte visible. 120 et 160 dpi sont les plus nets. Réglée à part pour le combiné et pour l\'autre appli. À la prochaine connexion.</string>
     <string name="dset_cluster_arrival">Batterie à l\'arrivée</string>
-    <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire la batterie prévue à la prochaine étape : la prévision de Google Maps quand Maps l\'a envoyée, sinon l\'estimation de MG4Link avec le modèle de consommation qu\'il envoie à Maps.</string>
+    <string name="dset_cluster_arrival_summary">Ajoute sur la carte supplémentaire la batterie prévue à la prochaine étape : la prévision de Google Maps quand Maps l\'a envoyée, sinon l\'estimation de MG4Link, corrigée par l\'apprentissage pour les autres applis.</string>
     <string name="dset_cluster_guidance">Guidage avancé sur le combiné</string>
     <string name="dset_cluster_guidance_summary">À la place des flèches de la voiture : la prochaine manœuvre, la prochaine recharge prévue par Maps avec ses batteries et ses temps, et la destination. Pas en même temps que la carte supplémentaire sur le combiné.</string>
     <string name="cluster_guidance_destination">Destination</string>

@@ -14,7 +14,7 @@
     <string name="dset_cluster_map_size">Dimensione della mappa aggiuntiva</string>
     <string name="dset_cluster_map_size_summary">Valore più basso: pannelli e testo più piccoli, più mappa visibile. 120 e 160 dpi sono i più nitidi. Impostazione separata per il quadro strumenti e per l\'altra app. Dalla prossima connessione.</string>
     <string name="dset_cluster_arrival">Batteria all\'arrivo</string>
-    <string name="dset_cluster_arrival_summary">Aggiunge alla mappa aggiuntiva la batteria prevista alla prossima tappa: la previsione di Google Maps quando Maps l\'ha inviata, altrimenti la stima di MG4Link con il modello di consumo che invia a Maps.</string>
+    <string name="dset_cluster_arrival_summary">Aggiunge alla mappa aggiuntiva la batteria prevista alla prossima tappa: la previsione di Google Maps quando Maps l\'ha inviata, altrimenti la stima calcolata da MG4Link, corretta dall\'apprendimento per altre app.</string>
     <string name="dset_cluster_guidance">Guida avanzata sul quadro strumenti</string>
     <string name="dset_cluster_guidance_summary">Al posto delle frecce dell\'auto: la prossima manovra, la prossima ricarica prevista da Maps con batterie e tempi, e la destinazione. Non insieme alla mappa aggiuntiva sul quadro.</string>
     <string name="cluster_guidance_destination">Destinazione</string>
