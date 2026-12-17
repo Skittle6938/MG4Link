@@ -394,6 +394,43 @@ abstract class GuidedLearning(
         save(context)
     }
 
+    /** For a backup of MG4Link's configuration: the state's file and the journal, as they are written. */
+    @Synchronized
+    fun backup(context: Context): JSONObject = JSONObject()
+        .put("state", ConsumptionLearner.toJson(state(context)).also(::extraToJson))
+        .put("journal", JSONArray().also { a -> journal(context).forEach { a.put(it.toJson()) } })
+
+    /**
+     * What a backup held ([json], from [backup]) in place of what is learned now; null for nothing
+     * learned. Its stamp is moved past the current one: a trip under way teaches nothing. False, and
+     * nothing changed, when its state can't be read.
+     */
+    @Synchronized
+    fun restore(context: Context, json: JSONObject?): Boolean {
+        val stamp = state(context).stamp + 1
+        val saved = json?.optJSONObject("state")
+        val restored = if (saved == null) ConsumptionLearner.State() else ConsumptionLearner.fromJson(saved) ?: return false
+        val entries = json?.optJSONArray("journal")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(Entry::fromJson) } }
+            .orEmpty().takeLast(ConsumptionLearning.JOURNAL_SIZE)
+        val text = JSONObject((saved ?: ConsumptionLearner.toJson(restored)).toString())
+            .put("stamp", maxOf(stamp, restored.stamp + 1)).toString()
+        runCatching {
+            write(File(dir(context), stateFile), text)
+            write(File(dir(context), journalFile), JSONArray().also { a -> entries.forEach { a.put(it.toJson()) } }.toString())
+        }.onFailure {
+            AppLog.w("$TAG $name not restored: ${it.message}")
+            return false
+        }
+        // Read again from the files, as at a start of the app.
+        state = null
+        journal = null
+        pendingNote = null
+        restartExtra()
+        val s = state(context)
+        AppLog.i("$TAG $name restored from a backup: ${s.learned} trips learned, ${entries.size} in the journal")
+        return true
+    }
+
     /** For the tests: forgets what is in memory, as a restart of the app. */
     @Synchronized
     internal open fun forget() {

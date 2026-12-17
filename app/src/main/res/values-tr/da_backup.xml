@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Yedekleme</string>
+    <string name="backup_save">Yapılandırmayı yedekle</string>
+    <string name="backup_save_summary">Ayarlar, her telefonun kendi ayarları ve MG4Link\'in araç hakkında öğrendikleri USB bellekte tek bir dosyada: kaldırma veya sıfırlama sonrasında her şeyi geri getirmek için.</string>
+    <string name="backup_save_button">Yedekle</string>
+    <string name="backup_restore">Yedekten geri yükle</string>
+    <string name="backup_restore_summary">USB bellekteki bir dosyaya kaydedilmiş yapılandırmayı geri getirir. Neyin geri getirileceğini siz seçersiniz.</string>
+    <string name="backup_restore_button">Geri yükle</string>
+    <string name="backup_no_stick">USB bellek bulunamadı: araca bir USB bellek takın.</string>
+    <string name="backup_save_failed">Yedek USB belleğe yazılamadı.</string>
+    <string name="backup_saved_title">Yedek kaydedildi</string>
+    <string name="backup_saved">%1$s dosyası USB bellekte.\n\nBilinen telefonları ve varsa ABRP token\'ını da içerir: bu belleği başkalarına vermeyin.</string>
+    <string name="backup_none">USB bellekte MG4Link yedeği yok (kök dizinde mg4link_backup_….json dosyaları).</string>
+    <string name="backup_pick">Bir yedek seçin</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Yedeği geri yükle</string>
+    <string name="backup_restore_message">%1$s tarihli yedek, MG4Link %2$s ile oluşturuldu. İşaretlenenler, MG4Link\'te şu anda olanların yerini alır.</string>
+    <string name="backup_part_settings">Ayarlar ve telefonlar</string>
+    <string name="backup_part_settings_detail">Tüm ayarlar · kendi ayarları olan telefonlar: %1$d</string>
+    <string name="backup_part_learned">MG4Link\'in araç hakkında öğrendikleri</string>
+    <string name="backup_part_learned_detail">Maps için öğrenilen yolculuklar: %1$d · diğer uygulamalar için: %2$d · batarya ölçümleri: %3$d</string>
+    <string name="backup_restored">Yapılandırma geri yüklendi</string>
+    <string name="backup_restore_failed">Bu dosya okunamadı: bir MG4Link yedeği değil ya da bozuk.</string>
+    <string name="backup_newer">Bu yedek daha yeni bir MG4Link sürümüyle oluşturuldu: önce MG4Link\'i güncelleyin.</string>
+</resources>

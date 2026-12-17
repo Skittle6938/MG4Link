@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">النسخ الاحتياطي</string>
+    <string name="backup_save">نسخ التكوين احتياطيًا</string>
+    <string name="backup_save_summary">الإعدادات، وإعدادات كل هاتف، وما تعلّمه MG4Link عن السيارة، في ملف واحد على ذاكرة USB: لاستعادة كل شيء بعد إزالة التطبيق أو إعادة الضبط.</string>
+    <string name="backup_save_button">نسخ احتياطي</string>
+    <string name="backup_restore">استعادة نسخة احتياطية</string>
+    <string name="backup_restore_summary">يعيد التكوين المحفوظ في ملف على ذاكرة USB. أنت تختار ما يُستعاد.</string>
+    <string name="backup_restore_button">استعادة</string>
+    <string name="backup_no_stick">لم يتم العثور على ذاكرة USB: صِل واحدة بالسيارة.</string>
+    <string name="backup_save_failed">تعذّرت كتابة النسخة الاحتياطية على ذاكرة USB.</string>
+    <string name="backup_saved_title">تم حفظ النسخة الاحتياطية</string>
+    <string name="backup_saved">الملف %1$s على ذاكرة USB.\n\nيحتوي أيضًا على الهواتف المعروفة، ورمز ABRP إن وُجد: احتفظ بهذه الذاكرة لنفسك.</string>
+    <string name="backup_none">لا توجد نسخة احتياطية من MG4Link على ذاكرة USB (ملفات mg4link_backup_….json في جذرها).</string>
+    <string name="backup_pick">اختر نسخة احتياطية</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">استعادة النسخة الاحتياطية</string>
+    <string name="backup_restore_message">نسخة احتياطية بتاريخ %1$s، أُنشئت باستخدام MG4Link %2$s. ما تم تحديده يحلّ محلّ ما لدى MG4Link الآن.</string>
+    <string name="backup_part_settings">الإعدادات والهواتف</string>
+    <string name="backup_part_settings_detail">كل الإعدادات · الهواتف ذات الإعدادات الخاصة: %1$d</string>
+    <string name="backup_part_learned">ما تعلّمه MG4Link عن السيارة</string>
+    <string name="backup_part_learned_detail">الرحلات المتعلَّمة لـ Maps: %1$d · للتطبيقات الأخرى: %2$d · قياسات البطارية: %3$d</string>
+    <string name="backup_restored">تمت استعادة التكوين</string>
+    <string name="backup_restore_failed">تعذّرت قراءة هذا الملف: إما أنه ليس نسخة احتياطية من MG4Link، أو أنه تالف.</string>
+    <string name="backup_newer">أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من MG4Link: حدِّث MG4Link أولًا.</string>
+</resources>

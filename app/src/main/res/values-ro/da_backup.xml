@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Backup</string>
+    <string name="backup_save">Fă backup pentru configurație</string>
+    <string name="backup_save_summary">Setările, cele ale fiecărui telefon și ce a învățat MG4Link despre mașină, într-un singur fișier pe stickul USB: ca să poți pune totul la loc după o dezinstalare sau o resetare.</string>
+    <string name="backup_save_button">Fă backup</string>
+    <string name="backup_restore">Restaurează un backup</string>
+    <string name="backup_restore_summary">Pune la loc configurația salvată într-un fișier de pe stickul USB. Tu alegi ce se pune la loc.</string>
+    <string name="backup_restore_button">Restaurează</string>
+    <string name="backup_no_stick">Nu s-a găsit niciun stick USB: conectează unul la mașină.</string>
+    <string name="backup_save_failed">Backupul nu a putut fi scris pe stickul USB.</string>
+    <string name="backup_saved_title">Backup salvat</string>
+    <string name="backup_saved">Fișierul %1$s de pe stickul USB.\n\nConține de asemenea telefoanele cunoscute și, dacă există, tokenul ABRP: păstrează acest stick doar pentru tine.</string>
+    <string name="backup_none">Nu există niciun backup MG4Link pe stickul USB (fișiere mg4link_backup_….json în rădăcina lui).</string>
+    <string name="backup_pick">Alege un backup</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Restaurează backupul</string>
+    <string name="backup_restore_message">Backup din %1$s, făcut cu MG4Link %2$s. Ce este bifat înlocuiește ce are MG4Link acum.</string>
+    <string name="backup_part_settings">Setări și telefoane</string>
+    <string name="backup_part_settings_detail">Toate setările · telefoane cu setări proprii: %1$d</string>
+    <string name="backup_part_learned">Ce a învățat MG4Link despre mașină</string>
+    <string name="backup_part_learned_detail">Călătorii învățate pentru Maps: %1$d · pentru celelalte aplicații: %2$d · măsurători ale bateriei: %3$d</string>
+    <string name="backup_restored">Configurație restaurată</string>
+    <string name="backup_restore_failed">Acest fișier nu a putut fi citit: nu este un backup MG4Link sau este deteriorat.</string>
+    <string name="backup_newer">Acest backup a fost făcut de o versiune mai nouă de MG4Link: actualizează mai întâi MG4Link.</string>
+</resources>

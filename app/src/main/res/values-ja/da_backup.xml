@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">バックアップ</string>
+    <string name="backup_save">設定をバックアップ</string>
+    <string name="backup_save_summary">設定（スマートフォンごとの設定を含む）と MG4Link が車について学習した内容を、USB メモリの 1 つのファイルに保存します。アンインストールやリセットの後にすべて元に戻せます。</string>
+    <string name="backup_save_button">バックアップ</string>
+    <string name="backup_restore">バックアップを復元</string>
+    <string name="backup_restore_summary">USB メモリのファイルに保存した設定を元に戻します。戻す内容は選べます。</string>
+    <string name="backup_restore_button">復元</string>
+    <string name="backup_no_stick">USB メモリが見つかりません。車に挿してください。</string>
+    <string name="backup_save_failed">バックアップを USB メモリに書き込めませんでした。</string>
+    <string name="backup_saved_title">バックアップを保存しました</string>
+    <string name="backup_saved">USB メモリ上のファイル：%1$s\n\n登録済みのスマートフォンと、ある場合は ABRP トークンも含まれます。この USB メモリは他人に渡さないでください。</string>
+    <string name="backup_none">USB メモリに MG4Link のバックアップがありません（ルートの mg4link_backup_….json ファイル）。</string>
+    <string name="backup_pick">バックアップを選択</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">バックアップの復元</string>
+    <string name="backup_restore_message">%1$s のバックアップ（MG4Link %2$s で作成）。チェックした項目で MG4Link の現在の内容を置き換えます。</string>
+    <string name="backup_part_settings">設定とスマートフォン</string>
+    <string name="backup_part_settings_detail">すべての設定 · 専用の設定があるスマートフォン：%1$d</string>
+    <string name="backup_part_learned">MG4Link が車について学習した内容</string>
+    <string name="backup_part_learned_detail">学習した走行：Maps %1$d · 他のアプリ %2$d · バッテリー測定：%3$d</string>
+    <string name="backup_restored">設定を復元しました</string>
+    <string name="backup_restore_failed">このファイルを読み取れませんでした。MG4Link のバックアップではないか、破損しています。</string>
+    <string name="backup_newer">このバックアップは新しいバージョンの MG4Link で作成されています。先に MG4Link をアップデートしてください。</string>
+</resources>

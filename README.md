@@ -266,6 +266,14 @@ choose the speech engine:
 
 <p align="center"><img src="docs/screenshots/settings_display.png" width="800" alt="Settings, Display tab"></p>
 
+### Backing up the configuration
+*Settings → About → Back up the configuration* writes one dated file (`mg4link_backup_<date>.json`)
+to a USB stick plugged into the car: all the settings, each phone's own settings, and what MG4Link
+learned of the car (both consumption learnings and the battery measurements). *Restore a backup*
+puts it back, for example after installing MG4Link again or resetting its settings, and lets you
+choose the settings, the learning, or both. Recorded trips are not in it. The file also holds the
+known phones and, if you entered one, your ABRP token: keep the stick to yourself.
+
 ### Privacy
 No account, no advertising, no analytics. MG4Link goes online for update checks and for ABRP if
 you turn it on (it sends the car's position and charge). Crash reports stay on the car. Logs can
@@ -309,6 +317,9 @@ Open an [issue](https://github.com/Skittle6938/MG4Link/issues) and add:
 the **Home** button for 20 s. This removes MG4Link and its settings; the original app was never
 deleted and comes back as it was. The same can be done in Android's settings (*Apps → Android Auto →
 Uninstall updates*).
+
+To keep your settings and what MG4Link learned, back them up to a USB stick first (*Settings →
+About → Back up the configuration*): they can be restored after installing MG4Link again.
 
 ## For app developers
 

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">備份</string>
+    <string name="backup_save">備份設定</string>
+    <string name="backup_save_summary">將設定（含每支手機各自的設定）和 MG4Link 學到的車輛資訊存成 USB 隨身碟上的一個檔案：解除安裝或重設後可全部還原。</string>
+    <string name="backup_save_button">備份</string>
+    <string name="backup_restore">還原備份</string>
+    <string name="backup_restore_summary">還原儲存在 USB 隨身碟檔案中的設定。可自行選擇要還原的內容。</string>
+    <string name="backup_restore_button">還原</string>
+    <string name="backup_no_stick">找不到 USB 隨身碟：請將隨身碟插入車輛。</string>
+    <string name="backup_save_failed">無法將備份寫入 USB 隨身碟。</string>
+    <string name="backup_saved_title">備份已儲存</string>
+    <string name="backup_saved">USB 隨身碟上的檔案：%1$s\n\n其中也包含已連線過的手機，以及 ABRP 權杖（若有）：請妥善保管此隨身碟，不要交給他人。</string>
+    <string name="backup_none">USB 隨身碟上沒有 MG4Link 備份（根目錄中的 mg4link_backup_….json 檔案）。</string>
+    <string name="backup_pick">選擇備份</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">還原備份</string>
+    <string name="backup_restore_message">%1$s 的備份，以 MG4Link %2$s 建立。勾選的項目會取代 MG4Link 目前的內容。</string>
+    <string name="backup_part_settings">設定與手機</string>
+    <string name="backup_part_settings_detail">所有設定 · 有專屬設定的手機：%1$d</string>
+    <string name="backup_part_learned">MG4Link 學到的車輛資訊</string>
+    <string name="backup_part_learned_detail">已學習行程：Maps %1$d · 其他 App %2$d · 電池測量：%3$d</string>
+    <string name="backup_restored">設定已還原</string>
+    <string name="backup_restore_failed">無法讀取此檔案：它不是 MG4Link 備份，或已損毀。</string>
+    <string name="backup_newer">此備份由較新版本的 MG4Link 建立：請先更新 MG4Link。</string>
+</resources>

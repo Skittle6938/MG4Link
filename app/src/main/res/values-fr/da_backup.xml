@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Sauvegarde</string>
+    <string name="backup_save">Sauvegarder la configuration</string>
+    <string name="backup_save_summary">Les réglages, ceux de chaque téléphone et ce que MG4Link a appris de la voiture, dans un fichier sur la clé USB : pour tout remettre après une désinstallation ou une réinitialisation.</string>
+    <string name="backup_save_button">Sauvegarder</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_restore_summary">Remet la configuration enregistrée dans un fichier de la clé USB. Vous choisissez ce qui est remis.</string>
+    <string name="backup_restore_button">Restaurer</string>
+    <string name="backup_no_stick">Aucune clé USB trouvée : branchez-en une sur la voiture.</string>
+    <string name="backup_save_failed">La sauvegarde n\'a pas pu être écrite sur la clé USB.</string>
+    <string name="backup_saved_title">Sauvegarde enregistrée</string>
+    <string name="backup_saved">Fichier %1$s sur la clé USB.\n\nIl contient aussi les téléphones connus et, s\'il y en a un, le jeton ABRP : gardez cette clé pour vous.</string>
+    <string name="backup_none">Aucune sauvegarde de MG4Link sur la clé USB (fichiers mg4link_backup_….json à sa racine).</string>
+    <string name="backup_pick">Choisir une sauvegarde</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Restaurer la sauvegarde</string>
+    <string name="backup_restore_message">Sauvegarde du %1$s, faite avec MG4Link %2$s. Ce qui est coché remplace ce que MG4Link a maintenant.</string>
+    <string name="backup_part_settings">Réglages et téléphones</string>
+    <string name="backup_part_settings_detail">Tous les réglages · téléphones avec leurs propres réglages : %1$d</string>
+    <string name="backup_part_learned">Ce que MG4Link a appris de la voiture</string>
+    <string name="backup_part_learned_detail">Trajets appris pour Maps : %1$d · pour les autres applis : %2$d · mesures de la batterie : %3$d</string>
+    <string name="backup_restored">Configuration restaurée</string>
+    <string name="backup_restore_failed">Ce fichier n\'a pas pu être lu : ce n\'est pas une sauvegarde de MG4Link, ou il est abîmé.</string>
+    <string name="backup_newer">Cette sauvegarde vient d\'une version plus récente de MG4Link : mettez d\'abord MG4Link à jour.</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Резервне копіювання</string>
+    <string name="backup_save">Зберегти конфігурацію</string>
+    <string name="backup_save_summary">Загальні налаштування, налаштування кожного телефону й те, що MG4Link дізнався про автомобіль, — в одному файлі на USB-накопичувачі, щоб усе повернути після видалення застосунку або скидання.</string>
+    <string name="backup_save_button">Зберегти</string>
+    <string name="backup_restore">Відновити резервну копію</string>
+    <string name="backup_restore_summary">Повертає конфігурацію, збережену у файлі на USB-накопичувачі. Ви самі вибираєте, що повернути.</string>
+    <string name="backup_restore_button">Відновити</string>
+    <string name="backup_no_stick">USB-накопичувач не знайдено: під\'єднайте його до автомобіля.</string>
+    <string name="backup_save_failed">Не вдалося записати резервну копію на USB-накопичувач.</string>
+    <string name="backup_saved_title">Резервну копію збережено</string>
+    <string name="backup_saved">Файл %1$s на USB-накопичувачі.\n\nУ ньому також зберігаються відомі телефони й токен ABRP, якщо він є: не передавайте цей накопичувач іншим.</string>
+    <string name="backup_none">На USB-накопичувачі немає резервної копії MG4Link (файли mg4link_backup_….json у корені).</string>
+    <string name="backup_pick">Виберіть резервну копію</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Відновлення резервної копії</string>
+    <string name="backup_restore_message">Резервна копія від %1$s, створена в MG4Link %2$s. Позначене замінить те, що зараз є в MG4Link.</string>
+    <string name="backup_part_settings">Налаштування й телефони</string>
+    <string name="backup_part_settings_detail">Усі налаштування · телефони з власними налаштуваннями: %1$d</string>
+    <string name="backup_part_learned">Що MG4Link дізнався про автомобіль</string>
+    <string name="backup_part_learned_detail">Враховано поїздок для Maps: %1$d · для інших застосунків: %2$d · вимірювань батареї: %3$d</string>
+    <string name="backup_restored">Конфігурацію відновлено</string>
+    <string name="backup_restore_failed">Не вдалося прочитати цей файл: це не резервна копія MG4Link, або його пошкоджено.</string>
+    <string name="backup_newer">Цю резервну копію створено новішою версією MG4Link: спершу оновіть MG4Link.</string>
+</resources>

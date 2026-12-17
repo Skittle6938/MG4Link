@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Záloha</string>
+    <string name="backup_save">Zálohovat konfiguraci</string>
+    <string name="backup_save_summary">Nastavení, vlastní nastavení každého telefonu a to, co se MG4Link naučil o voze, v jednom souboru na USB disku: abyste mohli vše vrátit po odinstalaci nebo resetu.</string>
+    <string name="backup_save_button">Zálohovat</string>
+    <string name="backup_restore">Obnovit zálohu</string>
+    <string name="backup_restore_summary">Vrátí konfiguraci uloženou v souboru na USB disku. Sami vyberete, co se vrátí.</string>
+    <string name="backup_restore_button">Obnovit</string>
+    <string name="backup_no_stick">Nebyl nalezen žádný USB disk: připojte ho k vozu.</string>
+    <string name="backup_save_failed">Zálohu se nepodařilo zapsat na USB disk.</string>
+    <string name="backup_saved_title">Záloha uložena</string>
+    <string name="backup_saved">Soubor %1$s na USB disku.\n\nObsahuje také známé telefony a případně token ABRP: tento USB disk si nechte pro sebe.</string>
+    <string name="backup_none">Na USB disku není žádná záloha MG4Link (soubory mg4link_backup_….json v kořenové složce).</string>
+    <string name="backup_pick">Vyberte zálohu</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Obnovit zálohu</string>
+    <string name="backup_restore_message">Záloha z %1$s, vytvořená v MG4Link %2$s. Zaškrtnuté položky nahradí to, co má MG4Link teď.</string>
+    <string name="backup_part_settings">Nastavení a telefony</string>
+    <string name="backup_part_settings_detail">Všechna nastavení · telefony s vlastním nastavením: %1$d</string>
+    <string name="backup_part_learned">Co se MG4Link naučil o voze</string>
+    <string name="backup_part_learned_detail">Naučené jízdy pro Maps: %1$d · pro ostatní aplikace: %2$d · měření baterie: %3$d</string>
+    <string name="backup_restored">Konfigurace obnovena</string>
+    <string name="backup_restore_failed">Tento soubor nelze přečíst: není to záloha MG4Link, nebo je poškozený.</string>
+    <string name="backup_newer">Tuto zálohu vytvořila novější verze MG4Link: nejprve MG4Link aktualizujte.</string>
+</resources>

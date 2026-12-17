@@ -17,8 +17,12 @@ import java.io.File
 object UsbStickExport {
     private const val TAG = "UsbStickExport"
 
+    /** Tests and mockup renders: a stick at this folder in place of the car's volumes. */
+    @Volatile internal var simulated: File? = null
+
     /** Mounted removable volumes, as directories. */
     fun stickRoots(context: Context): List<File> {
+        simulated?.let { return listOf(it) }
         if (Build.VERSION.SDK_INT < 24) return emptyList()
         val sm = context.getSystemService(StorageManager::class.java) ?: return emptyList()
         return runCatching {
@@ -32,8 +36,9 @@ object UsbStickExport {
     }
 
     /** The app's own folders on removable volumes (writable without any permission). */
-    private fun appFoldersOnSticks(context: Context): List<File> =
-        context.getExternalFilesDirs(null).filterNotNull().filter { dir ->
+    fun appFoldersOnSticks(context: Context): List<File> =
+        if (simulated != null) emptyList()
+        else context.getExternalFilesDirs(null).filterNotNull().filter { dir ->
             runCatching { Environment.isExternalStorageRemovable(dir) }.getOrDefault(false)
         }
 
@@ -61,6 +66,54 @@ object UsbStickExport {
             AppLog.w("$TAG: ${dir.absolutePath} refused the logs (${ok.exceptionOrNull()?.message})")
         }
         return null
+    }
+
+    /**
+     * Writes [text] as [name] in the first stick folder that takes it: the stick's root, else the
+     * app's folder on it. Returns the file, or null when there is no stick or none could be written.
+     */
+    fun writeToStick(context: Context, name: String, text: String): File? {
+        val candidates = stickRoots(context) + appFoldersOnSticks(context)
+        if (candidates.isEmpty()) {
+            AppLog.i("$TAG: no USB stick mounted")
+            return null
+        }
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        for (dir in candidates) {
+            val target = File(dir, name)
+            val ok = runCatching {
+                if (!dir.isDirectory && !dir.mkdirs()) error("cannot create the folder")
+                syncedWrite(bytes, target)
+            }
+            if (ok.isSuccess) {
+                AppLog.i("$TAG: ${target.absolutePath} written (${bytes.size} bytes)")
+                return target
+            }
+            target.delete()
+            AppLog.w("$TAG: ${dir.absolutePath} refused $name (${ok.exceptionOrNull()?.message})")
+        }
+        return null
+    }
+
+    /**
+     * The files of every stick folder (its root and the app's folder on it) that [accept] takes. A
+     * stick seen at two places (its volume and /mnt/media_rw) gives each file once.
+     */
+    fun filesOnSticks(context: Context, accept: (File) -> Boolean): List<File> =
+        (stickRoots(context) + appFoldersOnSticks(context)).distinct()
+            .flatMap { dir -> runCatching { dir.listFiles()?.toList() }.getOrNull().orEmpty() }
+            .filter { it.isFile && accept(it) }
+            .distinctBy { it.name to it.length() }
+
+    /** [bytes] written to [target] and forced onto the stick, as [syncedCopy]. */
+    private fun syncedWrite(bytes: ByteArray, target: File) {
+        java.io.FileOutputStream(target, false).use { output ->
+            output.write(bytes)
+            output.flush()
+            output.fd.sync()
+        }
+        val written = target.length()
+        if (written < bytes.size) error("${target.name}: $written of ${bytes.size} bytes written")
     }
 
     /**

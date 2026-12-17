@@ -135,15 +135,38 @@ object BatteryCapacityMeter {
     }
 
     fun samples(context: Context): List<Sample> = try {
-        val a = JSONArray(prefs(context).getString("samples", "[]"))
-        (0 until a.length()).map { i ->
-            a.getJSONObject(i).let {
-                Sample(it.getLong("t"), it.getDouble("k").toFloat(), it.getDouble("d").toFloat(),
-                    if (it.has("o")) it.getDouble("o").toFloat() else null)
-            }
-        }
+        parse(JSONArray(prefs(context).getString("samples", "[]")))
     } catch (_: Exception) {
         emptyList()
+    }
+
+    private fun parse(a: JSONArray): List<Sample> = (0 until a.length()).map { i ->
+        a.getJSONObject(i).let {
+            Sample(it.getLong("t"), it.getDouble("k").toFloat(), it.getDouble("d").toFloat(),
+                if (it.has("o")) it.getDouble("o").toFloat() else null)
+        }
+    }
+
+    /** For a backup of MG4Link's configuration: the samples, as they are kept. */
+    fun backup(context: Context): JSONArray = JSONArray(toJson(samples(context)))
+
+    /**
+     * The samples of a backup ([samples], from [backup]; null for none) in place of these. The drop
+     * building up towards the next sample starts again: the driving since the backup is not in it.
+     * What was last seen of MG4 Dash's list stays, so its next reading is not taken for a reset.
+     */
+    @Synchronized
+    fun restore(context: Context, samples: JSONArray?): Boolean {
+        val list = runCatching { samples?.let(::parse).orEmpty() }.getOrNull() ?: return false
+        val valid = list.filter { it.kwh.isFinite() && it.drop.isFinite() && it.drop > 0f }.takeLast(MAX_SAMPLES)
+        prefs(context).edit().remove("acc_kwh").remove("acc_drop").remove("acc_start_km")
+            .putString("samples", toJson(valid)).commit()
+        accKwh = 0f
+        accDrop = 0f
+        lastSoc = null
+        loaded = true
+        AppLog.i("$TAG capacity samples restored from a backup: ${valid.size}")
+        return true
     }
 
     private fun toJson(list: List<Sample>): String = JSONArray().also { a ->

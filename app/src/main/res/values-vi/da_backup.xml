@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Sao lưu</string>
+    <string name="backup_save">Sao lưu cấu hình</string>
+    <string name="backup_save_summary">Cài đặt, cài đặt riêng của từng điện thoại và những gì MG4Link đã học về xe, trong một tệp trên USB: để khôi phục tất cả sau khi gỡ cài đặt hoặc đặt lại.</string>
+    <string name="backup_save_button">Sao lưu</string>
+    <string name="backup_restore">Khôi phục bản sao lưu</string>
+    <string name="backup_restore_summary">Khôi phục cấu hình đã lưu trong một tệp trên USB. Bạn chọn những gì cần khôi phục.</string>
+    <string name="backup_restore_button">Khôi phục</string>
+    <string name="backup_no_stick">Không tìm thấy USB: hãy cắm một USB vào xe.</string>
+    <string name="backup_save_failed">Không thể ghi bản sao lưu vào USB.</string>
+    <string name="backup_saved_title">Đã sao lưu</string>
+    <string name="backup_saved">Tệp %1$s trên USB.\n\nTệp này cũng chứa các điện thoại đã kết nối và token ABRP nếu có: đừng đưa USB này cho người khác.</string>
+    <string name="backup_none">Không có bản sao lưu MG4Link nào trên USB (các tệp mg4link_backup_….json ở thư mục gốc).</string>
+    <string name="backup_pick">Chọn bản sao lưu</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Khôi phục bản sao lưu</string>
+    <string name="backup_restore_message">Bản sao lưu %1$s, được tạo bằng MG4Link %2$s. Những mục được đánh dấu sẽ thay thế dữ liệu hiện có của MG4Link.</string>
+    <string name="backup_part_settings">Cài đặt và điện thoại</string>
+    <string name="backup_part_settings_detail">Mọi cài đặt · điện thoại có cài đặt riêng: %1$d</string>
+    <string name="backup_part_learned">Những gì MG4Link đã học về xe</string>
+    <string name="backup_part_learned_detail">Chuyến đã học: Maps %1$d · ứng dụng khác %2$d · lần đo pin: %3$d</string>
+    <string name="backup_restored">Đã khôi phục cấu hình</string>
+    <string name="backup_restore_failed">Không đọc được tệp này: đây không phải bản sao lưu MG4Link, hoặc tệp đã bị hỏng.</string>
+    <string name="backup_newer">Bản sao lưu này được tạo bằng MG4Link mới hơn: hãy cập nhật MG4Link trước.</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">备份</string>
+    <string name="backup_save">备份配置</string>
+    <string name="backup_save_summary">将设置（含每部手机各自的设置）和 MG4Link 学到的车辆信息保存为 U 盘上的一个文件：卸载或重置后可全部恢复。</string>
+    <string name="backup_save_button">备份</string>
+    <string name="backup_restore">恢复备份</string>
+    <string name="backup_restore_summary">恢复保存在 U 盘文件中的配置。可自行选择要恢复的内容。</string>
+    <string name="backup_restore_button">恢复</string>
+    <string name="backup_no_stick">未找到 U 盘：请将 U 盘插入车辆。</string>
+    <string name="backup_save_failed">无法将备份写入 U 盘。</string>
+    <string name="backup_saved_title">备份已保存</string>
+    <string name="backup_saved">U 盘上的文件：%1$s\n\n其中还包含已连接过的手机，以及 ABRP 令牌（如有）：请妥善保管此 U 盘，不要交给他人。</string>
+    <string name="backup_none">U 盘上没有 MG4Link 备份（根目录下的 mg4link_backup_….json 文件）。</string>
+    <string name="backup_pick">选择备份</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">恢复备份</string>
+    <string name="backup_restore_message">%1$s 的备份，由 MG4Link %2$s 创建。勾选的内容将替换 MG4Link 当前的内容。</string>
+    <string name="backup_part_settings">设置和手机</string>
+    <string name="backup_part_settings_detail">所有设置 · 有自己设置的手机：%1$d</string>
+    <string name="backup_part_learned">MG4Link 学到的车辆信息</string>
+    <string name="backup_part_learned_detail">已学习行程：Maps %1$d · 其他应用 %2$d · 电池测量：%3$d</string>
+    <string name="backup_restored">配置已恢复</string>
+    <string name="backup_restore_failed">无法读取此文件：它不是 MG4Link 备份，或已损坏。</string>
+    <string name="backup_newer">此备份由更新版本的 MG4Link 创建：请先更新 MG4Link。</string>
+</resources>

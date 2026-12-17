@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Sicherung</string>
+    <string name="backup_save">Konfiguration sichern</string>
+    <string name="backup_save_summary">Die Einstellungen, auch die jedes Telefons, und was MG4Link über das Auto gelernt hat, in einer Datei auf dem USB-Stick: um nach einer Deinstallation oder einem Zurücksetzen alles wiederherzustellen.</string>
+    <string name="backup_save_button">Sichern</string>
+    <string name="backup_restore">Sicherung wiederherstellen</string>
+    <string name="backup_restore_summary">Stellt die in einer Datei auf dem USB-Stick gespeicherte Konfiguration wieder her. Sie wählen aus, was wiederhergestellt wird.</string>
+    <string name="backup_restore_button">Wiederherstellen</string>
+    <string name="backup_no_stick">Kein USB-Stick gefunden: Stecken Sie einen im Auto ein.</string>
+    <string name="backup_save_failed">Die Sicherung konnte nicht auf den USB-Stick geschrieben werden.</string>
+    <string name="backup_saved_title">Sicherung gespeichert</string>
+    <string name="backup_saved">Datei %1$s auf dem USB-Stick.\n\nDie Datei enthält auch die bekannten Telefone und, falls vorhanden, das ABRP-Token: Behalten Sie diesen Stick für sich.</string>
+    <string name="backup_none">Keine MG4Link-Sicherung auf dem USB-Stick (Dateien mg4link_backup_….json im Stammverzeichnis).</string>
+    <string name="backup_pick">Sicherung auswählen</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Sicherung wiederherstellen</string>
+    <string name="backup_restore_message">Sicherung vom %1$s, erstellt mit MG4Link %2$s. Das Angehakte ersetzt, was MG4Link jetzt hat.</string>
+    <string name="backup_part_settings">Einstellungen und Telefone</string>
+    <string name="backup_part_settings_detail">Alle Einstellungen · Telefone mit eigenen Einstellungen: %1$d</string>
+    <string name="backup_part_learned">Was MG4Link über das Auto gelernt hat</string>
+    <string name="backup_part_learned_detail">Gelernte Fahrten für Maps: %1$d · für andere Apps: %2$d · Akkumessungen: %3$d</string>
+    <string name="backup_restored">Konfiguration wiederhergestellt</string>
+    <string name="backup_restore_failed">Diese Datei konnte nicht gelesen werden: Es ist keine MG4Link-Sicherung, oder sie ist beschädigt.</string>
+    <string name="backup_newer">Diese Sicherung stammt von einer neueren MG4Link-Version: Aktualisieren Sie zuerst MG4Link.</string>
+</resources>

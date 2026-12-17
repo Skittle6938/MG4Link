@@ -22,6 +22,9 @@ policies.
 - The app logs. *Settings → About → Logs → Export* copies recent logs to a mounted USB stick
   when possible. The fallback is a copy of the current log in the car's `Download` folder.
   Copies can include device and network details. Review the files before sharing them.
+- The configuration backup. *Settings → About → Back up the configuration* writes the settings
+  (with the known phones and, if set, the ABRP token) and what MG4Link learned of the car to a file
+  on a USB stick, only when you ask. Keep that stick to yourself.
 - Crash reports are stored locally. The crash dialog lets you read a preview and clear the report.
 
 ## Permissions

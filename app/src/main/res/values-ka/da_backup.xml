@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">სარეზერვო ასლი</string>
+    <string name="backup_save">კონფიგურაციის შენახვა</string>
+    <string name="backup_save_summary">პარამეტრები, თითოეული ტელეფონის საკუთარი პარამეტრები და ის, რაც MG4Link-მა მანქანაზე ისწავლა, ერთ ფაილში USB მეხსიერებაზე: რომ ყველაფერი დააბრუნოთ აპის წაშლის ან პარამეტრების ჩამოყრის შემდეგ.</string>
+    <string name="backup_save_button">შენახვა</string>
+    <string name="backup_restore">სარეზერვო ასლის აღდგენა</string>
+    <string name="backup_restore_summary">აბრუნებს USB მეხსიერებაზე ფაილში შენახულ კონფიგურაციას. თქვენ ირჩევთ, რა დაბრუნდეს.</string>
+    <string name="backup_restore_button">აღდგენა</string>
+    <string name="backup_no_stick">USB მეხსიერება ვერ მოიძებნა: შეაერთეთ ის მანქანას.</string>
+    <string name="backup_save_failed">სარეზერვო ასლის USB მეხსიერებაზე ჩაწერა ვერ მოხერხდა.</string>
+    <string name="backup_saved_title">სარეზერვო ასლი შენახულია</string>
+    <string name="backup_saved">ფაილი %1$s USB მეხსიერებაზე.\n\nის ასევე შეიცავს ცნობილ ტელეფონებს და, თუ არის, ABRP ტოკენს: ეს USB მეხსიერება სხვას არ გადასცეთ.</string>
+    <string name="backup_none">USB მეხსიერებაზე MG4Link-ის სარეზერვო ასლი არ არის (mg4link_backup_….json ფაილები მის ძირეულ საქაღალდეში).</string>
+    <string name="backup_pick">აირჩიეთ სარეზერვო ასლი</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">ამ სარეზერვო ასლის აღდგენა</string>
+    <string name="backup_restore_message">სარეზერვო ასლი: %1$s, შექმნილია MG4Link-ის %2$s ვერსიით. მონიშნული ჩაანაცვლებს იმას, რაც ახლა MG4Link-შია.</string>
+    <string name="backup_part_settings">პარამეტრები და ტელეფონები</string>
+    <string name="backup_part_settings_detail">ყველა პარამეტრი · ტელეფონები საკუთარი პარამეტრებით: %1$d</string>
+    <string name="backup_part_learned">რაც MG4Link-მა მანქანაზე ისწავლა</string>
+    <string name="backup_part_learned_detail">ნასწავლი მოგზაურობები Maps-ისთვის: %1$d · სხვა აპებისთვის: %2$d · ბატარეის გაზომვები: %3$d</string>
+    <string name="backup_restored">კონფიგურაცია აღდგენილია</string>
+    <string name="backup_restore_failed">ამ ფაილის წაკითხვა ვერ მოხერხდა: ეს არ არის MG4Link-ის სარეზერვო ასლი, ან დაზიანებულია.</string>
+    <string name="backup_newer">ეს სარეზერვო ასლი MG4Link-ის უფრო ახალი ვერსიით შეიქმნა: ჯერ განაახლეთ MG4Link.</string>
+</resources>

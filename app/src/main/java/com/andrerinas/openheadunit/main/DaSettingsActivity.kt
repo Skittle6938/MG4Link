@@ -1194,6 +1194,11 @@ class DaSettingsActivity : BaseActivity() {
             val keys = SteeringKeyLog.recent().takeLast(5).joinToString(" · ").ifEmpty { "—" }
             row(R.string.dset_wheel_keys, R.string.dset_wheel_keys_summary, value(keys, null))
         }
+        section(R.string.backup_section)
+        row(R.string.backup_save, R.string.backup_save_summary,
+            button(getString(R.string.backup_save_button)) { saveBackup() })
+        row(R.string.backup_restore, R.string.backup_restore_summary,
+            button(getString(R.string.backup_restore_button)) { pickBackup() })
         section(R.string.dset_section_reset)
         if (advanced) {
             row(R.string.dset_reset_settings, R.string.dset_reset_settings_summary,
@@ -1705,6 +1710,160 @@ class DaSettingsActivity : BaseActivity() {
         Settings.syncAutoStartOnBootToDeviceStorage(this, Settings.startsWithCar(this))
         AppLog.i("DaSettings: $cleared settings reset to their defaults")
         Toast.makeText(this, R.string.dset_reset_settings_done, Toast.LENGTH_LONG).show()
+        recreate()
+    }
+
+    /** The whole configuration written to the USB stick: settings, phones, what was learned of the car. */
+    private fun saveBackup() {
+        Thread {
+            val file = runCatching { com.andrerinas.openheadunit.utils.ConfigBackup.save(this) }
+                .onFailure { AppLog.w("ConfigBackup: not saved: ${it.message}") }.getOrNull()
+            val stick = com.andrerinas.openheadunit.utils.UsbStickExport.stickRoots(this).isNotEmpty()
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                when {
+                    file != null -> showBackupSaved(file)
+                    !stick -> Toast.makeText(this, R.string.backup_no_stick, Toast.LENGTH_LONG).show()
+                    else -> Toast.makeText(this, R.string.backup_save_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    /** Where the backup went, from the stick's root: MG4Link's own folder on it when the root refused it. */
+    internal fun showBackupSaved(file: File): androidx.appcompat.app.AlertDialog {
+        val root = com.andrerinas.openheadunit.utils.UsbStickExport.stickRoots(this)
+            .firstOrNull { file.absolutePath.startsWith(it.absolutePath + File.separator) }
+        val shown = root?.let { file.absolutePath.removePrefix(it.absolutePath).trimStart('/', '\\') } ?: file.name
+        return MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+            .setTitle(R.string.backup_saved_title)
+            .setMessage(getString(R.string.backup_saved, shown))
+            .setPositiveButton(android.R.string.ok, null)
+            .showLarge()
+            .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
+    }
+
+    private fun pickBackup() {
+        Thread {
+            val found = runCatching { com.andrerinas.openheadunit.utils.ConfigBackup.found(this) }
+                .onFailure { AppLog.w("ConfigBackup: not read: ${it.message}") }.getOrDefault(emptyList())
+            val stick = com.andrerinas.openheadunit.utils.UsbStickExport.stickRoots(this).isNotEmpty()
+            runOnUiThread { if (!isFinishing) showBackups(found, stick) }
+        }.start()
+    }
+
+    /** The backups found on the stick: the only one at once, else a list, newest first. */
+    internal fun showBackups(found: List<com.andrerinas.openheadunit.utils.ConfigBackup.Found>, stick: Boolean) {
+        when {
+            found.isEmpty() -> Toast.makeText(this, if (stick) R.string.backup_none else R.string.backup_no_stick, Toast.LENGTH_LONG).show()
+            found.size == 1 -> showRestore(found[0])
+            else -> pickOne(R.string.backup_pick, found.map { backupLabel(it.summary) }, -1) { showRestore(found[it]) }
+        }
+    }
+
+    private fun backupDate(savedAt: Long): String =
+        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT,
+            resources.configuration.locales[0]).format(java.util.Date(savedAt))
+
+    private fun backupLabel(s: com.andrerinas.openheadunit.utils.ConfigBackup.Summary): String =
+        getString(R.string.backup_item, backupDate(s.savedAt), shownVersion(s.version))
+
+    private fun shownVersion(version: String) = version.removeSuffix("-debug").removeSuffix("-phone")
+
+    /**
+     * What a backup holds, ticked to be put back: the settings with the phones', and what was
+     * learned of the car. Restore stays greyed out with nothing ticked.
+     */
+    internal fun showRestore(found: com.andrerinas.openheadunit.utils.ConfigBackup.Found): androidx.appcompat.app.AlertDialog {
+        val s = found.summary
+        if (s.newer) {
+            return MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+                .setTitle(R.string.backup_restore_title)
+                .setMessage(R.string.backup_newer)
+                .setPositiveButton(android.R.string.ok, null)
+                .showLarge()
+                .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
+        }
+        var dialog: androidx.appcompat.app.AlertDialog? = null
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+        }
+        box.addView(TextView(this).apply {
+            text = getString(R.string.backup_restore_message, backupDate(s.savedAt), shownVersion(s.version))
+            textSize = 20f
+            setTextColor(ContextCompat.getColor(context, R.color.da_muted))
+            setPadding(0, 0, 0, dp(12))
+        })
+        val parts = mutableListOf<android.widget.CheckBox>()
+        fun option(title: Int, detail: String): android.widget.CheckBox {
+            val check = android.widget.CheckBox(this).apply {
+                setText(title)
+                isChecked = true
+                textSize = 22f
+                minimumHeight = dp(64)
+                setTextColor(ContextCompat.getColor(context, R.color.da_text))
+                buttonTintList = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.da_accent))
+                setOnCheckedChangeListener { _, _ ->
+                    dialog?.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.isEnabled = parts.any { it.isChecked }
+                }
+            }
+            parts += check
+            box.addView(check)
+            box.addView(TextView(this).apply {
+                text = detail
+                textSize = 18f
+                setTextColor(ContextCompat.getColor(context, R.color.da_muted))
+                // Under the box's text, not under the box itself.
+                setPadding(dp(44), 0, 0, dp(12))
+            })
+            return check
+        }
+        val settingsPart = option(R.string.backup_part_settings, getString(R.string.backup_part_settings_detail, s.phones))
+        val learnedPart = option(R.string.backup_part_learned,
+            getString(R.string.backup_part_learned_detail, s.mapsTrips, s.otherTrips, s.capacitySamples))
+        dialog = MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+            .setTitle(R.string.backup_restore_title)
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setPositiveButton(R.string.backup_restore_button) { _, _ ->
+                restoreBackup(found, buildSet {
+                    if (settingsPart.isChecked) add(com.andrerinas.openheadunit.utils.ConfigBackup.Part.SETTINGS)
+                    if (learnedPart.isChecked) add(com.andrerinas.openheadunit.utils.ConfigBackup.Part.LEARNED)
+                })
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .showLarge()
+        lastPopup = dialog
+        return dialog
+    }
+
+    /** [parts] of the backup put back, then what reads them told, as after a reset of the settings. */
+    private fun restoreBackup(found: com.andrerinas.openheadunit.utils.ConfigBackup.Found,
+                              parts: Set<com.andrerinas.openheadunit.utils.ConfigBackup.Part>) {
+        if (parts.isEmpty()) return
+        val withSettings = com.andrerinas.openheadunit.utils.ConfigBackup.Part.SETTINGS in parts
+        // The dongle option holds the car's Bluetooth back while it is on: given back, then taken
+        // again if the backup has it on.
+        val guard = withSettings && settings.dongleBluetoothGuard
+        if (guard) com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, false)
+        val ok = runCatching { com.andrerinas.openheadunit.utils.ConfigBackup.restore(this, found.json, parts) }
+            .onFailure { AppLog.w("ConfigBackup: not restored: ${it.message}") }.getOrDefault(false)
+        if (!ok) {
+            if (guard) com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, true)
+            Toast.makeText(this, R.string.backup_restore_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (withSettings) {
+            if (settings.dongleBluetoothGuard) com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSettingChanged(this, true)
+            Settings.syncAutoStartOnBootToDeviceStorage(this, Settings.startsWithCar(this))
+            Settings.syncAutoStartOnUsbToDeviceStorage(this, settings.autoStartOnUsb)
+            Settings.syncAutoStartBtMacsToDeviceStorage(this, settings.autoStartBluetoothDeviceMacs)
+            AppLog.init(settings, applicationContext)
+            appliesOnReconnect()
+        }
+        com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.refresh()
+        com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.resend()
+        Toast.makeText(this, R.string.backup_restored, Toast.LENGTH_LONG).show()
         recreate()
     }
 

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Backup</string>
+    <string name="backup_save">Esegui il backup della configurazione</string>
+    <string name="backup_save_summary">Le impostazioni, anche quelle di ogni telefono, e ciò che MG4Link ha appreso sull\'auto, in un file sulla chiavetta USB: per recuperare tutto dopo una disinstallazione o un ripristino.</string>
+    <string name="backup_save_button">Esegui backup</string>
+    <string name="backup_restore">Ripristina un backup</string>
+    <string name="backup_restore_summary">Ripristina la configurazione salvata in un file sulla chiavetta USB. Scegli tu cosa ripristinare.</string>
+    <string name="backup_restore_button">Ripristina</string>
+    <string name="backup_no_stick">Nessuna chiavetta USB trovata: inseriscine una nell\'auto.</string>
+    <string name="backup_save_failed">Impossibile scrivere il backup sulla chiavetta USB.</string>
+    <string name="backup_saved_title">Backup salvato</string>
+    <string name="backup_saved">File %1$s sulla chiavetta USB.\n\nContiene anche i telefoni noti e, se presente, il token ABRP: tieni questa chiavetta per te.</string>
+    <string name="backup_none">Nessun backup di MG4Link sulla chiavetta USB (file mg4link_backup_….json nella cartella principale).</string>
+    <string name="backup_pick">Scegli un backup</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Ripristina il backup</string>
+    <string name="backup_restore_message">Backup del %1$s, creato con MG4Link %2$s. Le voci spuntate sostituiscono ciò che MG4Link ha ora.</string>
+    <string name="backup_part_settings">Impostazioni e telefoni</string>
+    <string name="backup_part_settings_detail">Tutte le impostazioni · telefoni con impostazioni proprie: %1$d</string>
+    <string name="backup_part_learned">Ciò che MG4Link ha appreso sull\'auto</string>
+    <string name="backup_part_learned_detail">Viaggi appresi per Maps: %1$d · per le altre app: %2$d · misure della batteria: %3$d</string>
+    <string name="backup_restored">Configurazione ripristinata</string>
+    <string name="backup_restore_failed">Impossibile leggere questo file: non è un backup di MG4Link oppure è danneggiato.</string>
+    <string name="backup_newer">Questo backup è stato creato da una versione più recente di MG4Link: aggiorna prima MG4Link.</string>
+</resources>

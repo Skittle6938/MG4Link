@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Biztonsági mentés</string>
+    <string name="backup_save">A konfiguráció mentése</string>
+    <string name="backup_save_summary">A beállítások, az egyes telefonok saját beállításai és amit az MG4Link megtanult az autóról, egyetlen fájlban az USB-kulcson: így eltávolítás vagy alaphelyzetbe állítás után minden visszaállítható.</string>
+    <string name="backup_save_button">Mentés</string>
+    <string name="backup_restore">Biztonsági mentés visszaállítása</string>
+    <string name="backup_restore_summary">Visszaállítja az USB-kulcson egy fájlba mentett konfigurációt. Kiválaszthatja, mi kerüljön vissza.</string>
+    <string name="backup_restore_button">Visszaállítás</string>
+    <string name="backup_no_stick">Nem található USB-kulcs: csatlakoztasson egyet az autóhoz.</string>
+    <string name="backup_save_failed">A biztonsági mentést nem sikerült az USB-kulcsra írni.</string>
+    <string name="backup_saved_title">Biztonsági mentés kész</string>
+    <string name="backup_saved">Fájl az USB-kulcson: %1$s.\n\nAz ismert telefonokat és – ha van – az ABRP-tokent is tartalmazza: ezt a kulcsot ne adja oda másnak.</string>
+    <string name="backup_none">Az USB-kulcson nincs MG4Link biztonsági mentés (mg4link_backup_….json fájlok a gyökérkönyvtárban).</string>
+    <string name="backup_pick">Biztonsági mentés kiválasztása</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">A biztonsági mentés visszaállítása</string>
+    <string name="backup_restore_message">Biztonsági mentés (%1$s), az MG4Link %2$s verziójával készült. A bejelölt elemek felülírják az MG4Link jelenlegi adatait.</string>
+    <string name="backup_part_settings">Beállítások és telefonok</string>
+    <string name="backup_part_settings_detail">Minden beállítás · saját beállításokkal rendelkező telefonok: %1$d</string>
+    <string name="backup_part_learned">Amit az MG4Link megtanult az autóról</string>
+    <string name="backup_part_learned_detail">Tanult utak a Maps számára: %1$d · a többi alkalmazás számára: %2$d · akkumulátormérések: %3$d</string>
+    <string name="backup_restored">Konfiguráció visszaállítva</string>
+    <string name="backup_restore_failed">Ez a fájl nem olvasható: nem MG4Link biztonsági mentés, vagy sérült.</string>
+    <string name="backup_newer">Ezt a biztonsági mentést az MG4Link egy újabb verziója készítette: előbb frissítse az MG4Linket.</string>
+</resources>

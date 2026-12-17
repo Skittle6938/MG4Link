@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Резервное копирование</string>
+    <string name="backup_save">Сохранить конфигурацию</string>
+    <string name="backup_save_summary">Общие настройки, настройки каждого телефона и то, что MG4Link узнал об автомобиле, — в одном файле на USB-накопителе, чтобы всё вернуть после удаления приложения или сброса.</string>
+    <string name="backup_save_button">Сохранить</string>
+    <string name="backup_restore">Восстановить резервную копию</string>
+    <string name="backup_restore_summary">Возвращает конфигурацию, сохранённую в файле на USB-накопителе. Вы сами выбираете, что вернуть.</string>
+    <string name="backup_restore_button">Восстановить</string>
+    <string name="backup_no_stick">USB-накопитель не найден: подключите его к автомобилю.</string>
+    <string name="backup_save_failed">Не удалось записать резервную копию на USB-накопитель.</string>
+    <string name="backup_saved_title">Резервная копия сохранена</string>
+    <string name="backup_saved">Файл %1$s на USB-накопителе.\n\nВ нём также хранятся известные телефоны и токен ABRP, если он есть: не передавайте этот накопитель другим.</string>
+    <string name="backup_none">На USB-накопителе нет резервной копии MG4Link (файлы mg4link_backup_….json в корне).</string>
+    <string name="backup_pick">Выберите резервную копию</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Восстановление резервной копии</string>
+    <string name="backup_restore_message">Резервная копия от %1$s, создана в MG4Link %2$s. Отмеченное заменит то, что сейчас есть в MG4Link.</string>
+    <string name="backup_part_settings">Настройки и телефоны</string>
+    <string name="backup_part_settings_detail">Все настройки · телефоны со своими настройками: %1$d</string>
+    <string name="backup_part_learned">Что MG4Link узнал об автомобиле</string>
+    <string name="backup_part_learned_detail">Учтено поездок для Maps: %1$d · для других приложений: %2$d · замеров батареи: %3$d</string>
+    <string name="backup_restored">Конфигурация восстановлена</string>
+    <string name="backup_restore_failed">Не удалось прочитать этот файл: это не резервная копия MG4Link, или он повреждён.</string>
+    <string name="backup_newer">Эта резервная копия создана более новой версией MG4Link: сначала обновите MG4Link.</string>
+</resources>
