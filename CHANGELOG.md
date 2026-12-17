@@ -1,3 +1,7 @@
+# MG4Link 2.3.1-beta15
+
+- The details of the learnings (coefficients, mix, journal, export) and the other popups of the settings now stay full screen: the status bar and the car's sidebar no longer come back while they are open.
+
 # MG4Link 2.3.1-beta14
 
 - **Trips guided by Waze or another app get a learning of their own (#114).** For them MG4Link works out the battery at arrival itself (extra map, MG4Dash). That figure now counts the same road and auxiliary losses as Google Maps, so it is less optimistic, and it is corrected from your own trips with its own coefficients and a factor for each speed range, apart from the Maps learning. On by default; the first 5 trips are only observed. Its settings, with a safety margin of its own (2 % by default, up to 5 %), are in *Settings → Google Maps* with *Advanced options* on.
