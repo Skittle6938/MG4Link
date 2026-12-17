@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">Навчання моделі споживання</string>
     <string name="learn_option">Навчатися на моїх поїздках з навігацією</string>
-    <string name="learn_option_summary">Порівнює заряд після прибуття, передбачений Maps, із фактичним і потроху виправляє модель. Враховуються лише поїздки з навігацією Maps.</string>
+    <string name="learn_option_summary">Порівнює заряд після прибуття, передбачений Maps, із фактичним і потроху виправляє модель. З іншим застосунком (Waze…) натомість порівнюється власний прогноз MG4Link.</string>
     <string name="learn_state">Стан</string>
     <string name="learn_state_active">Активне</string>
     <string name="learn_state_observing">Спостереження %1$d/%2$d</string>

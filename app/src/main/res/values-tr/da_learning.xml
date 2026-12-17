@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">Tüketim öğrenimi</string>
     <string name="learn_option">Yönlendirmeli yolculuklarımdan öğren</string>
-    <string name="learn_option_summary">Maps\'in öngördüğü varış bataryasını gerçek değerle karşılaştırır ve modeli azar azar düzeltir. Yalnızca Maps ile yönlendirilen yolculuklar sayılır.</string>
+    <string name="learn_option_summary">Maps\'in öngördüğü varış bataryasını gerçek değerle karşılaştırır ve modeli azar azar düzeltir. Başka bir uygulamayla (Waze…) bunun yerine MG4Link\'in kendi tahmini karşılaştırılır.</string>
     <string name="learn_state">Durum</string>
     <string name="learn_state_active">Etkin</string>
     <string name="learn_state_observing">Gözlem %1$d/%2$d</string>

@@ -30,7 +30,8 @@ internal object GuidedTrips {
      * [reserveWh] is held back from Maps and released over the first 15 km. [extraKm] more of
      * route in Maps' forecasts than the car drives (it stopped short); [gauge] scales the
      * battery's % against the energy it measures; [sentAt] changes what was sent with a forecast;
-     * without [power] the car gives no battery power.
+     * without [power] the car gives no battery power; [own]: MG4Link's own forecasts instead of
+     * Maps' (another app guides), for the forecasts it says.
      */
     fun drive(
         minutes: List<Minute>,
@@ -40,6 +41,7 @@ internal object GuidedTrips {
         gauge: Double = 1.0,
         typed: Int? = null,
         power: Boolean = true,
+        own: (Int) -> Boolean = { false },
         sentAt: (Int, TripLog.Sent) -> TripLog.Sent = { _, s -> s },
     ): TripLog {
         val trip = TripLog(header(), typed, startPercent.toFloat())
@@ -56,7 +58,9 @@ internal object GuidedTrips {
             val arrival = MapsEnergyForecast.AtDistance((left * 1000).roundToInt(), (sentWh - mapsLeft).roundToInt(), (left / m.kmh * 3600).roundToInt())
             val forecast = MapsEnergyForecast.Forecast(nextStop = arrival, toEmpty = null, nextCharging = null,
                 stops = listOf(MapsEnergyForecast.Stop(arrival, null)), atMs = i * 60_000L)
-            trip.addMapsForecast(percent.toFloat(), sentWh, forecast, sentAt(i, sent(reserve.roundToInt())))
+            if (own(i)) trip.addOwnForecast(percent.toFloat(), sentWh, arrival.meters, arrival.seconds!!.toLong(), arrival.energyWh,
+                sentAt(i, sent(reserve.roundToInt())))
+            else trip.addMapsForecast(percent.toFloat(), sentWh, forecast, sentAt(i, sent(reserve.roundToInt())))
             km += m.km
             used += m.km * m.realWhPerKm
             val after = (startPercent / 100 * CAPACITY_WH - used * gauge) / CAPACITY_WH * 100

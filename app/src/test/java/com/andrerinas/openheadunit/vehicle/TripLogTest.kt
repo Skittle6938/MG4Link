@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.vehicle
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -143,7 +144,7 @@ class TripLogTest {
         assertEquals(listOf(600.0, 10.0, 78.5, 12_055.0, 19.6, 9_306.0, 85.9, 14_269.0, 1.0), back.mapsForecasts[0].take(TripLog.BASE_FIELDS))
         // For the consumption learning: the battery's net energy, v² x km, time moving, then what Maps had been sent.
         assertEquals(TripLog.FORECAST_FIELDS.size, back.mapsForecasts[0].size)
-        assertEquals(listOf(500.0, 2_777.8, 600.0, 0.0, 0.0, 500.0, 170.0, 0.4512, 7_000.0, 10.0, 1_490.0, 1.05),
+        assertEquals(listOf(500.0, 2_777.8, 600.0, 0.0, 0.0, 500.0, 170.0, 0.4512, 7_000.0, 10.0, 1_490.0, 1.05, 0.0),
             back.mapsForecasts[0].drop(TripLog.BASE_FIELDS))
         assertEquals(-1.0, back.mapsForecasts[1][2], 0.0)
         assertEquals(-1.0, back.mapsForecasts[1][3], 0.0)
@@ -157,6 +158,24 @@ class TripLogTest {
         assertEquals(42, back.mapsArrivalPercent)
         // None sent: no list in the file.
         assertEquals(false, trip().toJson().has("mapsForecasts"))
+    }
+
+    @Test
+    fun `MG4Link's own forecasts are kept apart from Maps' and never taken for them`() {
+        val t = autoTrip()
+        t.tick(600f, 60f, 3_000f, 79f, 10f, false, null)
+        t.addOwnForecast(78.5f, 12_055, 19_599, 1_490, 9_306, TripLog.Sent(500, 170.04f, 0.45123f, 7_000, 10f, 1f))
+        val back = TripLog.fromJson(JSONObject(t.toJson().toString()))
+        val row = back.mapsForecasts.single()
+        assertEquals(true, back.isOwn(row))
+        // The next stop is where it ends: the same distance and energy at both.
+        assertEquals(listOf(600.0, 10.0, 78.5, 12_055.0, 19.6, 9_306.0, 19.6, 9_306.0, 0.0), row.take(TripLog.BASE_FIELDS))
+        assertEquals(1_490.0, row[TripLog.F_NEXT_S], 0.0)
+        // Not Maps' forecast: the trip has none, for the trips shared and the arrival figure.
+        assertNull(back.mapsArrival())
+        assertEquals("no Maps forecast", back.rejection())
+        // A row from before the field: Maps'.
+        assertEquals(false, back.isOwn(row.copyOf(TripLog.F_OWN)))
     }
 
     private fun autoTrip() = TripLog(JSONObject().put("version", "Standard 51 kWh").put("capacitySentKwh", 45.664), null, 80f)

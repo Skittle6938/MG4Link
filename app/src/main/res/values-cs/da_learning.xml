@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">Učení spotřeby</string>
     <string name="learn_option">Učit se z mých jízd s navigací</string>
-    <string name="learn_option_summary">Porovná stav baterie v cíli předpovězený Maps se skutečným a postupně opravuje model. Počítají se jen jízdy s navigací Maps.</string>
+    <string name="learn_option_summary">Porovná stav baterie v cíli předpovězený Maps se skutečným a postupně opravuje model. S jinou aplikací (Waze…) se místo toho porovnává vlastní předpověď MG4Link.</string>
     <string name="learn_state">Stav</string>
     <string name="learn_state_active">Aktivní</string>
     <string name="learn_state_observing">Pozorování %1$d/%2$d</string>

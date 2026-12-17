@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">Apprendimento dei consumi</string>
     <string name="learn_option">Impara dai miei viaggi guidati</string>
-    <string name="learn_option_summary">Confronta la batteria all\'arrivo prevista da Maps con quella reale e corregge il modello poco a poco. Contano solo i viaggi guidati da Maps.</string>
+    <string name="learn_option_summary">Confronta la batteria all\'arrivo prevista da Maps con quella reale e corregge il modello poco a poco. Con un\'altra app (Waze…), si confronta invece la previsione di MG4Link.</string>
     <string name="learn_state">Stato</string>
     <string name="learn_state_active">Attivo</string>
     <string name="learn_state_observing">Osservazione %1$d/%2$d</string>

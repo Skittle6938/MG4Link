@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">Fogyasztás tanulása</string>
     <string name="learn_option">Tanulás a navigált útjaimból</string>
-    <string name="learn_option_summary">Összeveti a Maps által előre jelzett érkezési akkuszintet a valódival, és apránként javítja a modellt. Csak a Maps által navigált utak számítanak.</string>
+    <string name="learn_option_summary">Összeveti a Maps által előre jelzett érkezési akkuszintet a valódival, és apránként javítja a modellt. Más alkalmazással (Waze…) helyette az MG4Link saját előrejelzését veti össze.</string>
     <string name="learn_state">Állapot</string>
     <string name="learn_state_active">Aktív</string>
     <string name="learn_state_observing">Megfigyelés %1$d/%2$d</string>

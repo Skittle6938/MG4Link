@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
+import com.andrerinas.openheadunit.vehicle.ConsumptionTrip
 import com.andrerinas.openheadunit.vehicle.MapsEnergyForecast
 import com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider
 import com.andrerinas.openheadunit.vehicle.Mg4MapsEnergyModel
@@ -26,8 +27,10 @@ import kotlin.math.sin
  * Otherwise MG4Link works it out with the consumption model it sends Maps (#92): the energy left
  * less the start reserve, less the road load at the trip's average speed (distance ÷ time left) and
  * the climate and electronics power for the time left. Maps' servers apply the same model stretch
- * by stretch, with each one's speed and climb: on a route mixing fast and slow roads, this estimate
- * is a little higher than Maps' (225 km in 3 h 19: 23 % against Maps' 16 %).
+ * by stretch, with each one's speed and climb: on a route mixing fast and slow roads, the average
+ * speed alone made this estimate higher than Maps' (225 km in 3 h 19: 23 % against Maps' 16 %;
+ * 2 to 5 points too high with Waze, #114). Now with Google's own losses as Maps applies them, and
+ * the consumption learning learns from these estimates too while another app guides.
  */
 internal object ArrivalBattery {
     /** A remaining distance older than this is not shown: the guidance stopped or the link dropped. */
@@ -120,21 +123,49 @@ internal object ArrivalBattery {
      * Battery percent at the next stop, [remainingMeters] and [remainingSeconds] away, with
      * [currentWh] of [capacityWh] left now: the energy less [reserveWh] (as sent to Maps), less the
      * road load of [model] at the average speed, from the battery's side, and its climate and
-     * electronics power for the time left. Null without a time left, unless already there.
+     * electronics power for the time left, with Google's own losses. Null without a time left,
+     * unless already there.
      */
     fun estimate(
         currentWh: Int, capacityWh: Int, reserveWh: Int, model: Mg4MapsEnergyModel.Model,
         remainingMeters: Int, remainingSeconds: Long?,
     ): Int? {
-        if (capacityWh <= 0 || remainingMeters < 0) return null
+        if (capacityWh <= 0) return null
+        val left = estimateWh(currentWh, reserveWh, model, remainingMeters, remainingSeconds) ?: return null
+        return (left * 100.0 / capacityWh).roundToInt().coerceIn(0, 100)
+    }
+
+    /** The energy left at the next stop, Wh (start reserve taken off), as in [estimate]. */
+    fun estimateWh(
+        currentWh: Int, reserveWh: Int, model: Mg4MapsEnergyModel.Model,
+        remainingMeters: Int, remainingSeconds: Long?,
+    ): Double? {
+        if (remainingMeters < 0) return null
         var left = StartReserve.sentWh(currentWh, reserveWh).toDouble()
         if (remainingMeters > 0) {
             val seconds = remainingSeconds?.takeIf { it > 0 } ?: return null
             val speed = (remainingMeters.toDouble() / seconds).coerceAtMost(MAX_SPEED)
-            val force = (model.a + model.c * speed * speed) / Mg4MapsEnergyModel.DRIVETRAIN
-            left -= force * remainingMeters / 3600.0 + auxWatts(model.aux, model.tempC) * seconds / 3600.0
+            // Google's own losses, as Maps applies them (ConsumptionTrip.GOOGLE_ROAD and GOOGLE_AUX).
+            val force = (model.a + model.c * speed * speed) / Mg4MapsEnergyModel.DRIVETRAIN *
+                ConsumptionTrip.GOOGLE_ROAD
+            left -= force * remainingMeters / 3600.0 + auxWatts(model.aux, model.tempC) * ConsumptionTrip.GOOGLE_AUX * seconds / 3600.0
         }
-        return (left * 100.0 / capacityWh).roundToInt().coerceIn(0, 100)
+        return left
+    }
+
+    /** MG4Link's own forecast: [wh] left at the next stop (start reserve taken off), made with [inputs]. */
+    class Own(val wh: Int, val inputs: Inputs)
+
+    /**
+     * MG4Link's own forecast for the consumption learning while another app guides (#114): null
+     * when Maps sent a forecast lately, without guidance or the inputs.
+     */
+    fun own(nowMs: Long, currentWh: Int): Own? {
+        if (MapsEnergyForecast.current(nowMs) != null) return null
+        val meters = remaining(nowMs) ?: return null
+        val given = inputs?.takeIf { nowMs - inputsAtMs <= INPUTS_FRESH_MS } ?: return null
+        val wh = estimateWh(currentWh, given.reserveWh, given.model, meters, remainingSeconds(nowMs)) ?: return null
+        return Own(wh.roundToInt(), given)
     }
 
     /**

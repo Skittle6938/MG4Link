@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">Consumption learning</string>
     <string name="learn_option">Learn from my guided trips</string>
-    <string name="learn_option_summary">Compares the battery at arrival Maps forecast with the real one, and corrects the model little by little. Only trips guided by Maps count.</string>
+    <string name="learn_option_summary">Compares the battery at arrival Maps forecast with the real one, and corrects the model little by little. With another app (Waze…), MG4Link's own forecast is compared instead.</string>
     <string name="learn_state">Status</string>
     <string name="learn_state_active">Active</string>
     <string name="learn_state_observing">Observing %1$d/%2$d</string>

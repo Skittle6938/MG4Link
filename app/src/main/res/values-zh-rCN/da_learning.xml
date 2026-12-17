@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">能耗学习</string>
     <string name="learn_option">从我的导航行程中学习</string>
-    <string name="learn_option_summary">将 Maps 预测的到达电量与实际电量比较，并逐步修正模型。只计入由 Maps 导航的行程。</string>
+    <string name="learn_option_summary">将 Maps 预测的到达电量与实际电量比较，并逐步修正模型。使用其他应用（如 Waze）导航时，改为比较 MG4Link 自己的预测。</string>
     <string name="learn_state">状态</string>
     <string name="learn_state_active">已启用</string>
     <string name="learn_state_observing">观察中 %1$d/%2$d</string>

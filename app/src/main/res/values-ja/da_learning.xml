@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">電費の学習</string>
     <string name="learn_option">案内された走行から学習</string>
-    <string name="learn_option_summary">Maps が予測した到着時のバッテリー残量を実際の値と比べ、モデルを少しずつ補正します。Maps で案内された走行だけが対象です。</string>
+    <string name="learn_option_summary">Maps が予測した到着時のバッテリー残量を実際の値と比べ、モデルを少しずつ補正します。ほかのアプリ（Waze など）では、代わりに MG4Link 自身の予測と比べます。</string>
     <string name="learn_state">状態</string>
     <string name="learn_state_active">有効</string>
     <string name="learn_state_observing">観察中 %1$d/%2$d</string>

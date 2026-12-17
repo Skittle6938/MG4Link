@@ -52,6 +52,22 @@ class ConsumptionTripTest {
         assertTrue(r.heated && !r.cooled)
     }
 
+    @Test fun `while another app guides, MG4Link's own forecasts are measured as Maps' would be`() {
+        // #114: Waze sends no forecast; MG4Link's own, made with Google's losses, take its place.
+        val maps = measure(drive(town(40, heatW = 600f) + motorway(20)))
+        val own = measure(drive(town(40, heatW = 600f) + motorway(20), own = { true }))
+        assertNull(own.skip)
+        assertEquals(maps.measurements.map { it.band }, own.measurements.map { it.band })
+        for ((a, b) in maps.measurements.zip(own.measurements)) {
+            assertEquals(a.predictedWh, b.predictedWh, 0.5)
+            assertEquals(a.realWh, b.realWh, 0.5)
+        }
+        // Maps' forecasts, when there are some, are the only ones read.
+        val mixed = measure(drive(town(40, heatW = 600f) + motorway(20), own = { it < 30 }))
+        // From the 30th minute: 15 km of town behind, 45 km to go.
+        assertEquals(45.0, mixed.km, 0.5)
+    }
+
     @Test fun `a band needs enough energy, and two bands, else the whole trip is the measurement`() {
         val one = measure(drive(motorway(30)))
         assertNull(one.skip)

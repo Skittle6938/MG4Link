@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">მოხმარების სწავლა</string>
     <string name="learn_option">სწავლა ჩემი ნავიგაციით გავლილი მოგზაურობებიდან</string>
-    <string name="learn_option_summary">Maps-ის პროგნოზს ჩასვლისას ბატარეის შესახებ ადარებს რეალურ მნიშვნელობას და მოდელს თანდათან ასწორებს. ითვლება მხოლოდ Maps-ის ნავიგაციით გავლილი მოგზაურობები.</string>
+    <string name="learn_option_summary">Maps-ის პროგნოზს ჩასვლისას ბატარეის შესახებ ადარებს რეალურ მნიშვნელობას და მოდელს თანდათან ასწორებს. სხვა აპით (Waze…) ნავიგაციისას ნაცვლად MG4Link-ის საკუთარი პროგნოზი შეედრება.</string>
     <string name="learn_state">მდგომარეობა</string>
     <string name="learn_state_active">აქტიური</string>
     <string name="learn_state_observing">დაკვირვება %1$d/%2$d</string>

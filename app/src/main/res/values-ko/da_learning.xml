@@ -2,7 +2,7 @@
 <resources>
     <string name="learn_section">소비량 학습</string>
     <string name="learn_option">안내 주행으로 학습</string>
-    <string name="learn_option_summary">Maps가 예측한 도착 시 배터리를 실제 값과 비교해 모델을 조금씩 보정합니다. Maps 안내를 받은 주행만 반영됩니다.</string>
+    <string name="learn_option_summary">Maps가 예측한 도착 시 배터리를 실제 값과 비교해 모델을 조금씩 보정합니다. 다른 앱(Waze 등)으로 안내받을 때는 MG4Link 자체 예측과 비교합니다.</string>
     <string name="learn_state">상태</string>
     <string name="learn_state_active">활성</string>
     <string name="learn_state_observing">관찰 중 %1$d/%2$d</string>

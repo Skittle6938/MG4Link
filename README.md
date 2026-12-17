@@ -203,6 +203,11 @@ the battery you really have at arrival on each guided trip, and corrects that de
 little. The first 5 trips are only observed: nothing changes for Maps before that. On fast roads it
 also follows your own pace against Google's during the trip.
 
+With Waze or another navigation app, which sends no forecast, MG4Link's own battery at arrival
+(the extra map's drop, MG4Dash's guidance) is compared instead, so these trips teach it too. That
+figure is worked out the way Maps does it, but from the average speed to the destination only: on
+a route that mixes town and motorway it can be a few points optimistic until a few trips are learned.
+
 **Share your learning.** With exports from many cars we can set a better starting point for each MG4
 version. After a few trips, tap *Share the learning → Export* (advanced settings), scan the QR code
 with your phone and paste the text in

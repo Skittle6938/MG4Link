@@ -27,7 +27,8 @@ import kotlin.math.exp
  * What one recorded trip tells the consumption learning (study of 13 Dec 2026, A.4): Maps' forecast
  * of the energy to the place the trip ended against the energy the battery really gave, for the
  * whole trip, and for each speed band (town, road, motorway) the stretches between two forecasts of
- * Maps add up to. MG4Link's own model only splits each forecast into its six parts.
+ * Maps add up to. MG4Link's own model only splits each forecast into its six parts. While another
+ * app guides (Waze...), MG4Link's own forecasts take Maps' place (#114): made with Google's losses too.
  */
 object ConsumptionTrip {
 
@@ -89,7 +90,9 @@ object ConsumptionTrip {
      */
     fun measure(trip: TripLog, offsets: DoubleArray, capacityWh: Int, testValues: Boolean = false): Result {
         val endKm = trip.totalKm.toDouble()
-        val rows = trip.mapsForecasts.filter { it.size >= TripLog.FORECAST_FIELDS.size }
+        // Maps' forecasts when it sent any, else MG4Link's own while another app guided.
+        val all = trip.mapsForecasts.filter { it.size > TripLog.F_LIVE }
+        val rows = all.filter { !trip.isOwn(it) }.ifEmpty { all }
         fun result(skip: Skip?, measurements: List<Measurement> = emptyList(), whole: Measurement? = null, start: DoubleArray? = null): Result {
             val km = endKm - (start?.get(F_KM) ?: 0.0)
             val fast = trip.segments.sumOf { s -> (TripLog.bucketOf(90f) until s.speedKm.size).sumOf { s.speedKm[it].toDouble() } }

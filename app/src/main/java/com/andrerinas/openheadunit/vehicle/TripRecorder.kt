@@ -56,6 +56,10 @@ object TripRecorder {
     private var slow: TripLog.Extras? = null
     /** When the last Maps forecast put in the trip was sent. */
     private var forecastAtMs = 0L
+    /** When MG4Link's own forecast was last put in the trip, while another app guided. */
+    private var ownAtMs = 0L
+    /** Maps' forecasts come once a minute: MG4Link's own as often while another app guides (#114). */
+    private const val OWN_EVERY_MS = 60_000L
 
     private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
 
@@ -190,15 +194,19 @@ object TripRecorder {
         trip.tick(dt, speed, reading.powerW, reading.precisePercent ?: reading.percent?.toFloat(), tempC, climateOn, model(trip),
             reading.volts, reading.amps, extras(context), heatW, coolW)
         ConsumptionLearning.drainPace().let { (pace2S, paceS) -> trip.addPace(pace2S, paceS) }
-        // Each forecast Maps sends (once a minute, from protocol 5.1 on), against the battery now.
-        MapsEnergyForecast.current(nowMs)?.takeIf { it.atMs != forecastAtMs }?.let { f ->
-            forecastAtMs = f.atMs
-            val sent = Mg4EnergyReporter.lastSent
-            val model = sent?.takeIf { f.atMs - it.modelSinceMs >= SETTLE_MS }?.model
-            trip.addMapsForecast(reading.precisePercent ?: reading.percent?.toFloat(), sent?.sentWh, f, sent?.let {
-                TripLog.Sent(it.reserveWh, model?.a, model?.c, model?.aux?.sumOf { row -> row.second }, model?.tempC, model?.let { _ -> it.live })
-            })
+        val percentNow = reading.precisePercent ?: reading.percent?.toFloat()
+        fun sentFor(atMs: Long): TripLog.Sent? = Mg4EnergyReporter.lastSent?.let {
+            val model = it.takeIf { _ -> atMs - it.modelSinceMs >= SETTLE_MS }?.model
+            TripLog.Sent(it.reserveWh, model?.a, model?.c, model?.aux?.sumOf { row -> row.second }, model?.tempC, model?.let { _ -> it.live })
         }
+        // Each forecast Maps sends (once a minute, from protocol 5.1 on), against the battery now.
+        val maps = MapsEnergyForecast.current(nowMs)
+        maps?.takeIf { it.atMs != forecastAtMs }?.let { f ->
+            forecastAtMs = f.atMs
+            trip.addMapsForecast(percentNow, Mg4EnergyReporter.lastSent?.sentWh, f, sentFor(f.atMs))
+        }
+        // No Maps forecast while another app guides (Waze...): MG4Link's own, for the learning (#114).
+        if (maps == null && nowMs - ownAtMs >= OWN_EVERY_MS) ownForecast(trip, percentNow, nowMs)
         when {
             reading.plugged -> finish(context, "charging")
             // A short move then a long wait too: the next drive starts a trip of its own.
@@ -209,6 +217,19 @@ object TripRecorder {
                 save(context)
             }
         }
+    }
+
+    private fun ownForecast(trip: TripLog, percent: Float?, nowMs: Long) {
+        val arrival = com.andrerinas.openheadunit.hud.ArrivalBattery
+        val meters = arrival.remaining(nowMs) ?: return
+        val seconds = arrival.remainingSeconds(nowMs)?.takeIf { it > 0 } ?: return
+        val snap = Mg4EnergyProvider.snapshot() ?: return
+        val own = arrival.own(nowMs, snap.currentWh) ?: return
+        ownAtMs = nowMs
+        val m = own.inputs.model
+        // The model and reserve the estimate was made with, as a Maps forecast records what Maps was sent.
+        val sent = TripLog.Sent(own.inputs.reserveWh, m.a, m.c, m.aux.sumOf { it.second }, m.tempC, Mg4EnergyReporter.lastSent?.live)
+        trip.addOwnForecast(percent, StartReserve.sentWh(snap.currentWh, own.inputs.reserveWh), meters, seconds, own.wh, sent)
     }
 
     private fun saveEvery(context: Context): Long =

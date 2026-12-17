@@ -33,23 +33,24 @@ class ArrivalBatteryTest {
 
     @Test fun `the model Maps is sent, at the trip's average speed, less the start reserve`() {
         // 69 % of 61.7 kWh, 225 km in 3 h 19 (68 km/h): 25.8 kWh of road load from the battery's
-        // side and 1.8 kWh of heating (540 W), 0.9 kWh set aside at the start as for Maps.
-        assertEquals(23, ArrivalBattery.estimate(42_573, 61_700, 900, trip, 225_000, 11_940))
-        assertEquals(24, ArrivalBattery.estimate(42_573, 61_700, 0, trip, 225_000, 11_940))
+        // side and 1.8 kWh of heating (540 W), with Google's own losses (8 % and 2 %), 0.9 kWh set
+        // aside at the start as for Maps. Maps said 16 %: 23 % before its losses were counted.
+        assertEquals(19, ArrivalBattery.estimate(42_573, 61_700, 900, trip, 225_000, 11_940))
+        assertEquals(21, ArrivalBattery.estimate(42_573, 61_700, 0, trip, 225_000, 11_940))
     }
 
     @Test fun `a faster trip over the same distance leaves less`() {
         // 200 km at 120 km/h (22.3 kWh/100 from the battery) or at 80 km/h (13.4 kWh/100).
-        assertEquals(15, ArrivalBattery.estimate(55_000, 61_700, 0, trip, 200_000, 6_000))
-        assertEquals(43, ArrivalBattery.estimate(55_000, 61_700, 0, trip, 200_000, 9_000))
+        assertEquals(9, ArrivalBattery.estimate(55_000, 61_700, 0, trip, 200_000, 6_000))
+        assertEquals(40, ArrivalBattery.estimate(55_000, 61_700, 0, trip, 200_000, 9_000))
     }
 
     @Test fun `the climate's power counts for the time left`() {
         // A Standard (no heat pump) at -10 °C, 50 km in 2 h: 2.5 kW of heating, or 400 W without it.
         val on = Mg4MapsEnergyModel.build(Mg4Variant.STANDARD, -10f, true)
         val off = Mg4MapsEnergyModel.build(Mg4Variant.STANDARD, -10f, false)
-        assertEquals(61, ArrivalBattery.estimate(40_000, 49_000, 0, on, 50_000, 7_200))
-        assertEquals(69, ArrivalBattery.estimate(40_000, 49_000, 0, off, 50_000, 7_200))
+        assertEquals(60, ArrivalBattery.estimate(40_000, 49_000, 0, on, 50_000, 7_200))
+        assertEquals(68, ArrivalBattery.estimate(40_000, 49_000, 0, off, 50_000, 7_200))
     }
 
     @Test fun `there, what is left now, and on the way no figure without the time left`() {
@@ -86,7 +87,7 @@ class ArrivalBatteryTest {
         ArrivalBattery.onRemaining(225_000, 11_940, nowMs = 1_000)
         assertNull(ArrivalBattery.percent(1_000, car))
         ArrivalBattery.onCar(trip, 900, nowMs = 1_000)
-        assertEquals(23, ArrivalBattery.percent(1_000, car))
+        assertEquals(19, ArrivalBattery.percent(1_000, car))
         assertNull(ArrivalBattery.percent(1_000, null))
         // The model is no longer used 90 s after the energy reporter last gave it.
         ArrivalBattery.onRemaining(225_000, 11_940, nowMs = 91_001)
