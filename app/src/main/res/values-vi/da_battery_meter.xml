@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">đo khi lái xe</string>
     <string name="battery_live_health">pin %1$d kWh, tình trạng %2$.1f %%</string>
+    <string name="battery_live_car_percent">(xe %1$d %%)</string>
 </resources>

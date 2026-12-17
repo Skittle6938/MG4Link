@@ -52,10 +52,20 @@ object CompatibilityReport {
         lines += "Session: AA ${if (com.allgo.app.androidauto.RelayState.isSessionUp()) "connected" else "not connected"}, " +
             "car source=${carSource(context)}"
         lines += "Battery: ${runCatching { com.andrerinas.openheadunit.vehicle.SharedBattery.describe(context) }.getOrDefault("?")}"
+        lines += "True SOC: ${runCatching { trueSoc(context) }.getOrDefault("?")}"
         lines += "System: ${memory(context)}, up ${android.os.SystemClock.elapsedRealtime() / 60_000} min"
         val keys = SteeringKeyLog.recent()
         lines += "Wheel keys: ${if (keys.isEmpty()) "-" else keys.joinToString(" ")}"
         return lines.joinToString("\n")
+    }
+
+    /** MG4Dash's True SOC: whether it applies (or why not) and the battery now in both scales, not the table. */
+    private fun trueSoc(context: Context): String {
+        val soc = com.andrerinas.openheadunit.vehicle.TrueSoc
+        soc.refresh(context)
+        if (soc.table == null) return "off (${soc.refusal?.name?.lowercase(java.util.Locale.ROOT) ?: "-"})"
+        val snap = com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.takeIf { it.scale != null }
+        return "on" + (snap?.let { ", battery %.1f %% (car %.1f %%)".format(java.util.Locale.ROOT, it.batteryPercent, it.carPercent) } ?: "")
     }
 
     fun show(context: Context) {

@@ -585,7 +585,10 @@ class DaSettingsActivity : BaseActivity() {
         // One choice for all: the version gives Maps its capacity, charging curve and consumption model.
         com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()?.let { snap ->
             rowText(getString(R.string.battery_live_from_car), "", value(
-                "${snap.batteryPercent.roundToInt()} % · " + getString(R.string.battery_value_km, snap.rangeKm) + " · " +
+                "${snap.batteryPercent.roundToInt()} % " +
+                    // MG4Dash's True SOC: the share of the energy left, then the car's own %.
+                    (if (snap.scale != null) getString(R.string.battery_live_car_percent, snap.carPercent.roundToInt()) + " " else "") +
+                    "· " + getString(R.string.battery_value_km, snap.rangeKm) + " · " +
                     getString(R.string.battery_live_energy_value, snap.currentWh / 1000.0, snap.capacityWh / 1000.0) +
                     // What the second figure is: the battery less its wear, not another battery (#94).
                     (battery.pack?.let { " · " + getString(R.string.battery_live_health, it, battery.sohPercent) } ?: ""),

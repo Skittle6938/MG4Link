@@ -59,6 +59,8 @@ class AapNavigationHelper(
         val estimatedArrival: String?,
         val arrivalBatteryPercent: Int?,
         val routeStops: String? = null,
+        /** The scale of the battery figures: MG4Dash's True SOC or the car's % ([NavigationUpdateIntent.EXTRA_BATTERY_SCALE]). */
+        val batteryScale: String = NavigationUpdateIntent.BATTERY_SCALE_CAR,
         val stops: List<com.andrerinas.openheadunit.hud.RouteStops.Stop>? = null,
     )
 
@@ -82,6 +84,7 @@ class AapNavigationHelper(
             roundaboutDirection = prepared.roundaboutDirection,
             arrivalBatteryPercent = prepared.arrivalBatteryPercent,
             routeStops = prepared.routeStops,
+            batteryScale = prepared.batteryScale,
         )
         // The cluster's advanced guidance draws from the same figures.
         com.andrerinas.openheadunit.hud.ClusterGuidance.update(com.andrerinas.openheadunit.hud.ClusterGuidanceCard.State(
@@ -187,7 +190,10 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
                 "positionAt=${snapshot.currentPosition?.updatedAtElapsedRealtimeMs}"
         )
 
-        val stops = com.andrerinas.openheadunit.hud.RouteStops.currentStops(state?.destinationsList?.map { it.address })
+        // One reading of the battery for all the figures, and the scale they are in.
+        val car = com.andrerinas.openheadunit.vehicle.Mg4EnergyProvider.snapshot()
+        val stops = com.andrerinas.openheadunit.hud.RouteStops.currentStops(state?.destinationsList?.map { it.address },
+            capacityWh = car?.capacityWh)
         return FullNavigationMessage(
             distanceMeters = distanceMeters,
             timeSeconds = timeSeconds,
@@ -208,7 +214,9 @@ val actionText = state?.stepsList?.firstOrNull()?.maneuver?.type?.let { maneuver
             totalTimeSeconds = totalTimeSeconds,
             estimatedArrival = estimatedArrival,
             // The battery at that same stop, as the extra map's drop shows it (#92).
-            arrivalBatteryPercent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(),
+            arrivalBatteryPercent = com.andrerinas.openheadunit.hud.ArrivalBattery.percent(car = car),
+            // Maps' figures are in the scale of the energy it is sent: MG4Dash's True SOC or the car's %.
+            batteryScale = if (car?.scale != null) NavigationUpdateIntent.BATTERY_SCALE_TRUE else NavigationUpdateIntent.BATTERY_SCALE_CAR,
             // Maps' planned stops with their times and batteries, for MG4Dash's guidance.
             routeStops = stops?.let { com.andrerinas.openheadunit.hud.RouteStops.json(it) },
             stops = stops,

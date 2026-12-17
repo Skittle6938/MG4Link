@@ -25,4 +25,19 @@ class NavigationUpdateIntentTest {
         assertEquals(-1, battery(null))
         assertEquals(-1, battery(101))
     }
+
+    /** MG4Dash's True SOC (plan of 17 Dec 2026): MG4Dash converts a figure only when it is in the car's %. */
+    @Test fun `the scale of the battery figures goes along, the car's unless MG4Link applies the True SOC`() {
+        fun scale(given: String?): String? =
+            (if (given == null) NavigationUpdateIntent(1_000, 60, "Road", 0, "Turn", arrivalBatteryPercent = 40)
+            else NavigationUpdateIntent(1_000, 60, "Road", 0, "Turn", arrivalBatteryPercent = 40, batteryScale = given))
+                .getStringExtra(NavigationUpdateIntent.EXTRA_BATTERY_SCALE)
+        assertEquals("battery_scale", NavigationUpdateIntent.EXTRA_BATTERY_SCALE)
+        assertEquals("car", NavigationUpdateIntent.BATTERY_SCALE_CAR)
+        assertEquals("true", NavigationUpdateIntent.BATTERY_SCALE_TRUE)
+        assertEquals("car", scale(null))
+        assertEquals("true", scale("true"))
+        assertEquals("car", scale("car"))
+        assertEquals("car", scale("TRUE?"))
+    }
 }

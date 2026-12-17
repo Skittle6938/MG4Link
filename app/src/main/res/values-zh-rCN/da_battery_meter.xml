@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">行驶中测得</string>
     <string name="battery_live_health">%1$d kWh 电池，健康度 %2$.1f %%</string>
+    <string name="battery_live_car_percent">(车辆 %1$d %%)</string>
 </resources>

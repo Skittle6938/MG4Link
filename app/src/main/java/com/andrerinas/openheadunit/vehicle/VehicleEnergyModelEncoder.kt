@@ -13,12 +13,14 @@ import java.io.ByteArrayOutputStream
  *  - 1 = battery and air: 3 energy left (Wh), 4 capacity (Wh), 6 air density (kg/m³) for which the
  *    air term below holds, 7 outside temperature (°C), 9 and 10 two powers in W (Maps' own demo
  *    models set them; here peak motor power and max DC power). There is no percentage field: Maps
- *    shows energy left / capacity, so the % it shows at departure is the car's.
+ *    shows energy left / capacity, so the % it shows at departure is the car's, or MG4Dash's True
+ *    SOC while its table applies ([TrueSoc]: the energy left is then its share of the capacity).
  *  - 2 = road load F = A + B·v + C·v² (N, v in m/s), each term {1 value, 2 a second float}.
  *    2.2.5-beta24 to 2.2.6 dropped the second floats and fields 1.9 / 1.10 to copy a Ford capture,
  *    and Maps became ~4 points more optimistic on a daily 10 % trip, against ~1 point before:
  *    the servers do use them. They are back as they were.
- *  - 4 = DC charging curve: (energy in the pack Wh, max power W) every 5 %.
+ *  - 4 = DC charging curve: (energy in the pack Wh, max power W) every 5 % of the car's. With the
+ *    True SOC, each power goes at the energy the car's % has in its scale.
  *  - 7 = climate and accessories power by outside temperature: {1 °C, 4 W}.
  *
  * Two road loads, as chosen in Settings > Car: MG4Link's consumption model ([Mg4MapsEnergyModel],
@@ -43,6 +45,8 @@ object VehicleEnergyModelEncoder {
         val outsideTempC: Float? = null,
         /** MG4Link's road load, climate power and temperature; null = constant force from the range. */
         val energyModel: Mg4MapsEnergyModel.Model? = null,
+        /** MG4Dash's True SOC table [currentWh] is in; null for the car's own %. */
+        val trueSoc: TrueSoc.Table? = null,
     )
 
     fun encode(snapshot: Snapshot): ByteArray {
@@ -65,7 +69,7 @@ object VehicleEnergyModelEncoder {
             // F ≈ Wh/km · 3.6 N at any speed with B = C = 0.
             cos.writeByteArray(2, encodeRoadLoad((derivedWhPerKm(snapshot) * 3.6f).coerceIn(200f, 900f), 0f, 0f))
         }
-        snapshot.variant?.let { cos.writeByteArray(4, encodeChargeCurve(snapshot.capacityWh, it)) }
+        snapshot.variant?.let { cos.writeByteArray(4, encodeChargeCurve(snapshot.capacityWh, it, snapshot.trueSoc)) }
         model?.aux?.forEach { (tempC, watts) ->
             cos.writeByteArray(7, message { row ->
                 row.writeFloat(1, tempC)
@@ -111,10 +115,20 @@ object VehicleEnergyModelEncoder {
     }
 
     /** Maximum DC power the pack takes, as (energy in the pack Wh, power W) every 5 %. */
-    private fun encodeChargeCurve(capacityWh: Int, variant: Mg4Variant): ByteArray = message { cos ->
+    /**
+     * The car's charging power every 5 % of its own, at the energy that % holds: its share of the
+     * capacity, or its True SOC's with [trueSoc] (Maps' energy left is in that scale). A point no
+     * higher than the one before (two equal points of a table) is left out.
+     */
+    private fun encodeChargeCurve(capacityWh: Int, variant: Mg4Variant, trueSoc: TrueSoc.Table?): ByteArray = message { cos ->
+        var below = 0L
         for (percent in 5..100 step 5) {
+            val wh = if (trueSoc == null) capacityWh * percent / 100L
+            else Math.round(capacityWh * trueSoc.point(percent / 5) / 100.0)
+            if (wh <= below) continue
+            below = wh
             cos.writeByteArray(1, message { point ->
-                point.writeUInt64(1, capacityWh * percent / 100L)
+                point.writeUInt64(1, wh)
                 point.writeUInt64(2, variant.dcPowerW(percent.toDouble()).toLong())
             })
         }

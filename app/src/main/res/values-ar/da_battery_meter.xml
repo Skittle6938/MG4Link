@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">مقاس أثناء القيادة</string>
     <string name="battery_live_health">بطارية %1$d كيلوواط ساعة بصحة %2$.1f %%</string>
+    <string name="battery_live_car_percent">(السيارة %1$d %%)</string>
 </resources>

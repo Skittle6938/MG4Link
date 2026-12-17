@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">măsurat în mers</string>
     <string name="battery_live_health">baterie de %1$d kWh la %2$.1f %% sănătate</string>
+    <string name="battery_live_car_percent">(mașină %1$d %%)</string>
 </resources>

@@ -34,8 +34,13 @@ object Mg4EnergyProvider {
         val capacityWh: Int,
         val currentWh: Int,
         val rangeMeters: Int,
+        /** The battery level shown and sent: MG4Dash's True SOC while its table applies ([scale]), else the car's %. */
         val batteryPercent: Double,
         val rangeKm: Int,
+        /** The car's own %, as it reads it. */
+        val carPercent: Double = batteryPercent,
+        /** MG4Dash's True SOC table the figures are in ([TrueSoc]); null for the car's own %. */
+        val scale: TrueSoc.Table? = null,
     )
 
     @Volatile private var app: Context? = null
@@ -84,6 +89,8 @@ object Mg4EnergyProvider {
                     refresh()
                 }
                 runCatching { SharedBattery.sync(context.applicationContext) }
+                // MG4Dash's True SOC before the first figures: they are in its scale while it applies.
+                runCatching { TrueSoc.watch(context.applicationContext) }
                 primeFirstReading()
             } catch (error: Throwable) {
                 AppLog.e("$TAG EVHardware init failed; EV energy disabled: ${error.message}")
@@ -104,6 +111,15 @@ object Mg4EnergyProvider {
     fun refresh() {
         if (!started) return
         executor.execute(::poll)
+    }
+
+    /** MG4Dash's True SOC turned on or off, or its table moved ([TrueSoc]): new figures, and Maps gets them at once. */
+    fun onScaleChanged() {
+        if (!started) return
+        executor.execute {
+            poll()
+            Mg4EnergyReporter.resend()
+        }
     }
 
     @Synchronized
@@ -131,12 +147,14 @@ object Mg4EnergyProvider {
                 EVHardware.init(context.applicationContext)
                 initialized = true
             }
-            val percent = EVHardware.getBatterySocPercent()?.toDouble() ?: return null
+            val car = EVHardware.getBatterySocPercent()?.toDouble() ?: return null
             val rangeKm = EVHardware.getRemainingRangeKm()
                 ?: latest?.rangeKm?.takeIf { it > 0 }
                 ?: return null
             if (rangeKm <= 0) return null
             val capacityKwh = (netCapacityKwh * sohPercent / 100f).toDouble().coerceIn(1.0, 200.0)
+            val scale = TrueSoc.table
+            val percent = scale?.shown(car) ?: car
             val fraction = (percent / 100.0).coerceIn(0.01, 1.0)
             EnergySnapshot(
                 capacityWh = (capacityKwh * 1000).roundToInt().coerceAtLeast(1),
@@ -144,6 +162,8 @@ object Mg4EnergyProvider {
                 rangeMeters = (rangeKm * 1000).coerceAtLeast(1),
                 batteryPercent = percent,
                 rangeKm = rangeKm,
+                carPercent = car,
+                scale = scale,
             )
         }.getOrNull()
     }
@@ -169,6 +189,8 @@ object Mg4EnergyProvider {
                 dashMeasures = Mg4DashBattery.read(ctx)?.measuredKwh != null
                 // A battery chosen by hand in MG4 Dash meanwhile becomes this app's choice too.
                 runCatching { SharedBattery.sync(ctx) }
+                // MG4Dash installed, enabled or disabled meanwhile: its True SOC applies or not.
+                runCatching { TrueSoc.refresh(ctx) }
             }
             // Every drive while trips or the consumption learning are on; Maps' forecasts need its range from MG4Link.
             val recording = App.provide(ctx).settings.let {
@@ -228,12 +250,17 @@ object Mg4EnergyProvider {
     ) {
         val capacityKwh = (app?.let { BatteryCapacityResolver.current(it).effectiveKwh }
             ?: settings.batteryEffectiveNetCapacityKwh).toDouble().coerceIn(1.0, 200.0)
-        val fraction = (percent / 100.0).coerceIn(0.01, 1.0)
+        // MG4Dash's True SOC while it applies: the energy left is its share of the capacity.
+        val scale = TrueSoc.table
+        val shown = scale?.shown(percent) ?: percent
+        val fraction = (shown / 100.0).coerceIn(0.01, 1.0)
         publish(
             capacityWh = (capacityKwh * 1000).roundToInt().coerceAtLeast(1),
             currentWh = (capacityKwh * fraction * 1000).roundToInt().coerceAtLeast(1),
             rangeKm = rangeKm,
-            batteryPercent = percent,
+            batteryPercent = shown,
+            carPercent = percent,
+            scale = scale,
         )
     }
 
@@ -242,6 +269,8 @@ object Mg4EnergyProvider {
         currentWh: Int,
         rangeKm: Int,
         batteryPercent: Double,
+        carPercent: Double,
+        scale: TrueSoc.Table?,
     ) {
         latest = EnergySnapshot(
             capacityWh = capacityWh,
@@ -249,11 +278,14 @@ object Mg4EnergyProvider {
             rangeMeters = (rangeKm * 1000).coerceAtLeast(1),
             batteryPercent = batteryPercent,
             rangeKm = rangeKm,
+            carPercent = carPercent,
+            scale = scale,
         )
         latestMillis = SystemClock.elapsedRealtime()
         AppLog.i(
-            "$TAG battery ${batteryPercent.roundToInt()}% range ${rangeKm}km " +
-                "netCap=${capacityWh}Wh (car)",
+            "$TAG battery ${batteryPercent.roundToInt()}%" +
+                (if (scale != null) " true SOC (car ${carPercent.roundToInt()}%)" else "") +
+                " range ${rangeKm}km netCap=${capacityWh}Wh (car)",
         )
     }
 }

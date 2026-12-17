@@ -61,6 +61,21 @@ object TripRecorder {
     /** Maps' forecasts come once a minute: MG4Link's own as often while another app guides (#114). */
     private const val OWN_EVERY_MS = 60_000L
 
+    /**
+     * In a trip's header: MG4Dash's True SOC table ([TrueSoc]) its battery figures are in, the one
+     * at its start, kept to its end so that the energy used is measured with one table; absent for
+     * the car's own %.
+     */
+    internal const val TRUE_SOC = "trueSoc"
+    /** In a trip's header: the True SOC changed much on the way ([scaleChanged]), the trip teaches nothing. */
+    internal const val TRUE_SOC_CHANGED = "trueSocChanged"
+    /** The trip [tripScale] was read for, from its header. */
+    private var scaleTrip: TripLog? = null
+    private var tripScale: TrueSoc.Table? = null
+    /** The table last compared with the trip's ([checkScale]), and for which trip. */
+    private var scaleSeenTrip: TripLog? = null
+    private var scaleSeen: TrueSoc.Table? = null
+
     private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
 
     /** Picks up a trip left active by a restart of the app or the car. */
@@ -99,7 +114,10 @@ object TripRecorder {
     /** False when the car's charge can't be read, or it is plugged in. */
     private fun start(context: Context, reading: EVHardware.CapacityReading): Boolean {
         if (reading.plugged) return false
-        val percent = reading.precisePercent ?: reading.percent?.toFloat() ?: return false
+        val car = reading.precisePercent ?: reading.percent?.toFloat() ?: return false
+        // MG4Dash's True SOC as it is now: the trip's battery figures stay in its scale to the end.
+        val table = TrueSoc.table
+        val percent = shown(table, car)
         val settings = App.provide(context).settings
         val battery = BatteryCapacityResolver.current(context)
         // The net figure, not net x SoH: a cold 64 kWh pack read as a 51 kWh one (#22).
@@ -120,6 +138,7 @@ object TripRecorder {
             battery.pack?.let { put("packKwh", it) }
             // Charge to the tenth from the BMS, or whole percent.
             put("precisePercent", reading.precisePercent != null)
+            table?.let { put(TRUE_SOC, it.raw) }
             put("modelRolling", Mg4MapsEnergyModel.ROLLING.toDouble())
             // Tyre pressures (kPa) at the start, front left, front right, rear left, rear right: rolling resistance.
             put("tireKpa", org.json.JSONArray().also { a ->
@@ -148,9 +167,50 @@ object TripRecorder {
         lastTickMs = 0L
         lastSaveMs = 0L
         climateReadMs = 0L
-        log = TripLog(header, null, percent)
+        val trip = TripLog(header, null, percent)
+        log = trip
+        scaleTrip = trip
+        tripScale = table
+        scaleSeenTrip = trip
+        scaleSeen = table
         // Nothing written yet: a drive Maps forecasts nothing for can't be kept.
-        AppLog.i("$TAG trip recording started at $percent %")
+        AppLog.i("$TAG trip recording started at $percent %" + if (table != null) " (True SOC, car $car %)" else "")
+        return true
+    }
+
+    private fun shown(table: TrueSoc.Table?, carPercent: Float): Float =
+        table?.shown(carPercent.toDouble())?.toFloat() ?: carPercent
+
+    /** The True SOC table [trip]'s battery figures are in, from its header (also for a trip picked up after a restart). */
+    private fun scaleOf(trip: TripLog): TrueSoc.Table? {
+        if (scaleTrip !== trip) {
+            scaleTrip = trip
+            tripScale = TrueSoc.parse(trip.header.optString(TRUE_SOC, "").ifEmpty { null }).table
+        }
+        return tripScale
+    }
+
+    /** Compares the True SOC with [trip]'s own ([scaleChanged]) when it changed since the last look. */
+    private fun checkScale(context: Context, trip: TripLog) {
+        val now = TrueSoc.table
+        if (scaleSeenTrip === trip && scaleSeen === now) return
+        scaleSeenTrip = trip
+        scaleSeen = now
+        scaleChanged(context, trip, scaleOf(trip), now)
+    }
+
+    /**
+     * MG4Dash's True SOC turned on or off since [trip] started ([from], its own table, to [to]), or a
+     * point moved by more than [TrueSoc.MOVE_LIMIT]: Maps got its energy in another scale on the
+     * way, so neither learning reads the trip, as after a change of their settings. Once per trip;
+     * true when it just happened.
+     */
+    internal fun scaleChanged(context: Context, trip: TripLog, from: TrueSoc.Table?, to: TrueSoc.Table?): Boolean {
+        if (trip.header.optBoolean(TRUE_SOC_CHANGED) || !TrueSoc.changedMuch(from, to)) return false
+        trip.header.put(TRUE_SOC_CHANGED, true)
+        if (trip.header.has(ConsumptionLearning.HEADER)) ConsumptionLearning.onSettingsChanged(context)
+        if (trip.header.has(OwnLearning.HEADER)) OwnLearning.onSettingsChanged(context)
+        AppLog.i("$TAG True SOC changed during the trip (${TrueSoc.describe()}): it teaches nothing")
         return true
     }
 
@@ -191,12 +251,14 @@ object TripRecorder {
         trip.plugged = trip.plugged || reading.plugged
         // Test values change what Maps gets: the consumption learning leaves the trip aside.
         if (Mg4MapsEnergyModel.test.active) trip.header.put(ConsumptionLearning.TEST_VALUES, true)
+        // The battery in the scale the trip started with (MG4Dash's True SOC or the car's %).
+        checkScale(context, trip)
+        val percentNow = (reading.precisePercent ?: reading.percent?.toFloat())?.let { shown(scaleOf(trip), it) }
         // The heating and A/C of the model's climate table, for the consumption learning's shares.
         val (heatW, coolW) = variant(trip)?.let { Mg4MapsEnergyModel.climateExtraW(it, tempC, climateOn, slow?.acOn) } ?: (0f to 0f)
-        trip.tick(dt, speed, reading.powerW, reading.precisePercent ?: reading.percent?.toFloat(), tempC, climateOn, model(trip),
+        trip.tick(dt, speed, reading.powerW, percentNow, tempC, climateOn, model(trip),
             reading.volts, reading.amps, extras(context), heatW, coolW)
         ConsumptionLearning.drainPace().let { (pace2S, paceS) -> trip.addPace(pace2S, paceS) }
-        val percentNow = reading.precisePercent ?: reading.percent?.toFloat()
         fun sentFor(atMs: Long): TripLog.Sent? = Mg4EnergyReporter.lastSent?.let {
             val model = it.takeIf { _ -> atMs - it.modelSinceMs >= SETTLE_MS }?.model
             TripLog.Sent(it.reserveWh, model?.a, model?.c, model?.aux?.sumOf { row -> row.second }, model?.tempC, model?.let { _ -> it.live })

@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">주행 중 측정</string>
     <string name="battery_live_health">%1$d kWh 배터리, 상태 %2$.1f %%</string>
+    <string name="battery_live_car_percent">(차량 %1$d %%)</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">измерено в поездках</string>
     <string name="battery_live_health">батарея %1$d кВт·ч, состояние %2$.1f %%</string>
+    <string name="battery_live_car_percent">(автомобиль %1$d %%)</string>
 </resources>

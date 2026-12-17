@@ -336,6 +336,7 @@ object Mg4EnergyReporter {
             variant = variant,
             outsideTempC = outsideTemp?.takeIf { it in -40f..60f },
             energyModel = model,
+            trueSoc = snap.scale,
         )
 
         // Prefer whichever the phone started; if none yet but force, try both.
@@ -363,6 +364,7 @@ object Mg4EnergyReporter {
                 "$TAG vem tx capacity=${snap.capacityWh}Wh current=${snap.currentWh}Wh " +
                     "(sent ${sentWh}Wh, start reserve ${reserveWh}Wh at ${DriveStart.describe()}) " +
                     "range=${snap.rangeKm}km battery=${"%.1f".format(snap.batteryPercent)}% " +
+                    (if (snap.scale != null) "(True SOC, car ${"%.1f".format(snap.carPercent)}%) " else "") +
                     "variant=${variant.key} maxDc=${variant.maxDcW / 1000}kW outside=${outsideTemp ?: "-"} types=$types" +
                     model.let { m ->
                         " model A=%.0fN C=%.3f (sent to Maps from the battery side: A=%.0fN C=%.3f) temp=%s climate=%s aux=%s".format(m.a, m.c,

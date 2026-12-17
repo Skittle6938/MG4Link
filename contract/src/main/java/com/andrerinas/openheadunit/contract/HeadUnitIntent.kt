@@ -92,6 +92,7 @@ class ProjectionActivityRequest: Intent(action) {
  * @param estimatedArrival ETA string from the nav app (`estimated_time_at_arrival`), [EXTRA_ESTIMATED_ARRIVAL], or null.
  * @param arrivalBatteryPercent Battery % at that same destination as MG4Link estimates it, [EXTRA_ARRIVAL_BATTERY_PERCENT], or null.
  * @param routeStops The stops Google Maps plans to the destination, as JSON, [EXTRA_ROUTE_STOPS], or null.
+ * @param batteryScale The scale of [arrivalBatteryPercent] and of the stops' percentages, [EXTRA_BATTERY_SCALE].
  */
 class NavigationUpdateIntent(
     distanceMeters: Int?,
@@ -108,6 +109,7 @@ class NavigationUpdateIntent(
     roundaboutDirection: Int = ROUNDABOUT_UNKNOWN,
     arrivalBatteryPercent: Int? = null,
     routeStops: String? = null,
+    batteryScale: String = BATTERY_SCALE_CAR,
 ) : Intent(action) {
     init {
         putExtra(EXTRA_DISTANCE_METERS, distanceMeters?.takeIf { it >= 0 } ?: -1)
@@ -124,6 +126,7 @@ class NavigationUpdateIntent(
         putExtra(EXTRA_ROUNDABOUT_DIRECTION, roundaboutDirection)
         putExtra(EXTRA_ARRIVAL_BATTERY_PERCENT, arrivalBatteryPercent?.takeIf { it in 0..100 } ?: -1)
         putExtra(EXTRA_ROUTE_STOPS, routeStops ?: "")
+        putExtra(EXTRA_BATTERY_SCALE, if (batteryScale == BATTERY_SCALE_TRUE) BATTERY_SCALE_TRUE else BATTERY_SCALE_CAR)
     }
 
     companion object {
@@ -197,7 +200,8 @@ class NavigationUpdateIntent(
          * Battery % left at the destination of [EXTRA_TOTAL_DISTANCE_METERS] (the next stop), 0…100,
          * or -1 when there is no figure (no guidance, no car reading yet, demo mode). MG4Link works
          * it out with the consumption model it sends Google Maps at the trip's average speed: the
-         * same figure as its extra map's drop, which can differ a little from Maps' own (#92).
+         * same figure as its extra map's drop, which can differ a little from Maps' own (#92). In the
+         * scale [EXTRA_BATTERY_SCALE] gives.
          */
         const val EXTRA_ARRIVAL_BATTERY_PERCENT = "arrival_battery_percent"
 
@@ -209,9 +213,20 @@ class NavigationUpdateIntent(
          * may be absent), `arrival_percent` (battery on arrival, may be absent), `destination`
          * (true for the last), `name` and `address` (Maps' two lines for the stop, may be absent), and for a charge Maps
          * plans, `charge`: `departure_percent` (battery to leave with), `charge_seconds` and
-         * `max_power_kw` (each may be absent). Percentages are 0…100 of the battery's capacity.
+         * `max_power_kw` (each may be absent). Percentages are 0…100 of the battery's capacity, in the
+         * scale [EXTRA_BATTERY_SCALE] gives.
          */
         const val EXTRA_ROUTE_STOPS = "route_stops"
+
+        /**
+         * The scale of [EXTRA_ARRIVAL_BATTERY_PERCENT] and of the percentages in [EXTRA_ROUTE_STOPS]:
+         * [BATTERY_SCALE_TRUE] while MG4Link applies MG4Dash's True SOC (the share of the energy
+         * really left, from the table MG4Dash publishes), else [BATTERY_SCALE_CAR], the car's own %.
+         * A broadcast without it, from an older MG4Link, is in the car's %.
+         */
+        const val EXTRA_BATTERY_SCALE = "battery_scale"
+        const val BATTERY_SCALE_CAR = "car"
+        const val BATTERY_SCALE_TRUE = "true"
 
         /**
          * Signature-level permission required to receive or send [NavigationUpdateIntent] broadcasts.

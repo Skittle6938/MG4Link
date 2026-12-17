@@ -98,9 +98,11 @@ object AbrpUploader {
         val speed = EVHardware.getVehicleSpeedKmh()?.let { kotlin.math.abs(it).toDouble() }
         val fix = LocationHolder.currentLocation(context, maxAgeMs = 60_000L)
         val battery = runCatching { BatteryCapacityResolver.current(context) }.getOrNull()
+        // MG4Dash's True SOC while it applies: ABRP takes the energy left as the % of the capacity.
+        runCatching { TrueSoc.watch(context) }
         return AbrpSample(
             utc = System.currentTimeMillis() / 1000L,
-            soc = EVHardware.getBatterySocPercent()?.toDouble(),
+            soc = EVHardware.getBatterySocPercent()?.toDouble()?.let(TrueSoc::shown),
             powerKw = power,
             speedKmh = speed,
             lat = fix?.latitude,

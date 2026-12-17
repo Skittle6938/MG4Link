@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">zmierzone w trakcie jazdy</string>
     <string name="battery_live_health">akumulator %1$d kWh, kondycja %2$.1f %%</string>
+    <string name="battery_live_car_percent">(samochód %1$d %%)</string>
 </resources>

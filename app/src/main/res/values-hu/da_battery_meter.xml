@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">menet közben mérve</string>
     <string name="battery_live_health">%1$d kWh-s akkumulátor, állapot %2$.1f %%</string>
+    <string name="battery_live_car_percent">(autó %1$d %%)</string>
 </resources>

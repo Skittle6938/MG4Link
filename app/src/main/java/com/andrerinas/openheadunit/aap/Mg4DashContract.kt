@@ -35,6 +35,14 @@ object Mg4DashContract {
      */
     const val GLOBAL_CLIMATE_HOLD = "mg4dash_climate_hold"
 
+    /**
+     * MG4Dash's True SOC: `1;<on|off>;<t0>,<t5>,...,<t100>`, the share of the energy really left at
+     * each 5 % of the car's own, 21 numbers with a decimal point rising from 0.0 to 100.0. Read
+     * here, written by MG4Dash (plan shared by both apps, 17 Dec 2026). While it is on, MG4Link
+     * shows and sends every battery level in that scale (see vehicle/TrueSoc).
+     */
+    const val GLOBAL_TRUE_SOC = "mg4_true_soc"
+
     // Both ways.
     /**
      * The car's battery both apps use: `<51|64|77>;<auto|manual>;<dash|link>`, `;old` at the end for

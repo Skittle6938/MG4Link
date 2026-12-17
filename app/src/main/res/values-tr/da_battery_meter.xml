@@ -2,4 +2,5 @@
 <resources>
     <string name="battery_soh_source_measured">sürüşte ölçüldü</string>
     <string name="battery_live_health">%1$d kWh batarya, sağlık %%%2$.1f</string>
+    <string name="battery_live_car_percent">(araç %%%1$d)</string>
 </resources>
