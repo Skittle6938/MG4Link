@@ -1,3 +1,10 @@
+# MG4Link 2.3.1-beta14
+
+- **Trips guided by Waze or another app get a learning of their own (#114).** For them MG4Link works out the battery at arrival itself (extra map, MG4Dash). That figure now counts the same road and auxiliary losses as Google Maps, so it is less optimistic, and it is corrected from your own trips with its own coefficients and a factor for each speed range, apart from the Maps learning. On by default; the first 5 trips are only observed. Its settings, with a safety margin of its own (2 % by default, up to 5 %), are in *Settings → Google Maps* with *Advanced options* on.
+- **Back up the configuration to a USB stick.** *Settings → About → Back up the configuration* writes the settings, each phone's own and what MG4Link learned into one file on the stick; *Restore a backup* puts back all of it or a part, for example after reinstalling MG4Link. The file holds the known phones and the ABRP token: keep the stick to yourself.
+- **MG4Dash's True SOC.** When MG4Dash's new True SOC option is on, MG4Link uses its battery level everywhere: the energy sent to Google Maps and its charging curve, the level ABRP and other apps read, the arrival figures, and the trips the learnings read. *Settings → Car* shows it with the car's own % after it, for example *52 % (car 56 %)*. Without MG4Dash, or with the option off, nothing changes.
+- The lines of text in dialogs no longer overlap.
+
 # MG4Link 2.3.1-beta13
 
 - **Consumption learning is now on by default.** It compares Google Maps' arrival forecast with the real battery on each guided trip and corrects what MG4Link sends to Maps; the first 5 trips are only observed. Share your learning in #113 to help set a better start for every MG4 version.
