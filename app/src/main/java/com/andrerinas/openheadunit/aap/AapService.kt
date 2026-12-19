@@ -1763,6 +1763,7 @@ class AapService : Service(), UsbReceiver.Listener {
             UsbReceiver.createFilter(),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        com.andrerinas.openheadunit.connection.CarUsbSwitch.serviceWatching = true
         // Runtime-registered MEDIA_BUTTON receiver.
         // Unlike manifest-registered receivers, runtime receivers bypass the
         // Android 8+ implicit broadcast restriction. This is the primary mechanism
@@ -2063,6 +2064,7 @@ class AapService : Service(), UsbReceiver.Listener {
             unregisterReceiver(nightModeUpdateReceiver)
             unregisterReceiver(sensorRefreshReceiver)
         } catch (_: Exception) {}
+        com.andrerinas.openheadunit.connection.CarUsbSwitch.serviceWatching = false
         try { unregisterReceiver(usbReceiver) } catch (_: Exception) {}
         com.andrerinas.openheadunit.utils.BluetoothLinkWatch.unregister()
         try { unregisterReceiver(mediaButtonReceiver) } catch (_: Exception) {}
@@ -2261,14 +2263,16 @@ class AapService : Service(), UsbReceiver.Listener {
         userExitedAA = false
         if (UsbDeviceCompat.isInAccessoryMode(device)) {
             // Device already in AOA mode (re-enumerated after UsbAttachedActivity switched it).
+            com.andrerinas.openheadunit.connection.CarUsbSwitch.run { log(onAccessoryAttach()) }
             AppLog.i("USB accessory device attached, connecting.")
             launchMainActivityIfNeeded("USB accessory attach")
             checkAlreadyConnectedUsb(force = true)
         } else {
-            // UsbAttachedActivity normally handles normal-mode devices via a manifest intent
-            // filter. However, some headunits (especially Chinese MediaTek units) don't
+            com.andrerinas.openheadunit.connection.CarUsbSwitch.onNormalAttach()
+            // The car normally switches the phone itself (CarUsbSwitch), or UsbAttachedActivity does,
+            // via a manifest intent filter. However, some headunits (especially Chinese MediaTek units) don't
             // deliver USB_DEVICE_ATTACHED to activities on cold start. As a fallback,
-            // check after a delay to give UsbAttachedActivity a chance to handle it first.
+            // check after a delay to give them a chance to handle it first.
             val deviceName = UsbDeviceCompat(device).uniqueName
             AppLog.i("Normal USB device attached: $deviceName. Will check auto-connect in ${USB_ATTACH_FALLBACK_DELAY_MS}ms...")
             launchMainActivityIfNeeded("USB normal attach ($deviceName)")
@@ -2278,7 +2282,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 if (!isSwitchingToAccessory.get() &&
                     (!commManager.isConnected || commManager.isWirelessSession)
                 ) {
-                    AppLog.i("UsbAttachedActivity didn't handle $deviceName. Trying from service...")
+                    AppLog.i("USB: no session yet with $deviceName, checking from the service...")
                     checkAlreadyConnectedUsb(force = true)
                 }
             }
@@ -2287,6 +2291,9 @@ class AapService : Service(), UsbReceiver.Listener {
 
     override fun onUsbDetach(device: UsbDevice) {
         userExitedAA = false
+        if (UsbDeviceCompat.isAndroidDevice(device) && !UsbDeviceCompat.isInAccessoryMode(device)) {
+            com.andrerinas.openheadunit.connection.CarUsbSwitch.run { log(onNormalDetach()) }
+        }
         if (commManager.isConnectedToUsbDevice(device)) {
             // Cable physically removed — the USB connection is already dead, so skip the
             // ByeByeRequest send (which would block ~1 s trying to write to a gone device).

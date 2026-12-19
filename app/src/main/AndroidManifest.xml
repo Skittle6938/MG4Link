@@ -11,6 +11,8 @@
             <action android:name="android.settings.WIFI_SETTINGS" />
         </intent>
         <package android:name="com.google.android.projection.gearhead" />
+        <!-- The car's own USB switch to Android Auto mode (#115). -->
+        <package android:name="com.yfve.server.devicemanager" />
         <!-- Speech engines, and Aptoide, where the Google voice is installed from (#71, #100). -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

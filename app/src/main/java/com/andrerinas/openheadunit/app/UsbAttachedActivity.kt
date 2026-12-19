@@ -150,6 +150,14 @@ class UsbAttachedActivity : Activity() {
             return
         }
 
+        // The car switches the phone itself: a second request at the same time throws some adapters
+        // off (#115). AapService's check after the attach asks if the car did not.
+        if (com.andrerinas.openheadunit.connection.CarUsbSwitch.goesFirst(this)) {
+            AppLog.i("USB: ${deviceCompat.uniqueName} left to the car's own switch first (#115)")
+            finish()
+            return
+        }
+
         // A device that keeps falling back out of Android Auto mode is left alone for a while (#91).
         if (!com.andrerinas.openheadunit.connection.UsbBounceGuard.allow(deviceCompat.uniqueName)) {
             finish()

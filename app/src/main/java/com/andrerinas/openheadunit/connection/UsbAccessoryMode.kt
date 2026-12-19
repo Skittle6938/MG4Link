@@ -23,6 +23,7 @@ class UsbAccessoryMode(private val usbMgr: UsbManager) {
             return false
         }
 
+        CarUsbSwitch.onOwnRequest()
         val result = if (useLibusb) {
             AppLog.i("UsbAccessoryMode: Performing AOA switch via native libusb...")
             val native = UsbNative()
