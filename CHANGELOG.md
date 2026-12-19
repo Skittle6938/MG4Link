@@ -1,3 +1,7 @@
+# MG4Link 2.3.1-beta17
+
+- For other apps: the request that asks MG4Link to leave the instrument cluster free can now name one page, `media` for the music or `navigation` for the map and guidance; without it, both, as in beta16 (#116). While the navigation page is taken, MG4Link no longer sends its guidance to the car's own page either. See "For app developers" in the README.
+
 # MG4Link 2.3.1-beta16
 
 - USB: when a phone or a wireless adapter is plugged in, MG4Link now lets the car switch it to Android Auto first, and only asks itself if nothing happened after 2 seconds. The car and MG4Link used to ask at the same time, which may be why some adapters dropped out again and again (#115). The log now says who switched the device.
