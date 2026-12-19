@@ -114,7 +114,7 @@ class LearningShotTest {
     }
 
     /** The screen as it is, dimmed, with [dialog] over it in the middle, as the car shows a popup. */
-    private fun popupShot(activity: DaSettingsActivity, dialog: android.app.Dialog, name: String, width: Int = (1920 * 0.94f).toInt()) {
+    private fun popupShot(activity: DaSettingsActivity, dialog: android.app.Dialog, name: String, width: Int = (1920 * 0.98f).toInt()) {
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -131,6 +131,13 @@ class LearningShotTest {
         decor.draw(canvas)
         canvas.restore()
         File(File("build/screenshots").apply { mkdirs() }, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** The learning's popup shows all of it on the car's screen: nothing hidden below, no scrolling. */
+    private fun fitsWhole(dialog: android.app.Dialog) {
+        val scroll = all(dialog.window!!.decorView).filterIsInstance<ScrollView>().first()
+        val content = scroll.getChildAt(0)
+        assertTrue("${content.height} px in ${scroll.height} px", content.height <= scroll.height)
     }
 
     /** The details button of the line that follows [sectionTitle]. */
@@ -177,10 +184,12 @@ class LearningShotTest {
         details(activity, R.string.learn_section_maps).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         popupShot(activity, activity.lastPopup!!, "learning_two_maps.png")
+        fitsWhole(activity.lastPopup!!)
         activity.lastPopup!!.dismiss()
         details(activity, R.string.learn_section_other).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         popupShot(activity, activity.lastPopup!!, "learning_two_other.png")
+        fitsWhole(activity.lastPopup!!)
         // The speed mix's sheet, from its row: to read, nothing to change.
         val popup = activity.lastPopup!!
         all(popup.window!!.decorView as ViewGroup).filterIsInstance<TextView>()

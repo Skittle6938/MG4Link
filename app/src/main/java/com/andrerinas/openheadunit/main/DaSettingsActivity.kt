@@ -848,33 +848,43 @@ class DaSettingsActivity : BaseActivity() {
             addView(android.widget.Space(context), LinearLayout.LayoutParams(dp(14), 1))
             addView(column(right), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
+        // The title and the actions share the top line: the figures get the rest of the screen, whole.
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            actions { dialog?.dismiss() }.forEachIndexed { i, v ->
-                if (i > 0) addView(android.widget.Space(context), LinearLayout.LayoutParams(dp(16), 1))
+            addView(TextView(context).apply {
+                text = getString(title)
+                textSize = 30f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ContextCompat.getColor(context, R.color.da_text))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            actions { dialog?.dismiss() }.forEach { v ->
+                addView(android.widget.Space(context), LinearLayout.LayoutParams(dp(14), 1))
                 addView(v)
             }
-            addView(android.widget.Space(context), LinearLayout.LayoutParams(0, 1, 1f))
+            addView(android.widget.Space(context), LinearLayout.LayoutParams(dp(8), 1))
             addView(MaterialButton(context, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
                 text = getString(R.string.learn_close)
                 isAllCaps = false
-                textSize = 26f
-                minimumHeight = dp(80)
+                textSize = 24f
+                minimumHeight = dp(72)
                 setTextColor(ContextCompat.getColor(context, R.color.da_accent))
                 setOnClickListener { dialog?.dismiss() }
             })
         }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(4), dp(24), dp(12))
-            addView(columns)
+            setPadding(dp(20), dp(12), dp(20), dp(6))
             addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(4)
+                bottomMargin = dp(10)
             })
+            addView(columns)
         }
+        // Nearly the whole screen: the dialog's own wide margins (80 dp above and below) left out.
         dialog = MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
-            .setTitle(title)
+            .setBackgroundInsetTop(dp(8)).setBackgroundInsetBottom(dp(8))
+            .setBackgroundInsetStart(dp(8)).setBackgroundInsetEnd(dp(8))
             .setView(android.widget.ScrollView(this).apply { addView(box) })
             .showLarge()
         dialog.window?.setLayout((resources.displayMetrics.widthPixels * POPUP_WIDTH).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -2084,7 +2094,7 @@ internal fun showFullScreen(dialog: android.app.Dialog) {
 }
 
 /** A learning's popup, as a share of the screen's width. */
-private const val POPUP_WIDTH = 0.94f
+private const val POPUP_WIDTH = 0.98f
 
 /** Below this many trips informing a coefficient, the screen says there is little data. */
 private const val LEARN_FEW_TRIPS = 3
