@@ -1,3 +1,11 @@
+# MG4Link 2.3.1-beta16
+
+- USB: when a phone or a wireless adapter is plugged in, MG4Link now lets the car switch it to Android Auto first, and only asks itself if nothing happened after 2 seconds. The car and MG4Link used to ask at the same time, which may be why some adapters dropped out again and again (#115). The log now says who switched the device.
+- Music page on the instrument cluster (beta): the "Android Auto" label is gone and the artwork is darkened only behind the title, so more of it shows (#116).
+- Extra map on the instrument cluster: a softer edge fade, 16 px wide (#116).
+- Another app can ask MG4Link to hide its map, guidance and music on the instrument cluster while its own page shows (#116). The app has to send the request: see "For app developers" in the README.
+- The details of the learnings fit on the screen without scrolling.
+
 # MG4Link 2.3.1-beta15
 
 - The details of the learnings (coefficients, mix, journal, export) and the other popups of the settings now stay full screen: the status bar and the car's sidebar no longer come back while they are open.
