@@ -105,7 +105,7 @@ internal class ClusterGuidanceOverlay(context: Context, private val enabled: () 
                 main.post { readPending = false }
             }
         }
-        val state = if (enabled()) ClusterGuidance.current(now) else null
+        val state = if (enabled() && !ClusterYield.active(now)) ClusterGuidance.current(now) else null
         val show = state != null && ClusterMapPolicy.visible(tab, now - tabAtMs, gearRaw, power?.isInteractive != false)
         if (show && view == null) show() else if (!show && view != null) hide()
         if (show && state != null) draw(state)

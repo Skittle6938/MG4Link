@@ -1814,6 +1814,12 @@ class AapService : Service(), UsbReceiver.Listener {
             IntentFilter(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED),
             ContextCompat.RECEIVER_EXPORTED
         )
+        // Open to any app, like the map tile: it only hides MG4Link's own windows (#116).
+        ContextCompat.registerReceiver(
+            this, com.andrerinas.openheadunit.hud.ClusterYield.receiver,
+            IntentFilter(com.andrerinas.openheadunit.hud.ClusterYield.ACTION),
+            ContextCompat.RECEIVER_EXPORTED
+        )
     }
 
     /** Brings up wireless Android Auto over the car's hotspot, unless it is off in the settings. */
@@ -2062,6 +2068,7 @@ class AapService : Service(), UsbReceiver.Listener {
         try { unregisterReceiver(mediaButtonReceiver) } catch (_: Exception) {}
         try { unregisterReceiver(wakeDetectReceiver) } catch (_: Exception) {}
         try { unregisterReceiver(bluetoothStateReceiver) } catch (_: Exception) {}
+        try { unregisterReceiver(com.andrerinas.openheadunit.hud.ClusterYield.receiver) } catch (_: Exception) {}
         try { App.provide(this).carKeysManager.unregisterReceivers() } catch (e: Exception) { AppLog.w("AapService: Error unregistering carKeysManager: ${e.message}") }
         try {
             if (::uiModeManager.isInitialized) {
