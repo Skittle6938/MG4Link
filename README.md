@@ -357,8 +357,10 @@ About → Back up the configuration*): they can be restored after installing MG4
 - An app that draws its own pages on the instrument cluster can ask MG4Link to leave it free (#116):
   broadcast `com.allgo.app.androidauto.CLUSTER_YIELD` to the package `com.allgo.app.androidauto`
   (no permission needed) with the boolean `hidden`: `true` when its page shows, `false` when it
-  goes. MG4Link hides its map, guidance and music there meanwhile. A request lasts 60 s: repeat it
-  every 30 s or so while the page stays.
+  goes. MG4Link shows nothing of its own there meanwhile. The string `page` limits the request to one
+  page: `media` for the music, `navigation` for the map and guidance, including the guidance sent to
+  the car's own page; without it, both. A request lasts 60 s: repeat it every 30 s or so while the
+  page stays.
 - The battery level (%) and the car's range (km) are offered on Android Auto's standard fuel sensor,
   the one behind the Car App Library's `CarInfo` energy level (permission `CAR_FUEL`), when the
   phone asks for it.

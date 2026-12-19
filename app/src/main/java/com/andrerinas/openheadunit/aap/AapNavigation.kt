@@ -282,10 +282,11 @@ class AapNavigation(
         updatePreheat()
         val routeGuidance = com.andrerinas.openheadunit.hud.SaicNavigationMapper.from(snapshot, settings.rightHandDrive)
         // With the extra map or the advanced guidance on the cluster, the car's own guidance showed
-        // through under it (#86).
+        // through under it (#86). The same when another app shows its own page there (#116).
         val guidance = com.andrerinas.openheadunit.hud.SaicCallPlan.forCluster(routeGuidance, mapOnCluster =
             settings.extraMapDeclared && settings.mapTarget == com.andrerinas.openheadunit.utils.Settings.MAP_TARGET_CLUSTER ||
-                com.andrerinas.openheadunit.hud.ClusterGuidance.on(settings))
+                com.andrerinas.openheadunit.hud.ClusterGuidance.on(settings) ||
+                com.andrerinas.openheadunit.hud.ClusterYield.active(com.andrerinas.openheadunit.hud.ClusterYield.Page.NAVIGATION))
         logOnChange("cluster", guidance?.let { "icon=${it.icon.name} (${it.icon.id})" } ?: "none")
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.update(guidance)
         // Guidance over: the cluster's advanced guidance goes with it.

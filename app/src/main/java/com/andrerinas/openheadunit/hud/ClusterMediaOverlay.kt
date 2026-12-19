@@ -113,7 +113,7 @@ internal class ClusterMediaOverlay(context: Context, private val enabled: () -> 
                 main.post { readPending = false }
             }
         }
-        val show = !ClusterYield.active(now) && ClusterMediaPolicy.visible(true, true, true, tab, now - tabAtMs, gearRaw, power?.isInteractive != false)
+        val show = !ClusterYield.active(ClusterYield.Page.MEDIA, now) && ClusterMediaPolicy.visible(true, true, true, tab, now - tabAtMs, gearRaw, power?.isInteractive != false)
         if (show) {
             if (card == null) show()
             card?.bind(song, artist, cover, ClusterMediaPolicy.positionMs(positionMs, positionAtMs, now, playing, durationMs), durationMs)

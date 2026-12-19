@@ -75,7 +75,7 @@ internal class ClusterMapOverlay(context: Context, private val enabled: () -> Bo
                 main.post { readPending = false }
             }
         }
-        val show = enabled() && !ClusterYield.active(now) && ClusterVideo.active && ClusterMapPolicy.visible(tab, now - tabAtMs, gearRaw,
+        val show = enabled() && !ClusterYield.active(ClusterYield.Page.NAVIGATION, now) && ClusterVideo.active && ClusterMapPolicy.visible(tab, now - tabAtMs, gearRaw,
             power?.isInteractive != false)
         if (show && view == null) show() else if (!show && view != null) hide()
         main.postDelayed(self, TICK_MS)
