@@ -32,6 +32,17 @@ class ClusterMediaCardShotTest {
         return b
     }
 
+    /** The hardest case for the white text: a bright, busy cover. */
+    private fun brightCover(): Bitmap {
+        val b = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        c.drawColor(0xFFF4EFE2.toInt())
+        val colors = intArrayOf(0xFFFFD23F.toInt(), 0xFFEE6C4D.toInt(), 0xFF98C1D9.toInt(), 0xFFFFFFFF.toInt())
+        for (i in 0 until 16) c.drawCircle(50f + i % 4 * 100f, 50f + i / 4 * 100f, 38f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors[(i + i / 4) % 4] })
+        return b
+    }
+
     private fun shot(name: String, cover: Bitmap?) {
         val card = ClusterMediaCard(RuntimeEnvironment.getApplication(), 260)
         card.bind("Midnight Boulevard", "Velvet Avenue", cover, 84_000, 200_000)
@@ -45,5 +56,6 @@ class ClusterMediaCardShotTest {
     }
 
     @Test fun withCover() = shot("cluster_media_card", cover())
+    @Test fun withBrightCover() = shot("cluster_media_card_bright", brightCover())
     @Test fun withoutCover() = shot("cluster_media_card_no_cover", null)
 }

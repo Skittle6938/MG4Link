@@ -21,8 +21,8 @@ import android.widget.TextView
 
 /**
  * The playing track as a card for the instrument cluster (#76), in the style of MG4 Dash's media
- * widget: the cover fills the card, darkened to the left and at the bottom, with the source at the
- * top and the title, artist and a thin progress line over it. No buttons: the cluster is not touched.
+ * widget: the cover fills the card, darkened only behind the title, the artist and a thin progress
+ * line at the bottom. No buttons: the cluster is not touched.
  *
  * Sizes are cluster pixels, scaled from the 260 px design, so the card does not depend on the
  * cluster display's density.
@@ -55,25 +55,11 @@ internal class ClusterMediaCard(context: Context, side: Int) {
         placeholder.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(90f).toFloat())
         view.addView(placeholder, FrameLayout.LayoutParams(side, px(190f)))
 
-        // Darker to the left and at the bottom, so white text stays readable on any cover.
+        // Darker only behind the text, so it stays readable on any cover and the artwork shows.
         val shade = View(context)
-        shade.background = LayerDrawable(arrayOf(
-            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xBF060A10.toInt(), 0x33060A10)),
-            GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xD9060A10.toInt(), 0x00060A10)).also {
-                it.setGradientCenter(0.5f, 0.45f)
-            },
-        ))
-        view.addView(shade, FrameLayout.LayoutParams(side, side))
-
-        val source = TextView(context)
-        source.text = SOURCE
-        source.setTextColor(Color.WHITE)
-        source.typeface = Typeface.DEFAULT_BOLD
-        source.letterSpacing = 0.16f
-        source.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(12f).toFloat())
-        view.addView(source, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).also {
-            it.leftMargin = px(16f); it.topMargin = px(14f)
-        })
+        shade.background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+            intArrayOf(0xE6060A10.toInt(), 0xB3060A10.toInt(), 0x00060A10))
+        view.addView(shade, FrameLayout.LayoutParams(side, px(130f), Gravity.BOTTOM))
 
         fun line(text: TextView, size: Float, color: Int, bottom: Float, bold: Boolean) {
             text.setTextColor(color)
@@ -107,7 +93,6 @@ internal class ClusterMediaCard(context: Context, side: Int) {
     }
 
     companion object {
-        const val SOURCE = "ANDROID AUTO"
         /** The approved design's colours: MG4 Dash's default accent and card background. */
         const val ACCENT = 0xFF00D2FF.toInt()
         const val BACKGROUND = 0xFF06252C.toInt()
