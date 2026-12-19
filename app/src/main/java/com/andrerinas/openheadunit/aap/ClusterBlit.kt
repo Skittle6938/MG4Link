@@ -508,7 +508,8 @@ internal object ClusterShaders {
         void main() { gl_Position = aPosition; }"""
     /**
      * Black outside the rounded rectangle [uRect] (left, bottom, width, height in pixels), from
-     * its signed distance: a one-pixel soft edge, or a fade over [uFade] pixels inside it.
+     * its signed distance: a one-pixel soft edge, or a fade over [uFade] pixels inside
+     * it, eased at both ends so that it shows no line (#116).
      * (2.2.8-beta19 to beta22 named the half size "half", a word GLSL ES reserves: the cars'
      * driver refused the shader, and neither the corners nor the fade were drawn.)
      */
@@ -522,6 +523,7 @@ internal object ClusterShaders {
             vec2 q = abs(gl_FragCoord.xy - uRect.xy - halfSize) - (halfSize - vec2(uRadius));
             float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
             float alpha = uFade > 0.0 ? clamp((dist + uFade) / uFade, 0.0, 1.0) : clamp(dist + 0.5, 0.0, 1.0);
+            if (uFade > 0.0) alpha = alpha * alpha * (3.0 - 2.0 * alpha);
             if (alpha <= 0.0) discard;
             gl_FragColor = vec4(0.0, 0.0, 0.0, alpha);
         }"""

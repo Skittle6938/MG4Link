@@ -14,10 +14,10 @@ import org.robolectric.annotation.ConscryptMode
 @Config(application = android.app.Application::class, sdk = [28])
 class ClusterMaskTest {
 
-    @Test fun `on the cluster, 12 px corners and a 12 px fade on the 260 px map`() {
+    @Test fun `on the cluster, 12 px corners and a 16 px fade on the 260 px map`() {
         assertEquals(12f, ClusterVideo.CLUSTER_CORNER)
-        assertEquals(12f, ClusterVideo.CLUSTER_FADE)
-        assertEquals(12f to 12f, ClusterVideo.mask(260, onCluster = true))
+        assertEquals(16f, ClusterVideo.CLUSTER_FADE)
+        assertEquals(12f to 16f, ClusterVideo.mask(260, onCluster = true))
     }
 
     @Test fun `with the fade off, the corners alone (#108)`() {
@@ -39,15 +39,15 @@ class ClusterMaskTest {
     }
 
     @Test fun `both grow with the picture`() {
-        assertEquals(18f to 18f, ClusterVideo.mask(390, onCluster = true))
-        assertEquals(6f to 6f, ClusterVideo.mask(130, onCluster = true))
+        assertEquals(18f to 24f, ClusterVideo.mask(390, onCluster = true))
+        assertEquals(6f to 8f, ClusterVideo.mask(130, onCluster = true))
     }
 
     @Test fun `the sizes once stored by the temporary options are ignored`() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         app.getSharedPreferences(com.andrerinas.openheadunit.utils.Settings.PREFS_NAME, android.content.Context.MODE_PRIVATE).edit()
             .putInt("cluster-edge-fade-px", 32).putInt("cluster-corner-px", 0).putBoolean("cluster-edge-fade", false).commit()
-        assertEquals(12f to 12f, ClusterVideo.mask(260, onCluster = true))
+        assertEquals(12f to 16f, ClusterVideo.mask(260, onCluster = true))
         assertEquals(emptySet<String>(), com.andrerinas.openheadunit.utils.PhoneProfiles.KEYS
             .intersect(setOf("cluster-edge-fade-px", "cluster-corner-px", "cluster-edge-fade")))
     }

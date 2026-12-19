@@ -323,7 +323,8 @@ internal object ClusterGuidanceCard {
             val qy = abs(y + 0.5f - half) - (half - radius)
             val dist = hypot(max(qx, 0f), max(qy, 0f)) + min(max(qx, qy), 0f) - radius
             // Faded over its width, or a one-pixel soft edge as the map's corners.
-            val alpha = (if (fade) -dist / width else 0.5f - dist).coerceIn(0f, 1f)
+            val linear = (if (fade) -dist / width else 0.5f - dist).coerceIn(0f, 1f)
+            val alpha = if (fade) linear * linear * (3f - 2f * linear) else linear
             pixels[y * side + x] = (alpha * 255f).roundToInt() shl 24
         }
         bitmap.setPixels(pixels, 0, side, 0, 0, side, side)

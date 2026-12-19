@@ -26,8 +26,11 @@ object ClusterVideo {
     /** The cluster map's corner radius, in the 260 px map's pixels (#86), as the testers chose it. */
     const val CLUSTER_CORNER = 12f
 
-    /** How far in the cluster map's edges fade out, in the 260 px map's pixels (#86), as the testers chose it. */
-    const val CLUSTER_FADE = 12f
+    /**
+     * How far in the cluster map's edges fade out, in the 260 px map's pixels (#86). Eased, it looks
+     * narrower than it is; wider, it would reach into Maps' own panels (#116).
+     */
+    const val CLUSTER_FADE = 16f
     private const val TIMEOUT_US = 10_000L
 
     private val lock = Any()

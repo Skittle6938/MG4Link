@@ -132,7 +132,8 @@ def expected_alpha(d, x, y):
     qy = abs(y + 0.5 - bottom - h / 2) - (h / 2 - r)
     dist = math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - r
     if d["fade"] > 0:
-        return min(max((dist + d["fade"]) / d["fade"], 0), 1)
+        a = min(max((dist + d["fade"]) / d["fade"], 0), 1)
+        return a * a * (3 - 2 * a)
     return min(max(dist + 0.5, 0), 1)
 
 
@@ -150,11 +151,11 @@ def main():
     }
     draws = [
         {"name": "corners with the fade", "program": "corner", "kind": "corner", "w": 260, "h": 260,
-         "rect": [0, 0, 260, 260], "radius": 12, "fade": 14},
+         "rect": [0, 0, 260, 260], "radius": 12, "fade": 16},
         {"name": "corners without the fade", "program": "corner", "kind": "corner", "w": 260, "h": 260,
          "rect": [0, 0, 260, 260], "radius": 12, "fade": 0},
         {"name": "corners on a larger surface", "program": "corner", "kind": "corner", "w": 800, "h": 480,
-         "rect": [205, 45, 390, 390], "radius": 18, "fade": 21},
+         "rect": [205, 45, 390, 390], "radius": 18, "fade": 24},
         {"name": "label", "program": "label", "kind": "label", "w": 16, "h": 16, "colour": [200, 40, 0, 255]},
     ]
     with tempfile.TemporaryDirectory() as tmp:
