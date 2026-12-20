@@ -19,7 +19,7 @@ internal class AapMessageHandlerType(
 
     private val aapControl: AapControl = AapControlGateway(transport, recorder, aapAudio, settings, context)
     private val mediaPlayback = AapMediaPlayback(onAaMediaMetadata, onAaPlaybackStatus)
-    private val aapNavigation = AapNavigation(context, settings)
+    private val aapNavigation = AapNavigation(context, settings, alive = { transport.isAlive })
 
     @Throws(AapMessageHandler.HandleException::class)
     override fun handle(message: AapMessage) {

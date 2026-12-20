@@ -66,8 +66,9 @@ class AapNavigationHelper(
 
     fun nowElapsedRealtimeMs(): Long = SystemClock.elapsedRealtime()
 
+    /** Sends the guidance to the apps that follow it; the battery percent at the next stop it carried. */
     @Suppress("DEPRECATION") // Single bridge: legacy nextEventType/turnSide → NavigationUpdateIntent
-    fun sendFullNavigationBroadcast(snapshot: NavigationSnapshot, navEventType: Int) {
+    fun sendFullNavigationBroadcast(snapshot: NavigationSnapshot, navEventType: Int): Int? {
         val prepared = prepareFullNavigationMessage(snapshot, navEventType)
         val intent = NavigationUpdateIntent(
             distanceMeters = prepared.distanceMeters,
@@ -104,6 +105,7 @@ class AapNavigationHelper(
             if (com.andrerinas.openheadunit.BuildConfig.DEBUG)
                 com.andrerinas.openheadunit.BuildConfig.APPLICATION_ID + ".permission.NAVIGATION_UPDATE"
             else NavigationUpdateIntent.BROADCAST_PERMISSION)
+        return prepared.arrivalBatteryPercent
     }
 
     @Suppress("DEPRECATION") // Localized use of deprecated legacy mapping until broadcast API drops NextTurnDetail fields

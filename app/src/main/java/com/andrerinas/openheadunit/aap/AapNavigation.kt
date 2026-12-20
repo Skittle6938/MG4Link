@@ -14,7 +14,9 @@ import com.andrerinas.openheadunit.utils.Settings
  */
 class AapNavigation(
     private val context: Context,
-    private val settings: Settings
+    private val settings: Settings,
+    /** Whether this session still runs. */
+    private val alive: () -> Boolean = { true },
 ) {
     init {
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.start(context)
@@ -28,8 +30,17 @@ class AapNavigation(
 
     private val debouncedBroadcastEmitter = Runnable {
         isBroadcastScheduled = false
-        helper.sendFullNavigationBroadcast(snapshot, pendingNavEventType)
+        send(pendingNavEventType)
     }
+
+    private val arrivalRefresh: ArrivalFigureRefresh = ArrivalFigureRefresh(
+        guiding = { alive() && com.andrerinas.openheadunit.hud.ArrivalBattery.remaining() != null },
+        percent = { com.andrerinas.openheadunit.hud.ArrivalBattery.percent() },
+        send = { send(NAV_EVENT_TYPE_CURRENT_POSITION) },
+    )
+
+    private fun send(navEventType: Int) =
+        arrivalRefresh.onSent(helper.sendFullNavigationBroadcast(snapshot, navEventType))
 
     private val lastLogged = HashMap<String, String>()
 
