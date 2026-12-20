@@ -27,6 +27,7 @@ open class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.andrerinas.openheadunit.ota.OtaPackageReplacedReceiver.rememberStartPath(this)
         runCatching { com.andrerinas.openheadunit.utils.Settings(this).retireVideoTestOptions() }
 
         com.evsuite.hardware.diag.CrashLogger.install(this, "MG4Link")

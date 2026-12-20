@@ -31,9 +31,11 @@ import java.util.Set;
  *
  * The session carries INSTALL_INTERNAL, the flag behind {@code pm install -f}: without it the MG4
  * refuses non-system apps on the internal storage, which is why the previous session fallback
- * failed. Android checks the signature itself and kills DiAuto at the end of the install;
- * {@link OtaPackageReplacedReceiver} then restarts the service and, after an update started
- * from the screen, the screen. {@code pm install} is only a fallback when the session cannot be
+ * failed. Android checks the signature itself. MG4Link's own update also carries
+ * INSTALL_DONT_KILL_APP: Android 9 lets the app run again while it still compiles the new code, and
+ * a process of the system uid started then (MG4Dash binding the map tile) compiles the same file
+ * at the same time, which left it unusable: ClassNotFoundException at every start. So this process
+ * stays up during the install, and {@link OtaPackageReplacedReceiver} restarts it afterwards. {@code pm install} is only a fallback when the session cannot be
  * created.
  */
 final class OtaInstaller {
@@ -41,6 +43,8 @@ final class OtaInstaller {
     private static final String TAG = "DiAuto_OTA";
     /** PackageManager.INSTALL_INTERNAL, hidden. */
     private static final int INSTALL_INTERNAL = 0x00000010;
+    /** PackageManager.INSTALL_DONT_KILL_APP, hidden. */
+    private static final int INSTALL_DONT_KILL_APP = 0x00001000;
 
     private OtaInstaller() {
     }
@@ -144,7 +148,8 @@ final class OtaInstaller {
         if (isSystemUid()) {
             try {
                 Field flags = PackageInstaller.SessionParams.class.getField("installFlags");
-                flags.setInt(params, flags.getInt(params) | INSTALL_INTERNAL);
+                boolean self = packageName.equals(context.getPackageName());
+                flags.setInt(params, flags.getInt(params) | INSTALL_INTERNAL | (self ? INSTALL_DONT_KILL_APP : 0));
             } catch (Throwable t) {
                 Log.w(TAG, "INSTALL_INTERNAL flag: " + t.getMessage());
             }
@@ -184,8 +189,8 @@ final class OtaInstaller {
     }
 
     private static void installWithPm(File apk) throws Exception {
-        // -r replace, -f internal storage (see INSTALL_INTERNAL above).
-        java.lang.Process process = new ProcessBuilder("pm", "install", "-r", "-f", apk.getAbsolutePath())
+        // -r replace, -f internal storage, --dont-kill as the session (see the class comment).
+        java.lang.Process process = new ProcessBuilder("pm", "install", "-r", "-f", "--dont-kill", apk.getAbsolutePath())
                 .redirectErrorStream(true).start();
         StringBuilder out = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(

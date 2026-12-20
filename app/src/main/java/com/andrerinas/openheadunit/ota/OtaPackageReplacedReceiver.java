@@ -1,8 +1,15 @@
 package com.andrerinas.openheadunit.ota;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.core.content.ContextCompat;
@@ -11,9 +18,10 @@ import com.andrerinas.openheadunit.aap.AapService;
 import com.andrerinas.openheadunit.main.MainActivity;
 
 /**
- * Uygulama OTA ile yenilendikten sonra İndirilenler’deki eski APK’ları siler.
- * The install kills the old process, so the service is restarted here; otherwise Android Auto
- * stays down until the next car start. After an update started from DiAuto's screen, the
+ * After an update: deletes the downloaded APKs and restarts the service; otherwise Android Auto
+ * stays down until the next car start. The built-in updater leaves the old process running during
+ * the install (see {@link OtaInstaller}): this broadcast comes once the new code is compiled, so
+ * that process then ends itself and an alarm does the rest in a new one. After an update started from DiAuto's screen, the
  * screen comes back too. No recompile from here: this process already runs the new code, and a
  * forced dexopt while it is mapped fails on the MG4 and deletes the odex the install produced
  * (the app then runs from the APK).
@@ -24,6 +32,41 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
     private static final String PREFS_NAME = "diauto_ota";
     private static final String KEY_UPDATE_FROM_SCREEN = "updateFromScreenAt";
     private static final long UPDATE_FROM_SCREEN_MS = 10 * 60_000L;
+    static final String ACTION_FINISH_UPDATE = "com.andrerinas.openheadunit.OTA_FINISH_UPDATE";
+    private static final String KEY_RESTART_PENDING = "restartPending";
+    /** Leaves time for the install result's message before the old process ends. */
+    static final long END_OLD_PROCESS_MS = 1_000L;
+    static final long FINISH_UPDATE_MS = 3_000L;
+
+    /** The APK this process was started from: each install puts the new one in another folder. */
+    private static volatile String startedFrom;
+    static Runnable endProcess = () -> Process.killProcess(Process.myPid());
+
+    /** Called when the process starts, before an update can change the application's path. */
+    public static void rememberStartPath(Context context) {
+        startedFrom = context.getApplicationInfo().sourceDir;
+    }
+
+    private static boolean runsReplacedCode(Context context) {
+        try {
+            String installed = context.getPackageManager()
+                    .getApplicationInfo(context.getPackageName(), 0).sourceDir;
+            return startedFrom != null && installed != null && !installed.equals(startedFrom);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private static void restartOnNewCode(Context context) {
+        context.getSharedPreferences(PREFS_NAME, 0).edit().putBoolean(KEY_RESTART_PENDING, true).commit();
+        PendingIntent finish = PendingIntent.getBroadcast(context, 0,
+                new Intent(context, OtaPackageReplacedReceiver.class).setAction(ACTION_FINISH_UPDATE),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        context.getSystemService(AlarmManager.class).setWindow(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + FINISH_UPDATE_MS, 500L, finish);
+        Log.i(TAG, "updated while running: restarting on the new code");
+        new Handler(Looper.getMainLooper()).postDelayed(() -> endProcess.run(), END_OLD_PROCESS_MS);
+    }
 
     /** An update is being installed from the screen: show it again once installed. */
     static void markUpdateFromScreen(Context context) {
@@ -59,8 +102,19 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
-        if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
-        Log.i(TAG, "MY_PACKAGE_REPLACED → eski OTA APK temizliği");
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+            if (runsReplacedCode(context)) {
+                restartOnNewCode(context);
+                return;
+            }
+        } else if (ACTION_FINISH_UPDATE.equals(intent.getAction())) {
+            // The receiver is exported: only the alarm this app set itself counts.
+            if (!context.getSharedPreferences(PREFS_NAME, 0).getBoolean(KEY_RESTART_PENDING, false)) return;
+            context.getSharedPreferences(PREFS_NAME, 0).edit().remove(KEY_RESTART_PENDING).commit();
+        } else {
+            return;
+        }
+        Log.i(TAG, "updated: deleting the downloaded APKs and restarting");
         OtaCleanup.deleteAllOtaApks(context);
         try {
             ContextCompat.startForegroundService(context, new Intent(context, AapService.class));
