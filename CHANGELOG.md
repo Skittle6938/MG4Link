@@ -1,3 +1,8 @@
+# MG4Link 2.3.1-beta19
+
+- Updates: MG4Link could crash at every start after an update, most likely when another app, such as MG4Dash, called it while the car was still preparing the new version. It now stays open during the update and restarts by itself once the new version is ready.
+- The version already installed does the update, so this protects the updates made from beta19 on. Going from an older version to beta19 can still fail in this way.
+
 # MG4Link 2.3.1-beta18
 
 - Cluster music page: the album is shown above the artist when the music app gives it, and the title is slightly smaller and scrolls twice when it is too long (#117).
