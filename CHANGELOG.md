@@ -1,3 +1,10 @@
+# MG4Link 2.3.1-beta18
+
+- Cluster music page: the album is shown above the artist when the music app gives it, and the title is slightly smaller and scrolls twice when it is too long (#117).
+- Wireless adapter (with the adapter option on): when MG4Link reconnects to apply a setting or a new screen height, it only resets the USB link. Before, the adapter could take 1 to 3 minutes to come back (#115). Not tested with an adapter yet: feedback is welcome.
+- With MG4Dash installed, night mode *Like the car* follows MG4Dash's light or dark theme, so Android Auto and the extra map switch with it.
+- The battery at arrival sent to MG4Dash is updated as soon as it changes, so it matches the one on the extra map.
+
 # MG4Link 2.3.1-beta17
 
 - For other apps: the request that asks MG4Link to leave the instrument cluster free can now name one page, `media` for the music or `navigation` for the map and guidance; without it, both, as in beta16 (#116). While the navigation page is taken, MG4Link no longer sends its guidance to the car's own page either. See "For app developers" in the README.
