@@ -2660,8 +2660,6 @@ class AapService : Service(), UsbReceiver.Listener {
         }
     }
 
-    @Volatile private var lastUsbLinkResetMs = 0L
-
     /** The last session that started carried Android Auto over the cable. */
     @Volatile private var lastSessionOverUsb = false
     /** When the phone's music last started over Wi-Fi (elapsedRealtime), for [restoreCarHandsFreeSoon]. */
@@ -3756,6 +3754,9 @@ class AapService : Service(), UsbReceiver.Listener {
          * before the process dies.
          */
         var killProcessOnDestroy: Boolean = false
+
+        /** When the cable link was last reset (elapsedRealtime), see [UsbLinkResetPolicy]. */
+        @Volatile internal var lastUsbLinkResetMs = 0L
 
         private const val BOOT_START_NOTIFICATION_ID = 42
         private const val PROJECTION_LAUNCH_NOTIFICATION_ID = 43

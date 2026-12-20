@@ -14,5 +14,14 @@ internal object UsbLinkResetPolicy {
     /** Wireless takes over when USB is not back this long after a reconnection over the cable. */
     const val USB_FALLBACK_MS = 15_000L
 
+    /**
+     * Whether a reconnection for new settings leaves out the bye-bye. After one, a wireless adapter
+     * took 1 to 3 minutes to come back, against about 20 s when its link simply dropped (#115): the
+     * phone seems to take the bye-bye for the driver leaving Android Auto. Only for an [adapter]
+     * over USB, and only when the link can be reset, which then ends the session in its place.
+     */
+    fun skipsGoodbye(adapter: Boolean, overUsb: Boolean, nowMs: Long, lastResetMs: Long): Boolean =
+        adapter && overUsb && mayReset(nowMs, lastResetMs)
+
     fun mayReset(nowMs: Long, lastResetMs: Long): Boolean = lastResetMs == 0L || nowMs - lastResetMs >= COOLDOWN_MS
 }

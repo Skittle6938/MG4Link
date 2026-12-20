@@ -24,6 +24,17 @@ object ProjectionReconnect {
         AppLog.i("ProjectionReconnect: reconnecting to apply $what")
         // The phone of this wireless session is the one to call back, not the first in the list.
         val sessionPhone = com.andrerinas.openheadunit.utils.PhoneProfiles.wirelessPhone
+        if (UsbLinkResetPolicy.skipsGoodbye(
+                adapter = provider.settings.dongleBluetoothGuard,
+                overUsb = !provider.commManager.isWirelessSession,
+                nowMs = android.os.SystemClock.elapsedRealtime(),
+                lastResetMs = AapService.lastUsbLinkResetMs)) {
+            // The service resets the link and the adapter comes back by itself: calling the phone
+            // over Bluetooth would only compete with it.
+            AppLog.i("ProjectionReconnect: wireless adapter - no bye-bye, the USB link is reset instead (#115)")
+            provider.commManager.disconnect(sendByeBye = false, isUserExit = false)
+            return
+        }
         // Not a user exit: the service re-arms wireless at once and the phone comes back.
         provider.commManager.disconnect(sendByeBye = true, isUserExit = false)
         // The phone does not come back by itself after a bye-bye: call it.
