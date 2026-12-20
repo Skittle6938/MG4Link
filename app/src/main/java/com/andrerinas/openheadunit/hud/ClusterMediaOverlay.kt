@@ -39,6 +39,7 @@ internal class ClusterMediaOverlay(context: Context, private val enabled: () -> 
 
     // Track state, main thread.
     private var song = ""
+    private var album = ""
     private var artist = ""
     private var cover: Bitmap? = null
     private var durationMs = 0L
@@ -57,9 +58,10 @@ internal class ClusterMediaOverlay(context: Context, private val enabled: () -> 
     private var card: ClusterMediaCard? = null
     private var closed = false
 
-    fun onMetadata(title: String, by: String, coverBytes: ByteArray?, durationSeconds: Long) = main.post {
+    fun onMetadata(title: String, from: String, by: String, coverBytes: ByteArray?, durationSeconds: Long) = main.post {
         if (closed) return@post
         song = title
+        album = from
         artist = by
         durationMs = durationSeconds * 1000
         cover = null
@@ -83,7 +85,7 @@ internal class ClusterMediaOverlay(context: Context, private val enabled: () -> 
 
     /** The session ended: nothing plays any more. */
     fun clear() = main.post {
-        song = ""; artist = ""; cover = null; playing = false; durationMs = 0; metadataId++
+        song = ""; album = ""; artist = ""; cover = null; playing = false; durationMs = 0; metadataId++
         refresh()
     }
 
@@ -116,7 +118,7 @@ internal class ClusterMediaOverlay(context: Context, private val enabled: () -> 
         val show = !ClusterYield.active(ClusterYield.Page.MEDIA, now) && ClusterMediaPolicy.visible(true, true, true, tab, now - tabAtMs, gearRaw, power?.isInteractive != false)
         if (show) {
             if (card == null) show()
-            card?.bind(song, artist, cover, ClusterMediaPolicy.positionMs(positionMs, positionAtMs, now, playing, durationMs), durationMs)
+            card?.bind(song, album, artist, cover, ClusterMediaPolicy.positionMs(positionMs, positionAtMs, now, playing, durationMs), durationMs)
         } else hide()
         main.postDelayed(tick, TICK_MS)
     }

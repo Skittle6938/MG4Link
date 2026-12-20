@@ -409,7 +409,7 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData) {
         if (isDestroying) return
         lastAaMediaMetadata = meta
-        clusterMedia.onMetadata(meta.song, meta.artist,
+        clusterMedia.onMetadata(meta.song, meta.album, meta.artist,
             if (meta.hasAlbumArt() && !meta.albumArt.isEmpty) meta.albumArt.toByteArray() else null,
             if (meta.hasDurationSeconds()) meta.durationSeconds.toLong() and 0xFFFFFFFFL else 0L)
         // Avoid showing a previous track's art with new title/artist until decode finishes.

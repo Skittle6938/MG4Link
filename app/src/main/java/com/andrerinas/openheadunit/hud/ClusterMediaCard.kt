@@ -21,8 +21,8 @@ import android.widget.TextView
 
 /**
  * The playing track as a card for the instrument cluster (#76), in the style of MG4 Dash's media
- * widget: the cover fills the card, darkened only behind the title, the artist and a thin progress
- * line at the bottom. No buttons: the cluster is not touched.
+ * widget: the cover fills the card, darkened only behind the title, the album, the artist and a thin
+ * progress line at the bottom. A title too long for the card scrolls twice, then stays still. No buttons: the cluster is not touched.
  *
  * Sizes are cluster pixels, scaled from the 260 px design, so the card does not depend on the
  * cluster display's density.
@@ -35,6 +35,7 @@ internal class ClusterMediaCard(context: Context, side: Int) {
     private val art = ImageView(context)
     private val placeholder = TextView(context)
     private val title = TextView(context)
+    private val album = TextView(context)
     private val artist = TextView(context)
     private val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal)
 
@@ -59,7 +60,7 @@ internal class ClusterMediaCard(context: Context, side: Int) {
         val shade = View(context)
         shade.background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
             intArrayOf(0xE6060A10.toInt(), 0xB3060A10.toInt(), 0x00060A10))
-        view.addView(shade, FrameLayout.LayoutParams(side, px(130f), Gravity.BOTTOM))
+        view.addView(shade, FrameLayout.LayoutParams(side, px(150f), Gravity.BOTTOM))
 
         fun line(text: TextView, size: Float, color: Int, bottom: Float, bold: Boolean) {
             text.setTextColor(color)
@@ -70,7 +71,11 @@ internal class ClusterMediaCard(context: Context, side: Int) {
             view.addView(text, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM).also { it.leftMargin = px(16f); it.rightMargin = px(16f); it.bottomMargin = px(bottom) })
         }
-        line(title, 22f, Color.WHITE, 46f, bold = true)
+        line(title, 20f, Color.WHITE, TITLE_BOTTOM, bold = true)
+        title.ellipsize = TextUtils.TruncateAt.MARQUEE
+        title.marqueeRepeatLimit = 2
+        title.isSelected = true // scrolls without the focus, which this window never has
+        line(album, 15f, 0xFFE6E6EA.toInt(), 46f, bold = false)
         line(artist, 15f, 0xFFE6E6EA.toInt(), 26f, bold = false)
 
         progress.max = 1000
@@ -83,7 +88,15 @@ internal class ClusterMediaCard(context: Context, side: Int) {
         })
     }
 
-    fun bind(song: String, by: String, cover: Bitmap?, positionMs: Long, durationMs: Long) {
+    /** [from] is the album, left out when the phone gives none or when it only repeats the title. */
+    fun bind(song: String, from: String, by: String, cover: Bitmap?, positionMs: Long, durationMs: Long) {
+        val record = from.takeIf { it.isNotBlank() && !it.trim().equals(song.trim(), ignoreCase = true) }.orEmpty()
+        if (album.text.toString() != record) album.text = record
+        album.visibility = if (record.isEmpty()) View.GONE else View.VISIBLE
+        val bottom = px(if (record.isEmpty()) TITLE_BOTTOM else TITLE_BOTTOM + 20f)
+        (title.layoutParams as FrameLayout.LayoutParams).let {
+            if (it.bottomMargin != bottom) { it.bottomMargin = bottom; title.layoutParams = it }
+        }
         if (title.text != song) title.text = song
         if (artist.text != by) artist.text = by
         art.setImageBitmap(cover)
@@ -93,6 +106,8 @@ internal class ClusterMediaCard(context: Context, side: Int) {
     }
 
     companion object {
+        /** The title above the artist alone; the album takes one line more. */
+        private const val TITLE_BOTTOM = 46f
         /** The approved design's colours: MG4 Dash's default accent and card background. */
         const val ACCENT = 0xFF00D2FF.toInt()
         const val BACKGROUND = 0xFF06252C.toInt()

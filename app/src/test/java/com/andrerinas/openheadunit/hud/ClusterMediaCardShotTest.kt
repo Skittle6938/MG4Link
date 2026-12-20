@@ -43,17 +43,39 @@ class ClusterMediaCardShotTest {
         return b
     }
 
-    private fun shot(name: String, cover: Bitmap?) {
+    private fun shot(name: String, cover: Bitmap?, song: String = "Midnight Boulevard",
+                     album: String = "City Lights", artist: String = "Velvet Avenue", scroll: Int = 0) {
         val card = ClusterMediaCard(RuntimeEnvironment.getApplication(), 260)
-        card.bind("Midnight Boulevard", "Velvet Avenue", cover, 84_000, 200_000)
+        card.bind(song, album, artist, cover, 84_000, 200_000)
         val spec = View.MeasureSpec.makeMeasureSpec(260, View.MeasureSpec.EXACTLY)
         card.view.measure(spec, spec)
         card.view.layout(0, 0, 260, 260)
+        if (scroll > 0) texts(card).first { it.text.toString() == song }.scrollX = scroll
         val bitmap = Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply { drawColor(Color.BLACK); card.view.draw(this) }
         File("build/screenshots").mkdirs()
         File("build/screenshots/$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    private fun texts(card: ClusterMediaCard) = (0 until card.view.childCount)
+        .map { card.view.getChildAt(it) }.filterIsInstance<android.widget.TextView>()
+
+    @Test fun longTitle() = shot("cluster_media_card_long", cover(), song = LONG)
+    @Test fun longTitleScrolling() = shot("cluster_media_card_scrolling", cover(), song = LONG, scroll = 130)
+    @Test fun withoutAlbum() = shot("cluster_media_card_no_album", brightCover(), album = "")
+
+    @Test fun `an album that repeats the title, or none, is left out`() {
+        val card = ClusterMediaCard(RuntimeEnvironment.getApplication(), 260)
+        fun shown() = texts(card).filter { it.visibility == View.VISIBLE }.map { it.text.toString() }
+        card.bind("Song", "Record", "Band", null, 0, 0)
+        org.junit.Assert.assertEquals(listOf("♪", "Song", "Record", "Band"), shown())
+        for (album in listOf("", "  ", "song ")) {
+            card.bind("Song", album, "Band", null, 0, 0)
+            org.junit.Assert.assertEquals(listOf("♪", "Song", "Band"), shown())
+        }
+    }
+
+    private companion object { const val LONG = "Midnight Boulevard (Live at the Harbour)" }
 
     @Test fun withCover() = shot("cluster_media_card", cover())
     @Test fun withBrightCover() = shot("cluster_media_card_bright", brightCover())
