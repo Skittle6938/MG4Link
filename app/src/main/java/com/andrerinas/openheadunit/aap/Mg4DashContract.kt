@@ -43,6 +43,19 @@ object Mg4DashContract {
      */
     const val GLOBAL_TRUE_SOC = "mg4_true_soc"
 
+    /**
+     * MG4Dash's theme, written when it changes: numbers separated by commas, the third being 1 in
+     * light and 0 in dark. Read here: night mode Like the car follows it, so both switch together.
+     */
+    const val GLOBAL_THEME = "mg4dash_theme"
+
+    /** True when MG4Dash shows its dark theme, false for the light one, null when it does not say. */
+    fun themeNight(value: String?): Boolean? = when (value?.split(",")?.getOrNull(2)?.trim()) {
+        "0" -> true
+        "1" -> false
+        else -> null
+    }
+
     // Both ways.
     /**
      * The car's battery both apps use: `<51|64|77>;<auto|manual>;<dash|link>`, `;old` at the end for

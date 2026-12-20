@@ -256,7 +256,7 @@ choose the speech engine:
 ### Screens and updates
 - A home screen and settings in six tabs (Connection, Display, Sound, Car, Google Maps, About) with
   large buttons, in the car's language (21 languages).
-- *Settings → Display → Night mode*: like the car (dark with the lights on and at night), by the sun
+- *Settings → Display → Night mode*: like the car (dark with the lights on and at night, or with MG4Dash's own theme when it is installed), by the sun
   (sunset to sunrise), or always light or always dark.
 - *Interface size* (Small, Normal, Large) sets the size of Android Auto's text and buttons.
 - Updates come from this repository, from the app (*Settings → About*, betas optional). The update

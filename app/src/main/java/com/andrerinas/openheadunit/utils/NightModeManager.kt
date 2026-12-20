@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as SystemSettings
 import androidx.core.content.ContextCompat
+import com.andrerinas.openheadunit.aap.Mg4DashContract
 import com.andrerinas.openheadunit.contract.LocationUpdateIntent
 import com.andrerinas.openheadunit.location.LocationHolder
 import java.util.Calendar
@@ -54,6 +55,13 @@ class NightModeManager(
         }
     }
 
+    // MG4Dash's own light or dark theme: both switch at the same moment.
+    private val dashThemeObserver = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean) {
+            if (settings.nightMode == Settings.NightMode.AUTO) update(debounce = false)
+        }
+    }
+
     // The car's lights have no change callback here: read them every few seconds, as MG4Dash does.
     private val lightsPoll = object : Runnable {
         override fun run() {
@@ -79,6 +87,9 @@ class NightModeManager(
         
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         
+        context.contentResolver.registerContentObserver(
+            SystemSettings.Global.getUriFor(Mg4DashContract.GLOBAL_THEME), false, dashThemeObserver)
+
         // Initial setup of observers based on current settings
         refreshListeners()
 
@@ -90,6 +101,7 @@ class NightModeManager(
 
     fun stop() {
         try { context.unregisterReceiver(receiver) } catch (e: Exception) {}
+        context.contentResolver.unregisterContentObserver(dashThemeObserver)
         if (isCarSignalObserverRegistered) {
             context.contentResolver.unregisterContentObserver(carSignalObserver)
             isCarSignalObserverRegistered = false
@@ -166,11 +178,24 @@ class NightModeManager(
                 ?: carSkinNight(context)
 
         /**
-         * Like the car: dark when the car's lights are on, and also from sunset to sunrise (as
-         * MG4Dash does), so stopping with the lights off at night stays dark. The sun only counts
+         * MG4Dash's theme when it is installed and enabled (one fixed to light or dark included):
+         * true in dark, false in light, null without it or when it does not say.
+         */
+        fun dashNight(context: Context): Boolean? = try {
+            if (!context.packageManager.getApplicationInfo(Mg4DashContract.MG4DASH_PACKAGE, 0).enabled) null
+            else Mg4DashContract.themeNight(
+                SystemSettings.Global.getString(context.contentResolver, Mg4DashContract.GLOBAL_THEME))
+        } catch (_: Exception) {
+            null
+        }
+
+        /**
+         * Like the car: MG4Dash's theme first, which already follows the lights. Without it,
+         * dark when the car's lights are on, and also from sunset to sunrise (as MG4Dash does), so stopping with the lights off at night stays dark. The sun only counts
          * with a real position; without the car's lights at all, the sun decides alone.
          */
         fun autoNight(context: Context, settings: Settings, sunNight: () -> Boolean): Boolean {
+            dashNight(context)?.let { return it }
             val car = carNight(context) ?: return sunNight()
             return car || (settings.hasSunriseLocation && sunNight())
         }
@@ -214,7 +239,8 @@ class NightModeManager(
         }
 
         // Apply
-        val wait = NightHold.waitMs(settings.nightMode, lastEmittedValue, debounce)
+        val wait = NightHold.waitMs(settings.nightMode, lastEmittedValue, debounce,
+            dash = settings.nightMode == Settings.NightMode.AUTO && dashNight(context) != null)
         if (wait > 0) {
             if (isNight == lastEmittedValue) {
                 // Back as it was before the wait ended (a bridge, a short tunnel): nothing changes.
@@ -228,6 +254,7 @@ class NightModeManager(
         } else {
             // Immediate update
             handler.removeCallbacks(debounceRunnable) // Cancel any pending debounce
+            pendingValue = null
             if (lastEmittedValue != isNight) {
                 lastEmittedValue = isNight
                 onUpdate(isNight)
@@ -242,9 +269,12 @@ class NightModeManager(
         /** The other modes, on a clock tick or a new position, as before. */
         const val SENSOR_MS = 2_000L
 
-        /** 0 applies at once: the first value, and the signals the car already debounces. */
-        fun waitMs(mode: Settings.NightMode, lastEmitted: Boolean?, debounce: Boolean): Long = when {
-            lastEmitted == null -> 0L
+        /**
+         * 0 applies at once: the first value, the signals the car already debounces, and [dash],
+         * MG4Dash's theme, which has already waited its own 5 s.
+         */
+        fun waitMs(mode: Settings.NightMode, lastEmitted: Boolean?, debounce: Boolean, dash: Boolean = false): Long = when {
+            lastEmitted == null || dash -> 0L
             mode == Settings.NightMode.AUTO -> CAR_MS
             debounce -> SENSOR_MS
             else -> 0L
