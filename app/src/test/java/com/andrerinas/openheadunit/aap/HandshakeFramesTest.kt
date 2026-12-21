@@ -46,4 +46,19 @@ class HandshakeFramesTest {
     fun `a length too short for the type is refused`() {
         assertEquals(-1, HandshakeFrames.bytesLeft(header(0, 3, 1, 2)))
     }
+
+    @Test
+    fun `stale encrypted traffic from a previous session is identified`() {
+        val encryptedVideo = header(6, 0x0b, 8231, 0x1703)
+        val encryptedControl = header(0, 0x0b, 30, 0x1703)
+        val rawTlsRecord = byteArrayOf(0x17, 0x03, 0x03, 0x00, 0x20, 0x01)
+        val plainVersionResponse = header(0, 3, 8, 2)
+        val plainUnexpected = header(0, 3, 4, 0x000c)
+
+        assertTrue(HandshakeFrames.isStaleEncrypted(encryptedVideo, encryptedVideo.size))
+        assertTrue(HandshakeFrames.isStaleEncrypted(encryptedControl, encryptedControl.size))
+        assertTrue(HandshakeFrames.isStaleEncrypted(rawTlsRecord, rawTlsRecord.size))
+        assertFalse(HandshakeFrames.isStaleEncrypted(plainVersionResponse, plainVersionResponse.size))
+        assertFalse(HandshakeFrames.isStaleEncrypted(plainUnexpected, plainUnexpected.size))
+    }
 }

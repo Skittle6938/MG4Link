@@ -758,6 +758,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
 
                     when (state) {
                         is CommManager.ConnectionState.Disconnected -> {
+                            lastLiveUiMargins = null
                             watchdogHandler.removeCallbacksAndMessages(null)
                             // Don't leave the renderer bar floating over the reconnecting/exit UI;
                             // if the renderer is still broken after a reconnect it re-offers itself.
@@ -1108,6 +1109,9 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             if (::projectionView.isInitialized) {
                 ProjectionViewScaler.updateScale(projectionView as View, videoDecoder.videoWidth, videoDecoder.videoHeight)
             }
+            if (lastLiveUiMargins != null) {
+                sendLiveUiMarginsIfChanged("window insets")
+            }
         }
 
         // Workaround for API < 19 (Jelly Bean) where Sticky Immersive Mode doesn't exist.
@@ -1294,6 +1298,19 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
     }
 
     private var lastImmersiveReported: Boolean? = null
+    private var lastLiveUiMargins: IntArray? = null
+
+    private fun sendLiveUiMarginsIfChanged(reason: String) {
+        if (commManager.connectionState.value !is CommManager.ConnectionState.TransportStarted) return
+        val margins = SideMargins.uiMargins()
+        if (lastLiveUiMargins?.contentEquals(margins) == true) return
+        lastLiveUiMargins = margins.copyOf()
+        AppLog.i(
+            "[UI_DEBUG_FIX] Live height update ($reason): " +
+                "margins L=${margins[0]} T=${margins[1]} R=${margins[2]} B=${margins[3]}"
+        )
+        commManager.sendUpdateUiConfigRequest(margins[0], margins[1], margins[2], margins[3])
+    }
 
     private fun sendMenuPull(phase: String, dy: Float) {
         try {
@@ -1306,13 +1323,28 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         // other way keeps it and hides only the left bar. Kept for next time.
         val currentEffective = activityFullscreenOverride ?: settings.fullscreenMode
         activityFullscreenOverride = null
-        settings.fullscreenMode =
+        val nextMode =
             if (currentEffective == Settings.FullscreenMode.IMMERSIVE) Settings.FullscreenMode.NAV_ONLY
             else Settings.FullscreenMode.IMMERSIVE
-        AppLog.i("Two-finger swipe: full screen ${settings.fullscreenMode}")
+        settings.fullscreenMode = nextMode
+        AppLog.i("Two-finger swipe: full screen $nextMode")
+
+        val canHotResize =
+            commManager.connectionState.value is CommManager.ConnectionState.TransportStarted &&
+                HeadUnitScreenConfig.updateFullscreenModeInPlace(settings, currentEffective, nextMode)
+
+        if (canHotResize) {
+            lastLiveUiMargins = null
+            setFullscreen()
+            if (::projectionView.isInitialized && videoDecoder.videoWidth > 0 && videoDecoder.videoHeight > 0) {
+                ProjectionViewScaler.updateScale(projectionView as View, videoDecoder.videoWidth, videoDecoder.videoHeight)
+            }
+            sendLiveUiMarginsIfChanged("two-finger swipe")
+            return
+        }
+
         setFullscreen()
-        // The phone draws Android Auto for the height it was given when it
-        // connected; only a new connection makes it use the new height.
+        // Before transport starts or when the negotiated resolution must change, reconnect.
         if (commManager.isConnected) {
             Toast.makeText(this, R.string.fullscreen_reconnecting, Toast.LENGTH_SHORT).show()
             reconnectToApply("the new screen height")
@@ -1409,6 +1441,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             }
         }
         // The last frame waits until the view has drawn with its new scale (#23): two display frames.
+        val sameSurface = videoDecoder.isCurrentSurface(surface)
         val rescaling = currentVideoWidth > 0 && currentVideoHeight > 0
         val unparked = videoDecoder.setSurface(surface, deferHeldFrame = rescaling)
         if (unparked && rescaling) {
@@ -1418,15 +1451,17 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
         }
         // A surface arriving inside a cycle's own gap must not strand the pending gain.
         settleFocusCycle()
-        lastSurfaceSetMs = SystemClock.elapsedRealtime()
-        warmRelaunchCycleSpent = false
-        watchdogHandler.removeCallbacks(warmRelaunchCheckRunnable)
-        // An unparked decoder already shows the stream; a still screen sends no new frame, and the
-        // check would then cycle video focus and blank it.
-        if (!unparked) watchdogHandler.postDelayed(
-            warmRelaunchCheckRunnable,
-            WarmRelaunchKeyframePolicy.ESCALATE_AFTER_SURFACE_MS
-        )
+        if (!sameSurface) {
+            lastSurfaceSetMs = SystemClock.elapsedRealtime()
+            warmRelaunchCycleSpent = false
+            watchdogHandler.removeCallbacks(warmRelaunchCheckRunnable)
+            // An unparked decoder already shows the stream; a still screen sends no new frame, and the
+            // check would then cycle video focus and blank it.
+            if (!unparked) watchdogHandler.postDelayed(
+                warmRelaunchCheckRunnable,
+                WarmRelaunchKeyframePolicy.ESCALATE_AFTER_SURFACE_MS
+            )
+        }
 
         // --- Surface Mismatch Detection ---
         // Compare actual surface dimensions with what HeadUnitScreenConfig negotiated.
@@ -1469,9 +1504,9 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             }
             is CommManager.ConnectionState.TransportStarted -> {
                 // Surface recreated while transport was already running; request a keyframe.
-                // Not after an unpark: the stream never stopped, and a focus gain makes the phone
-                // restart it, which blanked the picture for a moment after it had come back.
-                if (!unparked) commManager.send(VideoFocusEvent(gain = true, unsolicited = true))
+                // Not after an unpark or an in-place resize of the same surface: the stream never
+                // stopped, and a focus gain makes the phone restart it, blanking the picture.
+                if (!unparked && !sameSurface) commManager.send(VideoFocusEvent(gain = true, unsolicited = true))
             }
             else -> {
                 commManager.send(VideoFocusEvent(gain = true, unsolicited = false))

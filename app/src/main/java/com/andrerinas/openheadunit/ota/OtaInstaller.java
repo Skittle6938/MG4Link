@@ -12,6 +12,11 @@ import android.os.Process;
 import android.provider.Settings;
 import android.util.Log;
 
+import com.andrerinas.openheadunit.App;
+import com.andrerinas.openheadunit.aap.protocol.proto.Control;
+import com.andrerinas.openheadunit.connection.CommManager;
+import com.andrerinas.openheadunit.utils.AppLog;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -45,6 +50,8 @@ final class OtaInstaller {
     private static final int INSTALL_INTERNAL = 0x00000010;
     /** PackageManager.INSTALL_DONT_KILL_APP, hidden. */
     private static final int INSTALL_DONT_KILL_APP = 0x00001000;
+    private static final long PRE_UPDATE_BYEBYE_TIMEOUT_MS = 1_500L;
+    private static final long PRE_UPDATE_BYEBYE_SETTLE_MS = 200L;
 
     private OtaInstaller() {
     }
@@ -62,6 +69,7 @@ final class OtaInstaller {
             throw new IllegalStateException("unknown sources permission required");
         }
 
+        closeActiveSessionBeforeUpdate(context);
         OtaPackageReplacedReceiver.markUpdateFromScreen(context);
         try {
             installWithSession(context, apk, context.getPackageName(), OtaInstallResultReceiver.ACTION_INSTALL_RESULT);
@@ -84,6 +92,28 @@ final class OtaInstaller {
 
     private static boolean isSystemUid() {
         return Process.myUid() == Process.SYSTEM_UID;
+    }
+
+    /**
+     * Closes any active Android Auto session with a clean ByeBye (DEVICE_SWITCH) before the
+     * package installer replaces the app and restarts this process (#115). Without it, a phone
+     * behind a wireless adapter keeps streaming on the old session across the app restart.
+     */
+    private static void closeActiveSessionBeforeUpdate(Context context) {
+        try {
+            CommManager comm = App.Companion.provide(context).getCommManager();
+            if (!comm.isConnected()) return;
+            AppLog.INSTANCE.i("OTA: closing active Android Auto session before install (ByeBye DEVICE_SWITCH)");
+            comm.disconnectForLinkLoss(
+                    PRE_UPDATE_BYEBYE_TIMEOUT_MS,
+                    Control.ByeByeReason.DEVICE_SWITCH,
+                    true);
+            Thread.sleep(PRE_UPDATE_BYEBYE_SETTLE_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Throwable t) {
+            Log.w(TAG, "pre-update ByeBye failed (continuing install): " + t.getMessage());
+        }
     }
 
     @SuppressWarnings("deprecation")

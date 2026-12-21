@@ -301,6 +301,10 @@ class AapService : Service(), UsbReceiver.Listener {
     private var preemptingWirelessForUsb = false
     private var presentUsbPhoneJob: Job? = null
 
+    /** Set on ACTION_SHUTDOWN so teardown never schedules a reconnect or USB bus reset. */
+    @Volatile
+    private var shuttingDown = false
+
     /**
      * Set when the phone sends VIDEO_FOCUS_NATIVE (user tapped "Exit" in AA).
      * Suppresses [scheduleReconnectIfNeeded] so we don't try to reconnect to a
@@ -737,6 +741,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 }
                 Intent.ACTION_SHUTDOWN -> {
                     AppLog.i("WakeDetect: SHUTDOWN (system shutting down, not hibernating)")
+                    shuttingDown = true
                     // The stop is timed from here for the start reserve of the next drive.
                     com.andrerinas.openheadunit.vehicle.DriveStart.carGoingOff()
                     // The trip under way is written now: the next boot ends it with nothing lost.
@@ -763,6 +768,7 @@ class AapService : Service(), UsbReceiver.Listener {
      * a long time, or an OEM boot/ACC intent was received by the dynamic receiver).
      */
     private fun onHibernateWake(trigger: String) {
+        shuttingDown = false
         // Debounce: don't re-trigger within 10 seconds (covers BootCompleteReceiver + this)
         val now = SystemClock.elapsedRealtime()
         if (now - lastWakeHandledTimestamp < 10_000) {
@@ -816,7 +822,8 @@ class AapService : Service(), UsbReceiver.Listener {
 
     override fun onCreate() {
         super.onCreate()
-        AppLog.i("AapService creating...")
+        shuttingDown = false
+        AppLog.i("AapService creating... (${AppLog.versionBanner()})")
         PhoneProfiles.onPhoneKnown = { serviceScope.launch { onSessionPhoneKnown() } }
         Mg4DashContract.publishCarPullDown(this, App.provide(this).settings.carPullDownOverAndroidAuto)
         climateHeld = climateHoldActive()
@@ -1584,11 +1591,18 @@ class AapService : Service(), UsbReceiver.Listener {
             // With Start with the car on No, the next connection waits for Connect phone again.
             userAskedThisRun = false
         }
+        val suppressReconnect = shuttingDown || state.suppressReconnect
         serviceScope.launch(Dispatchers.IO) {
 
             val settings = App.provide(this@AapService).settings
 
-            if (preemptingWirelessForUsb) {
+            if (suppressReconnect) {
+                AppLog.i(
+                    "AapService: Disconnect with reconnect suppressed " +
+                        "(shuttingDown=$shuttingDown, state=${state.suppressReconnect}) — stopping handshake manager."
+                )
+                nativeAaHandshakeManager?.stop()
+            } else if (preemptingWirelessForUsb) {
                 AppLog.i("AapService: Native AA disconnect during USB preempt — not re-initializing wireless.")
                 nativeAaHandshakeManager?.stop()
             } else if (state.isUserExit) {
@@ -1689,7 +1703,9 @@ class AapService : Service(), UsbReceiver.Listener {
             AppLog.i("AapService: User exit cooldown active for ${USER_EXIT_COOLDOWN_MS}ms")
         }
 
-        scheduleReconnectIfNeeded(state)
+        if (!suppressReconnect) {
+            scheduleReconnectIfNeeded(state)
+        }
     }
 
     /**
@@ -2699,14 +2715,22 @@ class AapService : Service(), UsbReceiver.Listener {
      * only if USB is not back after a while. False when the link was reset too recently.
      */
     private fun reconnectOverUsb(device: UsbDevice, reason: String, mac: String? = null): Boolean {
+        if (shuttingDown) {
+            AppLog.i("AapService: ignoring USB reconnect ($reason) during shutdown")
+            return false
+        }
         val now = SystemClock.elapsedRealtime()
         val accessory = UsbDeviceCompat.isInAccessoryMode(device)
         if (accessory && !UsbLinkResetPolicy.mayReset(now, lastUsbLinkResetMs)) return false
         if (accessory) lastUsbLinkResetMs = now
         AppLog.i("AapService: $reason with ${UsbDeviceCompat(device).uniqueName} on the cable - reconnecting over USB${if (accessory) ", resetting the link first" else ""}")
         serviceScope.launch(Dispatchers.IO) {
+            // Wait for any in-flight ByeBye + USB handle close before resetting the bus, so the
+            // phone actually receives ByeBye before the link is cycled (#115).
+            commManager.awaitDisconnectComplete()
+            if (shuttingDown) return@launch
             if (accessory && (frameworkUsbReset(device) || resetAccessoryUsbDevice(device))) delay(UsbLinkResetPolicy.RESCAN_MS)
-            withContext(Dispatchers.Main) { if (!usbSessionUp()) checkAlreadyConnectedUsb(force = true) }
+            withContext(Dispatchers.Main) { if (!shuttingDown && !usbSessionUp()) checkAlreadyConnectedUsb(force = true) }
         }
         usbReconnectFallbackJob?.cancel()
         usbReconnectFallbackJob = serviceScope.launch {
@@ -2728,6 +2752,7 @@ class AapService : Service(), UsbReceiver.Listener {
      * so a phone that does not come back this way cannot loop.
      */
     private fun resetDeadUsbLink(device: UsbDevice) {
+        if (shuttingDown) return
         if (!UsbDeviceCompat.isInAccessoryMode(device)) return
         val now = SystemClock.elapsedRealtime()
         val name = UsbDeviceCompat(device).uniqueName
@@ -3062,7 +3087,11 @@ class AapService : Service(), UsbReceiver.Listener {
         AppLog.i("AapService: shutdown with a live session — closing it now, while the link still works.")
         Thread {
             try {
-                commManager.disconnectForLinkLoss(LINK_LOSS_TEARDOWN_BUDGET_MS)
+                commManager.disconnectForLinkLoss(
+                    LINK_LOSS_TEARDOWN_BUDGET_MS,
+                    byeByeReason = com.andrerinas.openheadunit.aap.protocol.proto.Control.ByeByeReason.DEVICE_SWITCH,
+                    suppressReconnect = true
+                )
                 AppLog.i(
                     "AapService: link-loss teardown finished in " +
                         "${SystemClock.elapsedRealtime() - startedAt}ms"

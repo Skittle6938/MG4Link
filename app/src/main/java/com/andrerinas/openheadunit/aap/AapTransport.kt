@@ -478,10 +478,10 @@ class AapTransport(
         return 0
     }
 
-    internal fun stop() {
-        AppLog.i("AapTransport stopping and sending byebye")
+    internal fun stop(reason: Control.ByeByeReason = Control.ByeByeReason.USER_SELECTION) {
+        AppLog.i("AapTransport stopping and sending byebye (reason=$reason)")
         val byebye = Control.ByeByeRequest.newBuilder()
-            .setReason(Control.ByeByeReason.USER_SELECTION)
+            .setReason(reason)
             .build()
         val msg =
             AapMessage(Channel.ID_CTR, Control.ControlMsgType.MESSAGE_BYEBYE_REQUEST_VALUE, byebye)
@@ -649,6 +649,8 @@ class AapTransport(
             // Separates "the peer is not answering" from "our own link broke". Only the first
             // is worth reporting upwards: it is the one the user can do something about.
             var peerSentBytes = false
+            var peerSentPlaintext = false
+            var sawStaleEncrypted = drained > 0
             var transportError = false
             // Outer deadline prevents the loop from running for minutes on an unresponsive device.
             // Each send+recv pair uses 2 s per operation; 3 attempts × 4 s ≈ 12 s worst-case,
@@ -686,7 +688,14 @@ class AapTransport(
                         .toInt().coerceAtLeast(100)
                     ret = connection.recvBlocking(buffer, buffer.size, remaining, false)
                     if (ret < 0) transportError = true   // EOF or IOException, not a timeout
-                    if (ret > 0) peerSentBytes = true
+                    if (ret > 0) {
+                        peerSentBytes = true
+                        if (HandshakeFrames.isStaleEncrypted(buffer, ret)) {
+                            sawStaleEncrypted = true
+                        } else {
+                            peerSentPlaintext = true
+                        }
+                    }
                     if (ret <= 0) break  // timeout or error — fall through to outer retry
                     if (ret >= 6
                         && buffer[0] == 0.toByte()
@@ -710,7 +719,8 @@ class AapTransport(
             }
 
             val versionStatus = if (received) Messages.versionResponseStatus(buffer, ret) else null
-            if (Messages.shouldFallBack(askedVersion, versionStatus, received, peerSentBytes)) {
+            val staleSessionData = sawStaleEncrypted || !peerSentPlaintext
+            if (Messages.shouldFallBack(askedVersion, versionStatus, received, peerSentBytes, staleSessionData)) {
                 // A phone that does not take the newer version: the next connection asks the old one.
                 Messages.legacyFallback = true
                 AppLog.w("Handshake: the phone refused protocol $askedVersion (status=$versionStatus, " +

@@ -40,13 +40,21 @@ object Messages {
 
     /**
      * True when the next connections should ask for [LEGACY_VERSION]: a version above it was asked
-     * and the phone refused it, or answered without ever sending a version response.
+     * and the phone refused it, or answered in plaintext without ever sending a version response.
+     * Encrypted frames / stale data from a previous session ([staleSessionData]) do not indicate a
+     * protocol version refusal and must not trigger the fallback.
      */
-    fun shouldFallBack(asked: String, status: Int?, received: Boolean, peerSentBytes: Boolean): Boolean {
+    fun shouldFallBack(
+        asked: String,
+        status: Int?,
+        received: Boolean,
+        peerSentBytes: Boolean,
+        staleSessionData: Boolean = false
+    ): Boolean {
         val (major, minor) = parseVersion(asked) ?: return false
         val (legacyMajor, legacyMinor) = parseVersion(LEGACY_VERSION)!!
         if (major < legacyMajor || (major == legacyMajor && minor <= legacyMinor)) return false
-        return if (received) status != null && status != 0 else peerSentBytes
+        return if (received) status != null && status != 0 else peerSentBytes && !staleSessionData
     }
 
     /** The version asked of the phone in the current (or last) session, major to minor. */

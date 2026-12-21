@@ -18,6 +18,18 @@ internal object HandshakeFrames {
     /** A frame of an established session: from a previous one when it comes during the handshake. */
     fun isEncrypted(header: ByteArray): Boolean = (header[1].toInt() and FLAG_ENCRYPTED) != 0
 
+    /**
+     * True when [buffer] ([length] bytes) looks like stale encrypted traffic from a previous
+     * session rather than a plaintext protocol handshake message: either an AAP frame with the
+     * encrypted flag set, or a TLS Application Data record header (0x17 0x03 at offset 0 or 4).
+     */
+    fun isStaleEncrypted(buffer: ByteArray, length: Int): Boolean {
+        if (length >= 2 && isEncrypted(buffer)) return true
+        if (length >= 2 && buffer[0] == 0x17.toByte() && buffer[1] == 0x03.toByte()) return true
+        if (length >= 6 && buffer[4] == 0x17.toByte() && buffer[5] == 0x03.toByte()) return true
+        return false
+    }
+
     /** Bytes of the frame still to read once its first six are in, or -1 for a length that cannot be. */
     fun bytesLeft(header: ByteArray): Int {
         val flags = header[1].toInt() and 0xFF

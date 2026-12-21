@@ -37,6 +37,10 @@ class VersionRequestTest {
         assertTrue(Messages.shouldFallBack("7.0", null, received = false, peerSentBytes = true))
         // A silent or broken link says nothing about the version: no fallback.
         assertFalse(Messages.shouldFallBack("7.0", null, received = false, peerSentBytes = false))
+        // Stale encrypted bytes (e.g. 0x1703 from a prior session) must NOT trigger fallback to 1.7.
+        assertFalse(Messages.shouldFallBack("7.0", null, received = false, peerSentBytes = true, staleSessionData = true))
+        // An explicit refusal still falls back even if stale bytes were drained beforehand.
+        assertTrue(Messages.shouldFallBack("7.0", 0xFFFF, received = true, peerSentBytes = true, staleSessionData = true))
         // Already the old version: nothing older to fall back to.
         assertFalse(Messages.shouldFallBack("1.7", 0xFFFF, received = true, peerSentBytes = true))
         try {

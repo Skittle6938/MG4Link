@@ -123,6 +123,11 @@ object AppLog {
                 writer = open(next)
                 file = next
                 bytesInFile = 0
+                val banner = synchronized(dateFormat) { dateFormat.format(java.util.Date()) } +
+                    " [$TAG:I] ${versionBanner()} (log rolled over)"
+                writer.write(banner)
+                writer.newLine()
+                bytesInFile += banner.length + 1
             }
 
             private fun open(target: IoFile) =
@@ -204,6 +209,7 @@ object AppLog {
             appLogFileLogger = Logger.File(logFile)
             LOGGER = appLogFileLogger!!
             lastAppLogFile = logFile
+            appLogFileLogger?.println(Log.INFO, TAG, versionBanner())
         } catch (e: IOException) {
             appLogFileLogger = null
             LOGGER = Logger.Android()
@@ -225,6 +231,12 @@ object AppLog {
     val isCapturing: Boolean get() = appLogFileLogger != null
 
     const val TAG = "OPENHU"
+
+    /** Build version header logged at service start and at the top of every capture file. */
+    fun versionBanner(): String =
+        "MG4Link ${com.andrerinas.openheadunit.BuildConfig.VERSION_NAME} " +
+            "(${com.andrerinas.openheadunit.BuildConfig.VERSION_CODE}, " +
+            "${com.andrerinas.openheadunit.BuildConfig.BUILD_TYPE})"
     // LOG_LEVEL constants should not longer be needed because we check the setting directly.
     val LOG_VERBOSE get() = LOG_LEVEL <= Log.VERBOSE
     val LOG_DEBUG get() = LOG_LEVEL <= Log.DEBUG

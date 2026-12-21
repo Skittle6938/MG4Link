@@ -200,6 +200,50 @@ object HeadUnitScreenConfig {
         recalculate()
     }
 
+    private fun isEdgeToEdgeMode(mode: Settings.FullscreenMode): Boolean =
+        mode == Settings.FullscreenMode.IMMERSIVE ||
+            mode == Settings.FullscreenMode.IMMERSIVE_WITH_NOTCH ||
+            mode == Settings.FullscreenMode.STATUS_ONLY ||
+            mode == Settings.FullscreenMode.NAV_ONLY
+
+    /**
+     * True when switching between [from] and [to] keeps the same physical screen anchor and
+     * negotiated video resolution (e.g. IMMERSIVE <-> NAV_ONLY on MG4), so only the vertical
+     * margins and local view scale need to update without reconnecting Android Auto (#115).
+     */
+    fun canResizeHeightInPlace(
+        from: Settings.FullscreenMode,
+        to: Settings.FullscreenMode
+    ): Boolean = isEdgeToEdgeMode(from) && isEdgeToEdgeMode(to)
+
+    /**
+     * Updates the fullscreen mode without unlocking the negotiated video resolution when the
+     * physical display anchor stays the same (IMMERSIVE <-> NAV_ONLY). Keeps [lastSettingsHash]
+     * aligned with [settings] so subsequent [init] calls from view scaling do not unlock the
+     * session's resolution mid-stream.
+     */
+    fun updateFullscreenModeInPlace(
+        settings: Settings,
+        from: Settings.FullscreenMode,
+        to: Settings.FullscreenMode
+    ): Boolean {
+        if (!isInitialized || !isResolutionLocked) return false
+        if (!canResizeHeightInPlace(from, to)) return false
+        currentSettings = settings
+        lastSettingsHash = computeSettingsHash(settings)
+        systemInsetTop = OemDisplayChrome.topBarReservePx(to == Settings.FullscreenMode.NAV_ONLY)
+        recalculate()
+        settings.cachedSurfaceWidth = screenWidthPx
+        settings.cachedSurfaceHeight = screenHeightPx
+        settings.cachedSurfaceSettingsHash = lastSettingsHash
+        AppLog.i(
+            "[UI_DEBUG] HeadUnitScreenConfig: Live height switch $from -> $to | " +
+                "res=$negotiatedResolutionType (locked) usable=${screenWidthPx}x${screenHeightPx} " +
+                "margins=${getWidthMargin()}x${getHeightMargin()} scaleY=${getScaleY()}"
+        )
+        return true
+    }
+
     fun updateInsets(left: Int, top: Int, right: Int, bottom: Int) {
         if (systemInsetLeft == left && systemInsetTop == top && systemInsetRight == right && systemInsetBottom == bottom) {
             return
