@@ -69,7 +69,7 @@ the new APK once by hand. At first start it takes over the old settings, then re
 | --- | --- |
 | One finger from the **left or right** edge, swipe towards the centre | Back to the car's home screen while Android Auto stays connected. A diagonal swipe also works. |
 | Two fingers from the **left** edge, slide right | Menu with **Disconnect** and **Settings** |
-| Two fingers from the **right** edge, slide left | Toggles full screen (the default) and the car's top strip, also in *Settings → Display → Full screen*. Android Auto reconnects briefly to use the new height. |
+| Two fingers from the **right** edge, slide left | Toggles full screen (the default) and the car's top strip, also in *Settings → Display → Full screen*. The height changes at once, without reconnecting. |
 | Two fingers from the **top** edge, slide down | Back to the car's home screen while Android Auto stays connected, when **Car pull-down over Android Auto** is off. In MG4 Dash, the same gesture opens Android Auto again. |
 | One finger from the very **top** edge, slide down | With [MG4 Dash](https://github.com/Skittle6938/MG4Dash) and its shortcuts menu on (full screen), and **Car pull-down over Android Auto** off: opens MG4 Dash's shortcuts menu over Android Auto. Without MG4 Dash, nothing changes. |
 | Three fingers **down** | Disconnects Android Auto and goes back to MG4Link's home screen |
@@ -307,7 +307,9 @@ Open an [issue](https://github.com/Skittle6938/MG4Link/issues) and add:
 - The log: plug in a USB stick, then *Settings → About → Logs → Export* right after the problem.
   Logs are recorded by default in betas (about 0.6 MB per hour of driving, 20 MB at most); in a
   stable version, first turn on *Settings → About → Record logs* (advanced), then make the problem
-  happen again.
+  happen again. The log is meant to be shared: it holds no position, address, destination, contact
+  or password, and phone and Wi-Fi names are hidden. It does show when you drove, the speed and the
+  battery level.
 
 <p align="center"><img src="docs/screenshots/settings_about.png" width="800" alt="Settings, About tab"></p>
 

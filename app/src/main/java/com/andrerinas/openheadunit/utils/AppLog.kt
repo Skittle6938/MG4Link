@@ -300,6 +300,8 @@ object AppLog {
     internal fun maskAddresses(msg: String): String = msg.replace(macAddress, "$1:XX:XX:XX")
 
     private val ssidValue = Regex("(?i)(ssid\\s*[=:]\\s*)(?!false\\b|true\\b)[^,\\s]+")
+    /** A USB device's serial number, as Android describes the device or as the car's modem names itself. */
+    private val serialValue = Regex("(?i)(serialNumber\\s*[=:]\\s*|_SN:)(?!null\\b)[^,\\s\\])]+")
     private val hiddenValues = java.util.concurrent.CopyOnWriteArraySet<String>()
 
     /** A name that must not reach the log files, a phone's or a Wi-Fi network's. */
@@ -309,7 +311,7 @@ object AppLog {
 
     /** What log files may keep of a line: they are on shared storage, and posted on GitHub. */
     internal fun maskPrivate(msg: String): String {
-        var masked = maskAddresses(msg).replace(ssidValue, "$1[hidden]")
+        var masked = maskAddresses(msg).replace(ssidValue, "$1[hidden]").replace(serialValue, "$1[hidden]")
         for (value in hiddenValues) masked = masked.replace(value, "[hidden]")
         return masked
     }

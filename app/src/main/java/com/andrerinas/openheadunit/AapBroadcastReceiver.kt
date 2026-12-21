@@ -30,14 +30,17 @@ class AapBroadcastReceiver : BroadcastReceiver() {
 
     private var fixes = 0
 
-    /** One line every 5 fixes: what the phone gets, without the coordinates (#75). */
+    /**
+     * One line every 5 fixes: what the phone gets, without the coordinates (#75). Not the heading
+     * either: with the speed, it would draw the shape of the trip.
+     */
     private fun logSentFix(location: android.location.Location) {
         if (fixes++ % 5 != 0) return
         val age = System.currentTimeMillis() - location.time
         com.andrerinas.openheadunit.utils.AppLog.i(
             "[GPS] sent: provider=${location.provider} accuracy=${if (location.hasAccuracy()) "%.0f m".format(location.accuracy) else "none"} " +
                 "age=${age} ms speed=${if (location.hasSpeed()) "%.1f m/s".format(location.speed) else "none"} " +
-                "bearing=${if (location.hasBearing()) "%.0f".format(location.bearing) else "none"} " +
+                "bearing=${if (location.hasBearing()) "yes" else "none"} " +
                 com.andrerinas.openheadunit.aap.VehicleSensors.lastSent)
     }
 

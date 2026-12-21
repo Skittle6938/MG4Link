@@ -4,7 +4,6 @@ import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.os.Build
 import com.andrerinas.openheadunit.aap.Utils
-import java.util.Locale
 
 class UsbDeviceCompat(val wrappedDevice: UsbDevice) {
 
@@ -14,9 +13,8 @@ class UsbDeviceCompat(val wrappedDevice: UsbDevice) {
     val uniqueName: String
         get() = getUniqueName(wrappedDevice)
 
-    override fun toString(): String {
-        return String.format(Locale.US, "%s - %s", uniqueName, wrappedDevice.toString())
-    }
+    /** Not Android's own description, which holds the phone's serial number: this goes into the logs. */
+    override fun toString(): String = "$uniqueName - $deviceName"
 
     val isInAccessoryMode: Boolean
         get() = isInAccessoryMode(wrappedDevice)

@@ -21,6 +21,15 @@ class AppLogPrivacyTest {
     }
 
     @Test
+    fun `a USB serial number is hidden`() {
+        assertEquals("UsbDevice[mProductName=edge 60,mVersion=6.01,mSerialNumber=[hidden],mConfigurations=[",
+            AppLog.maskPrivate("UsbDevice[mProductName=edge 60,mVersion=6.01,mSerialNumber=ZY22TEST01,mConfigurations=["))
+        assertEquals("mSerialNumber=null,", AppLog.maskPrivate("mSerialNumber=null,"))
+        assertEquals("Android MDM9628-MTP _SN:[hidden] (VID: 05C6 PID: 902D)",
+            AppLog.maskPrivate("Android MDM9628-MTP _SN:0123ABCD (VID: 05C6 PID: 902D)"))
+    }
+
+    @Test
     fun `too short a name is left alone`() {
         AppLog.hide("A")
         assertFalse(AppLog.maskPrivate("A line about Android").contains("[hidden]"))
