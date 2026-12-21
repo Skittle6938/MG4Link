@@ -38,6 +38,8 @@ internal class ClusterMediaCard(context: Context, side: Int) {
     private val album = TextView(context)
     private val artist = TextView(context)
     private val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal)
+    private var boundCover: Bitmap? = null
+    private var coverBound = false
 
     init {
         val radius = px(14f).toFloat()
@@ -99,7 +101,11 @@ internal class ClusterMediaCard(context: Context, side: Int) {
         }
         if (title.text != song) title.text = song
         if (artist.text != by) artist.text = by
-        art.setImageBitmap(cover)
+        if (!coverBound || boundCover !== cover) {
+            boundCover = cover
+            coverBound = true
+            art.setImageBitmap(cover)
+        }
         placeholder.visibility = if (cover == null) View.VISIBLE else View.GONE
         progress.visibility = if (durationMs > 0) View.VISIBLE else View.INVISIBLE
         if (durationMs > 0) progress.progress = (positionMs * 1000 / durationMs).toInt().coerceIn(0, 1000)

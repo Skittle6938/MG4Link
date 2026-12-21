@@ -114,6 +114,7 @@ class AapTransport(
     @Volatile var onQuit: ((Boolean) -> Unit)? = null
     var isAssistantActive = false
     var onAudioFocusStateChanged: ((Boolean) -> Unit)? = null
+    var onPermanentAudioFocusLoss: (() -> Unit)? = null
     var onMediaPlaybackStarted: (() -> Unit)? = null
     var onSpeechEndedDuringMedia: (() -> Unit)? = null
     var onUpdateUiConfigReplyReceived: (() -> Unit)? = null
@@ -839,6 +840,9 @@ class AapTransport(
             .build()
         send(AapMessage(Channel.ID_CTR, Control.ControlMsgType.MESSAGE_AUDIO_FOCUS_NOTIFICATION_VALUE, notification))
         onAudioFocusStateChanged?.invoke(state == Control.AudioFocusNotification.AudioFocusStateType.STATE_GAIN)
+        if (com.andrerinas.openheadunit.hud.ClusterMediaPolicy.isOtherSourceFocusState(state)) {
+            onPermanentAudioFocusLoss?.invoke()
+        }
     }
 
     fun send(message: AapMessage) {

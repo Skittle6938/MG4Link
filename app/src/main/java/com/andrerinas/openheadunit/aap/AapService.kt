@@ -164,7 +164,11 @@ class AapService : Service(), UsbReceiver.Listener {
         com.andrerinas.openheadunit.hud.ClusterGuidanceOverlay(this) { com.andrerinas.openheadunit.hud.ClusterGuidance.on(App.provide(this).settings) }
     }
     private val clusterMedia by lazy {
-        com.andrerinas.openheadunit.hud.ClusterMediaOverlay(this) { App.provide(this).settings.clusterMedia }
+        com.andrerinas.openheadunit.hud.ClusterMediaOverlay(
+            this,
+            enabled = { App.provide(this).settings.clusterMedia },
+            musicViaBluetooth = { App.provide(this).settings.musicViaBluetooth },
+        )
     }
 
     private val settingsPreferenceListener =
@@ -1067,11 +1071,15 @@ class AapService : Service(), UsbReceiver.Listener {
         commManager.onAudioFocusStateChanged = { isPlaying ->
             updateMediaSessionState(isPlaying)
         }
+        commManager.onPermanentAudioFocusLoss = {
+            clusterMedia.onOtherAudioSource("audio focus loss")
+        }
 
         // Wi‑Fi music: the car's media source is taken when the phone starts playing, not here —
         // a connection alone (or a probe that never becomes a session) must not stop the radio.
         commManager.onMediaPlaybackStarted = {
             aaMusicStartedAtMs = SystemClock.elapsedRealtime()
+            clusterMedia.onPlaybackStarted()
             claimCarMediaSourceForAndroidAuto("music started")
         }
         commManager.onSpeechEndedDuringMedia = { checkCarSourceAfterPrompt() }
@@ -2026,6 +2034,7 @@ class AapService : Service(), UsbReceiver.Listener {
         mediaNotification.cancel()
         commManager.onAaMediaMetadata = null
         commManager.onAaPlaybackStatus = null
+        commManager.onPermanentAudioFocusLoss = null
         commManager.onUsbHandshakeFailed = null
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)
         PhoneProfiles.stopListening(this, phoneSettingsListener)

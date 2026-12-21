@@ -132,6 +132,9 @@ class CommManager(
     /** Callback for audio focus state changes (isPlaying). Set by AapService. */
     var onAudioFocusStateChanged: ((Boolean) -> Unit)? = null
 
+    /** The car permanently took media audio focus away (another source took over). Set by AapService. */
+    var onPermanentAudioFocusLoss: (() -> Unit)? = null
+
     /** The phone's music started playing over Wi-Fi. Set by AapService. */
     var onMediaPlaybackStarted: (() -> Unit)? = null
 
@@ -388,6 +391,7 @@ class CommManager(
                         }
                     }
                     _transport!!.onAudioFocusStateChanged = { isPlaying -> onAudioFocusStateChanged?.invoke(isPlaying) }
+                    _transport!!.onPermanentAudioFocusLoss = { onPermanentAudioFocusLoss?.invoke() }
                     _transport!!.onMediaPlaybackStarted = { onMediaPlaybackStarted?.invoke() }
                     _transport!!.onSpeechEndedDuringMedia = { onSpeechEndedDuringMedia?.invoke() }
                     _transport!!.onUpdateUiConfigReplyReceived = { onUpdateUiConfigReplyReceived?.invoke() }

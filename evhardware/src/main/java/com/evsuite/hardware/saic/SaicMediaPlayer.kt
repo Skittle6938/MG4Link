@@ -212,6 +212,16 @@ object SaicMediaPlayer {
         status.connect(context)
     }
 
+    /** Binds only the play-status interface — enough for [currentSourceOrNull]. */
+    fun connectStatus(context: Context) {
+        appContext = context.applicationContext
+        status.connect(context)
+    }
+
+    /** Current SAIC MediaService source code (> 0), or null when the service did not answer. */
+    fun currentSourceOrNull(): Int? =
+        SaicAidl.callInt(status.binder(), DESC_STATUS, TX_CURRENT_SOURCE)?.takeIf { it > 0 }
+
     val isProjectionReady: Boolean get() = projection.isReady
 
     /**
