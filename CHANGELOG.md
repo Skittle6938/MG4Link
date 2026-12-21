@@ -1,3 +1,7 @@
+# MG4Link 2.3.1-beta20
+
+- Cluster music page: the cover art now stays visible when Android Auto playback is paused (with the progress bar frozen), and only hides when another audio source takes over (stock radio, Radio Dash, USB, another media app) or when Android Auto disconnects (#117).
+
 # MG4Link 2.3.1-beta19
 
 - Updates: MG4Link could crash at every start after an update, most likely when another app, such as MG4Dash, called it while the car was still preparing the new version. It now stays open during the update and restarts by itself once the new version is ready.
