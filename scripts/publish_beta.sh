@@ -70,11 +70,11 @@ publish)
     gh release edit "$tag" --draft=false "${flags[@]}" --tag "$tag" --notes-file release-notes.md
     echo "## Published MG4Link $version" >> "$GITHUB_STEP_SUMMARY"
     gh release view "$tag" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
-    # An official version: each issue still waiting for beta feedback is told it is fixed.
+    # An official version: each issue still waiting for beta feedback is told its changes are in it.
     # They stay open; closing them is the owner's call.
     if $stable; then
         gh issue list --label in-beta --state open --json number --jq '.[].number' | while read -r issue; do
-            gh issue comment "$issue" --body "Fixed in MG4Link $version, the new official version: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" &&
+            gh issue comment "$issue" --body "Included in MG4Link $version, the new official version: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" &&
                 echo "- commented #$issue" >> "$GITHUB_STEP_SUMMARY"
         done
     fi

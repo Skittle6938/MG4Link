@@ -35,7 +35,7 @@ The **build** job:
 The **publish** job then waits for approval: open the run, **Review deployments** › `publish`
 › Approve. It pushes the commit and the tag `vX` together (refused if `main` moved on), makes
 the release visible (a beta as a pre-release, an official version as Latest) and, for an
-official version, comments "Fixed in MG4Link X" on each open issue labelled `in-beta`. Closing
+official version, comments "Included in MG4Link X" on each open issue labelled `in-beta`. Closing
 them stays a manual decision.
 
 Nothing reaches `main` or the release page before the approval, so a failure leaves at most a
