@@ -22,15 +22,21 @@ import java.time.Duration
 class OtaPackageReplacedReceiverTest {
     private val app = RuntimeEnvironment.getApplication()
     private val realEnd = OtaPackageReplacedReceiver.endProcess
+    private val realClose = OtaPackageReplacedReceiver.closeSession
     private var ended = 0
+    private var closed = 0
 
     @Before fun setUp() {
         installedAt("/data/app/old/base.apk")
         OtaPackageReplacedReceiver.rememberStartPath(app)
         OtaPackageReplacedReceiver.endProcess = Runnable { ended++ }
+        OtaPackageReplacedReceiver.closeSession = OtaPackageReplacedReceiver.SessionCloser { closed++ }
     }
 
-    @After fun tearDown() { OtaPackageReplacedReceiver.endProcess = realEnd }
+    @After fun tearDown() {
+        OtaPackageReplacedReceiver.endProcess = realEnd
+        OtaPackageReplacedReceiver.closeSession = realClose
+    }
 
     private fun installedAt(path: String) {
         shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).applicationInfo!!.sourceDir = path
@@ -45,6 +51,7 @@ class OtaPackageReplacedReceiverTest {
         receive(Intent.ACTION_MY_PACKAGE_REPLACED)
         assertNull("not from the old code", shadowOf(app).nextStartedService)
         assertNotNull(alarm())
+        assertEquals("Android Auto is closed before the process ends", 1, closed)
         assertEquals(0, ended)
         shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(OtaPackageReplacedReceiver.END_OLD_PROCESS_MS))
         assertEquals(1, ended)
@@ -62,6 +69,7 @@ class OtaPackageReplacedReceiverTest {
         assertNull(alarm())
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(0, ended)
+        assertEquals(0, closed)
     }
 
     @Test fun `another app cannot ask for the restart`() {

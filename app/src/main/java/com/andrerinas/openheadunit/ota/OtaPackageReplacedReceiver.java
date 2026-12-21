@@ -14,7 +14,10 @@ import android.util.Log;
 
 import androidx.core.content.ContextCompat;
 
+import com.andrerinas.openheadunit.App;
 import com.andrerinas.openheadunit.aap.AapService;
+import com.andrerinas.openheadunit.aap.protocol.proto.Control;
+import com.andrerinas.openheadunit.connection.CommManager;
 import com.andrerinas.openheadunit.main.MainActivity;
 
 /**
@@ -34,13 +37,38 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
     private static final long UPDATE_FROM_SCREEN_MS = 10 * 60_000L;
     static final String ACTION_FINISH_UPDATE = "com.andrerinas.openheadunit.OTA_FINISH_UPDATE";
     private static final String KEY_RESTART_PENDING = "restartPending";
-    /** Leaves time for the install result's message before the old process ends. */
-    static final long END_OLD_PROCESS_MS = 1_000L;
-    static final long FINISH_UPDATE_MS = 3_000L;
+    /** Leaves time for the bye-bye and the install result's message before the old process ends. */
+    static final long END_OLD_PROCESS_MS = 1_500L;
+    private static final long CLOSE_SESSION_MS = 1_200L;
+    static final long FINISH_UPDATE_MS = 3_500L;
 
     /** The APK this process was started from: each install puts the new one in another folder. */
     private static volatile String startedFrom;
     static Runnable endProcess = () -> Process.killProcess(Process.myPid());
+
+    interface SessionCloser {
+        void close(Context context);
+    }
+
+    static SessionCloser closeSession = OtaPackageReplacedReceiver::closeSession;
+
+    /**
+     * Closes Android Auto with a clean bye-bye before this process ends (#115): without it, a phone
+     * behind a wireless adapter keeps the old session across the restart. Only here, once the new
+     * version is installed, so that an install that fails leaves Android Auto running.
+     */
+    private static void closeSession(Context context) {
+        new Thread(() -> {
+            try {
+                CommManager comm = App.Companion.provide(context).getCommManager();
+                if (!comm.isConnected()) return;
+                Log.i(TAG, "closing Android Auto before the restart");
+                comm.disconnectForLinkLoss(CLOSE_SESSION_MS, Control.ByeByeReason.DEVICE_SWITCH, true);
+            } catch (Throwable t) {
+                Log.w(TAG, "closing Android Auto failed: " + t.getMessage());
+            }
+        }, "ota-bye-bye").start();
+    }
 
     /** Called when the process starts, before an update can change the application's path. */
     public static void rememberStartPath(Context context) {
@@ -65,6 +93,7 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
         context.getSystemService(AlarmManager.class).setWindow(
                 AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + FINISH_UPDATE_MS, 500L, finish);
         Log.i(TAG, "updated while running: restarting on the new code");
+        closeSession.close(context.getApplicationContext());
         new Handler(Looper.getMainLooper()).postDelayed(() -> endProcess.run(), END_OLD_PROCESS_MS);
     }
 

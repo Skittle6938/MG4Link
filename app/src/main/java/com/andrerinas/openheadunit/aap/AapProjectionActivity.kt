@@ -1425,6 +1425,7 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
     override fun onSurfaceChanged(surface: android.view.Surface, width: Int, height: Int) {
         reportImmersiveToMg4Dash()
         AppLog.i("[UI_DEBUG] [AapProjectionActivity] onSurfaceChanged. Actual surface dimensions: width=$width, height=$height")
+        val hadSurface = isSurfaceSet
         isSurfaceSet = true
 
         streamPrecededSurface = videoDecoder.videoWidth > 0 && videoDecoder.videoHeight > 0
@@ -1441,7 +1442,9 @@ open class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks,
             }
         }
         // The last frame waits until the view has drawn with its new scale (#23): two display frames.
-        val sameSurface = videoDecoder.isCurrentSurface(surface)
+        // SurfaceView gives the same object again after a surface was destroyed: only one that stayed
+        // up in between is an in-place resize.
+        val sameSurface = hadSurface && videoDecoder.isCurrentSurface(surface)
         val rescaling = currentVideoWidth > 0 && currentVideoHeight > 0
         val unparked = videoDecoder.setSurface(surface, deferHeldFrame = rescaling)
         if (unparked && rescaling) {
