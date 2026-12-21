@@ -4,7 +4,7 @@
 Android Auto, connects by itself when you get in, and gives Google Maps your MG4's battery so Maps
 can plan your charging stops.
 
-> Latest stable version: **2.3.0** ([releases](https://github.com/Skittle6938/MG4Link/releases)).
+> Latest stable version: **2.3.1** ([releases](https://github.com/Skittle6938/MG4Link/releases)).
 > New features come out first as betas: turn on *Settings → About → Receive betas* to get them.
 > This page describes the latest beta.
 

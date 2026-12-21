@@ -1,3 +1,44 @@
+# MG4Link 2.3.1
+
+Stable release gathering 2.3.1-beta1 to beta21.
+
+### New
+- **Google Maps' own battery forecast:** while it guides, Maps now sends its forecast for the destination and each charging stop. The battery at arrival, on the extra map and in MG4 Dash, shows it.
+- **Your charging margins in Maps:** choose the battery you want left when arriving at each charger and at your destination, and Maps plans its charging stops with them. They are in the new *Google Maps* tab of the settings, with everything else about Maps, and can be kept for each phone.
+- **Consumption learning:** on each guided trip, MG4Link compares the forecast with the battery really used and corrects it for your car and your driving. Trips guided by Waze or another app have a learning of their own (#114). Both are on by default, and the first 5 trips are only observed. You can share the Google Maps learning in #113 to help the other MG4 versions.
+- **Backup to a USB stick:** *Settings → About* saves the settings, each phone's own and what MG4Link learned, and restores them, for example after reinstalling. The file holds your known phones and the ABRP token: keep it to yourself.
+- **Advanced guidance on the instrument cluster:** the next turn, the next charging stop and the destination in place of the car's arrows. Off by default, on cars whose cluster can show a picture (not the MG4 Standard).
+- **MG4 Dash's True SOC:** when this option is on in MG4 Dash, MG4Link uses its battery level everywhere.
+- **For other apps:** ABRP and others can read the battery level, range and mileage from Android Auto (#110). Any app can show the extra map (#107), receive the guidance with Maps' planned stops (#104), or ask MG4Link to leave the instrument cluster free (#116). See "For app developers" in the README.
+
+### Improvements
+- **More accurate forecasts (#14):** the energy estimate sent to Maps is better in hot weather, after a short stop, and on Standard and Comfort versions, which heat without a heat pump.
+- **Battery preheat before a charger (#87, #111):** it follows Maps' charging plan, also works for a charger you add yourself or a destination that is a charger, and switches off between two distant stops.
+- **Full screen (#112, thanks to @lukeet332):** a new setting chooses between the whole screen and the car's top bar, and the two-finger swipe switches between them without reconnecting Android Auto (#115).
+- **Music page on the instrument cluster (#116, #117):** larger artwork, the album name, long titles that scroll, and the cover stays while the music is paused.
+- **Extra map (#108, #116):** softer edges, with a setting for sharp ones.
+- **Night mode with MG4 Dash:** Android Auto and the extra map switch between light and dark together with MG4 Dash.
+- **Climate kept on by MG4 Dash (#98):** Android Auto waits while you are away from the car and comes back afterwards.
+- **Battery size:** MG4Link recognises the 51, 64 or 77 kWh battery from its voltage and shares it with MG4 Dash.
+- **Trip recording (#14):** automatic once turned on, with nothing to type, and a trip is deleted from the car only once it is safely on the USB stick.
+- **Updates (#61):** an update is installed only if it is signed with the same certificate as MG4Link.
+- **Translations and settings:** every language is complete, and the settings windows are bigger and easier to read.
+
+### Fixes
+- **USB and wireless adapters (#115):** MG4Link and the car no longer both switch the phone to Android Auto when it is plugged in, which may be why some adapters kept dropping out. Android Auto is also closed cleanly before MG4Link reconnects or restarts after an update.
+- **Crash after an update:** MG4Link could crash at every start when another app called it during the installation. This protects the updates made from this version on; updating from 2.3.0 can still fail in this way.
+- **Reconnection (#98):** Android Auto comes back when the phone returns to a car that stayed on.
+- **Voice commands from other apps (#100):** they work again, with a choice between Google's voice and Pico TTS.
+- **Roundabouts when driving on the left (#74):** the exit is drawn on the correct side.
+- **Logs:** the name of the next charging stop, destinations sent as voice commands, the phone's USB serial number and the car's heading are no longer written to them.
+
+### Notable changes
+- Android Auto takes the whole screen by default. If you had already chosen a height, it is kept.
+- Pico TTS is no longer included: install it from *Settings → Sound* if you need it. The app goes from 16.6 to 11.5 MB.
+- Trips copied to a USB stick now go to the `MG4Link-trips` folder. The old folder stays as it is.
+- Logs are off by default in stable versions, unless you turned them on yourself.
+- The firmware warning also covers SWI69 R21 and SWI132 R29, which cannot run wireless Android Auto: ask your dealer for SWI69 R45 or SWI132 R43.
+
 # MG4Link 2.3.1-beta21
 
 - Screen height switch (two-finger swipe): switches between full screen and status-bar height live via `UpdateUiConfigRequest` without disconnecting Android Auto (#115).
