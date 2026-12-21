@@ -1,3 +1,9 @@
+# MG4Link 2.3.1-beta21
+
+- Screen height switch (two-finger swipe): switches between full screen and status-bar height live via `UpdateUiConfigRequest` without disconnecting Android Auto (#115).
+- Wireless adapters & updates: sends a clean `ByeBye (DEVICE_SWITCH)` before voluntary reconnects (waiting for disconnect before any USB reset) and before in-app OTA updates so the phone closes its session cleanly (#115).
+- Handshake & shutdown fixes: ignores stale encrypted frames (`0x1703`) from a previous session so protocol negotiation does not falsely fall back from `7.0` to `1.7`; suppresses USB reconnect/reset during car shutdown (`ACTION_SHUTDOWN`); logs MG4Link version at startup and at the top of every capture file.
+
 # MG4Link 2.3.1-beta20
 
 - Cluster music page: the cover art now stays visible when Android Auto playback is paused (with the progress bar frozen), and only hides when another audio source takes over (stock radio, Radio Dash, USB, another media app) or when Android Auto disconnects (#117).
