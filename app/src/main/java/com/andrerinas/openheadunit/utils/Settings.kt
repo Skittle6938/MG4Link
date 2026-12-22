@@ -357,7 +357,7 @@ class Settings(private val context: Context, private val store: SharedPreference
             com.andrerinas.openheadunit.hud.ClusterMediaPolicy.MAX_SIDE, com.andrerinas.openheadunit.hud.ClusterMediaPolicy.MAX_SIDE)
 
     private fun defaultMapTarget(): Int =
-        if (runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() == com.evsuite.hardware.FirmwareInfo.Gen.SWI69)
+        if (runCatching { com.evsuite.hardware.FirmwareInfo.clusterVideoOff() }.getOrDefault(false))
             MAP_TARGET_DASH else MAP_TARGET_CLUSTER
 
     /**

@@ -38,8 +38,7 @@ internal object ClusterGuidance {
      * phone does nothing there, and the car's own arrows stay.
      */
     val supported: Boolean by lazy {
-        runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() !=
-            com.evsuite.hardware.FirmwareInfo.Gen.SWI69
+        runCatching { !com.evsuite.hardware.FirmwareInfo.clusterVideoOff() }.getOrDefault(true)
     }
 
     fun on(settings: com.andrerinas.openheadunit.utils.Settings): Boolean = settings.clusterAdvancedGuidance && supported

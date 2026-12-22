@@ -17,6 +17,10 @@ import android.content.Context
  * Turkey / regional builds often publish the same generation as `DBI68-…`, `DBI69-…`, etc.
  * Those strings are aliases of the matching SWI generation (same SDK routing).
  *
+ * SWI173 (Indonesia) and SWI86 (Thailand) are A9 builds that declare the same car properties as
+ * SWI69 (read in the firmware packages, not tried on a car by us): they take its routing, except
+ * for the instrument cluster ([clusterVideoOff]).
+ *
  * UNKNOWN : unrecognised firmware — the user can force a compatibility mode
  */
 object FirmwareInfo {
@@ -64,6 +68,8 @@ object FirmwareInfo {
             normalized.startsWith("SWI131") -> Gen.SWI131
             normalized.startsWith("SWI68")  -> Gen.SWI68
             normalized.startsWith("SWI69")  -> Gen.SWI69
+            normalized.startsWith("SWI173") -> Gen.SWI69
+            normalized.startsWith("SWI86")  -> Gen.SWI69
             else                           -> Gen.UNKNOWN
         }
     }
@@ -121,6 +127,17 @@ object FirmwareInfo {
     fun isForced(context: Context): Boolean =
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .contains(PREF_FORCED_GEN)
+
+    /**
+     * Whether the head unit cannot show a picture on the instrument cluster: the MG4 Standard's
+     * SWI69, whose bootloader leaves the video link off. SWI173 shares its routing but shows the
+     * map there (MG4Dash #158); SWI86 is not known, so nothing is hidden on it.
+     */
+    fun clusterVideoOff(): Boolean = clusterVideoOff(getGeneration(), getDetectedString())
+
+    internal fun clusterVideoOff(generation: Gen, version: String?): Boolean =
+        generation == Gen.SWI69 && normalizeGenerationPrefix(version).orEmpty()
+            .let { !it.startsWith("SWI173") && !it.startsWith("SWI86") }
 
     // ── Capability helpers ────────────────────────────────────────────────────
 

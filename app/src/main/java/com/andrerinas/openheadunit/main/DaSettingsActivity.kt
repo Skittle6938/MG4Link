@@ -446,8 +446,7 @@ class DaSettingsActivity : BaseActivity() {
      * (SWI69): its bootloader leaves the cluster's video link off and the kernel has no driver for it.
      */
     private fun clusterCanShowPicture(): Boolean =
-        runCatching { com.evsuite.hardware.FirmwareInfo.getGeneration() }.getOrNull() !=
-            com.evsuite.hardware.FirmwareInfo.Gen.SWI69
+        runCatching { !com.evsuite.hardware.FirmwareInfo.clusterVideoOff() }.getOrDefault(true)
 
     /** A small heading over the rows that follow it. */
     private fun section(title: Int) {
