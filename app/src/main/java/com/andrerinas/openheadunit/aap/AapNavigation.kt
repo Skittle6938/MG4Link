@@ -37,6 +37,11 @@ class AapNavigation(
         guiding = { alive() && com.andrerinas.openheadunit.hud.ArrivalBattery.remaining() != null },
         percent = { com.andrerinas.openheadunit.hud.ArrivalBattery.percent() },
         send = { send(NAV_EVENT_TYPE_CURRENT_POSITION) },
+        following = {
+            (alive() && followsRoute(snapshot) && hasGuidance(snapshot)).also {
+                if (it) com.andrerinas.openheadunit.hud.ArrivalBattery.stillCurrent()
+            }
+        },
     )
 
     private fun send(navEventType: Int) =
@@ -309,6 +314,29 @@ class AapNavigation(
     }
 
     companion object {
+        /**
+         * Whether the phone says a route is followed: its status when it sent one (Maps sends
+         * INACTIVE at the end), otherwise a route with a destination.
+         */
+        internal fun followsRoute(snapshot: AapNavigationHelper.NavigationSnapshot): Boolean =
+            when (snapshot.clusterStatus?.payload?.status) {
+                NavigationStatus.NavigationClusterStatus.NavigationStatusEnum.ACTIVE,
+                NavigationStatus.NavigationClusterStatus.NavigationStatusEnum.REROUTING -> true
+                null -> (snapshot.navigationState?.payload?.destinationsCount ?: 0) > 0
+                else -> false
+            }
+
+        /**
+         * Whether there is anything to repeat: a manoeuvre, its distance or the distance left. A
+         * reroute empties them all until the new route comes, and MG4Dash reads an empty message as
+         * the end of the guidance.
+         */
+        internal fun hasGuidance(snapshot: AapNavigationHelper.NavigationSnapshot): Boolean =
+            (snapshot.navigationState?.payload?.stepsCount ?: 0) > 0 ||
+                snapshot.nextTurnDetail?.payload?.hasNextTurn() == true ||
+                snapshot.nextTurnDistance?.payload?.hasDistanceMeters() == true ||
+                snapshot.currentPosition?.payload?.let { it.hasStepDistance() || it.destinationDistancesCount > 0 } == true
+
         /** The payload of a message, as hex: the start of it only for large ones. */
         internal fun hexPreview(message: AapMessage): String {
             val length = (message.size - message.dataOffset).coerceAtLeast(0)

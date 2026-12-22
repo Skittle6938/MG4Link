@@ -113,6 +113,9 @@ internal object ArrivalBattery {
         atMs = nowMs
     }
 
+    /** The phone is still guiding and has nothing new to say (car stopped): its last figures still hold. */
+    fun stillCurrent(nowMs: Long = SystemClock.elapsedRealtime()) { if (remainingMeters != null) atMs = nowMs }
+
     /** The remaining distance, if the phone sent one in the last [FRESH_MS]. */
     fun remaining(nowMs: Long = SystemClock.elapsedRealtime()): Int? =
         remainingMeters?.takeIf { nowMs - atMs <= FRESH_MS }
