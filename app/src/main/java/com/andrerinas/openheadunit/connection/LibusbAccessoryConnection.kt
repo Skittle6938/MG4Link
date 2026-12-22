@@ -211,6 +211,14 @@ class LibusbAccessoryConnection(private val usbMgr: UsbManager, private val devi
             isConnectedVal = false
         }
 
+        // Cancels the transfers in flight: a write may otherwise hold the link for its whole timeout,
+        // and the context below must not be freed under it.
+        try {
+            val connection = usbDeviceConnection
+            val iface = usbInterface
+            if (connection != null && iface != null) connection.releaseInterface(iface)
+        } catch (e: Exception) {}
+
         // Wait for active JNI transfers (readers/writers) to finish before freeing context.
         // Capped at 1500ms because the JNI read timeout chunk is capped at 1000ms.
         val start = android.os.SystemClock.elapsedRealtime()
@@ -229,12 +237,6 @@ class LibusbAccessoryConnection(private val usbMgr: UsbManager, private val devi
                 AppLog.e("LibusbAccessoryConnection: Error closing native: ${e.message}")
             }
             usbNative = null
-            
-            try {
-                if (usbDeviceConnection != null && usbInterface != null) {
-                    usbDeviceConnection!!.releaseInterface(usbInterface)
-                }
-            } catch (e: Exception) {}
             
             try {
                 usbDeviceConnection?.close()

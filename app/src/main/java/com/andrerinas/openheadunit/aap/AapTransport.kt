@@ -112,6 +112,7 @@ class AapTransport(
     /** Set by [AapControl] when VIDEO_FOCUS_NATIVE triggers a stop (user tapped Exit). */
     @Volatile var wasUserExit: Boolean = false
     @Volatile var onQuit: ((Boolean) -> Unit)? = null
+    private val quitLock = Any()
     var isAssistantActive = false
     var onAudioFocusStateChanged: ((Boolean) -> Unit)? = null
     var onPermanentAudioFocusLoss: (() -> Unit)? = null
@@ -142,6 +143,7 @@ class AapTransport(
         return@Callback true
     }
     private var sendHandler: Handler? = null
+    private var outbound: OutboundLink? = null
     private val sendHandlerCallback = Handler.Callback {
         this.sendEncryptedMessage(
             data = it.obj as ByteArray,
@@ -464,19 +466,26 @@ class AapTransport(
         ba.data[1] = data[1]
         Utils.intToBytes(ba.limit - AapMessage.HEADER_SIZE, 2, ba.data)
 
-        val size = connection?.sendBlocking(ba.data, ba.limit, 250) ?: -1
-
         // Silent until it matters. A failed write here is how "the ByeBye went out" and "the link
         // was already gone" tell themselves apart, which is the whole question for a teardown
         // racing an interface going down.
-        if (size < 0) AppLog.w("AapTransport: send failed (ret=$size); the link is already gone")
+        val sent = outbound?.write(ba.data, ba.limit) ?: false
 
         if (AppLog.LOG_VERBOSE) {
-            AppLog.v("Sent size: %d", size)
+            AppLog.v("Sent size: %d", if (sent) ba.limit else -1)
             // AapDump.logvHex("US", 0, ba.data, ba.limit) // AapDump might be removed or changed
         }
         return 0
     }
+
+    private fun outboundLink(connection: AccessoryConnection, thread: Thread, handler: Handler) = OutboundLink(
+        connection = connection,
+        overCable = connection !is SocketAccessoryConnection,
+        now = SystemClock::elapsedRealtime,
+        log = { AppLog.w("AapTransport: $it") },
+        // Not if this session has ended meanwhile: this object may already serve the next one.
+        endSession = { delayMs -> handler.postDelayed({ if (sendThread === thread) quit() }, delayMs) }
+    )
 
     internal fun stop(reason: Control.ByeByeReason = Control.ByeByeReason.USER_SELECTION) {
         AppLog.i("AapTransport stopping and sending byebye (reason=$reason)")
@@ -491,8 +500,8 @@ class AapTransport(
     }
 
     internal fun quit(clean: Boolean = false) {
-        val cb = onQuit ?: return
-        onQuit = null
+        // The read and send threads can both find the link dead at the same moment.
+        val cb = synchronized(quitLock) { onQuit.also { onQuit = null } } ?: return
 
         AppLog.i("AapTransport quitting (clean=$clean)")
         ClusterSinkProbe.logSummary(SystemClock.elapsedRealtime())
@@ -526,10 +535,11 @@ class AapTransport(
         videoDecoder.onFrameDropped = null
         videoDecoder.onKeyframeObserved = null
 
-        try {            // Don't join the poll thread from within itself — it would block for the full
+        try {
+            // Don't join a thread from within itself — it would block for the full
             // timeout since the thread can't finish while it's waiting for itself to finish.
             if (Thread.currentThread() != pollThread) pollThread?.join(1000)
-            sendThread?.join(1000)
+            if (Thread.currentThread() != sendThread) sendThread?.join(1000)
         } catch (e: InterruptedException) {
             AppLog.e("Failed to join threads", e)
         }
@@ -562,6 +572,7 @@ class AapTransport(
         sendThread!!.start()
         sendHandler = Handler(sendThread!!.looper, sendHandlerCallback)
         sendHandler?.post { LegacyOptimizer.setHighPriority() }
+        outbound = outboundLink(connection, sendThread!!, sendHandler!!)
 
         pollThread = HandlerThread("AapTransport:Handler::Poll", Process.THREAD_PRIORITY_AUDIO)
         pollThread!!.start()
