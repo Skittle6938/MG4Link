@@ -1,3 +1,9 @@
+# MG4Link 2.3.2-beta1
+
+- Calls over USB: Android Auto no longer disconnects when the phone stops answering for a moment at the start of a call.
+- Guidance in other apps: apps that follow MG4Link's guidance, such as MG4 Dash, no longer lose it and its map after a few seconds standing still.
+- SWI173 and SWI86 firmwares are now recognised, with the same features as SWI69 (odometer, trips, consumption learning, battery preheat) while keeping the map on the instrument cluster. Not tried on these cars yet: feedback welcome.
+
 # MG4Link 2.3.1
 
 Stable release gathering 2.3.1-beta1 to beta21.
