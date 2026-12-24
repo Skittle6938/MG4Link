@@ -1,3 +1,9 @@
+# MG4Link 2.3.2-beta2
+
+- **Connect via phone's hotspot (new wireless mode, no dongle):** MG4Link can now connect to Android Auto's built-in head unit server (:5277) over your phone's own Wi-Fi hotspot. This unlocks dongle-free wireless Android Auto on firmwares that block the car's hotspot (SWI68 R46, SWI69 R21, SWI131 R05, SWI132 R29, SWI165 R11, and SWI133 R32+ with hotspot blocking), and also shares your phone's internet connection with the car.
+- **Automatic coexistence & Wi-Fi priority:** on cars that also support the car's hotspot, both routes stay ready and whichever connects first wins, shutting down the unused Wi-Fi side to avoid audio dropouts. Once connected once, MG4Link remembers your phone's hotspot and switches the car's Wi-Fi to it automatically when in range (even near home Wi-Fi).
+- **Onboarding & notices:** phone hotspot mode is enabled by default on the five Bluetooth-limited firmwares, with clear first-start and home-screen guidance (distinguishing firmwares with an update available from those without) and longer (~7 s) on-screen notices if the phone's head unit server needs to be started or restarted.
+
 # MG4Link 2.3.2-beta1
 
 - Calls over USB: Android Auto no longer disconnects when the phone stops answering for a moment at the start of a call.
