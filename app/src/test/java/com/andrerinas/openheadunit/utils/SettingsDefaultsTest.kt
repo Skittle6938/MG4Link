@@ -39,6 +39,7 @@ class SettingsDefaultsTest {
     fun `the first call to the phone waits 15 s by default and stays within 0 to 60 s`() {
         assertEquals(true, settings.waitForBluetoothLinks)
         assertEquals(false, settings.dongleBluetoothGuard)
+        assertEquals(false, settings.phoneHotspotMode)
         assertEquals(15, settings.firstPhoneCallDelaySeconds)
         settings.firstPhoneCallDelaySeconds = 0
         assertEquals(0, settings.firstPhoneCallDelaySeconds)
@@ -56,6 +57,41 @@ class SettingsDefaultsTest {
         settings.openProjectionOnConnect = false
         assertFalse(settings.openProjectionOnConnect)
         assertTrue(settings.autoStartOnBoot)
+    }
+
+    @Test
+    fun `phone hotspot mode starts the service with the car even when autoStartOnBoot is off`() {
+        settings.autoStartOnBoot = false
+        assertFalse(Settings.startsWithCar(context))
+        settings.phoneHotspotMode = true
+        assertTrue(Settings.startsWithCar(context))
+        settings.phoneHotspotMode = false
+        assertFalse(Settings.startsWithCar(context))
+    }
+
+    @Test
+    fun `rememberPhoneHotspotSsid normalizes, ignores placeholders and deduplicates`() {
+        assertTrue(settings.knownPhoneHotspotSsids.isEmpty())
+        settings.rememberPhoneHotspotSsid(null)
+        settings.rememberPhoneHotspotSsid("")
+        settings.rememberPhoneHotspotSsid("<unknown ssid>")
+        assertTrue(settings.knownPhoneHotspotSsids.isEmpty())
+        settings.rememberPhoneHotspotSsid("\"MyPhone\"")
+        settings.rememberPhoneHotspotSsid("  MyPhone  ")
+        settings.rememberPhoneHotspotSsid("SecondPhone")
+        assertEquals(setOf("MyPhone", "SecondPhone"), Settings(context).knownPhoneHotspotSsids)
+    }
+
+    @Test
+    fun `defaultPhoneHotspotMode turns on only for firmwares blocking car-hotspot wireless AA`() {
+        assertTrue(Settings.defaultPhoneHotspotMode("SWI165-29958-1300R11"))
+        assertTrue(Settings.defaultPhoneHotspotMode("SWI68-29958-1300R46"))
+        assertTrue(Settings.defaultPhoneHotspotMode("SWI69-29958-1100R21"))
+        assertTrue(Settings.defaultPhoneHotspotMode("SWI131-29958-1100R05"))
+        assertTrue(Settings.defaultPhoneHotspotMode("SWI132-29958-1100R29"))
+        assertFalse(Settings.defaultPhoneHotspotMode("SWI69-29958-1100R45"))
+        assertFalse(Settings.defaultPhoneHotspotMode("SWI68-29958-1300R63"))
+        assertFalse(Settings.defaultPhoneHotspotMode("unknown"))
     }
 
     @Test

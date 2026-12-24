@@ -32,10 +32,22 @@ class FirmwareWarningShotTest {
     @Test
     fun knownBadFirmwaresOnly() {
         assertTrue(FirmwareCompat.warning(context, "SWI68-29958-1300R46")!!.contains("SWI68 R63"))
+        assertTrue(FirmwareCompat.warning(context, "SWI69-29958-1100R21")!!.contains("SWI69 R45"))
+        assertTrue(FirmwareCompat.warning(context, "SWI132-29958-1100R29")!!.contains("SWI132 R43"))
         assertTrue(FirmwareCompat.warning(context, "SWI131-29958-1100R05")!!.contains("SWI131 R05"))
+        assertTrue(FirmwareCompat.warning(context, "SWI165-29958-1300R11")!!.contains("SWI165 R11"))
         assertNull(FirmwareCompat.warning(context, "SWI68-29958-1300R63"))
         assertNull(FirmwareCompat.warning(context, "SWI69-29958-1100R45"))
         assertNull(FirmwareCompat.warning(context, "?"))
+
+        assertTrue(FirmwareCompat.tutorialWelcome(context, "SWI68-29958-1300R46")!!.contains("SWI68 R63"))
+        assertTrue(FirmwareCompat.tutorialWelcome(context, "SWI69-29958-1100R21")!!.contains("SWI69 R45"))
+        assertTrue(FirmwareCompat.tutorialWelcome(context, "SWI132-29958-1100R29")!!.contains("SWI132 R43"))
+        assertTrue(FirmwareCompat.tutorialWelcome(context, "SWI131-29958-1100R05")!!.contains("SWI131 R05"))
+        assertTrue(FirmwareCompat.tutorialWelcome(context, "SWI165-29958-1300R11")!!.contains("SWI165 R11"))
+        assertNull(FirmwareCompat.tutorialWelcome(context, "SWI68-29958-1300R63"))
+        assertNull(FirmwareCompat.tutorialWelcome(context, "SWI69-29958-1100R45"))
+        assertNull(FirmwareCompat.tutorialWelcome(context, "?"))
     }
 
     @Test

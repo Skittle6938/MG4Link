@@ -32,6 +32,7 @@ import com.andrerinas.openheadunit.utils.PhoneProfiles
 import com.andrerinas.openheadunit.utils.Settings
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** The car's standby screen. Wireless pairing is the primary path; USB remains a fallback. */
@@ -52,18 +53,9 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, state: Bundle?) {
         view.findViewById<TextView>(R.id.home_version).text =
             BuildConfig.VERSION_NAME.removeSuffix("-debug").removeSuffix("-phone")
-        FirmwareCompat.warning(requireContext(), com.evsuite.hardware.FirmwareInfo.getDetectedString())?.let { text ->
-            view.findViewById<TextView>(R.id.home_firmware_warning).apply {
-                this.text = text
-                visibility = View.VISIBLE
-            }
-        }
         view.findViewById<View>(R.id.home_main_button).setOnClickListener {
             if (app.commManager.isConnected) openProjection()
-            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
-            } else connectWireless()
+            else connectFromUser()
         }
         view.findViewById<View>(R.id.home_settings).setOnClickListener {
             startActivity(DaSettingsActivity.intent(requireContext()))
@@ -75,7 +67,9 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.home_update).setOnClickListener { ota?.checkOrDownload() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                app.commManager.connectionState.collect { state ->
+                combine(app.commManager.connectionState, AapService.phoneHotspotServerWedged) { state, wedged ->
+                    state to wedged
+                }.collect { (state, wedged) ->
                     val connected = state is CommManager.ConnectionState.TransportStarted
                     val phone = app.settings.autoStartBluetoothDeviceName
                     view.findViewById<TextView>(R.id.home_state).text = when {
@@ -85,7 +79,12 @@ class HomeFragment : Fragment() {
                         else -> getString(R.string.dhome_connecting)
                     }
                     view.findViewById<TextView>(R.id.home_state_hint).setText(
-                        if (connected) R.string.dhome_connected_hint else R.string.dhome_waiting_hint)
+                        when {
+                            connected -> R.string.dhome_connected_hint
+                            wedged && state is CommManager.ConnectionState.Disconnected -> R.string.dhome_phone_hotspot_restart_server
+                            else -> R.string.dhome_waiting_hint
+                        }
+                    )
                     view.findViewById<TextView>(R.id.home_main_label).setText(
                         if (app.commManager.isConnected) R.string.da_open else R.string.da_connect)
                 }
@@ -220,10 +219,57 @@ class HomeFragment : Fragment() {
         }
     }
 
+    private fun connectFromUser() {
+        if (app.settings.phoneHotspotMode) {
+            ContextCompat.startForegroundService(
+                requireContext(),
+                Intent(requireContext(), AapService::class.java).setAction(AapService.ACTION_PHONE_HOTSPOT_CONNECT)
+            )
+            val carWirelessEnabled = FirmwareCompat.wirelessPossible(requireContext()) &&
+                (app.settings.connectionModes.contains(com.andrerinas.openheadunit.utils.Settings.ConnectionMode.WIFI) ||
+                    com.andrerinas.openheadunit.utils.PhoneProfiles.anyWireless(requireContext()))
+            if (!carWirelessEnabled) {
+                Toast.makeText(requireContext(), R.string.dhome_phone_hotspot_connecting, Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            connectWireless()
+        }
+    }
+
+    private fun refreshFirmwareWarning() {
+        val banner = view?.findViewById<TextView>(R.id.home_firmware_warning) ?: return
+        val text = if (app.settings.knownPhoneHotspotSsids.isNotEmpty()) null
+            else FirmwareCompat.warning(requireContext(), com.evsuite.hardware.FirmwareInfo.getDetectedString())
+        if (text != null) {
+            banner.text = text
+            banner.visibility = View.VISIBLE
+            banner.setOnClickListener { showPhoneHotspotGuide() }
+        } else {
+            banner.visibility = View.GONE
+            banner.setOnClickListener(null)
+        }
+    }
+
+    private fun showPhoneHotspotGuide() {
+        activeDialog?.dismiss()
+        activeDialog = MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+            .setTitle(R.string.dset_phone_hotspot_info_title)
+            .setMessage(R.string.dset_phone_hotspot_info_body)
+            .setPositiveButton(android.R.string.ok, null)
+            .showLarge()
+            .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
+    }
+
     override fun onResume() {
         super.onResume()
+        refreshFirmwareWarning()
         // MG4Dash's Android Auto button: connect as the Connect phone button would.
-        if ((activity as? MainActivity)?.takeDashConnect() == true && !app.commManager.isConnected) connectWireless()
+        if ((activity as? MainActivity)?.takeDashConnect() == true && !app.commManager.isConnected) connectFromUser()
         // Also after Settings, where the beta option may have changed.
         ota?.checkOnStartup()
     }

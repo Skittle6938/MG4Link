@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_hotspot">通过手机热点连接</string>
+    <string name="dset_phone_hotspot_summary">同时尝试通过手机热点连接 Android Auto 车机服务器；先连接成功的通道生效。</string>
+    <string name="dset_phone_hotspot_info_title">手机端设置说明</string>
+    <string name="dset_phone_hotspot_info_body">此模式可与车机热点同时启用（若固件支持）：先连接成功的通道会被使用。它也可绕过车机蓝牙 Android Auto 限制（例如 SWI165 R11 或 SWI68 R46）以及 SWI133 的热点拦截。\n\n1. 在手机上打开 Android Auto 设置，连续点击“版本”10 次启用开发者选项，然后返回 Android Auto 设置主页面，打开右上角 ⋮ 菜单并点击“启动车机服务器”。\n\n2. 开启手机 Wi-Fi 热点（可在蓝牙连接车机时通过自动化例程开启），并在车机 Wi-Fi 中连接一次以便车机记住该网络。\n\n3. 等待期间两条通道均保持就绪。连接成功后，MG4Link 会关闭未使用的 Wi-Fi 一侧以避免音频卡顿（除非启用了“保持车机 Wi-Fi”且两者共用 5 GHz 36–48 信道）。\n\n提示：重启手机或 Wi-Fi 突然断开后，可能需要停止并重新启动车机服务器。</string>
+    <string name="dset_phone_hotspot_info_cd">如何设置手机</string>
+    <string name="dhome_phone_hotspot_connecting">正在车机 Wi-Fi 上查找 Android Auto…</string>
+    <string name="dhome_phone_hotspot_restart_server">手机的 Android Auto 服务器无响应 — 请在手机 Android Auto 的 ⋮ 菜单中停止并重新启动车机服务器。</string>
+    <string name="dhome_phone_hotspot_start_server">已连接手机热点，但 Android Auto 无响应 — 请在手机 Android Auto 的 ⋮ 菜单中启动车机服务器。</string>
+    <string name="da_firmware_hotspot_update" formatted="true">%1$s 屏蔽了车机热点（%2$s 及以上已修复）。不升级时，可通过手机热点使用无线 Android Auto（Android Auto ⋮ → 启动车机服务器）或使用 USB 适配器。点击查看步骤。</string>
+    <string name="da_firmware_hotspot_no_update" formatted="true">%1$s 屏蔽了车机热点（暂无固件更新）。已启用通过手机热点的无线 Android Auto：开启手机热点、在 Android Auto ⋮ 菜单启动车机服务器，并让车机 Wi-Fi 连接该热点。点击查看步骤。</string>
+    <string name="tuto_welcome_hotspot_update" formatted="true">您的车机（%1$s）屏蔽了车机 Wi-Fi 热点 — 升级到 %2$s 及以上可修复。\n\n在此期间，手机热点模式已为您开启：\n1. 在手机上：Android Auto 设置 → 连续点击“版本”10 次 → 返回 → ⋮ 菜单 → “启动车机服务器”。\n2. 开启手机 Wi-Fi 热点，并让车机 Wi-Fi 连接一次。\n\n也可使用 USB 数据线或无线适配器。下一步：四个手势。</string>
+    <string name="tuto_welcome_hotspot_no_update" formatted="true">您的车机（%1$s）屏蔽了车机 Wi-Fi 热点（暂无固件更新），已为您开启手机热点模式：\n\n1. 在手机上：Android Auto 设置 → 连续点击“版本”10 次 → 返回 → ⋮ 菜单 → “启动车机服务器”。\n2. 开启手机 Wi-Fi 热点，并让车机 Wi-Fi 连接一次。\n\n也可使用 USB 数据线或无线适配器。下一步：四个手势。</string>
+</resources>

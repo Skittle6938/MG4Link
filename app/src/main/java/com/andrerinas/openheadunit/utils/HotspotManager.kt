@@ -114,20 +114,29 @@ object HotspotManager {
      * @param pauseStation switch the car's Wi-Fi client off: only once the phone is there, so a
      *   car with no phone in it keeps its own Wi-Fi (a home network) as usual.
      */
+    private fun keepStationWhileWaiting(context: Context): Boolean =
+        Settings(context).phoneHotspotMode
+
     fun ensure5GhzBeforeSession(context: Context, pauseStation: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
-        val pausedStation = pauseStation && sharedChannel(context) == null && pauseStation(context)
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        val pausedStation = pauseStation && sharedChannel(context) == null && !keepStationWhileWaiting(context) && pauseStation(context)
+        val draggedAndNowOff = apDraggedOff5Ghz && !wifi.isWifiEnabled
         val stored = SoftApConfigCompat.legacyBandAndChannel(context)
         AppLog.i("HotspotManager: stored AP config apBand=${stored?.first} apChannel=${stored?.second}")
         val configIs5Ghz = stored != null &&
             stored.first == SoftApBandPolicy.legacyApBand(ApBand.BAND_5GHZ) &&
             (stored.second == 0 || stored.second in WifiChannelPicker.CHANNELS)
-        if (configIs5Ghz && !pausedStation) return
-        if (!isApUp(context)) return // the next start requests 5 GHz with the channel cleared
+        if (configIs5Ghz && !pausedStation && !draggedAndNowOff) return
+        if (!isApUp(context)) {
+            if (draggedAndNowOff) apDraggedOff5Ghz = false
+            return // the next start requests 5 GHz with the channel cleared
+        }
         AppLog.i(
-            if (pausedStation) "HotspotManager: restarting the AP so it leaves the car Wi-Fi's channel"
+            if (pausedStation || draggedAndNowOff) "HotspotManager: restarting the AP so it leaves the car Wi-Fi's channel"
             else "HotspotManager: AP is up on a 2.4 GHz/pinned config - restarting it once on 5 GHz before any phone connects"
         )
+        apDraggedOff5Ghz = false
         setHotspotEnabled(context, false)
         val deadline = System.currentTimeMillis() + AP_STATE_TIMEOUT_MS
         while (isApUp(context) && System.currentTimeMillis() < deadline) {
@@ -190,6 +199,8 @@ object HotspotManager {
     @Volatile private var sharedSwitchedNetwork = false
     /** The car's Wi-Fi was switched on during this session (by the driver), not kept from the start. */
     @Volatile private var sharedSwitchedOn = false
+    /** The AP came up while wlan0 was connected to a non-shared network, so it may have followed its band. */
+    @Volatile private var apDraggedOff5Ghz = false
 
     /**
      * A new wireless session: the client is watched afresh ([checkSharedClient]). The one restart
@@ -312,6 +323,22 @@ object HotspotManager {
         AppLog.i("HotspotManager: no phone for wireless Android Auto - switching the car Wi-Fi back on (ok=$ok)")
     }
 
+    /**
+     * After a car-hotspot session connects in dual mode (phone hotspot + car hotspot), keep the
+     * car's Wi-Fi client only if it shares a 5 GHz channel (36–48) with the hotspot; otherwise
+     * switch it off to avoid audio dropouts on the single MT6630 radio.
+     */
+    fun settleStationAfterCarHotspotConnect(context: Context) {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        val shared = sharedChannel(context)
+        if (shared != null) {
+            AppLog.i("HotspotManager: car hotspot connected while car Wi-Fi shares 5 GHz channel $shared - keeping both")
+        } else if (wifi.isWifiEnabled) {
+            AppLog.i("HotspotManager: car hotspot connected and car Wi-Fi is not on a shared 5 GHz channel - switching car Wi-Fi off to avoid audio dropouts")
+            pauseStation(context)
+        }
+    }
+
     private fun stationPrefs(context: Context) =
         context.applicationContext.getSharedPreferences("hotspot_band", Context.MODE_PRIVATE)
 
@@ -322,7 +349,10 @@ object HotspotManager {
 
         // Disabling has no band to choose and nothing to confirm afterwards, and never collides
         // with a start: only one caller ever asks for it.
-        if (!enabled) return startOnBand(context, enabled = false, band = ApBand.BAND_5GHZ).attempted
+        if (!enabled) {
+            apDraggedOff5Ghz = false
+            return startOnBand(context, enabled = false, band = ApBand.BAND_5GHZ).attempted
+        }
 
         // DiPlay CarHotspotController.enable(): if SoftAP is already up, leave it alone.
         // Re-applying SoftAp configuration on a live SAIC MG4 AP bounces it mid-handshake.
@@ -336,12 +366,21 @@ object HotspotManager {
         // pauseStation remembers it, so the client comes back once the access point is down.
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val shared = sharedChannel(context)
+        val keepClient = shared != null || keepStationWhileWaiting(context)
+        val clientOnNonShared = if (shared == null && keepStationWhileWaiting(context)) {
+            val info = try { wifi.connectionInfo } catch (_: Exception) { null }
+            wifi.isWifiEnabled && isClientConnected(info) && SharedRadioPolicy.channelOf(info?.frequency ?: -1) == null
+        } else {
+            false
+        }
         if (shared != null) {
             AppLog.i("HotspotManager: keeping the car Wi-Fi on (experimental option) - the hotspot opens on its channel $shared")
+        } else if (keepStationWhileWaiting(context)) {
+            AppLog.i("HotspotManager: keeping the car Wi-Fi on while waiting for either hotspot to connect")
         } else if (wifi.isWifiEnabled) {
             pauseStation(context)
         }
-        if (shared == null && !OneRadioPolicy.mayStartAccessPoint(clientOn = wifi.isWifiEnabled)) {
+        if (!keepClient && !OneRadioPolicy.mayStartAccessPoint(clientOn = wifi.isWifiEnabled)) {
             AppLog.w("HotspotManager: the car Wi-Fi client is still on after ${AP_STATE_TIMEOUT_MS} ms - not starting the hotspot, it would follow the client's band (2.4 GHz)")
             return false
         }
@@ -368,6 +407,7 @@ object HotspotManager {
             if (outcome.up) {
                 AppLog.i(describeApUp(outcome.configured, band))
                 lastAcceptedBand = if (outcome.configured) band else null
+                apDraggedOff5Ghz = clientOnNonShared
                 return true
             }
 
@@ -379,6 +419,7 @@ object HotspotManager {
             if (attemptedAny && awaitApUp(context, grace)) {
                 AppLog.i("HotspotManager: The access point came up after its window had expired; taking it.")
                 lastAcceptedBand = if (outcome.configured) band else null
+                apDraggedOff5Ghz = clientOnNonShared
                 return true
             }
 

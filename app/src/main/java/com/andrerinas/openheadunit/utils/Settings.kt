@@ -242,6 +242,25 @@ class Settings(private val context: Context, private val store: SharedPreference
         get() = prefs.getBoolean("keep-car-wifi", false)
         set(value) { prefs.edit().putBoolean("keep-car-wifi", value).apply() }
 
+    /** Connect outbound to Android Auto's Head Unit Server (:5277) over the phone's Wi-Fi hotspot. */
+    var phoneHotspotMode: Boolean
+        get() = prefs.getBoolean(KEY_PHONE_HOTSPOT_MODE, defaultPhoneHotspotMode())
+        set(value) { prefs.edit().putBoolean(KEY_PHONE_HOTSPOT_MODE, value).apply() }
+
+    /** Normalized SSIDs of phone hotspots that previously completed a :5277 Android Auto handshake. */
+    var knownPhoneHotspotSsids: Set<String>
+        get() = prefs.getStringSet(KEY_PHONE_HOTSPOT_SSIDS, emptySet())?.toSet() ?: emptySet()
+        set(value) { prefs.edit().putStringSet(KEY_PHONE_HOTSPOT_SSIDS, value.toSet()).apply() }
+
+    /** Remembers [rawSsid] as a known Android Auto phone hotspot for priority switching. */
+    fun rememberPhoneHotspotSsid(rawSsid: String?) {
+        val normalized = com.andrerinas.openheadunit.connection.PhoneHotspotPolicy.normalizeSsid(rawSsid) ?: return
+        val current = knownPhoneHotspotSsids
+        if (normalized !in current) {
+            knownPhoneHotspotSsids = current + normalized
+        }
+    }
+
     /** How long [dongleBluetoothGuard] holds the car's Bluetooth back after a start, seconds. */
     var dongleWaitSeconds: Int
         get() = prefs.getInt("dongle-wait-s", 180).coerceIn(30, 600)
@@ -1101,6 +1120,8 @@ class Settings(private val context: Context, private val store: SharedPreference
         const val KEY_PHONE_PROFILES = "phone-profiles"
         /** A new key: the one of the temporary 2.2.8 option ("cluster-edge-fade") may still hold false. */
         const val KEY_CLUSTER_EDGE_FADE = "cluster-fade-edges"
+        const val KEY_PHONE_HOTSPOT_MODE = "phone-hotspot-mode"
+        const val KEY_PHONE_HOTSPOT_SSIDS = "phone-hotspot-ssids"
 
         /** Persist whether log capture should be active across restarts. */
         const val KEY_LOG_CAPTURE_ENABLED = "log-capture-enabled-v2"
@@ -1139,13 +1160,21 @@ class Settings(private val context: Context, private val store: SharedPreference
             return prefs.getBoolean(KEY_AUTO_START_ON_BOOT, false)
         }
 
+        /** Phone hotspot mode defaults to ON on firmwares whose Bluetooth blocks car-hotspot wireless AA. */
+        fun defaultPhoneHotspotMode(
+            firmware: String = com.evsuite.hardware.FirmwareInfo.getDetectedString()
+        ): Boolean = !com.andrerinas.openheadunit.main.FirmwareCompat.wirelessWorks(firmware)
+
         /**
          * Whether MG4Link starts with the car: the car's own Start with the car, or, with settings
          * for each phone (#90), a phone of its own that connects wirelessly by itself.
          */
-        fun startsWithCar(context: Context): Boolean =
-            SafePreferences.of(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)).getBoolean(KEY_AUTO_START_ON_BOOT, true) ||
+        fun startsWithCar(context: Context): Boolean {
+            val sp = SafePreferences.of(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+            return sp.getBoolean(KEY_AUTO_START_ON_BOOT, true) ||
+                sp.getBoolean(KEY_PHONE_HOTSPOT_MODE, defaultPhoneHotspotMode()) ||
                 PhoneProfiles.anyStartsWireless(context)
+        }
 
         /**
          * Syncs the auto-start-on-boot value to device-protected storage.

@@ -12,19 +12,26 @@ For Apple CarPlay, use **DiPlay-MG4** instead: do not install both.
 
 ## Does it work on my car?
 
-> [!WARNING]
-> **Wireless Android Auto through the car's own Wi-Fi does not work on these head unit firmwares:
-> SWI68 R46, SWI69 R21, SWI131 R05, SWI132 R29 and SWI165 R11.** This is a limitation of the
-> car's firmware, and MG4Link shows a warning on its home screen when it detects one of them.
->
-> **Confirmed working:** SWI68 [R63](https://github.com/Skittle6938/MG4Link/issues/76#issuecomment-7229247881),
-> [R67](https://github.com/Skittle6938/MG4Link/issues/6#issuecomment-6629174304) and [R71](https://github.com/Skittle6938/MG4Link/issues/35),
-> SWI69 R45, and SWI132 [R43](https://github.com/Skittle6938/MG4Link/issues/30#issuecomment-7047467554).
->
-> If a newer firmware is available for your head unit, you can install it yourself using the
-> [video guides below](#updating-an-older-infotainment-firmware), or ask your dealer whether they
-> can do the update for you. You can also use a **USB cable** or a **USB wireless Android Auto
-> dongle** (see [Tips](#tips)).
+MG4Link supports **two wireless Android Auto methods without any dongle**:
+
+1. **Car's Wi-Fi hotspot** *(default, fully automatic)* — the phone joins the car's hotspot by itself every trip.
+2. **[Phone's Wi-Fi hotspot](#connect-via-phones-hotspot)** *(works on all firmwares)* — the car joins your phone's hotspot and connects to Android Auto's built-in head unit server (`:5277`). It also shares your phone's internet connection with the car.
+
+| Firmware | Car's hotspot | Phone's hotspot (no dongle) | Notes / Alternatives |
+| --- | :---: | :---: | --- |
+| **SWI68** [R63](https://github.com/Skittle6938/MG4Link/issues/76#issuecomment-7229247881), [R67](https://github.com/Skittle6938/MG4Link/issues/6#issuecomment-6629174304), [R71](https://github.com/Skittle6938/MG4Link/issues/35) | ✅ | ✅ | Confirmed working (both routes can stay active; first to connect wins) |
+| **SWI69** R45 | ✅ | ✅ | Confirmed working (both routes can stay active; first to connect wins) |
+| **SWI132** [R43](https://github.com/Skittle6938/MG4Link/issues/30#issuecomment-7047467554) | ✅ | ✅ | Confirmed working (both routes can stay active; first to connect wins) |
+| **SWI68 R46**, **SWI69 R21**, **SWI132 R29** | ❌ *(Bluetooth limit)* | ✅ *(on by default)* | Update available: **SWI68 R63+**, **SWI69 R45+**, **SWI132 R43+**. USB cable or dongle also works. |
+| **SWI131 R05**, **SWI165 R11** | ❌ *(Bluetooth limit)* | ✅ *(on by default)* | No known firmware update. USB cable or dongle also works. |
+| **SWI133** *(R32+, e.g. R43)* | ❌ *(hotspot blocked)* | ✅ | Enable *Connect via phone's hotspot*, or use a USB cable or dongle. |
+
+> [!NOTE]
+> On the five Bluetooth-limited firmwares above (`SWI68 R46`, `SWI69 R21`, `SWI131 R05`, `SWI132 R29`,
+> `SWI165 R11`), MG4Link automatically enables **Phone's hotspot** mode and shows the setup steps on
+> first launch. If a newer firmware is available for your car, see the
+> [video guides below](#updating-an-older-infotainment-firmware) or ask your dealer. A **USB cable**
+> or a **USB wireless Android Auto dongle** (see [Tips](#tips)) works on every firmware.
 
 ### Updating an older infotainment firmware
 
@@ -133,6 +140,33 @@ the new APK once by hand. At first start it takes over the old settings, then re
   The option is *Settings → Connection → Internet over the car's Wi-Fi (USB)*, on by default.
   Sharing the phone's internet over Bluetooth is not possible on the MG4: its Bluetooth stack has
   no network profile.
+
+#### Connect via phone's hotspot
+If your head unit firmware cannot run wireless Android Auto through the car's own hotspot
+(`SWI68 R46`, `SWI69 R21`, `SWI131 R05`, `SWI132 R29`, `SWI165 R11`), or if **SWI133**'s hotspot
+blocks your phone, MG4Link can connect to Android Auto's built-in **head unit server** over your
+phone's own Wi-Fi hotspot instead (`:5277`), with no USB dongle needed.
+
+On cars that also support the car's hotspot, both routes stay ready while waiting: whichever
+connects first is used, and MG4Link shuts down the unused Wi-Fi side to avoid audio dropouts
+(unless *Keep the car's Wi-Fi* is enabled on a shared 5 GHz channel 36–48). Because the car stays
+connected to your phone's hotspot over its own Wi-Fi, the car also gets your phone's internet
+connection during wireless Android Auto — unlike the car-hotspot route.
+
+1. On your phone, open **Android Auto settings**, tap **Version** 10 times to turn on Developer
+   settings, then go back to the main Android Auto settings page, open the **`⋮` menu at the top
+   right**, and tap **Start head unit server**.
+2. Turn on your phone's **Wi-Fi hotspot** (you can automate this with a routine when Bluetooth
+   connects to the car) and connect the car's Wi-Fi to it once so the car remembers it.
+3. In MG4Link, turn on *Settings → Connection → Connect via phone's hotspot* (enabled by default on
+   those five firmwares; under *Advanced options* on other cars; tap the **`i`** button next to it
+   for the steps). Once MG4Link has connected over your phone's hotspot once, it remembers that
+   network and switches the car's Wi-Fi to it automatically when in range (even if your home Wi-Fi
+   is also nearby).
+
+The server stays running between normal trips and reconnects automatically. After restarting your
+phone — or after an abrupt Wi-Fi drop — you may need to stop and start the head unit server again
+from Android Auto's `⋮` menu.
 
 ### Google Maps as an EV trip planner
 All these features need *Settings → Google Maps → Range in Google Maps*, on by default.
@@ -285,8 +319,9 @@ be copied to a USB stick from the settings. See [PRIVACY.md](PRIVACY.md) for the
   Android Auto" on the phone, the car keeps waiting): the phone may still remember the car as it was
   before, without wireless Android Auto. Remove the pairing on both sides (the car in the phone's
   Bluetooth list, the phone in the car's), then pair again from the car's screen.
-- **The phone's own Wi-Fi hotspot is on:** the phone can't join the car's, so wireless Android Auto
-  can't start, and MG4Link says so. Turn the hotspot off, or use the USB cable.
+- **The phone's own Wi-Fi hotspot is on:** the phone can't join the car's, so the car-hotspot route
+  can't start, and MG4Link says so. Turn the hotspot off, use the USB cable, or enable
+  [Connect via phone's hotspot](#connect-via-phones-hotspot).
 - **Android Auto connects but no picture appears:** choose 720p in *Settings → Display → Video
   resolution* (advanced).
 - **With a wireless Android Auto dongle:** *Settings → Connection → Give the Android Auto dongle

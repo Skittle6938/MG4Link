@@ -150,6 +150,9 @@ class CommManager(
     /** The Android Auto handshake failed over the cable to this phone (called on an IO thread). */
     var onUsbHandshakeFailed: ((UsbDevice) -> Unit)? = null
 
+    /** A wireless peer accepted TCP and sent no VERSION_RESPONSE (e.g. wedged Head Unit Server :5277). Called on an IO thread. */
+    var onSilentPeerHandshake: ((endpoint: String?) -> Unit)? = null
+
     /** The phone the current or last USB connection was opened to. */
     @Volatile private var usbDevice: UsbDevice? = null
 
@@ -334,6 +337,9 @@ class CommManager(
                 settings.saveLastConnection(type = Settings.CONNECTION_TYPE_WIFI, ip = socket.inetAddress?.hostAddress ?: "")
                 _connectionState.emit(ConnectionState.Connected)
             } else {
+                // Close failed pre-connected socket so single-slot servers (e.g. AA Head Unit Server :5277) don't wedge.
+                try { _connection?.disconnect() } catch (_: Exception) {}
+                _connection = null
                 _connectionState.emit(ConnectionState.Disconnected())
             }
         } catch (e: Exception) {
@@ -416,6 +422,8 @@ class CommManager(
                     _connectionState.emit(
                         ConnectionState.Error(if (silent) ERROR_HANDSHAKE_PEER_SILENT else "Handshake failed")
                     )
+                    // Told before disconnect() so AapService still sees activeSessionViaPhoneHotspot.
+                    if (!overCable && silent) onSilentPeerHandshake?.invoke(lastAttemptedEndpoint)
                     disconnect(sendByeBye = false, isUserExit = false)
                     // Told here: the Error state is gone before AapService's collector sees it.
                     if (overCable) usbDevice?.let { onUsbHandshakeFailed?.invoke(it) }

@@ -106,6 +106,7 @@ class AapService : Service(), UsbReceiver.Listener {
     // The car hotspot's credential source for native Android Auto.
     private var softApCredentialsProvider: SoftApCredentialsProvider? = null
     private var nativeAaHandshakeManager: NativeAaHandshakeManager? = null
+    private var phoneHotspotClient: com.andrerinas.openheadunit.connection.PhoneHotspotClient? = null
     // @Volatile: the handshake can now ask for a repair from Dispatchers.IO, so this is no
     // longer read only from Main.
     @Volatile private var wirelessServer: WirelessServer? = null
@@ -189,8 +190,8 @@ class AapService : Service(), UsbReceiver.Listener {
                 }
             }
 
-            // "Wireless Android Auto" switched in the settings: bring the wireless route up or down.
-            if ((key == Settings.KEY_CONNECTION_MODES || key == Settings.KEY_PHONE_PROFILES) &&
+            // "Wireless Android Auto" or phone hotspot mode switched in the settings: bring the route up or down.
+            if ((key == Settings.KEY_CONNECTION_MODES || key == Settings.KEY_PHONE_PROFILES || key == Settings.KEY_PHONE_HOTSPOT_MODE) &&
                 wirelessSettingChanged() && !commManager.isConnected) {
                 serviceScope.launch(Dispatchers.Main) { initWifiMode(force = true) }
             }
@@ -246,6 +247,18 @@ class AapService : Service(), UsbReceiver.Listener {
 
     private var wirelessInitialized = false
     private var activeWirelessEnabled: Boolean? = null
+    private var activePhoneHotspotMode: Boolean? = null
+    @Volatile private var activeSessionViaPhoneHotspot = false
+    private val wirelessConnectClaim = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var phoneHotspotApTeardownJob: Job? = null
+    @Volatile private var lastPhoneHotspotToastMs = 0L
+
+    private fun showPhoneHotspotNotice(@androidx.annotation.StringRes resId: Int) {
+        val now = SystemClock.elapsedRealtime()
+        if (lastPhoneHotspotToastMs != 0L && now - lastPhoneHotspotToastMs < PHONE_HOTSPOT_TOAST_COOLDOWN_MS) return
+        lastPhoneHotspotToastMs = now
+        ToastUtils.showExtendedToast(this, getString(resId))
+    }
 
     /**
      * Wireless as set for the car, or with settings for each phone for one of them (#90); never on a
@@ -255,7 +268,9 @@ class AapService : Service(), UsbReceiver.Listener {
         (App.provide(this).settings.connectionModes.contains(Settings.ConnectionMode.WIFI) || PhoneProfiles.anyWireless(this)) &&
             com.andrerinas.openheadunit.main.FirmwareCompat.wirelessPossible(this)
 
-    private fun wirelessSettingChanged(): Boolean = activeWirelessEnabled != wirelessEnabled()
+    private fun wirelessSettingChanged(): Boolean =
+        activeWirelessEnabled != wirelessEnabled() ||
+            activePhoneHotspotMode != App.provide(this).settings.phoneHotspotMode
 
     /**
      * Partial wake lock acquired when the service starts from boot/screen-on.
@@ -881,6 +896,33 @@ class AapService : Service(), UsbReceiver.Listener {
             provider.setCredentialsListener { ssid, psk, ip, bssid -> onNativeCredentials(ssid, psk, ip, bssid) }
             provider.setInvalidatedListener { nativeAaHandshakeManager?.invalidateCredentials() }
         }
+        phoneHotspotClient = com.andrerinas.openheadunit.connection.PhoneHotspotClient(
+            context = this,
+            scope = serviceScope,
+            canConnect = {
+                com.andrerinas.openheadunit.connection.PhoneHotspotPolicy.shouldAttemptConnect(
+                    enabled = App.provide(this).settings.phoneHotspotMode,
+                    isBusy = commManager.isBusy || isSwitchingToAccessory.get() || wirelessConnectClaim.get(),
+                    isUsbPreempting = preemptingWirelessForUsb,
+                    userExited = userExitedAA,
+                    inCooldown = SystemClock.elapsedRealtime() < userExitCooldownUntil,
+                    climateHeld = climateHoldActive() || shuttingDown
+                )
+            },
+            onSocketConnected = { socket -> handlePhoneHotspotSocket(socket) },
+            onServerNotRunning = { showPhoneHotspotNotice(R.string.dhome_phone_hotspot_start_server) }
+        )
+        commManager.onSilentPeerHandshake = { endpoint ->
+            if (activeSessionViaPhoneHotspot) {
+                phoneHotspotServerWedged.value = true
+                phoneHotspotClient?.notifySilentPeer()
+                showPhoneHotspotNotice(R.string.dhome_phone_hotspot_restart_server)
+                AppLog.w(
+                    "PhoneHotspotClient: Head Unit Server at $endpoint accepted TCP but sent nothing — " +
+                        "backing off 30s (stop and restart Head Unit Server on the phone)."
+                )
+            }
+        }
 
         initWifiMode()
         startPhoneReconnectWatchdog()
@@ -931,6 +973,34 @@ class AapService : Service(), UsbReceiver.Listener {
                         onConnected()
                     }
                     is CommManager.ConnectionState.HandshakeComplete -> {
+                        phoneHotspotServerWedged.value = false
+                        lastPhoneHotspotToastMs = 0L
+                        if (activeSessionViaPhoneHotspot) {
+                            @Suppress("DEPRECATION")
+                            val ssid = try {
+                                (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.connectionInfo?.ssid
+                            } catch (_: Exception) {
+                                null
+                            }
+                            if (com.andrerinas.openheadunit.connection.PhoneHotspotPolicy.normalizeSsid(ssid) != null) {
+                                App.provide(this@AapService).settings.rememberPhoneHotspotSsid(ssid)
+                                AppLog.i("PhoneHotspotClient: remembered Android Auto phone hotspot network")
+                            }
+                            nativeAaHandshakeManager?.stop()
+                            softApCredentialsProvider?.stop()
+                            phoneHotspotApTeardownJob?.cancel()
+                            phoneHotspotApTeardownJob = serviceScope.launch(Dispatchers.IO) {
+                                var waited = 0L
+                                while (HotspotManager.isStarting && waited < USB_HOTSPOT_START_WAIT_MS) {
+                                    delay(500)
+                                    waited += 500
+                                }
+                                if (activeSessionViaPhoneHotspot && HotspotManager.isApUp(this@AapService)) {
+                                    AppLog.i("PhoneHotspotClient: Taking car hotspot down after phone hotspot handshake completed.")
+                                    HotspotManager.setHotspotEnabled(this@AapService, false)
+                                }
+                            }
+                        }
                         automaticReconnectAttempts = 0
                         watchUsbPicture()
                         val inFront = AapProjectionActivity.isForeground || com.andrerinas.openheadunit.main.MainActivity.inFront
@@ -1530,6 +1600,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     /** While the hotspot shares the car Wi-Fi's channel, a client that lost its network goes off. */
     private fun watchSharedClient() {
+        if (activeSessionViaPhoneHotspot) return
         sharedClientJob?.cancel()
         sharedClientJob = serviceScope.launch(Dispatchers.IO) {
             HotspotManager.resetSharedClientWatch(this@AapService)
@@ -1542,10 +1613,17 @@ class AapService : Service(), UsbReceiver.Listener {
 
     private fun onDisconnected(state: CommManager.ConnectionState.Disconnected) {
         sharedClientJob?.cancel()
+        phoneHotspotApTeardownJob?.cancel()
+        phoneHotspotApTeardownJob = null
         usbPictureWatchJob?.cancel()
         usbPictureWatchJob = null
         val endedOverUsb = lastSessionOverUsb
         lastSessionOverUsb = false
+        val endedViaPhoneHotspot = if (!wirelessConnectClaim.get()) {
+            activeSessionViaPhoneHotspot.also { activeSessionViaPhoneHotspot = false }
+        } else {
+            false
+        }
         relayAnnounceJob?.cancel()
         relayAnnounceJob = null
         handsFreeRestoreJob?.cancel()
@@ -1586,7 +1664,12 @@ class AapService : Service(), UsbReceiver.Listener {
         // the next connection. OpenHU keeps its session alive the entire service lifetime.
         safeMediaSessionCall { it.isActive = false }
         updateMediaSessionState(false)
-        if (state.isUserExit && !preemptingWirelessForUsb && wirelessEnabled()) {
+        if (state.isUserExit) {
+            // Stop probing immediately on Main before any coroutine runs so a waking probe cannot reconnect.
+            phoneHotspotClient?.stop()
+            if (endedViaPhoneHotspot) userExitedAA = true
+        }
+        if (state.isUserExit && !preemptingWirelessForUsb && !endedViaPhoneHotspot && wirelessEnabled()) {
             wifiHandedBackOnExit = true
             // With Start with the car on No, the next connection waits for Connect phone again.
             userAskedThisRun = false
@@ -1602,12 +1685,19 @@ class AapService : Service(), UsbReceiver.Listener {
                         "(shuttingDown=$shuttingDown, state=${state.suppressReconnect}) — stopping handshake manager."
                 )
                 nativeAaHandshakeManager?.stop()
+                phoneHotspotClient?.stop()
             } else if (preemptingWirelessForUsb) {
                 AppLog.i("AapService: Native AA disconnect during USB preempt — not re-initializing wireless.")
                 nativeAaHandshakeManager?.stop()
+                phoneHotspotClient?.stop()
             } else if (state.isUserExit) {
                 AppLog.i("AapService: Native AA user exit. Stopping handshake manager.")
                 nativeAaHandshakeManager?.stop()
+                phoneHotspotClient?.stop()
+            } else if (endedViaPhoneHotspot && phoneHotspotServerWedged.value) {
+                // Silent/wedged :5277 server: keep the car-hotspot stack up and let PhoneHotspotClient's
+                // 30 s silent backoff wait instead of bouncing initWifiMode() every cycle.
+                AppLog.i("AapService: Phone hotspot server did not respond — keeping car hotspot ready while backing off.")
             } else {
                 // Unexpected disconnect — reset and re-initialize for auto-reconnect.
                 AppLog.i("AapService: Native AA disconnected. Resetting the handshake in 1.5s...")
@@ -1629,7 +1719,13 @@ class AapService : Service(), UsbReceiver.Listener {
                 }
             }
 
-            if (state.isUserExit) {
+            if (state.isUserExit && endedViaPhoneHotspot) {
+                // Keep the car's Wi-Fi station untouched and the car's hotspot off.
+                userExitedAA = true
+                commManager.awaitDisconnectComplete()
+                softApCredentialsProvider?.stop()
+                AppLog.i("AapService: User exit in phone hotspot mode — leaving car Wi-Fi on and hotspot off.")
+            } else if (state.isUserExit) {
                 // The car hotspot route.
                 // Closing the socket does not make the phone leave the network — it stays
                 // associated and Android Auto retries its wireless setup until it throttles itself
@@ -1910,13 +2006,35 @@ class AapService : Service(), UsbReceiver.Listener {
 
         stopWirelessServer()
         nativeAaHandshakeManager?.stop()
+        val keepPhoneHotspotRunning = App.provide(this).settings.phoneHotspotMode && !userExitedAA && !climateHoldActive()
+        if (!keepPhoneHotspotRunning) {
+            phoneHotspotClient?.stop()
+            phoneHotspotServerWedged.value = false
+        }
         val hotspotWasOurs = softApCredentialsProvider?.stopAndTellIfOurs() == true
 
         wirelessInitialized = true
         activeWirelessEnabled = wirelessEnabled()
+        activePhoneHotspotMode = App.provide(this).settings.phoneHotspotMode
+        if (keepPhoneHotspotRunning && phoneHotspotClient?.running != true) {
+            phoneHotspotClient?.start()
+        }
         if (activeWirelessEnabled != true) {
-            AppLog.i("AapService: wireless Android Auto is off in the settings - USB only")
+            if (activePhoneHotspotMode == true) {
+                AppLog.i("AapService: Phone hotspot mode active (Head Unit Server :5277) — wireless car hotspot is off; keeping car Wi-Fi on.")
+                serviceScope.launch(Dispatchers.IO) {
+                    if (hotspotWasOurs || HotspotManager.isApUp(this@AapService)) {
+                        HotspotManager.setHotspotEnabled(this@AapService, false)
+                        HotspotManager.restorePausedStation(this@AapService, evenIfNotPaused = true)
+                    }
+                }
+            } else {
+                AppLog.i("AapService: wireless Android Auto is off in the settings - USB only")
+            }
             return
+        }
+        if (activePhoneHotspotMode == true) {
+            AppLog.i("AapService: Phone hotspot mode active alongside car hotspot — first to connect wins.")
         }
         if (!wirelessWanted()) {
             // "Start with the car: No": no listener for the phone to find, no hotspot, no call
@@ -1953,6 +2071,9 @@ class AapService : Service(), UsbReceiver.Listener {
             val downAtExit = startAp && takeHotspotDownByUserExit()
             val enableNow = downAtExit || (startAp && settings.autoEnableHotspot)
             serviceScope.launch(Dispatchers.IO) {
+                if (activePhoneHotspotMode == true && !HotspotManager.isApUp(this@AapService)) {
+                    HotspotManager.restorePausedStation(this@AapService)
+                }
                 HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = phoneLinked && !usbSession)
                 // Only now, with the car's Wi-Fi client off, may the provider switch the hotspot on.
                 if (startAp) withContext(Dispatchers.Main) { softApCredentialsProvider?.start(enableNow = enableNow) }
@@ -2052,10 +2173,13 @@ class AapService : Service(), UsbReceiver.Listener {
         commManager.onAaPlaybackStatus = null
         commManager.onPermanentAudioFocusLoss = null
         commManager.onUsbHandshakeFailed = null
+        commManager.onSilentPeerHandshake = null
+        phoneHotspotServerWedged.value = false
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)
         PhoneProfiles.stopListening(this, phoneSettingsListener)
         settingsPrefs = null
         nativeAaHandshakeManager?.stop()
+        phoneHotspotClient?.stop()
         releaseBootWakeLock()
 
         // Before the hotspot goes, not after: SoftApCredentialsProvider watches
@@ -2179,6 +2303,18 @@ class AapService : Service(), UsbReceiver.Listener {
             }
             ACTION_STOP_WIRELESS         -> stopWirelessServer()
             ACTION_NATIVE_AA_POKE        -> {
+                val phoneHotspot = App.provide(this).settings.phoneHotspotMode
+                if (!wirelessEnabled()) {
+                    if (phoneHotspot && !preemptingWirelessForUsb && !shuttingDown && !commManager.isBusy) {
+                        AppLog.i("AapService: ACTION_NATIVE_AA_POKE redirected to phone hotspot probe.")
+                        userExitedAA = false
+                        userExitCooldownUntil = 0L
+                        userAskedThisRun = true
+                        phoneHotspotClient?.start()
+                        phoneHotspotClient?.pokeNow("manual poke", resetCooldowns = true)
+                    }
+                    return START_STICKY
+                }
                 // Connect touched: a USB device left alone after falling back gets its chance again (#91).
                 com.andrerinas.openheadunit.connection.UsbBounceGuard.reset()
                 val mac = intent?.getStringExtra(EXTRA_MAC)
@@ -2192,14 +2328,49 @@ class AapService : Service(), UsbReceiver.Listener {
                 } else if (mac != null) {
                     val waited = !wirelessWanted()
                     userAskedThisRun = true
+                    userExitedAA = false
+                    userExitCooldownUntil = 0L
                     if (waited || !wirelessInitialized) initWifiMode(force = true)
+                    if (phoneHotspot && !preemptingWirelessForUsb && !shuttingDown && !commManager.isBusy) {
+                        AppLog.i("AapService: ACTION_NATIVE_AA_POKE also waking phone hotspot probe.")
+                        phoneHotspotClient?.start()
+                        phoneHotspotClient?.pokeNow("manual poke", resetCooldowns = true)
+                    }
                     AppLog.i("AapService: Received manual Native-AA poke request for $mac")
                     // The user asks for Android Auto again: the hotspot may come back.
                     wifiHandedBackOnExit = false
                     scheduleNativeAaPoke(mac, reason = "manual poke")
                 }
             }
+            ACTION_PHONE_HOTSPOT_CONNECT -> {
+                if (!App.provide(this).settings.phoneHotspotMode || commManager.isBusy || preemptingWirelessForUsb || shuttingDown) {
+                    AppLog.d("AapService: Manual phone hotspot connect ignored (mode/preempt/shutdown).")
+                    return START_STICKY
+                }
+                AppLog.i("AapService: Manual phone hotspot connect requested.")
+                userExitedAA = false
+                userExitCooldownUntil = 0L
+                userAskedThisRun = true
+                wifiHandedBackOnExit = false
+                phoneHotspotServerWedged.value = false
+                lastPhoneHotspotToastMs = 0L
+                phoneHotspotClient?.start()
+                phoneHotspotClient?.pokeNow("manual connect", resetCooldowns = true)
+            }
             ACTION_BT_AUTO_START          -> {
+                if (App.provide(this).settings.phoneHotspotMode) {
+                    val sessionUp = commManager.isConnected ||
+                        commManager.connectionState.value is CommManager.ConnectionState.Connecting
+                    val inCooldown = SystemClock.elapsedRealtime() < userExitCooldownUntil
+                    if (!sessionUp && !preemptingWirelessForUsb && !isSwitchingToAccessory.get() &&
+                        !shuttingDown && !userExitedAA && !inCooldown && !climateHoldActive()
+                    ) {
+                        AppLog.i("AapService: BT linked in phone hotspot mode — waking Head Unit Server probe.")
+                        phoneHotspotClient?.start()
+                        phoneHotspotClient?.pokeNow("bt auto-start")
+                    }
+                    if (!wirelessEnabled()) return START_STICKY
+                }
                 // AutoStartReceiver fires this on ACL_CONNECTED from a trusted device. If the
                 // service process was already alive (e.g. survived a prior disconnect/exit in
                 // this same session), onCreate()'s initWifiMode() never re-runs, so a Native AA
@@ -2219,7 +2390,7 @@ class AapService : Service(), UsbReceiver.Listener {
                     commManager.connectionState.value is CommManager.ConnectionState.Connecting
                 if (sessionUp) {
                     AppLog.d("AapService: Bluetooth auto-start ignored — session already up.")
-                } else if (wifiHandedBackOnExit) {
+                } else if (wifiHandedBackOnExit || userExitedAA) {
                     AppLog.i("AapService: Bluetooth auto-start ignored — the user ended Android Auto; it comes back when they ask for it.")
                 } else if (!wirelessEnabled()) {
                     AppLog.d("AapService: Bluetooth auto-start ignored — wireless Android Auto is off.")
@@ -2240,6 +2411,13 @@ class AapService : Service(), UsbReceiver.Listener {
             ACTION_BT_PHONE_LEFT -> {
                 // Next time the phone links, it is a new trip: Android Auto starts by itself again.
                 wifiHandedBackOnExit = false
+                userExitedAA = false
+                lastPhoneHotspotToastMs = 0L
+                if (App.provide(this).settings.phoneHotspotMode &&
+                    !commManager.isBusy && !preemptingWirelessForUsb && !shuttingDown && !climateHoldActive()
+                ) {
+                    phoneHotspotClient?.start()
+                }
                 scheduleStationRestore()
                 if (!commManager.isConnected) releaseAccessPoint("phone left")
             }
@@ -2489,6 +2667,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 "(state=${commManager.connectionState.value}, wireless=${commManager.isWirelessSession})"
         )
         nativeAaHandshakeManager?.stop()
+        phoneHotspotClient?.stop()
         if (commManager.isBusy) {
             commManager.disconnect(sendByeBye = false, isUserExit = false)
             commManager.awaitDisconnectComplete()
@@ -3108,12 +3287,19 @@ class AapService : Service(), UsbReceiver.Listener {
         // A delayed report from an old handshake must not alter a live session. This only
         // re-reads the car AP; it never restarts its radio.
         if (commManager.isBusy) return
+        val phoneHotspot = App.provide(this).settings.phoneHotspotMode
         val failures = ++joinFailures
-        if (JoinFailurePolicy.shouldWarn(failures)) {
-            AppLog.w("AapService: the phone failed to join the hotspot $failures times in a row")
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                ToastUtils.showToast(this, getString(R.string.da_join_failed), Toast.LENGTH_LONG)
+        if (phoneHotspot) {
+            val inCooldown = SystemClock.elapsedRealtime() < userExitCooldownUntil
+            if (!preemptingWirelessForUsb && !isSwitchingToAccessory.get() &&
+                !shuttingDown && !userExitedAA && !inCooldown && !climateHoldActive()
+            ) {
+                phoneHotspotClient?.start()
+                phoneHotspotClient?.pokeNow("car hotspot join failure")
             }
+        } else if (JoinFailurePolicy.shouldWarn(failures)) {
+            AppLog.w("AapService: the phone failed to join the hotspot $failures times in a row")
+            ToastUtils.showExtendedToast(this, getString(R.string.da_join_failed))
         }
         AppLog.i("AapService: Phone could not join the hotspot — discarding credentials and resolving the access point again.")
         softApCredentialsProvider?.refresh()
@@ -3138,10 +3324,44 @@ class AapService : Service(), UsbReceiver.Listener {
         }
     }
 
+    private fun handlePhoneHotspotSocket(clientSocket: java.net.Socket) {
+        if (!wirelessConnectClaim.compareAndSet(false, true)) {
+            AppLog.w("PhoneHotspotClient: Another wireless connect is already in flight, closing socket from ${clientSocket.inetAddress}")
+            serviceScope.launch(Dispatchers.IO) {
+                try { clientSocket.close() } catch (_: Exception) {}
+            }
+            return
+        }
+        serviceScope.launch {
+            try {
+                val allowed = App.provide(this@AapService).settings.phoneHotspotMode &&
+                    !commManager.isBusy && !isSwitchingToAccessory.get() && !preemptingWirelessForUsb &&
+                    !userExitedAA && !shuttingDown && !climateHoldActive() &&
+                    SystemClock.elapsedRealtime() >= userExitCooldownUntil
+                if (!allowed) {
+                    AppLog.w("PhoneHotspotClient: No longer allowed/busy, closing socket from ${clientSocket.inetAddress}")
+                    withContext(Dispatchers.IO) {
+                        try { clientSocket.close() } catch (_: Exception) {}
+                    }
+                    return@launch
+                }
+                AppLog.i("PhoneHotspotClient: Passing connected socket ${clientSocket.inetAddress} to CommManager...")
+                activeSessionViaPhoneHotspot = true
+                commManager.connect(clientSocket)
+                if (!commManager.isConnected) {
+                    activeSessionViaPhoneHotspot = false
+                }
+            } finally {
+                wirelessConnectClaim.set(false)
+            }
+        }
+    }
+
     /** The access point a phone needs for wireless Android Auto, unless a USB session runs. */
     private fun startAccessPoint(reason: String) {
+        if (activeSessionViaPhoneHotspot) return
         val provider = softApCredentialsProvider ?: return
-        if (wifiHandedBackOnExit) {
+        if (wifiHandedBackOnExit || userExitedAA) {
             AppLog.i("AapService: $reason - the user ended Android Auto, so the hotspot stays off until they ask for it again")
             return
         }
@@ -3168,6 +3388,7 @@ class AapService : Service(), UsbReceiver.Listener {
      */
     private fun usbTakesTheRadio() {
         nativeAaHandshakeManager?.stop()
+        phoneHotspotClient?.stop()
         softApCredentialsProvider?.stop()
         nativeAaHandshakeManager?.invalidateCredentials()
         serviceScope.launch(Dispatchers.IO) {
@@ -3552,10 +3773,30 @@ class AapService : Service(), UsbReceiver.Listener {
                                 withContext(Dispatchers.IO) {
                                     try { clientSocket.close() } catch (e: Exception) {}
                                 }
+                            } else if (!wirelessConnectClaim.compareAndSet(false, true)) {
+                                AppLog.w("WirelessServer: Another wireless connect is already in flight, dropping client from ${clientSocket.inetAddress}")
+                                withContext(Dispatchers.IO) {
+                                    try { clientSocket.close() } catch (e: Exception) {}
+                                }
                             } else {
-                                AppLog.i("WirelessServer: Accepted client connection from ${clientSocket.inetAddress}. Passing to CommManager...")
-                                userExitedAA = false // Clear flag on genuine new connection
-                                commManager.connect(clientSocket)
+                                try {
+                                    phoneHotspotApTeardownJob?.cancel()
+                                    phoneHotspotApTeardownJob = null
+                                    AppLog.i("WirelessServer: Accepted client connection from ${clientSocket.inetAddress}. Passing to CommManager...")
+                                    userExitedAA = false // Clear flag on genuine new connection
+                                    activeSessionViaPhoneHotspot = false
+                                    commManager.connect(clientSocket)
+                                    if (commManager.isConnected) {
+                                        phoneHotspotClient?.stop()
+                                        if (App.provide(this@AapService).settings.phoneHotspotMode) {
+                                            serviceScope.launch(Dispatchers.IO) {
+                                                HotspotManager.settleStationAfterCarHotspotConnect(this@AapService)
+                                            }
+                                        }
+                                    }
+                                } finally {
+                                    wirelessConnectClaim.set(false)
+                                }
                             }
                         }
                     }
@@ -3668,6 +3909,10 @@ class AapService : Service(), UsbReceiver.Listener {
             wifiHandedBackOnExit = false
             userExitedAA = false
             userExitCooldownUntil = 0L
+            if (App.provide(this).settings.phoneHotspotMode && !commManager.isBusy && !preemptingWirelessForUsb && !shuttingDown) {
+                phoneHotspotClient?.start()
+                phoneHotspotClient?.pokeNow("climate hold ended")
+            }
             val phone = preferredLinkedPhone()
             if (phone != null) startNativeAaForPhone(phone)
             // No phone linked yet: the Bluetooth auto-start and the reconnect watchdog bring it.
@@ -3774,8 +4019,13 @@ class AapService : Service(), UsbReceiver.Listener {
 
 
     companion object {
+        /** True when the phone's Head Unit Server (:5277) accepted TCP but sent no handshake response. */
+        val phoneHotspotServerWedged = kotlinx.coroutines.flow.MutableStateFlow(false)
+
         /** Bind attempts before the wireless server gives up and reports the port unusable. */
         private const val BIND_ATTEMPTS = 3
+        /** Minimum interval between repeated phone-hotspot setup notices. */
+        private const val PHONE_HOTSPOT_TOAST_COOLDOWN_MS = 60_000L
         /** How often the car's speed and gear are sent to the phone (#75). */
         private const val VEHICLE_SENSORS_MS = 500L
         /** How often the shared-channel client is checked during a wireless session. */
@@ -3806,6 +4056,7 @@ class AapService : Service(), UsbReceiver.Listener {
         const val ACTION_START_WIRELESS_SCAN       = "com.andrerinas.openheadunit.ACTION_START_WIRELESS_SCAN"
         const val ACTION_STOP_WIRELESS             = "com.andrerinas.openheadunit.ACTION_STOP_WIRELESS"
         const val ACTION_NATIVE_AA_POKE            = "com.andrerinas.openheadunit.ACTION_NATIVE_AA_POKE"
+        const val ACTION_PHONE_HOTSPOT_CONNECT     = "com.andrerinas.openheadunit.ACTION_PHONE_HOTSPOT_CONNECT"
         /** Pill/overlay status text while waiting out the post-disconnect cooldown. */
         const val ACTION_AUTO_CONNECT_STATUS       = "com.andrerinas.openheadunit.ACTION_AUTO_CONNECT_STATUS"
         const val EXTRA_AUTO_CONNECT_STATUS        = "auto_connect_status"

@@ -8,7 +8,7 @@ import org.junit.Test
 class SettingsResetTest {
 
     @Test fun `choices go back to their defaults`() {
-        listOf("keep-car-wifi", "dongle-bt-guard", "dongle-wait-s", "abrp-enabled", "trip-recording",
+        listOf("keep-car-wifi", "phone-hotspot-mode", "phone-hotspot-ssids", "dongle-bt-guard", "dongle-wait-s", "abrp-enabled", "trip-recording",
             "wifi-channel", "night-mode", "key-codes", "test-mode", "consumption-learning", "consumption-margin-percent",
             "other-apps-learning", "other-apps-margin-percent")
             .forEach { assertFalse(it, SettingsReset.keeps(it)) }

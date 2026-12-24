@@ -230,6 +230,7 @@ class DaSettingsActivity : BaseActivity() {
                 phone.openProjectionOnConnect = it
             })
         }
+        val phoneHotspot = settings.phoneHotspotMode
         section(R.string.dset_section_phones)
         // Which paired phone goes wireless when several are there: nothing to choose with USB only.
         if (anyWireless) row(R.string.dset_phones, R.string.dset_phones_summary, value(phonesLabel()) { pickPhone() })
@@ -256,7 +257,10 @@ class DaSettingsActivity : BaseActivity() {
         row(R.string.dset_usb_wifi, R.string.dset_usb_wifi_summary, yesNo(settings.usbWifiClient) {
             settings.usbWifiClient = it
         })
-        // The car's Wi-Fi client and access point only change for wireless sessions.
+        if (advanced || !wirelessPossible || phoneHotspot) {
+            row(R.string.dset_phone_hotspot, R.string.dset_phone_hotspot_summary, phoneHotspotControl(phoneHotspot))
+        }
+        // The car's Wi-Fi client and access point settings for car-hotspot wireless sessions.
         if (anyWireless && advanced) {
             // Experimental: turning it on first explains what it does in each case and what it costs.
             row(R.string.dset_keep_car_wifi, R.string.dset_keep_car_wifi_summary, yesNo(settings.keepCarWifi) { on ->
@@ -293,6 +297,50 @@ class DaSettingsActivity : BaseActivity() {
                     })
             }
         }
+    }
+
+    /** Toggle for phone hotspot mode paired with a circular "i" setup-guide button. */
+    private fun phoneHotspotControl(enabled: Boolean): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val infoBtn = TextView(this).apply {
+            text = "i"
+            textSize = 20f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(ContextCompat.getColor(context, R.color.da_text))
+            contentDescription = getString(R.string.dset_phone_hotspot_info_cd)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(ContextCompat.getColor(context, R.color.da_surface))
+                setStroke(dp(1), ContextCompat.getColor(context, R.color.da_border))
+            }
+            val ripple = android.util.TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
+                foreground = ContextCompat.getDrawable(context, ripple.resourceId)
+            }
+            setOnClickListener { phoneHotspotInfoDialog() }
+        }
+        box.addView(infoBtn, LinearLayout.LayoutParams(dp(52), dp(52)).apply {
+            marginEnd = dp(12)
+        })
+        box.addView(yesNo(enabled) { on ->
+            settings.phoneHotspotMode = on
+            Settings.syncAutoStartOnBootToDeviceStorage(this, Settings.startsWithCar(this))
+            showTab(selectedTab)
+        })
+        return box
+    }
+
+    private fun phoneHotspotInfoDialog() {
+        MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+            .setTitle(R.string.dset_phone_hotspot_info_title)
+            .setMessage(R.string.dset_phone_hotspot_info_body)
+            .setPositiveButton(android.R.string.ok, null)
+            .showImmersive()
+            .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
     }
 
     /** In Auto, the channel in use is shown greyed after the row's title. */

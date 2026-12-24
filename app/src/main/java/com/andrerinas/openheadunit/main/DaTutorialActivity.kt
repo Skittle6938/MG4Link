@@ -64,9 +64,19 @@ class DaTutorialActivity : BaseActivity() {
         findViewById<TextView>(R.id.tuto_step).text = getString(R.string.tuto_step, index + 1, steps.size)
         findViewById<TextView>(R.id.tuto_title).setText(step.title)
         findViewById<TextView>(R.id.tuto_text).apply {
-            setText(step.text)
-            // The last step holds five points.
-            textSize = if (last) 24f else 27f
+            val customWelcome = if (index == 0) {
+                FirmwareCompat.tutorialWelcome(this@DaTutorialActivity, com.evsuite.hardware.FirmwareInfo.getDetectedString())
+            } else {
+                null
+            }
+            if (customWelcome != null) {
+                text = customWelcome
+                textSize = 23f
+            } else {
+                setText(step.text)
+                // The last step holds five points.
+                textSize = if (last) 24f else 27f
+            }
         }
         findViewById<GestureDemoView>(R.id.tuto_demo).apply {
             visibility = if (step.gesture != null) View.VISIBLE else View.GONE
