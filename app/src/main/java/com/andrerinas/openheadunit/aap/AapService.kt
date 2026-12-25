@@ -3347,7 +3347,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 }
                 AppLog.i("PhoneHotspotClient: Passing connected socket ${clientSocket.inetAddress} to CommManager...")
                 activeSessionViaPhoneHotspot = true
-                commManager.connect(clientSocket)
+                commManager.connect(clientSocket, viaPhoneHotspot = true)
                 if (!commManager.isConnected) {
                     activeSessionViaPhoneHotspot = false
                 }

@@ -233,6 +233,10 @@ class CommManager(
     val isWirelessSession: Boolean
         get() = _connection is SocketAccessoryConnection
 
+    @Volatile
+    var isPhoneHotspotSession: Boolean = false
+        private set
+
     /**
      * Returns `true` if the current USB connection is to [device].
      * Used by AapService to decide whether a USB detach event should trigger a disconnect.
@@ -279,6 +283,7 @@ class CommManager(
         try {
             _connectionState.emit(ConnectionState.Connecting)
             _connection?.disconnect()
+            isPhoneHotspotSession = false
             _connection = if (settings.useLibusb) {
                 LibusbAccessoryConnection(usbManager, device)
             } else {
@@ -304,7 +309,7 @@ class CommManager(
      * The socket must already be connected; this overload skips the TCP handshake and only
      * sets up the AAP framing layer.
      */
-    suspend fun connect(socket: Socket) = withContext(Dispatchers.IO) {
+    suspend fun connect(socket: Socket, viaPhoneHotspot: Boolean = false) = withContext(Dispatchers.IO) {
         com.andrerinas.openheadunit.aap.UsbVideoFallback.sessionStarting(null)
         // Another caller already started the connection — do nothing.
         if (_connectionState.value is ConnectionState.Connecting) {
@@ -331,6 +336,7 @@ class CommManager(
         try {
             _connectionState.emit(ConnectionState.Connecting)
             _connection?.disconnect()
+            isPhoneHotspotSession = viaPhoneHotspot
             _connection = SocketAccessoryConnection(socket, context)
 
             if (_connection?.connect() ?: false) {
@@ -340,6 +346,7 @@ class CommManager(
                 // Close failed pre-connected socket so single-slot servers (e.g. AA Head Unit Server :5277) don't wedge.
                 try { _connection?.disconnect() } catch (_: Exception) {}
                 _connection = null
+                isPhoneHotspotSession = false
                 _connectionState.emit(ConnectionState.Disconnected())
             }
         } catch (e: Exception) {
@@ -879,6 +886,7 @@ class CommManager(
         val connection = _connection
         _transport = null
         _connection = null
+        isPhoneHotspotSession = false
         com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.unbind(transport)
         keyStates.clear()
         btMediaLinkCached = null

@@ -37,4 +37,34 @@ class MusicCodecPolicyTest {
         assertNull(MusicCodecPolicy.bandOfLegacy(null))
         assertNull(MusicCodecPolicy.bandOfLegacy(-1))
     }
+
+    @Test
+    fun `client Wi-Fi frequency maps to band and codec`() {
+        assertEquals(ApBand.BAND_2GHZ, MusicCodecPolicy.bandOfFrequencyMhz(2412))
+        assertEquals(ApBand.BAND_2GHZ, MusicCodecPolicy.bandOfFrequencyMhz(2437))
+        assertEquals(ApBand.BAND_2GHZ, MusicCodecPolicy.bandOfFrequencyMhz(2484))
+        assertEquals(ApBand.BAND_5GHZ, MusicCodecPolicy.bandOfFrequencyMhz(5180))
+        assertEquals(ApBand.BAND_5GHZ, MusicCodecPolicy.bandOfFrequencyMhz(5240))
+        assertEquals(ApBand.BAND_5GHZ, MusicCodecPolicy.bandOfFrequencyMhz(5745))
+        assertEquals(ApBand.BAND_5GHZ, MusicCodecPolicy.bandOfFrequencyMhz(5955))
+        assertNull(MusicCodecPolicy.bandOfFrequencyMhz(null))
+        assertNull(MusicCodecPolicy.bandOfFrequencyMhz(-1))
+        assertNull(MusicCodecPolicy.bandOfFrequencyMhz(0))
+        assertNull(MusicCodecPolicy.bandOfFrequencyMhz(1000))
+
+        assertTrue(
+            MusicCodecPolicy.useAac(
+                choice = null,
+                wireless = true,
+                apBand = MusicCodecPolicy.bandOfFrequencyMhz(2437)
+            )
+        )
+        assertFalse(
+            MusicCodecPolicy.useAac(
+                choice = null,
+                wireless = true,
+                apBand = MusicCodecPolicy.bandOfFrequencyMhz(5180)
+            )
+        )
+    }
 }

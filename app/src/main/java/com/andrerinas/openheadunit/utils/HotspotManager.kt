@@ -462,6 +462,16 @@ object HotspotManager {
         lastAcceptedBand ?: com.andrerinas.openheadunit.aap.MusicCodecPolicy.bandOfLegacy(
             SoftApConfigCompat.legacyBandAndChannel(context)?.first)
 
+    /** The band the car's Wi-Fi client (wlan0) is associated on right now, or null if unknown. */
+    @Suppress("DEPRECATION")
+    fun currentClientBand(context: Context): ApBand? = try {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val freq = wm?.connectionInfo?.frequency
+        com.andrerinas.openheadunit.aap.MusicCodecPolicy.bandOfFrequencyMhz(freq)
+    } catch (_: Exception) {
+        null
+    }
+
     private fun describeApUp(configured: Boolean, band: ApBand): String =
         if (configured) {
             "HotspotManager: Hotspot is up, and this device accepted the request for ${SoftApBandPolicy.describe(band)}."

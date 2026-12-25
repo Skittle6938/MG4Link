@@ -172,11 +172,17 @@ class ServiceDiscoveryResponse private constructor(proto: Control.ServiceDiscove
             // assistant TTS is not refused by phones that will not decode AAC on those sinks.
             // PCM by default, AAC on a 2.4 GHz hotspot or when the driver chose it. Kept for the
             // session, so the music decoder follows what the phone is told here.
-            val wireless = App.provide(context).commManager.isWirelessSession
-            val apBand = if (wireless) com.andrerinas.openheadunit.utils.HotspotManager.currentApBand(context) else null
+            val commManager = App.provide(context).commManager
+            val wireless = commManager.isWirelessSession
+            val viaPhoneHotspot = commManager.isPhoneHotspotSession
+            val apBand = when {
+                !wireless -> null
+                viaPhoneHotspot -> com.andrerinas.openheadunit.utils.HotspotManager.currentClientBand(context)
+                else -> com.andrerinas.openheadunit.utils.HotspotManager.currentApBand(context)
+            }
             val aac = com.andrerinas.openheadunit.aap.MusicCodecPolicy.useAac(settings.useAacAudioChoice, wireless, apBand)
             com.andrerinas.openheadunit.aap.SessionMusicCodec.aac = aac
-            AppLog.i("[ServiceDiscovery] Music ${if (aac) "AAC" else "PCM"} (choice=${settings.useAacAudioChoice}, wireless=$wireless, band=$apBand)")
+            AppLog.i("[ServiceDiscovery] Music ${if (aac) "AAC" else "PCM"} (choice=${settings.useAacAudioChoice}, wireless=$wireless, phoneHotspot=$viaPhoneHotspot, band=$apBand)")
             val mediaCodec = if (aac) {
                 Media.MediaCodecType.MEDIA_CODEC_AUDIO_AAC_LC
             } else {

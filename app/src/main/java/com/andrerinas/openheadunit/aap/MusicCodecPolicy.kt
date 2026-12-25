@@ -25,6 +25,14 @@ object MusicCodecPolicy {
         1 -> ApBand.BAND_5GHZ
         else -> null
     }
+
+    /** The Wi-Fi client band for a link frequency in MHz (2.4 GHz vs 5/6 GHz), or null. */
+    fun bandOfFrequencyMhz(frequencyMhz: Int?): ApBand? = when {
+        frequencyMhz == null -> null
+        frequencyMhz in 2400..2499 -> ApBand.BAND_2GHZ
+        frequencyMhz in 4900..7125 -> ApBand.BAND_5GHZ
+        else -> null
+    }
 }
 
 /** The choice made at service discovery, so the music decoder follows what the phone was told. */

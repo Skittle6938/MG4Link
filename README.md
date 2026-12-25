@@ -156,8 +156,7 @@ connection during wireless Android Auto — unlike the car-hotspot route.
 1. On your phone, open **Android Auto settings**, tap **Version** 10 times to turn on Developer
    settings, then go back to the main Android Auto settings page, open the **`⋮` menu at the top
    right**, and tap **Start head unit server**.
-2. Turn on your phone's **Wi-Fi hotspot** (you can automate this with a routine when Bluetooth
-   connects to the car) and connect the car's Wi-Fi to it once so the car remembers it.
+2. Turn on your phone's **Wi-Fi hotspot** (**5 GHz recommended** for stable audio and video; you can automate this with a routine when Bluetooth connects to the car) and connect the car's Wi-Fi to it once so the car remembers it.
 3. In MG4Link, turn on *Settings → Connection → Connect via phone's hotspot* (enabled by default on
    those five firmwares; under *Advanced options* on other cars; tap the **`i`** button next to it
    for the steps). Once MG4Link has connected over your phone's hotspot once, it remembers that
