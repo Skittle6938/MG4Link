@@ -1,3 +1,8 @@
+# MG4Link 2.3.2-beta3
+
+- **Phone hotspot audio (2.4 GHz):** MG4Link now detects the Wi-Fi band of the phone's hotspot automatically and switches music to lighter AAC audio on 2.4 GHz links to reduce skipping and dropouts (#115).
+- **Phone hotspot guidance:** added a 5 GHz hotspot recommendation in the in-app setup instructions and README for smoother audio and video.
+
 # MG4Link 2.3.2-beta2
 
 - **Connect via phone's hotspot (new wireless mode, no dongle):** MG4Link can now connect to Android Auto's built-in head unit server (:5277) over your phone's own Wi-Fi hotspot. This unlocks dongle-free wireless Android Auto on firmwares that block the car's hotspot (SWI68 R46, SWI69 R21, SWI131 R05, SWI132 R29, SWI165 R11, and SWI133 R32+ with hotspot blocking), and also shares your phone's internet connection with the car.
