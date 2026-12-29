@@ -113,6 +113,8 @@
     <string name="wifi_disconnect_toast">Android Auto disconnected: If using wireless AA, disable \"Switch between networks\" or \"Network acceleration\" in phone WiFi settings</string>
     <string name="notification_service_running">Open Headunit is running</string>
     <string name="notification_projection_active">Android Auto is projected</string>
+    <string name="shortcut_toggle_title">Toggle AA</string>
+    <string name="shortcut_toggle_desc">Connect or disconnect Android Auto</string>
     <string name="shortcut_connect_title">Connect</string>
     <string name="shortcut_connect_desc">Auto-connect to last phone</string>
     <string name="shortcut_selfmode_title">Self Mode</string>

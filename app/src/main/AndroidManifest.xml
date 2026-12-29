@@ -186,6 +186,14 @@
 
 
         <activity
+            android:name=".main.ShortcutActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity
             android:name=".main.MainActivity"
             android:configChanges="keyboardHidden|uiMode"
             android:exported="true"

@@ -2450,6 +2450,17 @@ class AapService : Service(), UsbReceiver.Listener {
                 scheduleStationRestore()
                 if (!commManager.isConnected) releaseAccessPoint("phone left")
             }
+            ShortcutActionPolicy.ACTION_CONNECT -> handleShortcutConnect()
+            ShortcutActionPolicy.ACTION_TOGGLE_CONNECTION -> {
+                if (commManager.isBusy) {
+                    AppLog.i("Shortcut toggle: disconnecting current session.")
+                    nativeAaPokeJob?.cancel()
+                    nativeAaPokeJob = null
+                    commManager.disconnect()
+                } else {
+                    handleShortcutConnect()
+                }
+            }
             ACTION_DISCONNECT            -> {
                 AppLog.i("Disconnect action received.")
                 // Cancel any pending post-disconnect wait/poke so pill cancel
@@ -2481,6 +2492,55 @@ class AapService : Service(), UsbReceiver.Listener {
             }
         }
         return START_STICKY
+    }
+
+    private fun handleShortcutConnect() {
+        if (commManager.isBusy || shuttingDown) {
+            AppLog.d("AapService: Shortcut connect ignored (busy=${commManager.isBusy}, shuttingDown=$shuttingDown).")
+            return
+        }
+        AppLog.i("AapService: Shortcut connect requested.")
+        com.andrerinas.openheadunit.connection.UsbBounceGuard.reset()
+        userAskedThisRun = true
+        userExitedAA = false
+        userExitCooldownUntil = 0L
+        wifiHandedBackOnExit = false
+        val phoneHotspot = App.provide(this).settings.phoneHotspotMode
+        val usbPhone = pluggedUsbPhone()
+        if (usbPhone != null) {
+            val mac = preferredLinkedPhone(wirelessOnly = false)
+            if (mac != null && reconnectOverUsb(usbPhone, "Shortcut connect", mac)) {
+                return
+            }
+            checkAlreadyConnectedUsb(force = true)
+            return
+        }
+        if (wirelessEnabled()) {
+            val waited = !wirelessWanted()
+            if (waited || !wirelessInitialized) initWifiMode(force = true)
+            if (phoneHotspot && !preemptingWirelessForUsb) {
+                phoneHotspotServerWedged.value = false
+                lastPhoneHotspotToastMs = 0L
+                phoneHotspotClient?.start()
+                phoneHotspotClient?.pokeNow("shortcut connect", resetCooldowns = true)
+            }
+            val mac = preferredLinkedPhone(wirelessOnly = true)
+                ?: settings.autoStartBluetoothDeviceMacs.firstOrNull { mayCallPhone(it) }
+            if (mac != null) {
+                scheduleNativeAaPoke(mac, reason = "shortcut connect")
+            } else {
+                AppLog.i("AapService: Shortcut connect found no linked wireless phone.")
+            }
+            return
+        }
+        if (phoneHotspot && !preemptingWirelessForUsb) {
+            phoneHotspotServerWedged.value = false
+            lastPhoneHotspotToastMs = 0L
+            phoneHotspotClient?.start()
+            phoneHotspotClient?.pokeNow("shortcut connect", resetCooldowns = true)
+            return
+        }
+        checkAlreadyConnectedUsb(force = true)
     }
 
     // -------------------------------------------------------------------------
