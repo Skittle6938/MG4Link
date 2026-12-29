@@ -121,9 +121,7 @@ class AudioTrackWrapper(
     // Track frames written for better draining
     private var framesWritten: Long = 0
     private val bytesPerFrame: Int = channelCount * (if (bitDepth == 16) 2 else 1)
-    private val mediaJitterStartBytes: Int
-    private var bytesWrittenBeforePlay: Int = 0
-    @Volatile private var mediaPlaybackStarted: Boolean = true
+    private val jitterGate: MediaJitterGate
     @Volatile private var lastWriteMs = 0L
 
     /**
@@ -199,7 +197,7 @@ class AudioTrackWrapper(
             plan?.trackBufferBytes ?: 0,
         )
 
-        mediaJitterStartBytes = run {
+        val computedStartBytes = run {
             val track = audioTrack
             val mediaPlan = plan
             if (mediaPlan != null && track != null) {
@@ -214,16 +212,16 @@ class AudioTrackWrapper(
                 0
             }
         }
-        mediaPlaybackStarted = mediaJitterStartBytes <= 0
+        jitterGate = MediaJitterGate(computedStartBytes)
 
         setVolume(gain)
         audioTrack?.let { track ->
             attachHwDspEqualizerQuietly(track.audioSessionId)
-            if (mediaPlaybackStarted) {
+            if (jitterGate.started) {
                 track.play()
             } else {
                 AppLog.i(
-                    "Media audio jitter: delaying play until ${mediaJitterStartBytes}B " +
+                    "Media audio jitter: delaying play until ${jitterGate.startBytes}B " +
                         "(~${mediaBufferMillis}ms) buffered",
                 )
             }
@@ -282,17 +280,13 @@ class AudioTrackWrapper(
         if (result > 0) {
             lastWriteMs = android.os.SystemClock.elapsedRealtime()
             framesWritten += result / bytesPerFrame
-            if (!mediaPlaybackStarted) {
-                bytesWrittenBeforePlay += result
-                if (bytesWrittenBeforePlay >= mediaJitterStartBytes) {
-                    synchronized(trackLock) {
-                        if (isRunning && !musicTrackStopped && !mediaPlaybackStarted) {
-                            track.play()
-                            mediaPlaybackStarted = true
-                            AppLog.i(
-                                "Media audio jitter: play() after ${bytesWrittenBeforePlay}B buffered",
-                            )
-                        }
+            if (!jitterGate.started) {
+                synchronized(trackLock) {
+                    if (isRunning && !musicTrackStopped && jitterGate.onBytesWritten(result)) {
+                        track.play()
+                        AppLog.i(
+                            "Media audio jitter: play() after ${jitterGate.bytesBuffered}B buffered",
+                        )
                     }
                 }
             }
@@ -637,11 +631,25 @@ class AudioTrackWrapper(
             drainQueuedAudio()
             val track = audioTrack ?: return
             try {
-                if (mediaPlaybackStarted && track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    track.pause()
-                    track.flush()
-                    track.play()
-                    AppLog.i("AudioTrackWrapper: flushed the previous track's buffered audio")
+                when (jitterGate.planFlush(track.playState == AudioTrack.PLAYSTATE_PLAYING)) {
+                    MediaJitterGate.FlushAction.PAUSE_FLUSH_AND_REBUFFER -> {
+                        track.pause()
+                        track.flush()
+                        jitterGate.onFlushedForRebuffer()
+                        AppLog.i("AudioTrackWrapper: flushed buffered audio (re-buffering ${jitterGate.startBytes}B)")
+                    }
+                    MediaJitterGate.FlushAction.PAUSE_FLUSH_AND_PLAY -> {
+                        track.pause()
+                        track.flush()
+                        track.play()
+                        AppLog.i("AudioTrackWrapper: flushed the previous track's buffered audio")
+                    }
+                    MediaJitterGate.FlushAction.FLUSH_PREBUFFER -> {
+                        track.flush()
+                        jitterGate.onPrebufferFlushed()
+                        AppLog.i("AudioTrackWrapper: flushed pre-buffered audio (re-buffering ${jitterGate.startBytes}B)")
+                    }
+                    MediaJitterGate.FlushAction.NONE -> Unit
                 }
             } catch (e: Exception) {
                 AppLog.w("AudioTrackWrapper: flush for track change failed: ${e.message}")

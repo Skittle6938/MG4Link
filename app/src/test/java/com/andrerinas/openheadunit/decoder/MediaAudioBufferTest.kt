@@ -1,6 +1,8 @@
 package com.andrerinas.openheadunit.decoder
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MediaAudioBufferTest {
@@ -75,5 +77,55 @@ class MediaAudioBufferTest {
         assertEquals(98_000, MediaAudioBuffer.startBytesFor(192_000, 100_000, 2_048 - 48))
         assertEquals(57_600, MediaAudioBuffer.startBytesFor(57_600, 134_400, 2_048))
         assertEquals(57_600, MediaAudioBuffer.startBytesFor(57_600, 0, 2_048))
+    }
+
+    @Test
+    fun jitterGateZeroBufferStartsImmediatelyAndFlushesDirectlyToPlay() {
+        val gate = MediaJitterGate(0)
+        assertTrue(gate.started)
+        assertFalse(gate.onBytesWritten(4_096))
+        assertEquals(MediaJitterGate.FlushAction.PAUSE_FLUSH_AND_PLAY, gate.planFlush(trackPlaying = true))
+        assertTrue(gate.started)
+        assertEquals(MediaJitterGate.FlushAction.NONE, gate.planFlush(trackPlaying = false))
+    }
+
+    @Test
+    fun jitterGateAccumulatesToThresholdAndStartsOnce() {
+        val gate = MediaJitterGate(192_000)
+        assertFalse(gate.started)
+        assertFalse(gate.onBytesWritten(100_000))
+        assertFalse(gate.started)
+        assertTrue(gate.onBytesWritten(92_000))
+        assertTrue(gate.started)
+        assertEquals(192_000, gate.bytesBuffered)
+        // Steady-state writes do not re-trigger play().
+        assertFalse(gate.onBytesWritten(4_096))
+    }
+
+    @Test
+    fun jitterGateRebuffersAfterFlushWhilePlaying() {
+        val gate = MediaJitterGate(192_000)
+        assertTrue(gate.onBytesWritten(196_608))
+        assertEquals(MediaJitterGate.FlushAction.PAUSE_FLUSH_AND_REBUFFER, gate.planFlush(trackPlaying = true))
+        gate.onFlushedForRebuffer()
+        assertFalse(gate.started)
+        assertEquals(0, gate.bytesBuffered)
+
+        assertFalse(gate.onBytesWritten(128_000))
+        assertFalse(gate.started)
+        assertTrue(gate.onBytesWritten(64_000))
+        assertTrue(gate.started)
+        assertEquals(192_000, gate.bytesBuffered)
+    }
+
+    @Test
+    fun jitterGateFlushesPartialPrebufferAndSkipsEmptySecondFlush() {
+        val gate = MediaJitterGate(192_000)
+        assertFalse(gate.onBytesWritten(32_768))
+        assertEquals(MediaJitterGate.FlushAction.FLUSH_PREBUFFER, gate.planFlush(trackPlaying = false))
+        gate.onPrebufferFlushed()
+        assertEquals(0, gate.bytesBuffered)
+        assertFalse(gate.started)
+        assertEquals(MediaJitterGate.FlushAction.NONE, gate.planFlush(trackPlaying = false))
     }
 }

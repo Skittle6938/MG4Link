@@ -497,7 +497,7 @@ class AapService : Service(), UsbReceiver.Listener {
             mediaSessionIsPlaying = isPlayingFromStatus
             if (!settings.musicViaBluetooth) {
                 if (wasPlaying == true && !isPlayingFromStatus) {
-                    commManager.flushMediaForTrackChange()
+                    commManager.schedulePlaybackPauseFlush()
                 } else if (wasPlaying != true && isPlayingFromStatus) {
                     commManager.unsilenceMedia()
                 }

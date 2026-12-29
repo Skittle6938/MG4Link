@@ -50,3 +50,45 @@ object MediaAudioBuffer {
             .coerceAtLeast(writeChunkBytes)
     }
 }
+
+internal class MediaJitterGate(val startBytes: Int) {
+    enum class FlushAction {
+        PAUSE_FLUSH_AND_REBUFFER,
+        PAUSE_FLUSH_AND_PLAY,
+        FLUSH_PREBUFFER,
+        NONE,
+    }
+
+    @Volatile
+    var started: Boolean = startBytes <= 0
+        private set
+
+    var bytesBuffered: Int = 0
+        private set
+
+    fun onBytesWritten(bytes: Int): Boolean {
+        if (started || bytes <= 0) return false
+        bytesBuffered += bytes
+        if (bytesBuffered >= startBytes) {
+            started = true
+            return true
+        }
+        return false
+    }
+
+    fun planFlush(trackPlaying: Boolean): FlushAction = when {
+        started && trackPlaying ->
+            if (startBytes > 0) FlushAction.PAUSE_FLUSH_AND_REBUFFER else FlushAction.PAUSE_FLUSH_AND_PLAY
+        !started && bytesBuffered > 0 -> FlushAction.FLUSH_PREBUFFER
+        else -> FlushAction.NONE
+    }
+
+    fun onFlushedForRebuffer() {
+        started = false
+        bytesBuffered = 0
+    }
+
+    fun onPrebufferFlushed() {
+        bytesBuffered = 0
+    }
+}

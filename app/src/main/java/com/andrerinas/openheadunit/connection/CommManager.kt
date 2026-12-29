@@ -6,6 +6,7 @@ import android.hardware.usb.UsbManager
 import com.andrerinas.openheadunit.aap.AapSslContext
 import com.andrerinas.openheadunit.aap.AapTransport
 import com.andrerinas.openheadunit.aap.KeyDebouncePolicy
+import com.andrerinas.openheadunit.aap.MediaFlushPolicy
 import com.andrerinas.openheadunit.aap.MediaKeyRoutingPolicy
 import com.andrerinas.openheadunit.aap.PlaybackFocusPolicy
 import com.andrerinas.openheadunit.aap.VideoStarvationPolicy
@@ -124,13 +125,14 @@ class CommManager(
     @Volatile private var btMediaLinkCached: Boolean? = null
     @Volatile private var btMediaLinkCheckedAt: Long? = null
     private val PAUSE_TAIL_FLUSH_MS = 400L
-    private val TRACK_SKIP_FLUSH_DELAY_MS = 250L
     /** How long music the phone keeps sending after a pause is held back. */
     private val PAUSE_SILENCE_MS = 6_000L
     private val BT_MEDIA_LINK_CACHE_MS = 2_000L
     private val flushJobLock = Any()
     private val skipFlushJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
     private val pauseFlushJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
+    private val statusPauseFlushJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
+    @Volatile private var lastMediaFlushAtMs: Long = MediaFlushPolicy.NEVER_FLUSHED
 
     private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected())
 
@@ -615,10 +617,22 @@ class CommManager(
         if (settings.musicViaBluetooth) return
         if (keyCode != KeyEvent.KEYCODE_MEDIA_NEXT && keyCode != KeyEvent.KEYCODE_MEDIA_PREVIOUS) return
         val targetTrack = audioDecoder.getTrack(com.andrerinas.openheadunit.aap.protocol.Channel.ID_AUD) ?: return
+        val triggerAtMs = SystemClock.elapsedRealtime()
         synchronized(flushJobLock) {
+            statusPauseFlushJob.getAndSet(null)?.cancel()
             val job = _scope.launch(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
-                kotlinx.coroutines.delay(TRACK_SKIP_FLUSH_DELAY_MS)
-                targetTrack.flushForTrackChange()
+                kotlinx.coroutines.delay(MediaFlushPolicy.TRACK_SKIP_FLUSH_DELAY_MS)
+                val shouldFlush = synchronized(flushJobLock) {
+                    if (MediaFlushPolicy.shouldFlushForTrackSkip(triggerAtMs, lastMediaFlushAtMs)) {
+                        lastMediaFlushAtMs = SystemClock.elapsedRealtime()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (shouldFlush) {
+                    targetTrack.flushForTrackChange()
+                }
             }
             skipFlushJob.getAndSet(job)?.cancel()
             job.start()
@@ -636,6 +650,7 @@ class CommManager(
         if (track.isSilenced() && (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
             synchronized(flushJobLock) {
                 pauseFlushJob.getAndSet(null)?.cancel()
+                statusPauseFlushJob.getAndSet(null)?.cancel()
                 track.unsilence()
             }
             return
@@ -644,12 +659,20 @@ class CommManager(
             (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && track.isPlayingMusic())
         if (!pauses) return
         synchronized(flushJobLock) {
+            skipFlushJob.getAndSet(null)?.cancel()
+            statusPauseFlushJob.getAndSet(null)?.cancel()
             track.silenceFor(PAUSE_SILENCE_MS)
+            lastMediaFlushAtMs = SystemClock.elapsedRealtime()
             val job = _scope.launch(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
                 if (!track.isSilenced()) return@launch
                 track.flushForTrackChange()
                 kotlinx.coroutines.delay(PAUSE_TAIL_FLUSH_MS)
-                if (track.isSilenced() && !track.isReceivingAudio()) track.flushForTrackChange()
+                if (track.isSilenced() && !track.isReceivingAudio()) {
+                    synchronized(flushJobLock) {
+                        lastMediaFlushAtMs = SystemClock.elapsedRealtime()
+                    }
+                    track.flushForTrackChange()
+                }
             }
             pauseFlushJob.getAndSet(job)?.cancel()
             job.start()
@@ -825,15 +848,39 @@ class CommManager(
     val isMediaPlaying: Boolean
         get() = _transport?.aapAudio?.isMediaPlaying == true
 
-    /** Drops the buffered audio of the track being skipped (see [com.andrerinas.openheadunit.decoder.AudioTrackWrapper.flushForTrackChange]). */
-    fun flushMediaForTrackChange() {
-        audioDecoder.getTrack(com.andrerinas.openheadunit.aap.protocol.Channel.ID_AUD)?.flushForTrackChange()
+    /**
+     * Debounced flush triggered by a phone `PLAYING -> !PLAYING` status transition. Cancelled if
+     * playback resumes quickly or if an explicit skip/pause key flush is scheduled instead.
+     */
+    fun schedulePlaybackPauseFlush() {
+        if (settings.musicViaBluetooth) return
+        val targetTrack = audioDecoder.getTrack(com.andrerinas.openheadunit.aap.protocol.Channel.ID_AUD) ?: return
+        synchronized(flushJobLock) {
+            val job = _scope.launch(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                kotlinx.coroutines.delay(MediaFlushPolicy.STATUS_PAUSE_DEBOUNCE_MS)
+                val shouldFlush = synchronized(flushJobLock) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (MediaFlushPolicy.shouldFlushForPlaybackStatusPause(now, lastMediaFlushAtMs)) {
+                        lastMediaFlushAtMs = now
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (shouldFlush) {
+                    targetTrack.flushForTrackChange()
+                }
+            }
+            statusPauseFlushJob.getAndSet(job)?.cancel()
+            job.start()
+        }
     }
 
     /** Clears any pending pause silence window on the media track (e.g. when playback resumes from touchscreen). */
     fun unsilenceMedia() {
         synchronized(flushJobLock) {
             pauseFlushJob.getAndSet(null)?.cancel()
+            statusPauseFlushJob.getAndSet(null)?.cancel()
             audioDecoder.getTrack(com.andrerinas.openheadunit.aap.protocol.Channel.ID_AUD)?.unsilence()
         }
     }
@@ -940,6 +987,8 @@ class CommManager(
         synchronized(flushJobLock) {
             skipFlushJob.getAndSet(null)?.cancel()
             pauseFlushJob.getAndSet(null)?.cancel()
+            statusPauseFlushJob.getAndSet(null)?.cancel()
+            lastMediaFlushAtMs = MediaFlushPolicy.NEVER_FLUSHED
         }
         isPhoneHotspotSession = false
         com.andrerinas.openheadunit.vehicle.Mg4EnergyReporter.unbind(transport)
