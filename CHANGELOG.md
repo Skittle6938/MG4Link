@@ -1,3 +1,7 @@
+# MG4Link 2.3.3-beta1
+
+- **Wireless music dropouts (#121):** re-buffers the configured music jitter buffer after a track-change/pause flush instead of collapsing it to ~0 ms, and debounces/deduplicates automatic playback-status flushes against steering-wheel skip flushes.
+
 # MG4Link 2.3.2
 
 Stable release gathering 2.3.2-beta1 to beta5.
