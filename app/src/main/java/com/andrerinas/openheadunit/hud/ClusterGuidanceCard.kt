@@ -68,17 +68,18 @@ internal object ClusterGuidanceCard {
             return listOf(Row(Kind.DESTINATION, destinationLabel, figures, state.nextStopPercent, null, null)) to 0
         }
         // Arrival time at each stop: the legs and the charges before it.
-        val arrivals = LongArray(stops.size)
+        // A missing duration makes later clock times unknown. Keep the leg figures and battery.
+        val arrivals = arrayOfNulls<Long>(stops.size)
         var seconds = 0L
-        stops.forEachIndexed { i, s ->
-            seconds += s.legSeconds ?: 0
+        for ((i, stop) in stops.withIndex()) {
+            seconds += stop.legSeconds ?: break
             arrivals[i] = seconds
-            seconds += s.charge?.chargeSeconds ?: 0
+            if (stop.charge != null) seconds += stop.charge.chargeSeconds ?: break
         }
         fun row(i: Int): Row {
             val s = stops[i]
             val figures = listOfNotNull(s.legSeconds?.let { duration(it.toLong()) }, s.legMeters?.let { distance(it) },
-                if (s.legSeconds != null) clock(now + arrivals[i] * 1000) else null).joinToString(" · ")
+                arrivals[i]?.let { clock(now + it * 1000) }).joinToString(" · ")
             val kind = when { s.destination -> Kind.DESTINATION; s.charge != null -> Kind.CHARGE; else -> Kind.STOP }
             val title = if (s.destination) destinationLabel else s.name ?: destinationLabel
             return Row(kind, title, figures, s.arrivalPercent, s.charge?.departurePercent, s.charge?.chargeSeconds)
