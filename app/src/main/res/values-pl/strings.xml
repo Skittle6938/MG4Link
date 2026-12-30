@@ -1,0 +1,152 @@
+<resources>
+    <string name="app_name">MG4Link</string>
+
+    <string name="perm_mic_title">Mikrofon</string>
+    <string name="perm_mic_help">Pozwala Android Auto używać poleceń głosowych, Google Assistant i połączeń telefonicznych.</string>
+    <string name="perm_location_title">Lokalizacja</string>
+    <string name="perm_location_help">Wysyła GPS do telefonu na potrzeby nawigacji, skanuje połączenia bezprzewodowe i steruje trybem nocnym na podstawie lokalizacji.</string>
+    <string name="perm_nearby_title">Urządzenia w pobliżu</string>
+    <string name="perm_nearby_help">Wymagane do łączenia przez Bluetooth i Wi-Fi, kierowania dźwięku Bluetooth oraz autostartu na sparowanym urządzeniu.</string>
+    <string name="perm_notifications_title">Powiadomienia</string>
+    <string name="perm_notifications_help">Wyświetla stałe powiadomienie podczas działania Android Auto.</string>
+    <string name="perm_overlay_title">Wyświetlanie nad innymi aplikacjami</string>
+    <string name="perm_overlay_help">Pozwala aplikacji otwierać ekran samochodu nad innymi aplikacjami, w tym przy autostarcie.</string>
+    <string name="perm_write_settings_title">Modyfikowanie ustawień systemowych</string>
+    <string name="perm_write_settings_help">Pozwala aplikacji automatycznie włączać hotspot dla połączeń bezprzewodowych.</string>
+    <string name="perm_storage_title">Pamięć</string>
+    <string name="perm_storage_help">Wymagane do tworzenia kopii zapasowej i przywracania ustawień oraz wyboru własnego obrazu ładowania.</string>
+
+    <!-- First-projection renderer confirmation (issue #767) -->
+    <string name="renderer_confirm_question">Czy widzisz ekran Android Auto?</string>
+    <string name="renderer_confirm_yes">Tak</string>
+    <string name="renderer_confirm_switch">Zmień renderer</string>
+    <string name="renderer_switched_to">Renderer: %1$s</string>
+
+    <string name="exit">Wyjdź</string>
+    <string name="video">Android Auto</string>
+
+    <string name="battery_net_capacity_kwh">Pojemność użyteczna (kWh)</string>
+    <string name="battery_net_capacity_enter">Pojemność użyteczna nowego akumulatora w kWh.</string>
+    <string name="battery_soh_percent">Stan zdrowia akumulatora (%)</string>
+    <string name="battery_value_kwh">%1$.1f kWh</string>
+    <string name="battery_value_percent">%1$s%%</string>
+    <string name="battery_auto">Automatycznie</string>
+    <string name="battery_auto_value">%1$s · automatycznie (%2$s)</string>
+    <string name="battery_manual_value">%1$s · ustawiono ręcznie</string>
+    <string name="battery_soh_manual_value">%1$s · ustawiono ręcznie</string>
+    <string name="battery_source_car">odczytano z samochodu</string>
+    <string name="battery_source_default_pack">domyślny akumulator %1$d kWh</string>
+    <string name="battery_value_km">%1$d km</string>
+    <string name="battery_live_energy_value">%1$.1f / %2$.1f kWh</string>
+    <string name="battery_live_from_car">Z samochodu</string>
+    <string name="da_no_connected_bluetooth">Żaden telefon nie jest obecnie połączony z Bluetooth samochodu. Najpierw połącz telefon na ekranie Bluetooth MG, a potem spróbuj ponownie uruchomić Android Auto.</string>
+
+    <string name="connection_failed">Połączenie nie powiodło się. Spróbuj ponownie.</string>
+    <string name="connection_retry_limit_reached">Automatyczne ponawianie połączenia zostało zatrzymane. Połącz się ręcznie, aby spróbować ponownie.</string>
+    <string name="press_back_again_to_exit">Naciśnij Wstecz jeszcze raz, aby wyjść</string>
+
+    <string name="auto_start_bt_label">Autostart przez Bluetooth</string>
+    <string name="launcher_aa_click_service_label">Skrót Android Auto w launcherze MG4Link</string>
+    <string name="launcher_aa_click_service_description">Otwiera MG4Link po dotknięciu nieaktywnego przycisku Android Auto w launcherze samochodu.</string>
+
+    <string name="cancel">Anuluj</string>
+
+    <string name="crash_report_title">Poprzedni raport awarii</string>
+    <string name="crash_report_empty">Brak dostępnych szczegółów awarii.</string>
+    <string name="crash_report_clear">Wyczyść</string>
+    <string name="ota_status_idle">Aktualizacja nie została jeszcze sprawdzona</string>
+    <string name="ota_status_checking">Sprawdzanie aktualizacji…</string>
+    <string name="ota_status_up_to_date">Masz najnowszą wersję</string>
+    <string name="ota_status_update_available">Dostępna aktualizacja: %1$s</string>
+    <string name="ota_status_check_failed_detail">Sprawdzanie aktualizacji nie powiodło się (%1$s)</string>
+    <string name="ota_dialog_title">Aktualizacja OTA</string>
+    <string name="ota_dialog_check_failed_message">Sprawdzanie aktualizacji nie powiodło się. Sprawdź połączenie z internetem i dostęp do GitHub.</string>
+    <string name="ota_dialog_download_started_message">Pobieranie wersji %1$s…</string>
+    <string name="ota_error_no_hash">Wydanie nie zawiera pliku .sha256 dla APK</string>
+    <string name="ota_error_invalid_hash">Nieprawidłowy plik SHA-256</string>
+    <string name="ota_error_no_release">Nie znaleziono wydania na GitHub</string>
+    <string name="ota_error_no_apk">Wydanie nie zawiera pliku APK</string>
+    <string name="ota_progress_preparing">Przygotowywanie pobierania…</string>
+    <string name="ota_progress_downloading">Pobieranie… %1$d%% (%2$s / %3$s)</string>
+    <string name="ota_progress_running_unknown">Pobieranie… odebrano %1$s</string>
+    <string name="ota_progress_verified">Zweryfikowano. Rozpoczynanie instalacji…</string>
+    <string name="ota_progress_failed_reason">Pobieranie nie powiodło się (%1$s).</string>
+    <string name="ota_action_refresh">Odśwież</string>
+    <string name="ota_action_close">Zamknij</string>
+    <string name="ota_action_retry_download">Ponów</string>
+    <string name="ota_action_install_update">Zainstaluj</string>
+    <string name="ota_install_success">Aktualizacja zainstalowana</string>
+    <string name="ota_install_failed_status">Instalacja nie powiodła się: %1$s</string>
+    <string name="ota_status_no_stable">Brak nowszej oficjalnej wersji</string>
+    <string name="ota_dialog_no_stable_message">Nie ma jeszcze oficjalnej wersji nowszej niż %1$s. Wersje beta są oferowane, gdy w Ustawieniach włączona jest opcja „Otrzymuj wersje beta”.</string>
+    <string name="ota_dialog_up_to_date_version">MG4Link %1$s to najnowsza wersja.</string>
+    <string name="ota_progress_installing">Instalowanie… MG4Link uruchomi się ponownie samodzielnie.</string>
+    <string name="ota_progress_busy">Aktualizacja jest już pobierana lub instalowana.</string>
+
+    <string name="close">Zamknij</string>
+    <string name="requesting_usb_permission">Wysyłanie prośby o uprawnienia USB…</string>
+    <string name="android_auto_starting">Uruchamianie Android Auto…</string>
+    <string name="connection_interrupted">Utracono połączenie</string>
+    <string name="connection_interrupted_detail">Ponawianie próby…</string>
+    <string name="renderer_fallback_surface">Obraz ciągle się zawieszał, więc wyświetlanie zostało przełączone na SurfaceView na tę sesję. Jeśli działa stabilnie, ustaw tryb widoku na SurfaceView w Ustawieniach.</string>
+    <string name="wifi_disconnect_toast">Rozłączono Android Auto: jeśli używasz bezprzewodowego AA, wyłącz \"Przełączanie między sieciami\" lub \"Akceleracja sieci\" w ustawieniach Wi-Fi telefonu</string>
+    <string name="notification_service_running">Open Headunit działa</string>
+    <string name="notification_projection_active">Android Auto jest wyświetlany</string>
+    <string name="shortcut_toggle_title">Przełącz AA</string>
+    <string name="shortcut_toggle_desc">Połącz lub rozłącz Android Auto</string>
+    <string name="shortcut_connect_title">Połącz</string>
+    <string name="shortcut_connect_desc">Automatycznie połącz z ostatnim telefonem</string>
+    <string name="shortcut_selfmode_title">Tryb własny</string>
+    <string name="shortcut_selfmode_desc">Uruchom Android Auto na tym urządzeniu</string>
+    <string name="shortcut_disconnect_title">Rozłącz</string>
+    <string name="shortcut_disconnect_desc">Zakończ bieżącą sesję</string>
+    <string name="shortcut_exit_title">Zamknij aplikację</string>
+    <string name="shortcut_exit_desc">Zatrzymaj wszystkie usługi i zamknij aplikację</string>
+    <string name="shortcut_night_mode_auto_title">Tryb: Automatyczny</string>
+    <string name="shortcut_night_mode_auto_desc">Przywróć automatyczny tryb nocny</string>
+    <string name="shortcut_night_mode_day_title">Tryb: Dzień</string>
+    <string name="shortcut_night_mode_day_desc">Wymuś tryb dzienny</string>
+    <string name="shortcut_night_mode_night_title">Tryb: Noc</string>
+    <string name="shortcut_night_mode_night_desc">Wymuś tryb nocny</string>
+
+    <string name="media_session_aa_status_placeholder">Połączono</string>
+    <string name="nav_action_unknown">Akcja</string>
+    <string name="nav_action_depart">Start</string>
+    <string name="nav_action_name_change">Zmiana nazwy</string>
+    <string name="nav_action_slight_turn">Lekki skręt</string>
+    <string name="nav_action_turn">Skręt</string>
+    <string name="nav_action_sharp_turn">Ostry skręt</string>
+    <string name="nav_action_uturn">Zawróć</string>
+    <string name="nav_action_on_ramp">Wjazd na drogę</string>
+    <string name="nav_action_off_ramp">Zjazd</string>
+    <string name="nav_action_merge">Włącz się do ruchu</string>
+    <string name="nav_action_roundabout_enter">Wjazd na rondo</string>
+    <string name="nav_action_roundabout_exit">Zjazd z ronda</string>
+    <string name="nav_action_roundabout">Rondo</string>
+    <string name="nav_action_straight">Prosto</string>
+    <string name="nav_action_ferry">Prom</string>
+    <string name="nav_action_ferry_train">Prom / pociąg</string>
+    <string name="nav_action_destination">Cel</string>
+
+    <string name="usb_permission_denied">Odmówiono dostępu do USB. Zezwól na dostęp do USB, aby łączyć się automatycznie.</string>
+
+    <string name="bt_permission_denied">Odmówiono uprawnień Bluetooth. Nie można skanować urządzeń.</string>
+
+    <string name="gesture_hint">Wskazówka: przeciągnięcie 2 palcami od lewej krawędzi otwiera menu wyjścia; przeciągnięcie 3 palcami w dół wraca do ekranu głównego.</string>
+
+    <string name="media_action_previous">Poprzedni</string>
+    <string name="media_action_play">Odtwórz</string>
+    <string name="media_action_pause">Wstrzymaj</string>
+    <string name="media_action_next">Następny</string>
+    <string name="error_usb_permission_failed">Błąd systemowy: nie udało się wywołać okna uprawnień USB.</string>
+    <string name="wifi_autostart_content">Połączono z %s. Dotknij, aby uruchomić Android Auto.</string>
+
+    <string name="hotspot_config_unreadable_toast">Nie można odczytać nazwy hotspotu tego urządzenia. Ustaw ją ręcznie w Ustawieniach w sekcji nazwy/hasła hotspotu.</string>
+    <!-- QR Code Generator -->
+    <string name="share_hotspot_qr_title">Skonfiguruj Wireless Helper</string>
+    <string name="hotspot_qr_description">Kod QR konfiguracji Wireless Helper</string>
+    <string name="scan_with_wireless_helper">Zeskanuj ten kod QR za pomocą skanera QR w aplikacji Wireless Helper na telefonie.</string>
+    <string name="share_hotspot_qr_error">Nie udało się pobrać danych aktywnego hotspotu Wi-Fi. Upewnij się, że hotspot i lokalizacja są włączone.</string>
+
+    <string name="btn_show_qr">Pokaż kod QR</string>
+</resources>

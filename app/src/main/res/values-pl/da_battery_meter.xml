@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="battery_soh_source_measured">zmierzono podczas jazdy</string>
+    <string name="battery_live_health">Bateria %1$d kWh, kondycja %2$.1f %%</string>
+    <string name="battery_live_car_percent">(samochód %1$d %%)</string>
+</resources>

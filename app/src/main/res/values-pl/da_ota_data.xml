@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ota_data_warning">Ta aktualizacja pobierze %1$s danych, co może wykorzystać pakiet danych samochodu. Jeśli to możliwe, najpierw połącz samochód z siecią Wi-Fi jako klient lub zaktualizuj przez USB.</string>
+    <string name="ota_dialog_install_short">MG4Link %1$s zostanie pobrany i zainstalowany. Następnie MG4Link uruchomi się ponownie, a Android Auto rozłączy się na kilka sekund.</string>
+</resources>

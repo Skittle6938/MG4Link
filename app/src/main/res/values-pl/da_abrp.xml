@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_abrp">Dane na żywo do ABRP</string>
+    <string name="dset_abrp_summary">Wysyła poziom naładowania, moc, prędkość i pozycję do A Better Routeplanner przez własne połączenie internetowe samochodu (T-box), dzięki czemu ABRP planuje trasę na podstawie rzeczywistego poziomu baterii. Mniej więcej co 10 s podczas jazdy, rzadziej na postoju. Korzysta z transmisji danych samochodu.</string>
+    <string name="dset_abrp_token">Token ABRP</string>
+    <string name="dset_abrp_token_summary">W aplikacji ABRP: ustawienia samochodu, Dane na żywo, następnie Generic. Skopiuj wyświetlony tam token.</string>
+    <string name="dset_abrp_key">Klucz API ABRP</string>
+    <string name="dset_abrp_key_summary">Identyfikuje MG4Link w ABRP. Pozostaw bez zmian, chyba że używasz własnego klucza telemetrii. Jeśli ABRP często odrzuca dane, utwórz własny darmowy klucz telemetrii na stronie abetterrouteplanner.com/resources/api.</string>
+    <string name="dset_abrp_not_set">Nie ustawiono</string>
+    <string name="dset_abrp_token_hint">Wklej tutaj token ABRP</string>
+    <string name="dset_abrp_save">Zapisz</string>
+    <string name="dset_abrp_test">Testuj</string>
+    <string name="dset_abrp_token_empty">Najpierw wprowadź token.</string>
+    <string name="dset_abrp_testing">Wysyłanie jednego odczytu do ABRP…</string>
+    <string name="dset_abrp_test_ok">ABRP zaakceptował odczyt: Twój samochód powinien teraz pokazywać dane na żywo w ABRP.</string>
+    <string name="dset_abrp_test_refused">ABRP odrzucił odczyt (%1$s). Sprawdź token.</string>
+    <string name="dset_abrp_test_rate">ABRP otrzymuje obecnie zbyt wiele odczytów dla klucza MG4Link. Spróbuj ponownie za minutę albo użyj własnego klucza telemetrii.</string>
+    <string name="dset_abrp_test_offline">Brak internetu w samochodzie (T-box bez zasięgu lub wyczerpany pakiet danych). Token został zachowany — odczyty zostaną wysłane, gdy wróci połączenie.</string>
+    <string name="dset_abrp_test_no_soc">Samochód nie podał jeszcze poziomu naładowania. Spróbuj ponownie za kilka sekund.</string>
+</resources>

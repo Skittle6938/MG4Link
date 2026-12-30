@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trip_option">Nagrywaj przejazdy dla Maps</string>
+    <string name="trip_option_summary" formatted="false">Samodzielnie zapisuje każdą jazdę i zachowuje te, które pozwalają sprawdzić prognozę baterii w Maps: z prowadzeniem przez Maps do celu, co najmniej 10 km i 8 % zużycia baterii, bez ładowania po drodze. Bez lokalizacji i danych osobowych.</string>
+    <string name="trip_files">Zapisane przejazdy</string>
+    <string name="trip_files_summary">Zapisano: %1$d. Po skopiowaniu na pendrive USB są usuwane z samochodu.</string>
+    <string name="trip_copy">Kopiuj na USB</string>
+    <string name="trip_copied">Skopiowano przejazdy na pendrive USB: %1$d.</string>
+    <string name="trip_copy_failed">Nie znaleziono pendrive\'a USB lub kopiowanie nie powiodło się: przejazdy pozostały w samochodzie.</string>
+</resources>

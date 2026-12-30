@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_clarity">Wyraźność głosu</string>
+    <string name="dset_voice_clarity_summary">Filtr dla komunikatów i asystenta: usuwa niskie dudnienie i uwydatnia spółgłoski. Od następnego komunikatu.</string>
+    <string name="dset_voice_headroom">Zapas głośności głosu</string>
+    <string name="dset_voice_headroom_summary">Nieco ścisza komunikaty, aby przetwarzanie dźwięku w samochodzie nie przesterowywało; podnieś głośność nawigacji w samochodzie, aby to wyrównać.</string>
+</resources>

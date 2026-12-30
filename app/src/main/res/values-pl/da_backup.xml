@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section">Kopia zapasowa</string>
+    <string name="backup_save">Utwórz kopię konfiguracji</string>
+    <string name="backup_save_summary">Ustawienia, ustawienia poszczególnych telefonów oraz dane nauczone przez MG4Link o samochodzie w jednym pliku na pendrivie — aby wszystko przywrócić po odinstalowaniu lub resecie.</string>
+    <string name="backup_save_button">Utwórz kopię</string>
+    <string name="backup_restore">Przywróć kopię zapasową</string>
+    <string name="backup_restore_summary">Przywraca konfigurację zapisaną w pliku na pendrivie. Możesz wybrać, co chcesz przywrócić.</string>
+    <string name="backup_restore_button">Przywróć</string>
+    <string name="backup_no_stick">Nie znaleziono pendrive\'a: podłącz go do samochodu.</string>
+    <string name="backup_save_failed">Nie udało się zapisać kopii zapasowej na pendrivie.</string>
+    <string name="backup_saved_title">Kopia zapasowa zapisana</string>
+    <string name="backup_saved">Plik %1$s na pendrivie.\n\nZawiera również znane telefony oraz, jeśli jest zapisany, token ABRP: zachowaj ten pendrive dla siebie.</string>
+    <string name="backup_none">Brak kopii zapasowej MG4Link na pendrivie (pliki mg4link_backup_….json w katalogu głównym).</string>
+    <string name="backup_pick">Wybierz kopię zapasową</string>
+    <string name="backup_item">%1$s · MG4Link %2$s</string>
+    <string name="backup_restore_title">Przywróć kopię zapasową</string>
+    <string name="backup_restore_message">Kopia z dnia %1$s, utworzona w MG4Link %2$s. Zaznaczone elementy zastąpią obecne dane w MG4Link.</string>
+    <string name="backup_part_settings">Ustawienia i telefony</string>
+    <string name="backup_part_settings_detail">Wszystkie ustawienia · telefony z własnymi ustawieniami: %1$d</string>
+    <string name="backup_part_learned">Dane nauczone przez MG4Link o samochodzie</string>
+    <string name="backup_part_learned_detail">Przejazdy nauczone dla Map: %1$d · dla innych aplikacji: %2$d · pomiary baterii: %3$d</string>
+    <string name="backup_restored">Konfiguracja przywrócona</string>
+    <string name="backup_restore_failed">Nie można odczytać tego pliku: to nie jest kopia zapasowa MG4Link albo plik jest uszkodzony.</string>
+    <string name="backup_restore_partly">Konfiguracja przywrócona tylko częściowo: samochód nie mógł zapisać wszystkich danych. Spróbuj ponownie.</string>
+    <string name="backup_newer">Ta kopia zapasowa została utworzona w nowszej wersji MG4Link: najpierw zaktualizuj MG4Link.</string>
+</resources>

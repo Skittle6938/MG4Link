@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_extra_map">Dodatkowa mapa</string>
+    <string name="dset_extra_map_summary">Druga, mniejsza mapa Android Auto zawierająca tylko mapę i wskazówki nawigacji, dla zestawu wskaźników lub innej aplikacji. Od następnego połączenia.</string>
+    <string name="dset_map_target">Gdzie ją wyświetlać</string>
+    <string name="dset_map_target_summary">Zestaw wskaźników: na stronie nawigacji zestawu wskaźników. Inna aplikacja: w kafelku innej aplikacji, na przykład MG4Dash.</string>
+    <string name="dset_map_target_cluster">Zestaw wskaźników</string>
+    <string name="dset_map_target_dash">Inna aplikacja</string>
+    <string name="dset_map_theme">Motyw dodatkowej mapy</string>
+    <string name="dset_map_theme_summary">Auto dostosowuje się do trybu nocnego Android Auto bez ponownego łączenia. Waze zawsze wyświetla tę mapę w trybie ciemnym.</string>
+    <string name="dset_map_theme_auto">Auto</string>
+    <string name="dset_map_theme_light">Jasny</string>
+    <string name="dset_map_theme_dark">Ciemny</string>
+    <string name="dset_cluster_map_size">Rozmiar dodatkowej mapy</string>
+    <string name="dset_cluster_map_size_summary">Niższa wartość: mniejsze panele i tekst, więcej mapy na ekranie. 120 i 160 dpi są najostrzejsze. Ustawiane osobno dla zestawu wskaźników i dla innej aplikacji. Od następnego połączenia.</string>
+    <string name="dset_cluster_arrival">Bateria po dotarciu</string>
+    <string name="dset_cluster_arrival_summary">Dodaje na dodatkowej mapie przewidywany poziom baterii na następnym przystanku: prognozę Google Maps, gdy Mapy ją wysłały, albo własne oszacowanie MG4Link skorygowane przez uczenie dla innych aplikacji.</string>
+    <string name="dset_cluster_guidance">Zaawansowane wskazówki na zestawie wskaźników</string>
+    <string name="dset_cluster_guidance_summary">Zamiast strzałek samochodu: następny manewr, następny postój na ładowanie z Map wraz z poziomami baterii i czasami oraz cel podróży. Nie działa z dodatkową mapą na zestawie wskaźników.</string>
+    <string name="cluster_guidance_destination">Cel</string>
+    <string name="cluster_guidance_charge">ładowanie %s</string>
+    <plurals name="cluster_guidance_more_stops">
+        <item quantity="one">jeszcze %d przystanek</item>
+        <item quantity="few">jeszcze %d przystanki</item>
+        <item quantity="many">jeszcze %d przystanków</item>
+        <item quantity="other">jeszcze %d przystanku</item>
+    </plurals>
+    <string name="dset_cluster_edge_fade">Przenikające krawędzie na zestawie wskaźników</string>
+    <string name="dset_cluster_edge_fade_summary">Dodatkowa mapa i zaawansowane wskazówki płynnie zanikają w tle zestawu wskaźników. Wyłączone: ostra krawędź z zaokrąglonymi rogami, jak na głównej mapie.</string>
+    <string name="dset_navigation_empty">Na tym samochodzie nie jest dostępna mapa na zestawie wskaźników ani aplikacja z kafelkiem launchera. Uczenie zużycia dla innych aplikacji pojawi się tutaj, gdy włączone są Opcje zaawansowane i Zasięg w Google Maps.</string>
+</resources>

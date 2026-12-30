@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_google_voice">Głos Google</string>
+    <string name="dset_google_voice_install">Zainstaluj</string>
+    <string name="dset_google_voice_installed">Zainstalowano</string>
+    <string name="dset_google_voice_no_store">Aptoide nie jest zainstalowane w samochodzie.</string>
+    <string name="dset_assistant_voice">Głos dla poleceń aplikacji</string>
+    <string name="dset_assistant_voice_summary">Wybierz silnik, który wypowiada polecenia wysyłane przez aplikacje takie jak MG4Dash do asystenta w telefonie.</string>
+    <string name="dset_google_voice_recommended">Głos Google (zalecane)</string>
+    <string name="dset_google_voice_options">Zainstaluj z Aptoide lub innego zgodnego sklepu. Istniejąca instalacja również działa.</string>
+    <string name="dset_pico_voice_summary">Opcjonalny silnik z GitHuba. Asystent może błędnie rozpoznać niektóre cele podróży.</string>
+    <string name="dset_pico_voice_downloading">Pobieranie Pico TTS…</string>
+    <string name="dset_pico_voice_installed">Zainstalowano Pico TTS.</string>
+    <string name="dset_pico_voice_failed">Nie udało się zainstalować Pico TTS. Możesz zainstalować jego plik APK z wydań MG4Link na GitHubie za pomocą pendrive\'a.</string>
+    <string name="dset_section_app_voice">Polecenia głosowe aplikacji</string>
+    <string name="dset_app_voice_note">Tylko dla aplikacji, które sterują asystentem telefonu głosem, na przykład MG4Dash wysyłający cel podróży do Google Maps. Większość kierowców nie potrzebuje tej opcji ani instalowania tych głosów.</string>
+    <string name="dset_app_voice_off">Wyłączone</string>
+</resources>

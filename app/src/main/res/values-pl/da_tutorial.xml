@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tuto_step">Krok %1$d z %2$d</string>
+    <string name="tuto_skip">Pomiń</string>
+    <string name="tuto_back">Wstecz</string>
+    <string name="tuto_next">Dalej</string>
+    <string name="tuto_done">Zaczynamy</string>
+    <string name="tuto_welcome_title">Witamy w MG4Link</string>
+    <string name="tuto_welcome_text">Bezprzewodowe Android Auto na ekranie Twojego MG4. Po sparowaniu telefonu z samochodem przez Bluetooth łączy się on z hotspotem Wi-Fi samochodu, a Android Auto uruchamia się samo.\n\nKolejne kroki pokazują cztery gesty działające nad Android Auto.</string>
+    <string name="tuto_menu_title">Dwa palce od lewej krawędzi</string>
+    <string name="tuto_menu_text">Przyłóż dwa palce blisko lewej krawędzi ekranu i przesuń je w prawo. Otworzy się menu z dwoma dużymi przyciskami: Rozłącz i Ustawienia.\n\nStuknij gdziekolwiek indziej, aby je zamknąć.</string>
+    <string name="tuto_fullscreen_title">Dwa palce od prawej krawędzi</string>
+    <string name="tuto_fullscreen_text">Przyłóż dwa palce blisko prawej krawędzi i przesuń je w lewo, aby pokazać lub ukryć paski samochodu i używać całego ekranu.</string>
+    <string name="tuto_side_home_title">Jeden palec z dowolnej strony</string>
+    <string name="tuto_side_home_text">Przesuń jeden palec od lewej lub prawej krawędzi ku środkowi, aby wrócić do ekranu głównego samochodu. Android Auto pozostaje połączony.</string>
+    <string name="tuto_home_title">Trzy palce w dół</string>
+    <string name="tuto_home_text">Przesuń trzy palce w dół ekranu, aby rozłączyć Android Auto i wrócić do ekranu głównego MG4Link.</string>
+    <string name="tuto_tips_title">Warto wiedzieć</string>
+    <string name="tuto_tips_text">• Google Maps staje się planerem trasy: otrzymuje poziom baterii, zużycie i moc ładowania Twojego MG4 oraz wybiera postoje na ładowanie.\n• Ustawienia → Samochód: wersja MG4, pojemność i stan zdrowia baterii, wykrywane automatycznie i regulowane ręcznie.\n• Automatyczne podgrzewanie baterii przed ładowarką zaplanowaną przez Maps. Domyślnie wyłączone — włącz w Ustawienia → Google Maps.\n• MG4Link instaluje się jako aktualizacja fabrycznego Android Auto samochodu (AllGo). Aby do niego wrócić: Ustawienia → O aplikacji → Wróć, a następnie zrestartuj ekran, przytrzymując przycisk Home przez 20 s.\n• Ustawienia → O aplikacji: pokaż ten samouczek ponownie.</string>
+    <string name="tuto_settings_title">Samouczek</string>
+    <string name="tuto_settings_summary">Gesty nad Android Auto i przydatne ustawienia w kilku krokach.</string>
+    <string name="tuto_settings_button">Pokaż</string>
+</resources>

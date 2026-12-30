@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="da_firmware_incompatible_update" formatted="true">Oprogramowanie Twojego samochodu (%1$s) nie obsługuje bezprzewodowego Android Auto: jego moduł Bluetooth zezwala tylko na jedno połączenie aplikacji naraz. MG4Link nie może tego obejść. Poproś dealera o aktualizację do wersji %2$s lub nowszej.</string>
+    <string name="da_firmware_incompatible" formatted="true">Oprogramowanie Twojego samochodu (%1$s) nie obsługuje bezprzewodowego Android Auto: jego moduł Bluetooth zezwala tylko na jedno połączenie aplikacji naraz. MG4Link nie może tego obejść. Zapytaj dealera, czy dostępne jest nowsze oprogramowanie.</string>
+</resources>

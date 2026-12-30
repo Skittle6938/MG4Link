@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_night_sun">Słońce</string>
+    <string name="dset_night_summary_modes">Ciemne kolory w Android Auto. Jak samochód: ciemny przy włączonych światłach i w nocy. Słońce: ciemny od zachodu do wschodu słońca. Dzień i Noc: zawsze jasny lub zawsze ciemny.</string>
+</resources>

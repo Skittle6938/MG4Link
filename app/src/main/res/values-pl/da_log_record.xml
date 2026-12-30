@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_log_record">Zapisuj logi</string>
+    <string name="dset_log_record_summary">Domyślnie włączone w wersjach beta, aby móc dołączyć log do zgłoszenia na GitHubie w razie problemu. Mały rozmiar, bez nazw ani celów podróży. Wyłącz, aby nic nie zapisywać.</string>
+</resources>

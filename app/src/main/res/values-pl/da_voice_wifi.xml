@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_voice_enhance">Wysokie tony głosu</string>
+    <string name="dset_voice_enhance_summary">Odtwarza wysokie tony obcinane przez telefon: lekki lub mocny wzmacniacz albo sieć neuronowa (Opus). Od następnego komunikatu.</string>
+    <string name="dset_voice_enhance_standard">Wyłączone</string>
+    <string name="dset_voice_enhance_light">Lekkie</string>
+    <string name="dset_voice_enhance_strong">Mocne</string>
+    <string name="dset_voice_enhance_neural">Neuronowe</string>
+    <string name="dset_voice_experimental">Wyraźność i wysokie tony głosu są eksperymentalne: napisz nam na GitHubie, które ustawienie brzmi najlepiej.</string>
+    <string name="dset_wifi_channel">Kanał Wi-Fi</string>
+    <string name="dset_wifi_channel_summary">Kanał punktu dostępowego samochodu. Auto wybiera najmniej zajęty kanał podczas uruchamiania punktu dostępowego, nigdy w trakcie połączenia.</string>
+    <string name="dset_wifi_channel_auto">Auto</string>
+</resources>

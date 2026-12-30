@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dset_phone_profiles">Ustawienia dla każdego telefonu</string>
+    <string name="dset_phone_profiles_summary">Każdy telefon zachowuje własne ustawienia ekranu, marginesy ładowania, dodatkową mapę, bezprzewodowe Android Auto oraz uruchamianie z samochodem: wybierz telefon na górze zakładek Połączenie, Wyświetlacz, Google Maps i Nawigacja. Dźwięk i Wi-Fi samochodu pozostają wspólne.</string>
+    <string name="dset_settings_of">Ustawienia telefonu</string>
+    <string name="dset_settings_of_connection_summary">Sekcja Połączenie należy do wybranego tutaj telefonu. Reszta tej strony jest taka sama dla każdego telefonu.</string>
+    <string name="dset_settings_of_display_summary">Cała ta strona należy do wybranego tutaj telefonu i wraca po jego połączeniu.</string>
+    <string name="dset_other_phones">Inne telefony</string>
+    <string name="dset_other_phones_summary">Inne telefony to te, które nie mają jeszcze własnych ustawień: telefon łączący się po raz pierwszy startuje z tych ustawień.</string>
+    <string name="dset_phone_connected">%1$s (połączony)</string>
+    <string name="dset_phone_unnamed">Telefon bez nazwy</string>
+    <string name="dset_take_screen">Pokaż Android Auto po połączeniu</string>
+    <string name="dhome_phones_usb_only">Te telefony są ustawione tylko na USB: Ustawienia, Połączenie.</string>
+    <string name="dset_take_screen_summary">Nie: Android Auto łączy się w tle, bez przejmowania ekranu, i pojawia się jako źródło Android Auto w innych launcherach. Tak: przejmuje ekran.</string>
+    <string name="dset_settings_of_maps_summary">Marginesy ładowania należą do wybranego tutaj telefonu i wracają po jego połączeniu. Reszta tej strony jest taka sama dla każdego telefonu.</string>
+    <string name="dset_settings_of_navigation_summary">Dodatkowa mapa i ustawienia licznika należą do wybranego tutaj telefonu i wracają po jego połączeniu. Reszta tej strony jest taka sama dla każdego telefonu.</string>
+</resources>
