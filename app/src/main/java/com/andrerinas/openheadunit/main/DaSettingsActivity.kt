@@ -1167,15 +1167,63 @@ class DaSettingsActivity : BaseActivity() {
             .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
     }
 
-    /** What the learning found, without personal data, to post on GitHub: shown, as a QR code, to copy. */
+    /** What the learning found, without personal data, saved as a .txt file on the USB stick (or Download/). */
     private fun showLearningExport() {
-        val export = runCatching { com.andrerinas.openheadunit.vehicle.ConsumptionExport.collect(this) }
-            .onFailure { AppLog.w("MG4Link consumption learning export failed: ${it.message}") }.getOrNull() ?: return
-        com.andrerinas.openheadunit.utils.CompatibilityReport.dialog(this, export.toString(1), R.string.learn_share,
-            export.toString(), R.string.learn_share_copied, qrDp = com.andrerinas.openheadunit.vehicle.ConsumptionExport.QR_DP).apply {
-            showFullScreen(this)
-            largeTitle(this)
-        }
+        val appCtx = applicationContext
+        Thread({
+            val export = runCatching { com.andrerinas.openheadunit.vehicle.ConsumptionExport.collect(appCtx) }
+                .onFailure { AppLog.w("MG4Link consumption learning export failed: ${it.message}") }
+                .getOrNull()
+            if (export == null) {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this, R.string.learn_export_failed, Toast.LENGTH_LONG).show()
+                    }
+                }
+                return@Thread
+            }
+            val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HHmmss", java.util.Locale.US).format(java.util.Date())
+            val fileName = "MG4Link_coefficients_$stamp.txt"
+            val text = export.toString(2) + "\n"
+            val onStick = com.andrerinas.openheadunit.utils.UsbStickExport.writeToStick(appCtx, fileName, text)
+            val fallbackFile = if (onStick == null) {
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    if (!dir.isDirectory) dir.mkdirs()
+                    File(dir, fileName).also {
+                        it.writeText(text, Charsets.UTF_8)
+                    }
+                }.onFailure { AppLog.w("MG4Link consumption learning local export failed: ${it.message}") }.getOrNull()
+            } else null
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                when {
+                    onStick != null -> {
+                        val root = com.andrerinas.openheadunit.utils.UsbStickExport.stickRoots(this)
+                            .firstOrNull { onStick.absolutePath.startsWith(it.absolutePath + File.separator) }
+                        val shown = root?.let { onStick.absolutePath.removePrefix(it.absolutePath).trimStart('/', '\\') }
+                            ?: onStick.name
+                        MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+                            .setTitle(R.string.learn_export_saved_title)
+                            .setMessage(getString(R.string.learn_export_saved_usb, shown))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .showLarge()
+                            .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
+                    }
+                    fallbackFile != null -> {
+                        MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
+                            .setTitle(R.string.learn_export_saved_title)
+                            .setMessage(getString(R.string.learn_export_saved_local, fallbackFile.absolutePath))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .showLarge()
+                            .apply { findViewById<TextView>(android.R.id.message)?.textSize = 22f }
+                    }
+                    else -> Toast.makeText(this, R.string.learn_export_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }, "DaSettings-ExportLearning").start()
     }
 
     private fun learningNames() = listOf(R.string.learn_rolling, R.string.learn_cold, R.string.learn_air,

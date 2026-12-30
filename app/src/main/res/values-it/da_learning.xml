@@ -58,6 +58,10 @@
     <string name="learn_share">Condividi l’apprendimento</string>
     <string name="learn_export">Esporta</string>
     <string name="learn_share_copied">Dati di apprendimento copiati</string>
+    <string name="learn_export_saved_title">Coefficienti esportati</string>
+    <string name="learn_export_saved_usb">Salvato in %1$s sulla chiavetta USB.</string>
+    <string name="learn_export_saved_local">Nessuna chiavetta USB trovata. Salvato in %1$s.</string>
+    <string name="learn_export_failed">Impossibile esportare i coefficienti.</string>
     <string name="learn_out_no_power">scartato: potenza della batteria non letta</string>
     <string name="learn_out_other_version">scartato: letta un\'altra versione della MG4</string>
     <string name="learn_note_unreadable">file di apprendimento illeggibile: ripartito da zero</string>

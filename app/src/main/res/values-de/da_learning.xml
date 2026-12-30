@@ -58,6 +58,10 @@
     <string name="learn_share">Lerndaten teilen</string>
     <string name="learn_export">Exportieren</string>
     <string name="learn_share_copied">Lerndaten kopiert</string>
+    <string name="learn_export_saved_title">Koeffizienten exportiert</string>
+    <string name="learn_export_saved_usb">Auf dem USB-Stick unter %1$s gespeichert.</string>
+    <string name="learn_export_saved_local">Kein USB-Stick gefunden. Gespeichert unter %1$s.</string>
+    <string name="learn_export_failed">Die Koeffizienten konnten nicht exportiert werden.</string>
     <string name="learn_out_no_power">verworfen: Akkuleistung nicht gelesen</string>
     <string name="learn_out_other_version">verworfen: andere MG4-Version erkannt</string>
     <string name="learn_note_unreadable">Lerndatei unlesbar: neu begonnen</string>

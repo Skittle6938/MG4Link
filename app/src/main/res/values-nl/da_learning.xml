@@ -58,6 +58,10 @@
     <string name="learn_share">Leergegevens delen</string>
     <string name="learn_export">Exporteren</string>
     <string name="learn_share_copied">Leergegevens gekopieerd</string>
+    <string name="learn_export_saved_title">Coëfficiënten geëxporteerd</string>
+    <string name="learn_export_saved_usb">Opgeslagen als %1$s op de USB-stick.</string>
+    <string name="learn_export_saved_local">Geen USB-stick gevonden. Opgeslagen als %1$s.</string>
+    <string name="learn_export_failed">Kan de coëfficiënten niet exporteren.</string>
     <string name="learn_out_no_power">weggelaten: accuvermogen niet gelezen</string>
     <string name="learn_out_other_version">weggelaten: andere MG4-versie gelezen</string>
     <string name="learn_note_unreadable">leerbestand onleesbaar: opnieuw begonnen</string>

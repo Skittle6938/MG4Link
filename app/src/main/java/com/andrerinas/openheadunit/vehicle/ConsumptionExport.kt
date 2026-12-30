@@ -154,7 +154,7 @@ object ConsumptionExport {
                 }
             })
         }
-        fit(this)
+        // Saved as a readable .txt file on USB / Download/, so keep every coefficient intact.
     }
 
     private fun stateName(state: ConsumptionLearner.State): String = when {

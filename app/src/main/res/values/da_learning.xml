@@ -58,6 +58,10 @@
     <string name="learn_share">Share the learning</string>
     <string name="learn_export">Export</string>
     <string name="learn_share_copied">Learning data copied</string>
+    <string name="learn_export_saved_title">Coefficients exported</string>
+    <string name="learn_export_saved_usb">Saved to %1$s on the USB stick.</string>
+    <string name="learn_export_saved_local">No USB stick found. Saved to %1$s.</string>
+    <string name="learn_export_failed">Could not export the coefficients.</string>
     <string name="learn_out_no_power">left out: battery power not read</string>
     <string name="learn_out_other_version">left out: another car version read</string>
     <string name="learn_note_unreadable">learning file unreadable: started again</string>

@@ -58,6 +58,10 @@
     <string name="learn_share">Öğrenimi paylaş</string>
     <string name="learn_export">Dışa aktar</string>
     <string name="learn_share_copied">Öğrenim verileri kopyalandı</string>
+    <string name="learn_export_saved_title">Katsayılar dışa aktarıldı</string>
+    <string name="learn_export_saved_usb">USB bellekte %1$s konumuna kaydedildi.</string>
+    <string name="learn_export_saved_local">USB bellek bulunamadı. %1$s konumuna kaydedildi.</string>
+    <string name="learn_export_failed">Katsayılar dışa aktarılamadı.</string>
     <string name="learn_out_no_power">elendi: batarya gücü okunamadı</string>
     <string name="learn_out_other_version">elendi: başka bir MG4 sürümü okundu</string>
     <string name="learn_note_unreadable">öğrenme dosyası okunamadı: baştan başlandı</string>

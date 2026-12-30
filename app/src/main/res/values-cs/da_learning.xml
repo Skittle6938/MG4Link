@@ -58,6 +58,10 @@
     <string name="learn_share">Sdílet učení</string>
     <string name="learn_export">Exportovat</string>
     <string name="learn_share_copied">Data učení zkopírována</string>
+    <string name="learn_export_saved_title">Koeficienty exportovány</string>
+    <string name="learn_export_saved_usb">Uloženo na USB klíčenku jako %1$s.</string>
+    <string name="learn_export_saved_local">USB klíčenka nenalezena. Uloženo do %1$s.</string>
+    <string name="learn_export_failed">Koeficienty se nepodařilo exportovat.</string>
     <string name="learn_out_no_power">vyřazeno: výkon baterie nenačten</string>
     <string name="learn_out_other_version">vyřazeno: načtena jiná verze MG4</string>
     <string name="learn_note_unreadable">soubor učení nečitelný: učení od začátku</string>

@@ -58,6 +58,10 @@
     <string name="learn_share">Partager l\'apprentissage</string>
     <string name="learn_export">Exporter</string>
     <string name="learn_share_copied">Données d\'apprentissage copiées</string>
+    <string name="learn_export_saved_title">Coefficients exportés</string>
+    <string name="learn_export_saved_usb">Fichier enregistré sur la clé USB : %1$s</string>
+    <string name="learn_export_saved_local">Aucune clé USB trouvée. Fichier enregistré ici : %1$s</string>
+    <string name="learn_export_failed">Impossible d\'exporter les coefficients.</string>
     <string name="learn_out_no_power">écarté : puissance de la batterie non lue</string>
     <string name="learn_out_other_version">écarté : autre version de la voiture lue</string>
     <string name="learn_note_unreadable">fichier d\'apprentissage illisible : recommencé</string>
