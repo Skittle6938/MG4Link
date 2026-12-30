@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.hud
 
 import android.os.Looper
+import android.os.SystemClock
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertEquals
@@ -44,6 +45,16 @@ class ClusterWakeTest {
         assertEquals(2, checks)
         loop.idleFor(1400, TimeUnit.MILLISECONDS)
         assertEquals(3, checks)
+    }
+
+    @Test fun `fresh guidance wakes the overlay after the previous route expires`() {
+        ClusterYield.request(true)
+        ClusterGuidance.update(state, SystemClock.elapsedRealtime() - ClusterGuidance.FRESH_MS - 1)
+        overlay.start()
+        loop.idle()
+        ClusterGuidance.update(state)
+        loop.idle()
+        assertEquals(2, checks)
     }
 
     @Test fun `stop cancels the queued wake and a restart listens again`() {
