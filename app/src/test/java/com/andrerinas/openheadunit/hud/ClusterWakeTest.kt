@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.hud
 
 import android.os.Looper
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +19,11 @@ class ClusterWakeTest {
     private val state = ClusterGuidanceCard.State(33, 2, 270, false, 450, "Exit", "Road", null, 210000, 7800, 31)
     private var checks = 0
     private val overlay = ClusterGuidanceOverlay(RuntimeEnvironment.getApplication()) { checks++; true }
+
+    @Before fun startWithoutGuidance() {
+        // Other navigation tests can publish a route into the same Robolectric sandbox.
+        ClusterGuidance.clear()
+    }
 
     @After fun cleanup() {
         overlay.close()
