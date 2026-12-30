@@ -1,3 +1,10 @@
+# MG4Link 2.3.3-beta3
+
+- **Auxiliary map display (#123):** removed the touchscreen declaration on the auxiliary map display so the search bar and home icon no longer appear on the MG4Dash map widget.
+- **Polish translation (#124):** added full Polish (`pl`) localisation.
+- **Consumption learning export:** saved as a readable `.txt` file on the USB stick (with fallback to `Download/`) instead of a QR code, keeping all coefficients intact.
+- **Album cover memory (#125):** reused the encoded album cover bytes across the cluster and media session decoders instead of copying them twice.
+
 # MG4Link 2.3.3-beta2
 
 - **App shortcuts for steering-wheel / MG4Control (#122):** fixed `shortcuts.xml` to target `com.allgo.app.androidauto` and a new headless `ShortcutActionActivity`, and added a `toggle_connection` shortcut alongside `connect_last`, `disconnect`, and `exit_app`.
