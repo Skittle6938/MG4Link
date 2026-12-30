@@ -1,3 +1,7 @@
+# MG4Link 2.3.3-beta2
+
+- **App shortcuts for steering-wheel / MG4Control (#122):** fixed `shortcuts.xml` to target `com.allgo.app.androidauto` and a new headless `ShortcutActionActivity`, and added a `toggle_connection` shortcut alongside `connect_last`, `disconnect`, and `exit_app`.
+
 # MG4Link 2.3.3-beta1
 
 - **Wireless music dropouts (#121):** re-buffers the configured music jitter buffer after a track-change/pause flush instead of collapsing it to ~0 ms, and debounces/deduplicates automatic playback-status flushes against steering-wheel skip flushes.
