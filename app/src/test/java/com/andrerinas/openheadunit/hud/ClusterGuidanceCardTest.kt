@@ -55,6 +55,13 @@ class ClusterGuidanceCardTest {
         }
     }
 
+    @Test fun `missing time at a hidden stop only hides later arrival clocks`() {
+        val stops = route.toMutableList().apply { this[1] = this[1].copy(legSeconds = null) }
+        val (rows, _) = ClusterGuidanceCard.rows(state(stops), 0L, clock, "Destination")
+        assertEquals("1 h 10 · 120 km · 1:10", rows.first().figures)
+        assertEquals("50 min · 87 km", rows.last().figures)
+    }
+
     @Test fun `without Maps' stops, the next stop from the guidance`() {
         val (rows, hidden) = ClusterGuidanceCard.rows(state(null), 0L, clock, "Destination")
         assertEquals(1, rows.size)
