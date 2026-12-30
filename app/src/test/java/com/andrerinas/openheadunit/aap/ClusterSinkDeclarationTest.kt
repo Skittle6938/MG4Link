@@ -187,7 +187,7 @@ class ClusterSinkDeclarationTest {
             listOf(35, 50, 65, 75, 85, 100, 125, 150).map { ClusterSinkProbe.densityOfPercent(it) })
     }
 
-    @Test fun `forTile declares DISPLAY_TYPE_AUXILIARY, KEYCODE_NAVIGATION, multi-config and touchscreen`() {
+    @Test fun `forTile declares DISPLAY_TYPE_AUXILIARY, KEYCODE_NAVIGATION, multi-config without touchscreen`() {
         ClusterSinkProbe.resetAuxiliaryFallback()
         val services = mutableListOf<Control.Service>()
         val configs = ClusterGeometry.tileConfigs(1784, 410)
@@ -210,10 +210,7 @@ class ClusterSinkDeclarationTest {
 
         val inputService = WireFields.parseFrom(services.first { it.id == ClusterSinkProbe.INPUT_CHANNEL }.toByteArray())
         val input = WireFields.parseFrom(inputService.getField(4).lengthDelimitedList.single())
-        assertTrue(input.hasField(2)) // touchscreen declared for AUXILIARY
-        val touch = WireFields.parseFrom(input.getField(2).lengthDelimitedList.single())
-        assertEquals(1784L, touch.getField(1).varintList.single())
-        assertEquals(410L, touch.getField(2).varintList.single())
+        assertFalse(input.hasField(2)) // no touchscreen declared for non-interactive AUXILIARY tile
     }
 
     @Test fun `liveUiConfig omits ui_theme for automatic or protocol under 4_3 and preserves forced themes on 4_3+`() {

@@ -321,14 +321,6 @@ object ClusterSinkProbe {
         services.add(Control.Service.newBuilder().setId(CHANNEL).setMediaSinkService(sink).build())
         val input = Control.Service.InputSourceService.newBuilder().apply {
             CLUSTER_KEYCODES.forEach { addKeycodesSupported(it) }
-            if (useAuxiliary) {
-                setTouchscreen(
-                    Control.Service.InputSourceService.TouchConfig.newBuilder()
-                        .setWidth(primary.contentWidth)
-                        .setHeight(primary.contentHeight)
-                        .build()
-                )
-            }
             setDisplayId(DISPLAY_ID)
         }.build()
         services.add(Control.Service.newBuilder().setId(INPUT_CHANNEL).setInputSourceService(input).build())
