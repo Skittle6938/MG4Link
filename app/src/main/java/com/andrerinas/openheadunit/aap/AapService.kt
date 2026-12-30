@@ -447,12 +447,13 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData) {
         if (isDestroying) return
         lastAaMediaMetadata = meta
-        clusterMedia.onMetadata(meta.song, meta.album, meta.artist,
-            if (meta.hasAlbumArt() && !meta.albumArt.isEmpty) meta.albumArt.toByteArray() else null,
+        // Both decoders only read the encoded bytes. Keep their sampling policies independent.
+        val cover = if (meta.hasAlbumArt() && !meta.albumArt.isEmpty) meta.albumArt.toByteArray() else null
+        clusterMedia.onMetadata(meta.song, meta.album, meta.artist, cover,
             if (meta.hasDurationSeconds()) meta.durationSeconds.toLong() and 0xFFFFFFFFL else 0L)
         // Avoid showing a previous track's art with new title/artist until decode finishes.
         cachedAaAlbumArtBitmap = null
-        scheduleApplyAaMediaMetadata(meta)
+        scheduleApplyAaMediaMetadata(meta, cover)
     }
 
     /** See [MusicAudioRecovery]: once per session, a pause then play when the music plays on the phone (#36). */
@@ -529,10 +530,9 @@ class AapService : Service(), UsbReceiver.Listener {
         )
     }
 
-    private fun scheduleApplyAaMediaMetadata(meta: MediaPlayback.MediaMetaData) {
+    private fun scheduleApplyAaMediaMetadata(meta: MediaPlayback.MediaMetaData, bytes: ByteArray?) {
         mediaMetadataDecodeJob?.cancel()
         mediaMetadataDecodeJob = serviceScope.launch(Dispatchers.Default) {
-            val bytes = if (meta.hasAlbumArt() && !meta.albumArt.isEmpty) meta.albumArt.toByteArray() else null
             val bitmap = bytes?.let { decodeAlbumArt(it) }
             if (!isActive) return@launch
             withContext(Dispatchers.Main) {
