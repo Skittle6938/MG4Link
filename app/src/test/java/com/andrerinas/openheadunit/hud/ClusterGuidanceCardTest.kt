@@ -44,6 +44,17 @@ class ClusterGuidanceCardTest {
         assertEquals(31, rows[1].arrivalPercent)
     }
 
+    @Test fun `unknown travel or charging time prevents a misleading downstream clock`() {
+        val first = route.first()
+        for (incomplete in listOf(first.copy(legSeconds = null),
+                first.copy(charge = first.charge!!.copy(chargeSeconds = null)))) {
+            val (rows, _) = ClusterGuidanceCard.rows(state(listOf(incomplete, route.last())), 0L, clock, "Destination")
+            assertEquals("50 min · 87 km", rows.last().figures)
+            assertEquals(31, rows.last().arrivalPercent)
+            if (incomplete.legSeconds != null) assertTrue(rows.first().figures.endsWith("1:10"))
+        }
+    }
+
     @Test fun `without Maps' stops, the next stop from the guidance`() {
         val (rows, hidden) = ClusterGuidanceCard.rows(state(null), 0L, clock, "Destination")
         assertEquals(1, rows.size)
