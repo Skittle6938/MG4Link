@@ -25,9 +25,15 @@ internal object ClusterGuidance {
     @Volatile var atMs = 0L
         private set
 
+    private val listeners = java.util.concurrent.CopyOnWriteArraySet<Runnable>()
+    fun listen(listener: Runnable) { listeners.add(listener) }
+    fun forget(listener: Runnable) { listeners.remove(listener) }
+
     fun update(state: ClusterGuidanceCard.State, nowMs: Long = SystemClock.elapsedRealtime()) {
+        val first = current(nowMs) == null
         this.state = state
         atMs = nowMs
+        if (first) listeners.forEach { it.run() }
     }
 
     fun clear() { state = null }
@@ -71,21 +77,34 @@ internal class ClusterGuidanceOverlay(context: Context, private val enabled: () 
     private var drawGeneration = 0
     private var running = false
 
+    // Only interrupt the idle wait. Keep the existing visibility checks and active poll rate.
+    private val wake = Runnable {
+        if (running && !pollAcquired && ClusterGuidance.current() != null) {
+            main.removeCallbacks(tick)
+            tick.run()
+        }
+    }
+    private val firstGuidance = Runnable { main.post(wake) }
+
     fun start() = main.post {
         if (running) return@post
         running = true
+        ClusterGuidance.listen(firstGuidance)
         tick.run()
     }
 
     fun stop() = main.post {
         running = false
+        ClusterGuidance.forget(firstGuidance)
         main.removeCallbacks(tick)
+        main.removeCallbacks(wake)
         hide()
         releasePoll()
     }
 
     fun close() = main.post {
         running = false
+        ClusterGuidance.forget(firstGuidance)
         main.removeCallbacksAndMessages(null)
         hide()
         releasePoll()
