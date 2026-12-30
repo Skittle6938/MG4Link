@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat;
 
 import com.andrerinas.openheadunit.App;
 import com.andrerinas.openheadunit.aap.AapService;
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence;
 import com.andrerinas.openheadunit.aap.protocol.proto.Control;
 import com.andrerinas.openheadunit.connection.CommManager;
 import com.andrerinas.openheadunit.main.MainActivity;
@@ -37,6 +38,7 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
     private static final long UPDATE_FROM_SCREEN_MS = 10 * 60_000L;
     static final String ACTION_FINISH_UPDATE = "com.andrerinas.openheadunit.OTA_FINISH_UPDATE";
     private static final String KEY_RESTART_PENDING = "restartPending";
+    private static final String KEY_DEFER_RUI_RESTART = "deferRuiRestart";
     /** Leaves time for the bye-bye and the install result's message before the old process ends. */
     static final long END_OLD_PROCESS_MS = 1_500L;
     private static final long CLOSE_SESSION_MS = 1_200L;
@@ -51,6 +53,12 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
     }
 
     static SessionCloser closeSession = OtaPackageReplacedReceiver::closeSession;
+
+    interface RuiKiller {
+        void kill(Context context);
+    }
+
+    static RuiKiller killRui = OtaPackageReplacedReceiver::killRuiProcess;
 
     /**
      * Closes Android Auto with a clean bye-bye before this process ends (#115): without it, a phone
@@ -114,9 +122,37 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
      * it again, and it binds to this new DiAuto at once.
      */
     private static void restartRui(Context context) {
+        if (CarPlayCoexistence.isActive(context)) {
+            context.getSharedPreferences(PREFS_NAME, 0).edit()
+                    .putBoolean(KEY_DEFER_RUI_RESTART, true).apply();
+            Log.i(TAG, "CarPlay is active — deferring com.allgo.rui restart until CarPlay ends");
+            return;
+        }
+        context.getSharedPreferences(PREFS_NAME, 0).edit()
+                .remove(KEY_DEFER_RUI_RESTART).apply();
+        killRui.kill(context);
+    }
+
+    /**
+     * Completes a deferred `com.allgo.rui` restart once OEM CarPlay has ended, so the stock
+     * Android Auto launcher tile and media card rebind without waiting for a car reboot.
+     */
+    public static void restartRuiIfDeferred(Context context) {
+        if (CarPlayCoexistence.isActive(context)) return;
+        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, 0);
+        if (!prefs.getBoolean(KEY_DEFER_RUI_RESTART, false)) return;
+        prefs.edit().remove(KEY_DEFER_RUI_RESTART).apply();
+        Log.i(TAG, "CarPlay ended — restarting com.allgo.rui to finish deferred OTA rebind");
+        killRui.kill(context);
+    }
+
+    private static void killRuiProcess(Context context) {
         try {
             android.app.ActivityManager am = context.getSystemService(android.app.ActivityManager.class);
-            for (android.app.ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses()) {
+            if (am == null) return;
+            java.util.List<android.app.ActivityManager.RunningAppProcessInfo> procs = am.getRunningAppProcesses();
+            if (procs == null) return;
+            for (android.app.ActivityManager.RunningAppProcessInfo p : procs) {
                 if ("com.allgo.rui".equals(p.processName)) {
                     android.os.Process.killProcess(p.pid);
                     Log.i(TAG, "rui restarted after the update");
@@ -155,12 +191,16 @@ public final class OtaPackageReplacedReceiver extends BroadcastReceiver {
         long at = context.getSharedPreferences(PREFS_NAME, 0).getLong(KEY_UPDATE_FROM_SCREEN, 0L);
         clearUpdateFromScreen(context);
         if (at > 0L && System.currentTimeMillis() - at < UPDATE_FROM_SCREEN_MS) {
-            try {
-                context.startActivity(new Intent(context, MainActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                Log.i(TAG, "screen reopened after the update");
-            } catch (Throwable t) {
-                Log.w(TAG, "screen reopen failed: " + t.getMessage());
+            if (CarPlayCoexistence.isActive(context)) {
+                Log.i(TAG, "CarPlay is active — not reopening MG4Link screen over it after OTA");
+            } else {
+                try {
+                    context.startActivity(new Intent(context, MainActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    Log.i(TAG, "screen reopened after the update");
+                } catch (Throwable t) {
+                    Log.w(TAG, "screen reopen failed: " + t.getMessage());
+                }
             }
         }
     }

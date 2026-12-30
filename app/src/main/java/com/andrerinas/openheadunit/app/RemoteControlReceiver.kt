@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.KeyEvent
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.utils.AppLog
 
@@ -58,8 +59,11 @@ class RemoteControlReceiver : BroadcastReceiver() {
             }
 
             val commManager = App.provide(context).commManager
-            if (commManager.connectionState.value !is CommManager.ConnectionState.TransportStarted) {
-                AppLog.i("RemoteControlReceiver: Transport not started, skipping command execution")
+            val carSource = CarPlayCoexistence.currentMediaKeySource(context)
+            if (commManager.connectionState.value !is CommManager.ConnectionState.TransportStarted ||
+                !CarPlayCoexistence.shouldHandleExternalKey(commManager.isConnected, carSource)
+            ) {
+                AppLog.i("RemoteControlReceiver: Skipping command execution (state=${commManager.connectionState.value}, source=$carSource)")
                 return
             }
 

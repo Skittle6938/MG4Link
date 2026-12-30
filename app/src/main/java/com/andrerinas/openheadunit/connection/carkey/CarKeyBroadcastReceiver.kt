@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AllgoMediaKeys
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence
 import com.andrerinas.openheadunit.utils.AppLog
 import com.evsuite.hardware.PhysicalButtonEventDecoder
 import com.evsuite.hardware.saic.SaicCarAudioSource
@@ -57,10 +58,8 @@ class CarKeyBroadcastReceiver : BroadcastReceiver(), CarKeyReceiver {
             source != null && source > 0 && source != SaicCarAudioSource.SRC_ANDROID_AUTO
 
         /** Another source is playing, with Android Auto connected alongside it for navigation for example. */
-        private fun otherSourceIsCurrent(context: Context): Boolean {
-            val am = SaicCarAudioSource.audioManager(context) ?: return false
-            return isOtherSource(SaicCarAudioSource.readCurrentSourceType(am) ?: SaicCarAudioSource.readLastSource(am))
-        }
+        private fun otherSourceIsCurrent(context: Context): Boolean =
+            isOtherSource(CarPlayCoexistence.currentMediaKeySource(context))
 
         val ACTIONS = arrayOf(
             "android.intent.action.MEDIA_BUTTON",
@@ -128,9 +127,10 @@ class CarKeyBroadcastReceiver : BroadcastReceiver(), CarKeyReceiver {
             intent.extras?.let { putExtras(it) }
         })
 
-        // Try to abort broadcast to prevent other apps (like built-in radio) from reacting, except
-        // for a wheel key while another source plays: that key is the radio's.
-        if (isOrderedBroadcast && !(action == ACTION_SAIC_HARDKEY && otherSourceIsCurrent(context))) {
+        // Try to abort broadcast to prevent other apps (like built-in radio or CarPlay) from
+        // reacting, except while another source currently owns playback: those keys belong to it.
+        val otherSource = otherSourceIsCurrent(context)
+        if (isOrderedBroadcast && !otherSource) {
             abortBroadcast()
         }
 
@@ -138,6 +138,10 @@ class CarKeyBroadcastReceiver : BroadcastReceiver(), CarKeyReceiver {
         if (action.endsWith("MEDIA_BUTTON") || action.endsWith("KEY_EVENT")
             || action == "com.tencent.qqmusiccar.action.MEDIA_BUTTON_INNER_ONKEY"
             || action == "cn.kuwo.kwmusicauto.action.MEDIA_BUTTON") {
+            if (otherSource) {
+                AppLog.d("CarKeyReceiver: $action left to the car's current source")
+                return
+            }
             val event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
             if (event != null) {
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {

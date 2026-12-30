@@ -11,8 +11,10 @@
             <action android:name="android.settings.WIFI_SETTINGS" />
         </intent>
         <package android:name="com.google.android.projection.gearhead" />
-        <!-- The car's own USB switch to Android Auto mode (#115). -->
+        <!-- The car's own USB switch to Android Auto mode (#115) and AllGo CarPlay stack. -->
         <package android:name="com.yfve.server.devicemanager" />
+        <package android:name="com.allgo.rui" />
+        <package android:name="com.allgo.carplay.service" />
         <!-- Speech engines, and Aptoide, where the Google voice is installed from (#71, #100). -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

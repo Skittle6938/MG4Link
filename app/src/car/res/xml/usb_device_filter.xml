@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+
+    <!-- Car flavor (MG4): match only Android Open Accessory (AOA) devices so attaching an iPhone
+         (0x05AC), USB stick, or internal modem never invokes UsbAttachedActivity or competes with
+         OEM AllGo CarPlay. Normal-mode Android phones are switched by DeviceManagerService
+         (CarUsbSwitch) and also monitored dynamically by AapService's UsbReceiver. -->
+    <usb-device vendor-id="6353" product-id="11520" />
+    <usb-device vendor-id="6353" product-id="11521" />
+
+</resources>

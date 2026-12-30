@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as AndroidSettings
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence
 
 /**
  * Lets a wireless Android Auto adapter (dongle) reach the phone before the car does (#64), as the
@@ -47,13 +48,43 @@ object DongleBluetoothGuard {
 
     fun isArmed(c: Context) = prefs(c).getBoolean("armed", false)
 
-    /** Paired phones plus the ones remembered earlier, so a release also covers an unpaired one. */
+    /**
+     * Paired non-Apple phones plus any non-Apple MACs remembered from an earlier arm.
+     * Any Apple MAC left in prefs by an earlier version is purged and restored immediately so
+     * paired iPhones stay untouched after an update.
+     */
     @SuppressLint("MissingPermission")
-    private fun devices(c: Context): Set<String> {
+    private fun devices(c: Context, includeNewBonded: Boolean = true): Set<String> {
         val p = prefs(c)
         val macs = p.getStringSet("macs", emptySet())!!.toMutableSet()
-        try { BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.forEach { d -> d.address?.let { macs += it } } } catch (_: Exception) {}
-        p.edit().putStringSet("macs", macs).apply()
+        if (includeNewBonded) {
+            val appleMacs = mutableSetOf<String>()
+            try {
+                BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.forEach { d ->
+                    val addr = d.address ?: return@forEach
+                    if (CarPlayCoexistence.isAppleBluetoothDevice(d)) {
+                        appleMacs += addr
+                    } else {
+                        macs += addr
+                    }
+                }
+            } catch (_: Exception) {}
+            val legacyApple = macs.filterTo(mutableSetOf()) { it in appleMacs }
+            if (legacyApple.isNotEmpty()) {
+                val cr = c.contentResolver
+                try {
+                    for (mac in legacyApple) for (k in KEYS) {
+                        val key = k + mac
+                        AndroidSettings.Global.putInt(cr, key, p.getInt("orig_$key", PRIORITY_UNDEFINED))
+                    }
+                } catch (ex: Exception) {
+                    AppLog.w("DongleBtGuard: could not restore legacy Apple BT priority: ${ex.message}")
+                }
+                macs -= legacyApple
+                AppLog.i("DongleBtGuard: released ${legacyApple.size} paired Apple device(s) from Bluetooth hold")
+            }
+            p.edit().putStringSet("macs", macs).apply()
+        }
         return macs
     }
 
@@ -84,7 +115,7 @@ object DongleBluetoothGuard {
         if (!p.getBoolean("armed", false)) return
         val cr = c.contentResolver
         try {
-            for (mac in devices(c)) for (k in KEYS) {
+            for (mac in devices(c, includeNewBonded = false)) for (k in KEYS) {
                 val key = k + mac
                 AndroidSettings.Global.putInt(cr, key, p.getInt("orig_$key", PRIORITY_UNDEFINED))
             }
@@ -101,6 +132,14 @@ object DongleBluetoothGuard {
             ?.let { it != BluetoothProfile.STATE_DISCONNECTED } ?: false
     } catch (_: Exception) { false }
 
+    /** True when the only connected Bluetooth phone is an Apple device (no Android phone to bounce). */
+    @SuppressLint("MissingPermission")
+    private fun onlyAppleDeviceConnected(c: Context): Boolean {
+        val connected = runCatching { BluetoothHelper.connectedBondedDevices(c) }.getOrNull() ?: return false
+        if (connected.isEmpty()) return false
+        return connected.all { CarPlayCoexistence.isAppleBluetoothDevice(it) }
+    }
+
     /** MG4Link started (the car starting): hold the car back and wait for the adapter. */
     fun onServiceStarted(c: Context) {
         if (startedThisProcess) return
@@ -109,15 +148,21 @@ object DongleBluetoothGuard {
         val app = c.applicationContext
         arm(app, "start")
         if (handsFreeConnected()) {
-            AppLog.i("DongleBtGuard: the car already took the phone - restarting Bluetooth to give the adapter a chance (#64)")
-            cycleBluetooth()
+            if (CarPlayCoexistence.isActive(app) || onlyAppleDeviceConnected(app)) {
+                AppLog.i("DongleBtGuard: Apple device / CarPlay connected — skipping Bluetooth restart (#64)")
+            } else {
+                AppLog.i("DongleBtGuard: the car already took the phone - restarting Bluetooth to give the adapter a chance (#64)")
+                cycleBluetooth(app)
+            }
         }
         val wait = waitMs(app)
         handler.postDelayed({
             if (!sessionOverUsb && isArmed(app)) {
                 AppLog.i("DongleBtGuard: no Android Auto through the adapter in ${wait / 1000} s (#64)")
                 release(app, "timeout")
-                if (!handsFreeConnected()) cycleBluetooth()
+                if (!handsFreeConnected() && !CarPlayCoexistence.isActive(app) && !onlyAppleDeviceConnected(app)) {
+                    cycleBluetooth(app)
+                }
             }
         }, wait)
     }
@@ -153,7 +198,11 @@ object DongleBluetoothGuard {
     }
 
     @SuppressLint("MissingPermission")
-    private fun cycleBluetooth() {
+    private fun cycleBluetooth(c: Context) {
+        if (CarPlayCoexistence.isActive(c)) {
+            AppLog.i("DongleBtGuard: CarPlay is active — skipping Bluetooth restart")
+            return
+        }
         Thread({
             try {
                 val ad = BluetoothAdapter.getDefaultAdapter() ?: return@Thread

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.view.KeyEvent
 import androidx.core.content.IntentCompat
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence
 import com.andrerinas.openheadunit.contract.KeyIntent
 import com.andrerinas.openheadunit.utils.AppLog
 
@@ -45,6 +46,14 @@ class CarKeyReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
+
+        val commManager = App.provide(context).commManager
+        val carSource = CarPlayCoexistence.currentMediaKeySource(context)
+        if (!CarPlayCoexistence.shouldHandleExternalKey(commManager.isConnected, carSource)) {
+            AppLog.d("CarKeyReceiver: Ignoring $action (connected=${commManager.isConnected}, source=$carSource)")
+            return
+        }
+
         AppLog.i("CarKeyReceiver: Handling intent action: $action")
 
         // Broadcast for KeymapFragment debugger (raw intent data)
@@ -58,8 +67,6 @@ class CarKeyReceiver : BroadcastReceiver() {
         if (isOrderedBroadcast) {
             abortBroadcast()
         }
-
-        val commManager = App.provide(context).commManager
 
         // 1. Standard / OEM Media Button extraction (already has KeyEvent with proper DOWN/UP)
         if (action.endsWith("MEDIA_BUTTON") || action.endsWith("KEY_EVENT")

@@ -2,11 +2,12 @@
 
 <resources>
 
-    <!-- Match all devices -->
+    <!-- Generic phone-flavor filter (no OEM DeviceManagerService to switch normal phones).
+         The car flavor overrides this in src/car/res/xml/usb_device_filter.xml to match only
+         AOA devices so iPhones never invoke UsbAttachedActivity. -->
     <usb-device />
 
     <usb-device vendor-id="6353" product-id="11520" />
     <usb-device vendor-id="6353" product-id="11521" />
-
 
 </resources>

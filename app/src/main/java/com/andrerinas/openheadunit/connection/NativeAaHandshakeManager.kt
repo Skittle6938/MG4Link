@@ -9,6 +9,7 @@ import android.content.Context
 import com.andrerinas.openheadunit.aap.AllgoRelayNotifier
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.aap.BluetoothWakePolicy
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence
 import com.andrerinas.openheadunit.aap.NativeCredentialsPolicy
 import com.andrerinas.openheadunit.aap.NativeHandoffPolicy
 import com.andrerinas.openheadunit.aap.WppAction
@@ -368,6 +369,7 @@ class NativeAaHandshakeManager(
                             if (refuseWhileBackedOff(socket)) continue
                             if (refuseByPhoneSettings(socket)) continue
                             if (refuseWhileClimateHeld(socket)) continue
+                            if (refuseWhileCarPlayActive(socket)) continue
                             AllgoRelayNotifier.phoneAddressSeen(socket.remoteDevice.address)
                             // [FIX] Launch handshake in a separate coroutine so the server can accept the next connection!
                             scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Handshake-${socket.remoteDevice.address}")) {
@@ -400,26 +402,30 @@ class NativeAaHandshakeManager(
             }
         }
 
-        // Start HFP RFCOMM Server (Required by some phones to detect HU).
-        scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpServer")) {
-            try {
-                hfpServerSocket = adapter.listenUsingRfcommWithServiceRecord("Hands-Free Unit", HFP_UUID)
-                while (isRunning && isActive) {
-                    val socket = hfpServerSocket?.accept()
-                    if (socket != null) {
-                        logHfpAccept(socket, localRadioName)
-                        scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpResponder-${socket.remoteDevice.address}")) {
-                            handleHfp(socket)
+        // Start HFP RFCOMM Server (only on generic devices without an OEM car HFP stack).
+        if (CarPlayCoexistence.shouldStartDummyHfpServer(context)) {
+            scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpServer")) {
+                try {
+                    hfpServerSocket = adapter.listenUsingRfcommWithServiceRecord("Hands-Free Unit", HFP_UUID)
+                    while (isRunning && isActive) {
+                        val socket = hfpServerSocket?.accept()
+                        if (socket != null) {
+                            logHfpAccept(socket, localRadioName)
+                            scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpResponder-${socket.remoteDevice.address}")) {
+                                handleHfp(socket)
+                            }
                         }
                     }
-                }
-            } catch (e: Exception) {
-                if (isRunning) {
-                    AppLog.e("NativeAA: HFP Server socket error: ${e.message}", e)
-                } else {
-                    AppLog.d("NativeAA: HFP Server socket closed cleanly.")
+                } catch (e: Exception) {
+                    if (isRunning) {
+                        AppLog.e("NativeAA: HFP Server socket error: ${e.message}", e)
+                    } else {
+                        AppLog.d("NativeAA: HFP Server socket closed cleanly.")
+                    }
                 }
             }
+        } else {
+            AppLog.i("NativeAA: Skipping dummy HFP RFCOMM server — OEM car stack owns hands-free.")
         }
 
         // Some head units have two Bluetooth radios (e.g. "K706" and "CAR8032"). The phone may
@@ -463,6 +469,8 @@ class NativeAaHandshakeManager(
                         AppLog.i("NativeAA: Connection accepted (secondary radio '$serviceName' [$radioName]) from ${socket.remoteDevice.name} (${socket.remoteDevice.address})")
                         if (refuseWhileBackedOff(socket)) continue
                         if (refuseByPhoneSettings(socket)) continue
+                        if (refuseWhileClimateHeld(socket)) continue
+                        if (refuseWhileCarPlayActive(socket)) continue
                         AllgoRelayNotifier.phoneAddressSeen(socket.remoteDevice.address)
                         scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Handshake-${socket.remoteDevice.address}")) {
                             handleHandshake(socket, radioName)
@@ -475,22 +483,24 @@ class NativeAaHandshakeManager(
                 else AppLog.d("NativeAA: Secondary AA server closed cleanly ['$serviceName' $radioName].")
             }
         }
-        scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpServer-2")) {
-            try {
-                val server = extra.listenUsingRfcommWithServiceRecord("Hands-Free Unit", HFP_UUID)
-                extraHfpServerSockets.add(server)
-                while (isRunning && isActive) {
-                    val socket = server.accept()
-                    if (socket != null) {
-                        logHfpAccept(socket, "$serviceName $radioName")
-                        scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpResponder-${socket.remoteDevice.address}")) {
-                            handleHfp(socket)
+        if (CarPlayCoexistence.shouldStartDummyHfpServer(context)) {
+            scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpServer-2")) {
+                try {
+                    val server = extra.listenUsingRfcommWithServiceRecord("Hands-Free Unit", HFP_UUID)
+                    extraHfpServerSockets.add(server)
+                    while (isRunning && isActive) {
+                        val socket = server.accept()
+                        if (socket != null) {
+                            logHfpAccept(socket, "$serviceName $radioName")
+                            scope.launch(Dispatchers.IO + CoroutineName("NativeAa-HfpResponder-${socket.remoteDevice.address}")) {
+                                handleHfp(socket)
+                            }
                         }
                     }
+                } catch (e: Exception) {
+                    if (isRunning) AppLog.e("NativeAA: Secondary HFP server error ['$serviceName' $radioName]: ${e.message}", e)
+                    else AppLog.d("NativeAA: Secondary HFP server closed cleanly ['$serviceName' $radioName].")
                 }
-            } catch (e: Exception) {
-                if (isRunning) AppLog.e("NativeAA: Secondary HFP server error ['$serviceName' $radioName]: ${e.message}", e)
-                else AppLog.d("NativeAA: Secondary HFP server closed cleanly ['$serviceName' $radioName].")
             }
         }
     }
@@ -635,9 +645,10 @@ class NativeAaHandshakeManager(
         }
     }
 
-    private fun canWakePhone(): Boolean = isActive() && NativeHandoffPolicy.shouldPoke(
-        isHandoffSettling(), isHandshakeInFlight(), commManager.isBusy,
-    )
+    private fun canWakePhone(): Boolean = isActive() && !context.carPlayHoldsNow() &&
+        NativeHandoffPolicy.shouldPoke(
+            isHandoffSettling(), isHandshakeInFlight(), commManager.isBusy,
+        )
 
     /**
      * On some cold starts Android Auto launches music while the car's own hands-free link is still
@@ -801,6 +812,10 @@ class NativeAaHandshakeManager(
                     )
                     break
                 }
+                if (context.carPlayHoldsNow()) {
+                    AppLog.i("NativeAA: Stopping poke retry loop — CarPlay is active.")
+                    break
+                }
 
                 val lastMacs = settings.autoStartBluetoothDeviceMacs
                 val devicesToPoke = if (lastMacs.isNotEmpty()) {
@@ -824,17 +839,25 @@ class NativeAaHandshakeManager(
                     }
                     bonded
                 } else {
-                    AppLog.w("NativeAA: No 'Auto Start BT Device' selected in settings. Poking all paired devices as fallback...")
-                    adapter.bondedDevices.toList()
+                    val allBonded = adapter.bondedDevices.orEmpty()
+                    val nonApple = allBonded.filterNot { CarPlayCoexistence.isAppleBluetoothDevice(it) }
+                    val skippedApple = allBonded.size - nonApple.size
+                    AppLog.w(
+                        "NativeAA: No 'Auto Start BT Device' selected in settings. " +
+                            "Poking ${nonApple.size} paired non-Apple device(s) as fallback" +
+                            (if (skippedApple > 0) " (skipping $skippedApple Apple device(s))" else "") +
+                            "..."
+                    )
+                    nonApple
                 }
 
                 if (devicesToPoke.isEmpty()) {
-                    AppLog.w("NativeAA: No paired Bluetooth devices found to poke.")
+                    AppLog.w("NativeAA: No paired non-Apple Bluetooth devices found to poke.")
                     return@launch
                 }
 
                 for (device in devicesToPoke) {
-                    if (!isRunning || !isActive || isHandshakeInFlight() || isHandoffSettling()) break
+                    if (!isRunning || !isActive || isHandshakeInFlight() || isHandoffSettling() || context.carPlayHoldsNow()) break
                     if (commManager.isConnected) {
                         AppLog.i("NativeAA: USB/other session became active mid-poke. Stopping poke loop.")
                         break
@@ -974,6 +997,14 @@ class NativeAaHandshakeManager(
     private fun refuseWhileClimateHeld(socket: BluetoothSocket): Boolean {
         if (!context.climateHoldsNow()) return false
         AppLog.i("NativeAA: climate kept on with the driver away - the phone's connection is closed until the driver is back")
+        try { socket.close() } catch (_: Exception) {}
+        return true
+    }
+
+    /** OEM Apple CarPlay is active: leave unsolicited wireless Android Auto handshakes alone. */
+    private fun refuseWhileCarPlayActive(socket: BluetoothSocket): Boolean {
+        if (!context.carPlayHoldsNow()) return false
+        AppLog.i("NativeAA: CarPlay is active — closing unsolicited Android Auto connection")
         try { socket.close() } catch (_: Exception) {}
         return true
     }

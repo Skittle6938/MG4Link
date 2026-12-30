@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.AapService
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence
 import com.andrerinas.openheadunit.main.MainActivity
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.PhoneProfiles
@@ -98,6 +99,25 @@ class AutoStartReceiver : BroadcastReceiver() {
                 return
             }
             if (targetMacs.contains(address)) {
+                if (CarPlayCoexistence.isActive(context)) {
+                    if (isLocked) {
+                        AppLog.i("AutoStartReceiver: CarPlay is active before unlock — skipping Bluetooth auto-start for $address.")
+                        return
+                    }
+                    // Keep AapService alive in silent standby so its CarPlay watcher resumes
+                    // wireless Android Auto automatically once CarPlay ends — without poking or
+                    // touching SoftAP while CarPlay runs.
+                    AppLog.i("AutoStartReceiver: CarPlay is active — starting AapService in silent standby for $address.")
+                    try {
+                        ContextCompat.startForegroundService(
+                            context,
+                            Intent(context, AapService::class.java).setAction(AapService.ACTION_CARPLAY_STANDBY),
+                        )
+                    } catch (e: Exception) {
+                        AppLog.e("Failed to start AapService in CarPlay standby: ${e.message}")
+                    }
+                    return
+                }
                 AppLog.i("MATCH! Starting AapService via Bluetooth Auto-start for $address (background, no UI)...")
 
                 // Service only: Native AA handshake / SoftAP bring-up run without pulling
