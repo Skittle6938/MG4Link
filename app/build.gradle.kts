@@ -223,9 +223,9 @@ android {
         }
     }
 
-    // Keep only MG4Dash's supported languages from AndroidX/Material library resources too.
+    // Keep only MG4Dash's supported languages (plus Polish) from AndroidX/Material library resources too.
     androidResources {
-        localeFilters += listOf("en", "cs", "de", "es", "fr", "it", "nl", "tr", "el")
+        localeFilters += listOf("en", "cs", "de", "es", "fr", "it", "nl", "tr", "el", "pl")
     }
 
     packaging {
