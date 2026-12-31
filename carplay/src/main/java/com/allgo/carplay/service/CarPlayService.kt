@@ -28,6 +28,7 @@ import com.mg4play.carplay.BuildConfig
 import com.mg4play.carplay.Mg4PlaySessionState
 import com.mg4play.carplay.R
 import com.mg4play.carplay.mfi.Mg4MfiSocketAuthenticator
+import com.mg4play.carplay.session.Mg4PlayController
 
 /**
  * CarPlay system service implementing stock AllGo's exact `com.allgo.carplay.service.ICarPlayService`
@@ -41,6 +42,7 @@ class CarPlayService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var mediaBridge: AllgoCarPlayMediaBridge? = null
     @Volatile private var mfiAuthenticator: Mg4MfiSocketAuthenticator? = null
+    @Volatile private var ownedController: Mg4PlayController? = null
     @Volatile private var destroyed = false
     private val serviceLock = Any()
 
@@ -50,11 +52,24 @@ class CarPlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        var controllerToStart: Mg4PlayController? = null
         synchronized(serviceLock) {
             destroyed = false
             mediaBridge = AllgoCarPlayMediaBridge(this)
             mfiAuthenticator = Mg4MfiSocketAuthenticator()
+            if (autoStartController && controllerHooks == null) {
+                val controller = Mg4PlayController(
+                    context = this,
+                    mfiProvider = ::mfi,
+                    mediaBridgeProvider = ::mediaCard,
+                    openActivity = ::openCarPlayActivity,
+                )
+                ownedController = controller
+                controllerHooks = controller
+                controllerToStart = controller
+            }
         }
+        controllerToStart?.start()
         Mg4PlaySessionState.onUserDisconnectRequested = { handleStopSession() }
     }
 
@@ -62,9 +77,9 @@ class CarPlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.getBooleanExtra(EXTRA_FOREGROUND, false) == true) {
+            // Boot FGS uses CONNECTED_DEVICE only (Android 15+ forbids MEDIA_PLAYBACK from BOOT_COMPLETED).
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             } else {
                 0
             }
@@ -76,15 +91,22 @@ class CarPlayService : Service() {
     override fun onDestroy() {
         Mg4PlaySessionState.onUserDisconnectRequested = null
         handleStopSession()
+        val controller: Mg4PlayController?
         val bridge: AllgoCarPlayMediaBridge?
         val mfi: Mg4MfiSocketAuthenticator?
         synchronized(serviceLock) {
             destroyed = true
+            controller = ownedController
+            ownedController = null
+            if (controller != null && controllerHooks === controller) {
+                controllerHooks = null
+            }
             bridge = mediaBridge
             mediaBridge = null
             mfi = mfiAuthenticator
             mfiAuthenticator = null
         }
+        runCatching { controller?.stop() }
         bridge?.close()
         // Non-blocking close unblocks any in-flight MFISocket read without stalling the main thread.
         runCatching { mfi?.close() }
@@ -204,6 +226,7 @@ class CarPlayService : Service() {
                 data.readInt() // lastScreenMode
                 data.readInt() // lastAudioMode
                 CarPlayRuiBridge.onRuiSessionRequested()
+                controllerHooks?.requestConnect(forceYieldAndroidAuto = true)
                 openCarPlayActivity()
                 reply?.writeNoException()
                 return true
@@ -407,9 +430,13 @@ class CarPlayService : Service() {
         private const val NOTIFICATION_ID = 4101
         private val ALLOWED_EXTERNAL_PACKAGES = setOf("app.mg4dash")
 
-        /** Active Phase 3 protocol controller hooks; null in Phase 2 standby mode. */
+        /** Active Phase 3 protocol controller hooks; instantiated automatically in [onCreate]. */
         @Volatile
         var controllerHooks: CarPlayControllerHooks? = null
+
+        /** Unit-test switch preventing parallel Robolectric tests from competing for TCP port 7001. */
+        @Volatile
+        internal var autoStartController: Boolean = true
 
         /** Unit-test hook for verifying caller UID authorization paths. */
         @Volatile

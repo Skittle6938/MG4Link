@@ -9,6 +9,8 @@ android.permission.BLUETOOTH_CONNECT
 android.permission.BLUETOOTH_SCAN
 android.permission.ACCESS_WIFI_STATE
 android.permission.CHANGE_WIFI_STATE
+# Bonjour/mDNS multicast discovery & advertisement (_airplay._tcp, _carplay-ctrl._tcp).
+android.permission.CHANGE_WIFI_MULTICAST_STATE
 android.permission.NEARBY_WIFI_DEVICES
 android.permission.ACCESS_NETWORK_STATE
 android.permission.CHANGE_NETWORK_STATE

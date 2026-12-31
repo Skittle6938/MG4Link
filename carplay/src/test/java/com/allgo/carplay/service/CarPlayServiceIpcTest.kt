@@ -43,12 +43,14 @@ class CarPlayServiceIpcTest {
     fun setUp() {
         CarPlayRuiBridge.resetForTests()
         CarPlayRuiBridge.setExecutorForTests(directExecutor)
+        CarPlayService.autoStartController = false
         CarPlayService.controllerHooks = null
         CarPlayService.callerAllowedOverride = null
     }
 
     @After
     fun tearDown() {
+        CarPlayService.autoStartController = true
         CarPlayService.controllerHooks = null
         CarPlayService.callerAllowedOverride = null
         CarPlayRuiBridge.resetForTests()

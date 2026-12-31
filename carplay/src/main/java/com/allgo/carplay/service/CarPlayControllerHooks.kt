@@ -5,11 +5,11 @@ import android.view.Surface
 
 /**
  * Runtime hooks connecting `ICarPlayService` Binder commands from `com.allgo.rui`, the stock MG4
- * launcher, steering-wheel controls, and `MG4Dash` to the active CarPlay protocol controller
- * (implemented in Phase 3).
+ * launcher, steering-wheel controls, and `MG4Dash` to [com.mg4play.carplay.session.Mg4PlayController].
  */
 interface CarPlayControllerHooks {
     fun onSurfaceChanged(surface: Surface?) {}
+    fun onSurfaceSizeChanged(width: Int, height: Int) {}
     fun onTouchEvent(event: MotionEvent): Int = 0
     fun onKeyEvent(keyCode: Int, action: Int): Int = 0
     fun onPauseCarPlay(pause: Boolean) {}
@@ -21,5 +21,6 @@ interface CarPlayControllerHooks {
     fun onDial(number: String): Int = -1
     fun onDisableTouchInput(disabled: Boolean) {}
     fun onNightModeChanged(nightMode: Boolean) {}
+    fun requestConnect(forceYieldAndroidAuto: Boolean = true) {}
     fun siriStatus(): Int = 0
 }

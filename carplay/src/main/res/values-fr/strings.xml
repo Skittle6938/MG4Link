@@ -7,6 +7,14 @@
     <string name="status_mfi_ok">MFi OK : %1$s · cert %2$d o · signature %3$d ms</string>
     <string name="status_mfi_unavailable">Puce MFi indisponible (%1$s)</string>
     <string name="status_rui_bridge">Pont voiture RUI : %1$d appareil / %2$d session</string>
+    <string name="status_network">AirPlay port %1$d · %2$s</string>
+    <string name="status_network_waiting">AirPlay port %1$d · en attente Wi-Fi / USB…</string>
+    <string name="status_waiting_iphone">En attente d’un iPhone (sans fil ou USB)</string>
+    <string name="status_connecting">Connexion à l’iPhone…</string>
+    <string name="status_connected">CarPlay connecté · attente vidéo…</string>
+    <string name="status_aa_active">Android Auto actif · appuyez pour passer sur CarPlay</string>
+    <string name="action_connect">Connecter CarPlay</string>
+    <string name="action_disconnect">Déconnecter</string>
     <string name="notification_channel_name">MG4Play</string>
     <string name="notification_title">MG4Play</string>
     <string name="notification_running">Prêt pour une connexion CarPlay</string>

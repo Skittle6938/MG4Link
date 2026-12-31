@@ -15,5 +15,11 @@
 -keep class com.andrerinas.openheadunit.contract.** { *; }
 -keepclassmembers class * implements java.lang.reflect.InvocationHandler { *; }
 
+# Pure-JVM protocol dependencies (JmDNS, Concentus). BouncyCastle is called directly without reflection.
+-keep class javax.jmdns.** { *; }
+-keep class io.github.jaredmdobson.concentus.** { *; }
+
 -dontwarn javax.annotation.**
 -dontwarn org.slf4j.**
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**

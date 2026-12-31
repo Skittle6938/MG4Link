@@ -43,7 +43,7 @@ android {
     }
 
     val copyCarplayAssets = tasks.register<Copy>("copyCarplayAssets") {
-        from(file("CHANGELOG.md"), rootProject.file("LICENSE"))
+        from(file("CHANGELOG.md"), file("THIRD_PARTY_NOTICES.md"), rootProject.file("LICENSE"))
         into("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
     }
 
@@ -167,6 +167,11 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.activity:activity-ktx:1.8.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
+
+    // Pure-JVM CarPlay protocol stack (AirPlay crypto, mDNS/Bonjour, Opus mic uplink).
+    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+    implementation("org.jmdns:jmdns:3.6.3")
+    implementation("io.github.jaredmdobson:concentus:1.0.2")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
