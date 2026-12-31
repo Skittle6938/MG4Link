@@ -110,6 +110,9 @@ internal class MicrophoneUplink(
                     )
                     .setBufferSizeInBytes(bufferSize)
                     .build()
+            } catch (error: SecurityException) {
+                Log.w(TAG, "microphone RECORD_AUDIO permission missing source=$source", error)
+                null
             } catch (error: Exception) {
                 Log.w(TAG, "microphone recorder creation failed source=$source", error)
                 null

@@ -4,10 +4,12 @@
  */
 package com.mg4play.carplay.protocol.network
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
@@ -59,7 +61,13 @@ object CarHotspotController {
         if (legacyAccepted || hotspotIsStarting(wifi)) return true
 
         // Some MG Android 9 builds expose the old WifiManager API but reject callers at
-        // runtime. Their system tethering service remains available to platform apps.
+        // runtime. Their system tethering service remains available to platform apps on API < 30.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return false
+        return enableViaTetheringService(context)
+    }
+
+    @SuppressLint("SoonBlockedPrivateApi", "DiscouragedPrivateApi")
+    private fun enableViaTetheringService(context: Context): Boolean {
         val connectivity = context.applicationContext
             .getSystemService(ConnectivityManager::class.java) ?: return false
         return runCatching {
