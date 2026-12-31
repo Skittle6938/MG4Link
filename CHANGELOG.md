@@ -1,3 +1,9 @@
+# MG4Link 2.3.3-beta4
+
+- **Apple CarPlay coexistence:** avoids USB popups, Bluetooth reconnect loops, steering-wheel shortcut hijacks, and OTA restarts interfering with stock wired AllGo CarPlay, while keeping manual Android Auto switching working.
+- **Cluster guidance responsiveness (#126):** wakes the idle instrument-cluster guidance overlay immediately when the first fresh route update arrives instead of waiting for the 2-second idle timer.
+- **Cluster arrival times (#127):** omits downstream arrival clocks when a leg or charging stop duration is unknown while keeping known earlier ETAs, leg details, and battery estimates visible.
+
 # MG4Link 2.3.3-beta3
 
 - **Auxiliary map display (#123):** removed the touchscreen declaration on the auxiliary map display so the search bar and home icon no longer appear on the MG4Dash map widget.
