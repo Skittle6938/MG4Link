@@ -169,7 +169,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
 
     // Pure-JVM CarPlay protocol stack (AirPlay crypto, mDNS/Bonjour, Opus mic uplink).
-    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.85")
     implementation("org.jmdns:jmdns:3.6.3")
     implementation("io.github.jaredmdobson:concentus:1.0.2")
 
