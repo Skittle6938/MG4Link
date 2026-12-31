@@ -125,10 +125,13 @@ class Mg4CarPlayAudioSink(
     }
 
     private val stateLock = Any()
+    private val focusLock = Any()
     private val renderers = ConcurrentHashMap<AudioStreamId, Mg4AudioRenderer>()
     private val activeMediaIds = LinkedHashSet<AudioStreamId>()
     private val activeCallIds = LinkedHashSet<AudioStreamId>()
     private val activeSiriIds = LinkedHashSet<AudioStreamId>()
+    @Volatile private var closed = false
+    private var publishedMediaActive = false
 
     private val micUplinks = ConcurrentHashMap<AudioStreamId, MicrophoneUplink>()
     private val micRouteLock = Any()
@@ -136,13 +139,15 @@ class Mg4CarPlayAudioSink(
     @Volatile private var micRouteActive = false
 
     fun onAudioStarted(id: AudioStreamId, format: AudioFormat) {
+        if (closed) return
         val spec = Mg4CarPlayAudioRouting.classify(id.type, format.audioType)
         Log.i(
             TAG,
             "Audio started id=$id codec=${format.codec} rate=${format.sampleRate} ch=${format.channels} " +
                 "bus=${spec.bus} saicSource=${spec.saicSourceType}",
         )
-        rendererFor(id, format, spec).start()
+        val renderer = rendererFor(id, format, spec) ?: return
+        renderer.start()
         // For MEDIA, defer SAIC DSP source claim until AudioTrack.play() actually enters
         // PLAYER_STATE_STARTED so MG4Dash/SystemUI observe live CarPlay audio immediately.
         if (spec.bus != Mg4CarPlayAudioBus.MEDIA) {
@@ -151,8 +156,9 @@ class Mg4CarPlayAudioSink(
     }
 
     fun onAudioRtp(id: AudioStreamId, format: AudioFormat, rtp: ByteArray, sample: Int) {
+        if (closed) return
         val spec = Mg4CarPlayAudioRouting.classify(id.type, format.audioType)
-        rendererFor(id, format, spec).submit(rtp, sample)
+        rendererFor(id, format, spec)?.submit(rtp, sample)
     }
 
     fun onAudioStopped(id: AudioStreamId) {
@@ -162,12 +168,14 @@ class Mg4CarPlayAudioSink(
     }
 
     fun onMicrophoneStarted(id: AudioStreamId, config: MicrophoneConfig) {
+        if (closed) return
         micUplinks.remove(id)?.close()
         activateMicrophoneRoute()
         val uplink = MicrophoneUplink(config)
         micUplinks[id] = uplink
-        if (!uplink.start()) {
+        if (closed || !uplink.start()) {
             micUplinks.remove(id, uplink)
+            uplink.close()
             if (micUplinks.isEmpty()) deactivateMicrophoneRoute()
         }
     }
@@ -178,23 +186,21 @@ class Mg4CarPlayAudioSink(
     }
 
     override fun close() {
-        val allRenderers = renderers.values.toList()
-        renderers.clear()
+        val allRenderers = synchronized(this) {
+            closed = true
+            renderers.values.toList().also { renderers.clear() }
+        }
         allRenderers.forEach(Mg4AudioRenderer::close)
 
-        val (hadMedia, hadCall, hadSiri) = synchronized(stateLock) {
-            val m = activeMediaIds.isNotEmpty()
+        val (hadCall, hadSiri) = synchronized(stateLock) {
             val c = activeCallIds.isNotEmpty()
             val s = activeSiriIds.isNotEmpty()
             activeMediaIds.clear()
             activeCallIds.clear()
             activeSiriIds.clear()
-            Triple(m, c, s)
+            c to s
         }
-        if (hadMedia) {
-            runCatching { SaicCarAudioSource.releaseCarPlay(appContext) }
-            onMediaActiveChanged(false)
-        }
+        syncMediaFocus()
         if (hadCall) onPhoneCallChanged(false)
         if (hadSiri) onSiriActiveChanged(false)
 
@@ -209,10 +215,15 @@ class Mg4CarPlayAudioSink(
         id: AudioStreamId,
         format: AudioFormat,
         spec: Mg4CarPlayAudioRouteSpec,
-    ): Mg4AudioRenderer {
+    ): Mg4AudioRenderer? {
+        if (closed) return null
         val existing = renderers[id]
         if (existing != null && existing.format == format) return existing
-        existing?.close()
+        if (existing != null) {
+            // Detach before closing so an in-flight startTrackPlayback() sees renderers[id] !== existing.
+            renderers.remove(id, existing)
+            existing.close()
+        }
         val renderer = Mg4AudioRenderer(
             appContext = appContext,
             audioManager = carPlayAudioManager,
@@ -235,12 +246,12 @@ class Mg4CarPlayAudioSink(
         active: Boolean,
         expectedRenderer: Mg4AudioRenderer? = null,
     ) {
-        var mediaChangedTo: Boolean? = null
+        var mediaChanged = false
         var callChangedTo: Boolean? = null
         var siriChangedTo: Boolean? = null
 
         synchronized(stateLock) {
-            if (active && expectedRenderer != null && renderers[id] !== expectedRenderer) {
+            if (active && (closed || (expectedRenderer != null && renderers[id] !== expectedRenderer))) {
                 return
             }
             if (active && bus != null) {
@@ -248,7 +259,7 @@ class Mg4CarPlayAudioSink(
                     Mg4CarPlayAudioBus.MEDIA -> {
                         val before = activeMediaIds.isNotEmpty()
                         activeMediaIds.add(id)
-                        if (!before) mediaChangedTo = true
+                        if (!before) mediaChanged = true
                     }
                     Mg4CarPlayAudioBus.TELEPHONY -> {
                         val before = activeCallIds.isNotEmpty()
@@ -263,14 +274,27 @@ class Mg4CarPlayAudioSink(
                     else -> Unit
                 }
             } else {
-                if (activeMediaIds.remove(id) && activeMediaIds.isEmpty()) mediaChangedTo = false
-                if (activeCallIds.remove(id) && activeCallIds.isEmpty()) callChangedTo = false
-                if (activeSiriIds.remove(id) && activeSiriIds.isEmpty()) siriChangedTo = false
+                if (activeMediaIds.remove(id) && activeMediaIds.isEmpty()) mediaChanged = true
+                if (activeCallIds.remove(id) && activeCallIds.isEmpty()) callChangedTo = true
+                if (activeSiriIds.remove(id) && activeSiriIds.isEmpty()) siriChangedTo = true
             }
         }
 
-        mediaChangedTo?.let { isPlaying ->
-            if (isPlaying) {
+        if (mediaChanged) syncMediaFocus()
+        callChangedTo?.let(onPhoneCallChanged)
+        siriChangedTo?.let(onSiriActiveChanged)
+    }
+
+    /**
+     * Serializes SAIC DSP source claim/release and [onMediaActiveChanged] across concurrent
+     * renderer worker, control, and teardown threads so focus transitions never invert.
+     */
+    private fun syncMediaFocus() {
+        synchronized(focusLock) {
+            val wantActive = synchronized(stateLock) { !closed && activeMediaIds.isNotEmpty() }
+            if (wantActive == publishedMediaActive) return
+            publishedMediaActive = wantActive
+            if (wantActive) {
                 // Claim MG4 native CarPlay DSP source (50) only while entertainment audio plays.
                 val switched = runCatching { SaicMediaPlayer.switchToCarPlay() }.getOrDefault(false)
                 if (!switched) {
@@ -279,10 +303,8 @@ class Mg4CarPlayAudioSink(
             } else {
                 runCatching { SaicCarAudioSource.releaseCarPlay(appContext) }
             }
-            onMediaActiveChanged(isPlaying)
+            onMediaActiveChanged(wantActive)
         }
-        callChangedTo?.let(onPhoneCallChanged)
-        siriChangedTo?.let(onSiriActiveChanged)
     }
 
     /**
@@ -355,8 +377,9 @@ private class Mg4AudioRenderer(
         isDaemon = true
     }
 
+    @Synchronized
     fun start() {
-        if (started) return
+        if (!running || started) return
         started = true
         worker.start()
     }
@@ -388,6 +411,7 @@ private class Mg4AudioRenderer(
 
     private fun runLoop() {
         try {
+            if (!running) return
             runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
             when (format.codec) {
                 AudioCodecKind.AAC_LC -> configureDecoder(MediaFormat.MIMETYPE_AUDIO_AAC)

@@ -10,12 +10,15 @@ on:
       - 'build.gradle.kts'
       - 'gradle.properties'
       - 'scripts/ci_version.py'
+      - 'scripts/changelog.py'
       - 'scripts/check_release_apk.py'
       - 'scripts/ci_summary.py'
       - 'scripts/verify_apk.py'
       - 'scripts/sign_car_apk.sh'
+      - 'scripts/publish_carplay.sh'
       - 'scripts/ci_android_sdk.sh'
       - '.github/workflows/carplay-ci.yml'
+      - '.github/workflows/carplay-release.yml'
   push:
     branches: [ main ]
     paths:
@@ -26,12 +29,15 @@ on:
       - 'build.gradle.kts'
       - 'gradle.properties'
       - 'scripts/ci_version.py'
+      - 'scripts/changelog.py'
       - 'scripts/check_release_apk.py'
       - 'scripts/ci_summary.py'
       - 'scripts/verify_apk.py'
       - 'scripts/sign_car_apk.sh'
+      - 'scripts/publish_carplay.sh'
       - 'scripts/ci_android_sdk.sh'
       - '.github/workflows/carplay-ci.yml'
+      - '.github/workflows/carplay-release.yml'
 
 concurrency:
   group: carplay-ci-${{ github.ref }}

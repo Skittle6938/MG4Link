@@ -125,9 +125,16 @@ class AirPlaySimulatorLoopbackTest {
                     override fun onSessionActive(session: AirPlaySession) {
                         sessionRef.set(session)
                         sessionActive.countDown()
-                        // Send a synthetic touch event back over the encrypted event channel!
-                        session.sendTouch(listOf(AirPlayContact(0, 0.5, 0.5, true)))
-                        session.sendTouch(listOf(AirPlayContact(0, 0.5, 0.5, false)))
+                        // Wait until the simulator has opened media + event channels, then send
+                        // distinct down/up touch reports so CI runner load cannot drop or coalesce them.
+                        Thread {
+                            if (gotConfig.await(2, TimeUnit.SECONDS)) {
+                                Thread.sleep(100)
+                                session.sendTouch(listOf(AirPlayContact(0, 0.5, 0.5, true)))
+                                Thread.sleep(60)
+                                session.sendTouch(listOf(AirPlayContact(0, 0.5, 0.5, false)))
+                            }
+                        }.apply { isDaemon = true; start() }
                     }
                 },
                 media = CarPlayMediaEngine(sink = sink, microphoneEnabled = false),

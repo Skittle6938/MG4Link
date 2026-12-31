@@ -1,0 +1,211 @@
+name: MG4Play Release
+run-name: MG4Play ${{ inputs.version }} (${{ inputs.dry_run && 'dry run' || 'publish' }})
+
+# Builds, tests, signs, attests and publishes the standalone MG4Play APK
+# (com.allgo.carplay.service) under tag `carplay-v<version>` with `--latest=false`,
+# leaving MG4Link's `v*` releases and OTA updater untouched.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'MG4Play version, for example 0.1.0-beta1 or 0.1.0 (versionCode increases automatically)'
+        required: true
+        type: string
+      commit:
+        description: "The commit to publish: main's head (full SHA). Refused if main has moved on."
+        required: true
+        type: string
+      notes:
+        description: 'Release notes (Markdown). If carplay/CHANGELOG.md already has this version, that section is used.'
+        required: false
+        type: string
+      dry_run:
+        description: 'Build, test and verify without pushing or publishing'
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-carplay
+  cancel-in-progress: false
+
+jobs:
+  carplay-release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    env:
+      VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+      # Published builds carry the bare version; local ones get "-dev" (carplay/build.gradle.kts).
+      MG4PLAY_RELEASE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+
+      - name: Check the commit is main's head
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
+          git fetch origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$COMMIT" ||
+            { echo "::error::main is at $(git rev-parse FETCH_HEAD), not $COMMIT"; exit 1; }
+
+      - name: Check manifest permissions against the allowlist
+        run: bash .github/security/check-permissions.sh
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install pinned Android packages
+        run: bash scripts/ci_android_sdk.sh
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare MG4Play version and changelog
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if git show-ref --verify --quiet "refs/tags/carplay-v$VERSION"; then
+            echo "::error::Tag carplay-v$VERSION already exists"; exit 1
+          fi
+          python3 scripts/ci_version.py \
+            --build-file carplay/build.gradle.kts \
+            --tag-prefix carplay-v \
+            --no-readme \
+            --prepare "$VERSION"
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/release-notes.md"
+          python3 scripts/changelog.py --file carplay/CHANGELOG.md --product MG4Play "$VERSION" "$RUNNER_TEMP/release-notes.md"
+
+      - name: Restore Robolectric's Android images
+        id: robolectric-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17-sdk34
+
+      - name: Build, test and strict-lint MG4Play car release
+        id: build
+        run: |
+          ./gradlew \
+            :carplay:testCarDebugUnitTest \
+            :carplay:testPhoneDebugUnitTest \
+            :evhardware:testDebugUnitTest \
+            :carplay:assembleCarRelease \
+            :carplay:lintCarDebug -Pmg4link.strictLint=true \
+            --stacktrace
+
+      - name: Keep Robolectric's Android images
+        if: always() && steps.build.outcome == 'success' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17-sdk34
+
+      - name: Validation summary
+        if: always()
+        run: python3 scripts/ci_summary.py --module carplay --require-tests --lint carDebug
+
+      - name: Check the shrunk release APK (manifest classes kept by R8, size)
+        run: |
+          python3 scripts/check_release_apk.py carplay/build/outputs/apk/car/release/*.apk \
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" \
+            --tag-prefix carplay-v
+
+      - name: Upload validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mg4play-validation
+          path: |
+            carplay/build/reports/tests/testCarDebugUnitTest
+            carplay/build/test-results/testCarDebugUnitTest
+            carplay/build/reports/tests/testPhoneDebugUnitTest
+            carplay/build/test-results/testPhoneDebugUnitTest
+            evhardware/build/reports/tests/testDebugUnitTest
+            evhardware/build/test-results/testDebugUnitTest
+            carplay/build/reports/lint-results-carDebug.*
+          retention-days: 14
+
+      - name: Sign and verify MG4Play APK
+        env:
+          MG4LINK_PLATFORM_KEY_BASE64: ${{ secrets.MG4LINK_PLATFORM_KEY_BASE64 }}
+        run: bash scripts/sign_car_apk.sh --module carplay "$VERSION"
+
+      - name: Upload signed MG4Play APK for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: mg4play-apk
+          path: |
+            MG4Play_*.apk
+            MG4Play_*.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attest signed MG4Play APK
+        if: ${{ !inputs.dry_run }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: MG4Play_${{ inputs.version }}.apk
+
+      - name: Commit version and prepare draft release
+        if: ${{ !inputs.dry_run }}
+        run: bash scripts/publish_carplay.sh draft "$VERSION"
+
+      - name: Keep version commit for publish job
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mg4play-release-commit
+          path: |
+            release.bundle
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: carplay-release
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Waits for the owner's approval on GitHub ("publish" environment).
+    environment: publish
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: mg4play-release-commit
+
+      - name: Push version commit and tag, then publish MG4Play release
+        run: bash scripts/publish_carplay.sh publish "$VERSION"
+
+      - name: Remove the draft if publishing failed before the push
+        if: failure()
+        run: |
+          git ls-remote --exit-code --tags origin "refs/tags/carplay-v$VERSION" >/dev/null ||
+            gh release delete "carplay-v$VERSION" --yes || true

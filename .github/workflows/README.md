@@ -34,6 +34,12 @@ run › Review deployments). Dry runs don't wait.
 activity, service, receiver and provider of the manifest must still be in the dex after R8,
 and the size is compared with the latest release (a jump over 5 % is flagged).
 
+**MG4Play CI** and **MG4Play Release** build, test, strict-lint, sign and publish the
+standalone CarPlay APK (`com.allgo.carplay.service`, `MG4Play_<version>.apk`) under tags
+`carplay-v<version>` with `--latest=false` so MG4Link's `v*` releases and in-car OTA feed
+stay untouched. **MG4Play Release** uses the same `dry_run` preview and `publish` approval
+gate as **Publish beta**.
+
 `scripts/install.sh APK` installs a signed build on the car the way the built-in updater
 does, restarts MG4Link, then checks the version, the process, the crash log and takes a
 screenshot.
