@@ -143,7 +143,11 @@ class Mg4CarPlayAudioSink(
                 "bus=${spec.bus} saicSource=${spec.saicSourceType}",
         )
         rendererFor(id, format, spec).start()
-        updateBusMembership(id, spec.bus, active = true)
+        // For MEDIA, defer SAIC DSP source claim until AudioTrack.play() actually enters
+        // PLAYER_STATE_STARTED so MG4Dash/SystemUI observe live CarPlay audio immediately.
+        if (spec.bus != Mg4CarPlayAudioBus.MEDIA) {
+            updateBusMembership(id, spec.bus, active = true)
+        }
     }
 
     fun onAudioRtp(id: AudioStreamId, format: AudioFormat, rtp: ByteArray, sample: Int) {
@@ -209,21 +213,36 @@ class Mg4CarPlayAudioSink(
         val existing = renderers[id]
         if (existing != null && existing.format == format) return existing
         existing?.close()
-        return Mg4AudioRenderer(
+        val renderer = Mg4AudioRenderer(
             appContext = appContext,
             audioManager = carPlayAudioManager,
             format = format,
             spec = spec,
+            onPlaybackStarted = { startedRenderer ->
+                if (spec.bus == Mg4CarPlayAudioBus.MEDIA) {
+                    updateBusMembership(id, spec.bus, active = true, expectedRenderer = startedRenderer)
+                }
+            },
             onDiagnostic = onDiagnostic,
-        ).also { renderers[id] = it }
+        )
+        renderers[id] = renderer
+        return renderer
     }
 
-    private fun updateBusMembership(id: AudioStreamId, bus: Mg4CarPlayAudioBus?, active: Boolean) {
+    private fun updateBusMembership(
+        id: AudioStreamId,
+        bus: Mg4CarPlayAudioBus?,
+        active: Boolean,
+        expectedRenderer: Mg4AudioRenderer? = null,
+    ) {
         var mediaChangedTo: Boolean? = null
         var callChangedTo: Boolean? = null
         var siriChangedTo: Boolean? = null
 
         synchronized(stateLock) {
+            if (active && expectedRenderer != null && renderers[id] !== expectedRenderer) {
+                return
+            }
             if (active && bus != null) {
                 when (bus) {
                     Mg4CarPlayAudioBus.MEDIA -> {
@@ -309,6 +328,7 @@ private class Mg4AudioRenderer(
     private val audioManager: AudioManager?,
     val format: AudioFormat,
     val spec: Mg4CarPlayAudioRouteSpec,
+    private val onPlaybackStarted: (Mg4AudioRenderer) -> Unit = {},
     private val onDiagnostic: (String) -> Unit,
 ) : Closeable {
 
@@ -601,8 +621,7 @@ private class Mg4AudioRenderer(
             if (!playbackStarted) {
                 prebufferBytes += count
                 if (prebufferBytes >= startThresholdBytes) {
-                    activeTrack.play()
-                    playbackStarted = true
+                    startTrackPlayback(activeTrack)
                 }
             }
         }
@@ -613,9 +632,15 @@ private class Mg4AudioRenderer(
         if (!playbackStarted && prebufferBytes > 0 && queue.isEmpty() &&
             System.nanoTime() - lastPcmWriteNs >= TAIL_FLUSH_WAIT_NS
         ) {
-            activeTrack.play()
-            playbackStarted = true
+            startTrackPlayback(activeTrack)
         }
+    }
+
+    private fun startTrackPlayback(activeTrack: AudioTrack) {
+        if (playbackStarted || !running) return
+        activeTrack.play()
+        playbackStarted = true
+        onPlaybackStarted(this)
     }
 
     private fun applyFadeIn(data: ByteArray, offset: Int, length: Int) {

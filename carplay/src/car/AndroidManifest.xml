@@ -15,5 +15,8 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
+    <!-- System-UID broadcast declaration avoids Android 9 "non-protected broadcast" log warnings. -->
+    <protected-broadcast android:name="com.allgo.carplay.service.SESSION_STATE" />
+
     <application />
 </manifest>

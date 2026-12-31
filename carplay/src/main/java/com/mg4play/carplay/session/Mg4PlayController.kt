@@ -38,6 +38,7 @@ import com.mg4play.carplay.protocol.airplay.AirPlaySession
 import com.mg4play.carplay.protocol.airplay.AirPlaySessionListener
 import com.mg4play.carplay.protocol.airplay.CarPlayMediaButton
 import com.mg4play.carplay.protocol.airplay.CarPlayMediaEngine
+import com.mg4play.carplay.protocol.airplay.CarPlaySize
 import com.mg4play.carplay.protocol.iap2.session.Iap2Session
 import com.mg4play.carplay.protocol.iap2.wire.Iap2Frame
 import com.mg4play.carplay.protocol.network.CarPlayBonjour
@@ -112,6 +113,7 @@ class Mg4PlayController(
     private val surfaceLock = Any()
     private val running = AtomicBoolean(false)
     private val siriActive = AtomicBoolean(false)
+    private val mediaPlaybackActive = AtomicBoolean(false)
     private val touchDisabled = AtomicBoolean(false)
     private val btReceiverRegistered = AtomicBoolean(false)
     private val wifiApReceiverRegistered = AtomicBoolean(false)
@@ -122,8 +124,8 @@ class Mg4PlayController(
     private val activeIapTunnelSession = AtomicReference<AutoCloseable?>(null)
     private val currentSurface = AtomicReference<Surface?>(null)
 
-    @Volatile private var surfaceWidth: Int = DEFAULT_WIDTH
-    @Volatile private var surfaceHeight: Int = DEFAULT_HEIGHT
+    @Volatile private var surfaceWidth: Int = initialDisplaySize().first
+    @Volatile private var surfaceHeight: Int = initialDisplaySize().second
     @Volatile private var nightMode: Boolean = false
     @Volatile private var pendingPhoneName: String = ""
     @Volatile private var pendingPhoneBtMac: ByteArray? = null
@@ -417,6 +419,10 @@ class Mg4PlayController(
             wireless = wireless,
         )
         mediaBridgeProvider()?.sessionStarted()
+        if (mediaPlaybackActive.get()) {
+            CarPlayRuiBridge.setPlaybackActive(true)
+            mediaBridgeProvider()?.playback(true, nowPlayingParser.current.elapsedSec)
+        }
         updateState {
             copy(
                 phase = ProjectionCoexistenceContract.PHASE_CONNECTED,
@@ -546,7 +552,10 @@ class Mg4PlayController(
                     }
                 },
                 onMediaPlaybackChanged = { playing ->
+                    mediaPlaybackActive.set(playing)
                     CarPlayRuiBridge.setPlaybackActive(playing)
+                    val elapsedSec = if (playing) nowPlayingParser.current.elapsedSec else 0
+                    mediaBridgeProvider()?.playback(playing, elapsedSec)
                 },
                 onPhoneCallChanged = { inCall ->
                     CarPlayRuiBridge.setPhoneCallActive(inCall)
@@ -931,6 +940,7 @@ class Mg4PlayController(
         }
         sink?.let { runCatching { it.close() } }
         nowPlayingParser.reset()
+        mediaPlaybackActive.set(false)
         siriActive.set(false)
         pendingPhoneName = ""
         pendingPhoneBtMac = null
@@ -956,9 +966,25 @@ class Mg4PlayController(
         updateState { copy(mfiResult = result) }
     }
 
+    private fun initialDisplaySize(): Pair<Int, Int> {
+        val knownW = lastKnownSurfaceWidth
+        val knownH = lastKnownSurfaceHeight
+        if (knownW >= 800 && knownH >= 480) return knownW to knownH
+        return runCatching {
+            val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager
+            val pt = android.graphics.Point()
+            @Suppress("DEPRECATION")
+            wm?.defaultDisplay?.getRealSize(pt)
+            if (pt.x >= 800 && pt.y >= 480) pt.x to pt.y else DEFAULT_WIDTH to DEFAULT_HEIGHT
+        }.getOrDefault(DEFAULT_WIDTH to DEFAULT_HEIGHT)
+    }
+
     private fun buildAirPlayConfig(width: Int, height: Int): AirPlayConfig {
         val safeW = width.coerceIn(800, 1920)
         val safeH = height.coerceIn(480, 1080)
+        // Report 300 mm reference width (CarPlaySize.DEFAULT) so iOS renders crisp, finely-scaled
+        // Retina controls on MG4's native 1920x720 (1:1 pixels, 300x112 mm) and 1920x1080 screens.
+        val widthMm = CarPlaySize.DEFAULT.widthMillimeters
         return AirPlayConfig(
             deviceName = "MG4Play",
             deviceId = deviceId,
@@ -967,6 +993,8 @@ class Mg4PlayController(
             main = AirPlayDisplayConfig(
                 widthPixels = safeW,
                 heightPixels = safeH,
+                widthPhysicalMm = widthMm,
+                heightPhysicalMm = null,
                 fps = 60,
             ),
             port = airPlayPort,
@@ -1113,7 +1141,7 @@ class Mg4PlayController(
 
     companion object {
         private const val TAG = "MG4PlayCtrl"
-        private const val DEFAULT_WIDTH = 1280
+        private const val DEFAULT_WIDTH = 1920
         private const val DEFAULT_HEIGHT = 720
         private const val RFCOMM_BOOTSTRAP_TIMEOUT_MS = 45_000L
         private const val AA_YIELD_WAIT_NS = 1_500_000_000L
@@ -1148,7 +1176,17 @@ class Mg4PlayController(
             stateListeners.remove(listener)
         }
 
+        @Volatile
+        private var lastKnownSurfaceWidth: Int = 0
+
+        @Volatile
+        private var lastKnownSurfaceHeight: Int = 0
+
         fun updateSurfaceSize(width: Int, height: Int) {
+            if (width >= 800 && height >= 480) {
+                lastKnownSurfaceWidth = width
+                lastKnownSurfaceHeight = height
+            }
             activeController?.onSurfaceSizeChanged(width, height)
         }
 

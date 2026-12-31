@@ -23,6 +23,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
 import com.evsuite.hardware.FirmwareInfo
 import com.mg4play.carplay.BuildConfig
@@ -72,6 +76,10 @@ class CarPlayActivity : AppCompatActivity() {
                 sendActivityChanged(CarPlayService.ACTIVITY_RESUMED)
             }
             val surf = currentSurface?.takeIf { it.isValid }
+            val sv = surfaceView
+            if (sv != null && sv.width > 0 && sv.height > 0) {
+                Mg4PlayController.updateSurfaceSize(sv.width, sv.height)
+            }
             if (surf != null && surf !== sentSurface) {
                 sentSurface = surf
                 sendSetSurface(surf)
@@ -118,7 +126,7 @@ class CarPlayActivity : AppCompatActivity() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyImmersiveFullscreen()
 
         val density = resources.displayMetrics.density
         val pad = (24 * density).toInt()
@@ -236,6 +244,11 @@ class CarPlayActivity : AppCompatActivity() {
             ),
         )
         setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, _ ->
+            v.setPadding(0, 0, 0, 0)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(root)
 
         handleUsbAttachIntent(intent)
         updateRuiStatus()
@@ -260,9 +273,38 @@ class CarPlayActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyImmersiveFullscreen()
         sendActivityChanged(CarPlayService.ACTIVITY_RESUMED)
         updateRuiStatus()
         renderState(Mg4PlayController.currentState)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveFullscreen()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyImmersiveFullscreen() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val params = window.attributes
+        params.layoutInDisplayCutoutMode =
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        window.attributes = params
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
+        insetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     }
 
     override fun onPause() {
