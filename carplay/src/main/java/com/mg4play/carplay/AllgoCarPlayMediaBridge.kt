@@ -123,6 +123,33 @@ class AllgoCarPlayMediaBridge(context: Context) {
         }
     }
 
+    /**
+     * Accepts raw artwork bytes (possibly > 200 KiB from iAP2 File Transfer) and performs any
+     * needed subsampling/JPEG compression on this bridge's background executor so transport pump
+     * threads are never stalled.
+     */
+    fun metadataWithRawArt(
+        title: String,
+        artist: String,
+        album: String,
+        rawArtBytes: ByteArray?,
+        durationMs: Long,
+    ) {
+        val rawCopy = rawArtBytes?.takeIf { it.isNotEmpty() }?.copyOf()
+        post {
+            if (closed || !sessionActive) return@post
+            val compressed = if (rawCopy != null) {
+                com.mg4play.carplay.session.Mg4ArtworkStore.compressToJpegIfNeeded(
+                    rawBytes = rawCopy,
+                    maxBytes = MAX_ARTWORK_BYTES,
+                )
+            } else {
+                ByteArray(0)
+            }
+            publishMetadataOnExecutor(title, artist, album, compressed, durationMs)
+        }
+    }
+
     fun playback(isPlaying: Boolean, positionSec: Int) {
         post {
             if (closed || !sessionActive) return@post

@@ -7,6 +7,7 @@ import android.util.Log
 import com.evsuite.hardware.FirmwareInfo
 import com.mg4play.carplay.protocol.network.CarHotspotController
 import com.mg4play.carplay.protocol.network.CarHotspotStatus
+import com.mg4play.carplay.protocol.network.Mg4WifiChannelPicker
 import com.mg4play.carplay.protocol.transport.Iap2WirelessSecurity
 import java.net.Inet4Address
 import java.net.Inet6Address
@@ -116,6 +117,31 @@ object Mg4SoftApManager {
     )
 
     fun ensureEnabled(context: Context): Boolean = CarHotspotController.enable(context)
+
+    /**
+     * Ensures the MG4 SoftAP is running cleanly on 5 GHz before a wireless CarPlay session:
+     * restarts a pre-existing 2.4 GHz / station-shared AP once if needed, or brings the AP up if
+     * it is currently off.
+     */
+    fun ensure5GhzReady(context: Context, pauseStation: Boolean = true): Boolean {
+        val restarted = CarHotspotController.ensure5GhzBeforeSessionResult(context, pauseStation)
+        if (restarted != null) return restarted
+        return if (CarHotspotStatus.isEnabled(context) == true) {
+            true
+        } else {
+            CarHotspotController.enable(context)
+        }
+    }
+
+    fun disable(context: Context): Boolean = CarHotspotController.disable(context)
+
+    fun restart(context: Context): Boolean = CarHotspotController.restart(context)
+
+    fun restorePausedStation(context: Context) = CarHotspotController.restorePausedStation(context)
+
+    fun configuredChannel(context: Context): Int = Mg4WifiChannelPicker.configuredChannel(context)
+
+    fun scanChannelsSoon(context: Context) = Mg4WifiChannelPicker.scanSoon(context)
 
     fun isEnabled(context: Context): Boolean? = CarHotspotStatus.isEnabled(context)
 

@@ -36,6 +36,17 @@ class Iap2CsmChannel private constructor(
             closed || terminalFailure != null
         }
 
+    /** Registers or clears the callback invoked for inbound session-12 (File Transfer) payloads. */
+    fun setFileTransferListener(listener: ((ByteArray) -> Unit)?) {
+        link.setFileTransferListener(listener)
+    }
+
+    /** Queues one raw session-12 (File Transfer) payload; returns false if closed or full. */
+    fun sendFileTransfer(bytes: ByteArray): Boolean {
+        if (isClosed) return false
+        return link.sendFileTransfer(bytes)
+    }
+
     /** Waits for the underlying link to negotiate a writable session 10. */
     fun awaitReady(timeoutMillis: Long): Boolean {
         requireTimeout(timeoutMillis)

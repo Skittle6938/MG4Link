@@ -1,7 +1,10 @@
 package com.mg4play.carplay.session
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import com.mg4play.carplay.protocol.iap2.body.Iap2BodyReader
 import com.mg4play.carplay.protocol.iap2.wire.Iap2Frame
+import java.io.ByteArrayOutputStream
 
 /** Snapshot of CarPlay Now Playing state decoded from iAP2 `0x5001` (`NowPlayingUpdate`). */
 data class Mg4NowPlayingState(
@@ -12,6 +15,7 @@ data class Mg4NowPlayingState(
     val durationMs: Long = 0L,
     val elapsedSec: Int = 0,
     val playing: Boolean = false,
+    val artworkTransferId: Int? = null,
 )
 
 /** Outcome of processing one iAP2 frame through [Mg4NowPlayingParser]. */
@@ -43,8 +47,10 @@ class Mg4NowPlayingParser {
 
         val mediaGroup = runCatching { reader.optionalGroup(GROUP_MEDIA_ITEM) }.getOrNull()
         if (mediaGroup != null) {
+            var trackTitleChanged = false
             runCatching { mediaGroup.optionalString(PARAM_TITLE) }.getOrNull()?.let { title ->
                 if (title != next.title) {
+                    if (next.title.isNotEmpty()) trackTitleChanged = true
                     next = next.copy(title = title)
                     metadataChanged = true
                 }
@@ -66,6 +72,16 @@ class Mg4NowPlayingParser {
                     next = next.copy(artist = artist)
                     metadataChanged = true
                 }
+            }
+            val artworkTransferId = runCatching {
+                mediaGroup.optionalU8(PARAM_ARTWORK_TRANSFER_ID)
+            }.getOrNull()
+            if (artworkTransferId != null) {
+                next = next.copy(artworkTransferId = artworkTransferId)
+                metadataChanged = true
+            } else if (trackTitleChanged && next.artworkTransferId != null) {
+                next = next.copy(artworkTransferId = null)
+                metadataChanged = true
             }
         }
 
@@ -107,6 +123,8 @@ class Mg4NowPlayingParser {
 
     companion object {
         const val NOW_PLAYING_UPDATE = 0x5001
+        const val PARAM_ARTWORK_TRANSFER_ID = 26
+
         private const val GROUP_MEDIA_ITEM = 0
         private const val PARAM_TITLE = 1
         private const val PARAM_DURATION_MS = 4
@@ -118,5 +136,113 @@ class Mg4NowPlayingParser {
         private const val PARAM_ELAPSED_MS = 1
         private const val PARAM_APP_NAME = 7
         private const val STATUS_PLAYING = 1
+    }
+}
+
+/**
+ * Thread-safe bounded LRU cache mapping iAP2 File Transfer IDs (`0..255`) to received album
+ * artwork bytes so out-of-order arrivals (file transfer completing before or after `0x5001`
+ * `NowPlayingUpdate`) both resolve immediately.
+ */
+class Mg4ArtworkStore(
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
+) {
+    private val entries = LinkedHashMap<Int, ByteArray>(maxEntries + 1, 0.75f, true)
+
+    init {
+        require(maxEntries >= 1) { "maxEntries must be >= 1" }
+    }
+
+    @Synchronized
+    fun put(transferId: Int, bytes: ByteArray) {
+        if (bytes.isEmpty()) {
+            entries.remove(transferId)
+            return
+        }
+        entries[transferId] = bytes.copyOf()
+        while (entries.size > maxEntries) {
+            val eldestKey = entries.entries.iterator().next().key
+            entries.remove(eldestKey)
+        }
+    }
+
+    @Synchronized
+    fun get(transferId: Int): ByteArray? = entries[transferId]?.copyOf()
+
+    @Synchronized
+    fun remove(transferId: Int) {
+        entries.remove(transferId)
+    }
+
+    @Synchronized
+    fun clear() {
+        entries.clear()
+    }
+
+    @Synchronized
+    fun size(): Int = entries.size
+
+    companion object {
+        const val DEFAULT_MAX_ENTRIES = 8
+        const val MAX_BRIDGE_ARTWORK_BYTES = 200 * 1024
+        const val MAX_BRIDGE_ARTWORK_PX = 512
+        private const val JPEG_QUALITY_PRIMARY = 85
+        private const val JPEG_QUALITY_FALLBACK = 65
+
+        /**
+         * Ensures raw artwork bytes fit within [maxBytes] (e.g. `AllgoCarPlayMediaBridge`'s
+         * 200 KiB Binder limit). Payloads already `<= maxBytes` are returned unchanged without
+         * touching [BitmapFactory]; larger payloads are subsampled to [maxSidePx] and recompressed
+         * to JPEG, returning an empty array if decoding fails or the result still exceeds [maxBytes].
+         */
+        fun compressToJpegIfNeeded(
+            rawBytes: ByteArray,
+            maxBytes: Int = MAX_BRIDGE_ARTWORK_BYTES,
+            maxSidePx: Int = MAX_BRIDGE_ARTWORK_PX,
+        ): ByteArray {
+            if (rawBytes.isEmpty()) return ByteArray(0)
+            if (rawBytes.size <= maxBytes) return rawBytes.copyOf()
+            return runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching ByteArray(0)
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSidePx) {
+                    sample *= 2
+                }
+                val decoded = BitmapFactory.decodeByteArray(
+                    rawBytes,
+                    0,
+                    rawBytes.size,
+                    BitmapFactory.Options().apply { inSampleSize = sample },
+                ) ?: return@runCatching ByteArray(0)
+                var scaled: Bitmap? = null
+                try {
+                    scaled = scaleDownIfNeeded(decoded, maxSidePx)
+                    encodeJpegCapped(scaled, maxBytes, JPEG_QUALITY_PRIMARY)
+                        ?: encodeJpegCapped(scaled, maxBytes, JPEG_QUALITY_FALLBACK)
+                        ?: ByteArray(0)
+                } finally {
+                    if (scaled != null && scaled !== decoded) scaled.recycle()
+                    decoded.recycle()
+                }
+            }.getOrDefault(ByteArray(0))
+        }
+
+        private fun scaleDownIfNeeded(bitmap: Bitmap, maxSidePx: Int): Bitmap {
+            val maxDim = maxOf(bitmap.width, bitmap.height)
+            if (maxDim <= maxSidePx || maxDim <= 0) return bitmap
+            val scale = maxSidePx.toFloat() / maxDim.toFloat()
+            val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
+            val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
+            return Bitmap.createScaledBitmap(bitmap, w, h, true)
+        }
+
+        private fun encodeJpegCapped(bitmap: Bitmap, maxBytes: Int, quality: Int): ByteArray? {
+            val out = ByteArrayOutputStream()
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)) return null
+            val bytes = out.toByteArray()
+            return if (bytes.size <= maxBytes) bytes else null
+        }
     }
 }

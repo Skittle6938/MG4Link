@@ -42,6 +42,8 @@ android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE
 android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
 android.permission.POST_NOTIFICATIONS
 android.permission.WAKE_LOCK
+# Optional instrument-cluster map/media overlays on MG4 units with a second display.
+android.permission.SYSTEM_ALERT_WINDOW
 # car flavor: shared SoftAP/session ownership lease in Settings.Global with MG4Link.
 android.permission.WRITE_SETTINGS
 android.permission.WRITE_SECURE_SETTINGS

@@ -18,4 +18,117 @@
     <string name="notification_channel_name">MG4Play</string>
     <string name="notification_title">MG4Play</string>
     <string name="notification_running">Prêt pour une connexion CarPlay</string>
+
+    <!-- Menu rapide de projection -->
+    <string name="menu_disconnect">Déconnecter</string>
+    <string name="menu_close_hint">Touchez ailleurs pour revenir à CarPlay</string>
+
+    <!-- Cadre et onglets des réglages -->
+    <string name="mpset_title">Réglages</string>
+    <string name="mpset_advanced">Options avancées</string>
+    <string name="mpset_tab_connection">Connexion</string>
+    <string name="mpset_tab_display">Affichage</string>
+    <string name="mpset_tab_cluster">Navigation</string>
+    <string name="mpset_tab_vehicle">Voiture</string>
+    <string name="mpset_tab_about">À propos</string>
+    <string name="mpset_yes">Oui</string>
+    <string name="mpset_no">Non</string>
+    <string name="mpset_auto">Auto</string>
+    <string name="mpset_cancel">Annuler</string>
+
+    <!-- Onglet Connexion -->
+    <string name="mpset_section_connection">Connexion</string>
+    <string name="mpset_wireless">CarPlay sans fil</string>
+    <string name="mpset_wireless_summary">Connexion par Bluetooth et par le point d’accès Wi-Fi de la voiture. Le câble USB fonctionne toujours.</string>
+    <string name="mpset_auto_connect_bt">Connexion auto en Bluetooth</string>
+    <string name="mpset_auto_connect_bt_summary">Lance CarPlay sans fil automatiquement quand un iPhone appairé se connecte au Bluetooth de la voiture.</string>
+    <string name="mpset_section_car_wifi">Wi-Fi de la voiture</string>
+    <string name="mpset_wifi_channel">Canal Wi-Fi 5 GHz</string>
+    <string name="mpset_wifi_channel_summary">Canal du point d’accès de la voiture. Auto choisit le canal le moins encombré au démarrage du point d’accès.</string>
+    <string name="mpset_station_delay">Retour du Wi-Fi de la voiture</string>
+    <string name="mpset_station_delay_summary">Délai après la déconnexion avant de rétablir le Wi-Fi client de la voiture.</string>
+
+    <!-- Onglet Affichage -->
+    <string name="mpset_section_display">CarPlay</string>
+    <string name="mpset_ui_size">Taille de l’interface</string>
+    <string name="mpset_ui_size_summary">Taille des textes et des boutons de CarPlay.</string>
+    <string name="mpset_ui_size_summary_reconnect">Taille des textes et des boutons de CarPlay. S’applique à la prochaine connexion.</string>
+    <string name="mpset_size_small">Petite</string>
+    <string name="mpset_size_normal">Normale</string>
+    <string name="mpset_size_large">Grande</string>
+    <string name="mpset_night_mode">Mode nuit</string>
+    <string name="mpset_night_mode_summary">Apparence sombre de CarPlay. Voiture suit les phares et le thème du véhicule ; Jour et Nuit s’appliquent immédiatement.</string>
+    <string name="mpset_night_car">Voiture</string>
+    <string name="mpset_night_day">Jour</string>
+    <string name="mpset_night_night">Nuit</string>
+    <string name="mpset_fullscreen">Plein écran</string>
+    <string name="mpset_fullscreen_summary">Masque la barre du haut de la voiture pour utiliser tout l’écran, ou garde la barre visible au-dessus de CarPlay.</string>
+    <string name="mpset_fullscreen_whole">Écran entier</string>
+    <string name="mpset_fullscreen_car_bar">Barre voiture</string>
+    <string name="mpset_car_pulldown">Volet voiture sur CarPlay</string>
+    <string name="mpset_car_pulldown_summary">Laisse le bord supérieur au volet rapide de la voiture au lieu des raccourcis MG4Dash et du glissement à 2 doigts depuis le haut.</string>
+    <string name="mpset_rhd">Conduite à droite</string>
+    <string name="mpset_rhd_summary">Place la barre CarPlay à droite pour les véhicules à conduite à droite. S’applique à la prochaine connexion.</string>
+
+    <!-- Onglet Navigation -->
+    <string name="mpset_section_extra_map">Carte supplémentaire</string>
+    <string name="mpset_extra_map">Carte supplémentaire</string>
+    <string name="mpset_extra_map_summary">Affiche une seconde navigation Apple Plans sur le combiné d’instruments ou dans la tuile MG4Dash. S’applique à la prochaine connexion.</string>
+    <string name="mpset_map_target">Afficher la carte sur</string>
+    <string name="mpset_map_target_summary">Choisissez d’afficher la carte supplémentaire sur le combiné d’instruments ou dans la tuile MG4Dash. S’applique à la prochaine connexion.</string>
+    <string name="mpset_map_target_cluster">Combiné</string>
+    <string name="mpset_map_target_dash">Tuile MG4Dash</string>
+    <string name="mpset_cluster_content">Contenu de la carte</string>
+    <string name="mpset_cluster_content_summary">Affichage demandé à Apple Plans pour la carte supplémentaire. S’applique à la prochaine connexion.</string>
+    <string name="mpset_cluster_content_map">Carte</string>
+    <string name="mpset_cluster_content_turn">Guidage</string>
+    <string name="mpset_cluster_content_both">Carte + guidage</string>
+    <string name="mpset_cluster_edge_fade">Bords en fondu</string>
+    <string name="mpset_cluster_edge_fade_summary">Fond doucement les bords de la carte dans l’arrière-plan du combiné d’instruments.</string>
+    <string name="mpset_section_cluster_media">Média du combiné</string>
+    <string name="mpset_cluster_media">Carte média sur le combiné</string>
+    <string name="mpset_cluster_media_summary">Affiche le morceau en cours, l’artiste et la pochette sur la page Média du combiné d’instruments.</string>
+
+    <!-- Onglet Voiture -->
+    <string name="mpset_section_vehicle">Batterie MG4</string>
+    <string name="mpset_battery_live_title">Données batterie en direct</string>
+    <string name="mpset_battery_live_summary">Niveau de charge, autonomie restante et énergie utilisable lus sur la voiture.</string>
+    <string name="mpset_battery_waiting">En attente des données voiture…</string>
+    <string name="mpset_battery_soc_value">%1$d %%</string>
+    <string name="mpset_battery_range_value">%1$d km</string>
+    <string name="mpset_battery_energy_pair">%1$.1f / %2$.1f kWh</string>
+    <string name="mpset_battery_energy_single">%1$.1f kWh</string>
+    <string name="mpset_ev_telemetry">Partager batterie et autonomie avec Apple Plans</string>
+    <string name="mpset_ev_telemetry_summary">Envoie en direct la batterie et l’autonomie de la MG4 via CarPlay (iAP2) pour le planificateur VE d’Apple Plans. S’applique à la prochaine connexion. CarPlay ne partage ces données qu’avec Apple Plans, pas avec Google Maps ni Waze.</string>
+
+    <!-- Onglet À propos -->
+    <string name="mpset_section_gestures">Gestes tactiles</string>
+    <string name="mpset_gesture_menu_pull_title">1 doigt du haut vers le bas</string>
+    <string name="mpset_gesture_menu_pull_summary">Ouvre le menu de raccourcis MG4Dash (quand le bandeau MG4Dash est actif et le volet voiture désactivé).</string>
+    <string name="mpset_gesture_top_home_title">2 doigts du haut vers le bas</string>
+    <string name="mpset_gesture_top_home_summary">Revient à l’accueil de la voiture tout en gardant CarPlay connecté (quand le volet voiture est désactivé).</string>
+    <string name="mpset_gesture_side_home_title">1 doigt d’un bord latéral vers le centre</string>
+    <string name="mpset_gesture_side_home_summary">Revient à l’accueil de la voiture tout en gardant CarPlay connecté.</string>
+    <string name="mpset_gesture_exit_menu_title">2 doigts du bord gauche vers la droite</string>
+    <string name="mpset_gesture_exit_menu_summary">Ouvre le menu rapide avec Déconnecter et Réglages.</string>
+    <string name="mpset_gesture_fullscreen_title">2 doigts du bord droit vers la gauche</string>
+    <string name="mpset_gesture_fullscreen_summary">Bascule le plein écran entre écran entier et barre voiture.</string>
+    <string name="mpset_gesture_disconnect_title">3 doigts vers le bas n’importe où</string>
+    <string name="mpset_gesture_disconnect_summary">Déconnecte la session CarPlay en cours.</string>
+    <string name="mpset_section_about">MG4Play</string>
+    <string name="mpset_version_title">Version</string>
+    <string name="mpset_firmware_title">Firmware</string>
+    <string name="mpset_mfi_title">Puce Apple MFi</string>
+    <string name="mpset_mfi_badge_ok">OK</string>
+    <string name="mpset_mfi_badge_checking">Vérification…</string>
+    <string name="mpset_mfi_badge_unavailable">Indisponible</string>
+    <string name="mpset_mfi_error_unknown">indisponible</string>
+    <string name="mpset_section_reset">Réinitialisation</string>
+    <string name="mpset_reset_title">Réinitialiser les réglages</string>
+    <string name="mpset_reset_summary">Remet tous les réglages de MG4Play à leurs valeurs par défaut.</string>
+    <string name="mpset_reset_button">Réinitialiser</string>
+    <string name="mpset_reset_confirm_title">Réinitialiser les réglages MG4Play ?</string>
+    <string name="mpset_reset_confirm_message">Tous les réglages de MG4Play reviendront à leur valeur par défaut.</string>
+    <string name="mpset_reset_done">Réglages remis par défaut</string>
+    <string name="mpset_reconnect_notice">Reconnectez CarPlay pour appliquer les nouveaux réglages</string>
 </resources>

@@ -348,10 +348,12 @@ class CarPlayMediaEngine(
         clearPendingIapTunnel(session)
         videoSettingsChannels.remove(session)?.close()
         val sessionStreams = streams.keys.filter { it.session === session }
+        // Close sockets BEFORE notifying sink teardown so late packets cannot recreate a decoder
+        // while cluster EGL surfaces are being released.
+        sessionStreams.forEach { streams.remove(it)?.close() }
         sessionStreams
             .filter { isScreenStreamType(it.type) }
             .forEach { sink.onScreenStreamActive(it.type, false) }
-        sessionStreams.forEach { streams.remove(it)?.close() }
         audioMeta.clear()
         pendingMicrophone.clear()
         audioCaptures.values.forEach(AudioPacketCapture::close)

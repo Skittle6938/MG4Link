@@ -61,6 +61,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Optional instrument-cluster map/media overlays on MG4 head units with a secondary display. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.car.permission.CAR_ENERGY" />
     <uses-permission android:name="android.car.permission.CAR_ENERGY_PORTS" />
     <uses-permission android:name="android.car.permission.CAR_INFO" />
@@ -98,12 +100,27 @@
                 android:resource="@xml/usb_device_filter" />
         </activity>
 
+        <activity
+            android:name="com.mg4play.carplay.ui.Mg4PlaySettingsActivity"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:theme="@style/Theme.MG4Play.Settings" />
+
         <service
             android:name="com.allgo.carplay.service.CarPlayService"
             android:enabled="true"
             android:exported="true"
             android:foregroundServiceType="connectedDevice|mediaPlayback"
             tools:ignore="ExportedService" />
+
+        <service
+            android:name="com.mg4play.carplay.hud.CarPlayProjectionTileService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="com.allgo.carplay.service.PROJECTION_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name="com.allgo.carplay.service.CarPlayStarter"

@@ -24,13 +24,16 @@ class Iap2LinkChannel private constructor(
     private val linkConfig: Iap2LinkConfig,
     private val initiateNegotiation: Boolean,
 ) : AutoCloseable {
-    private data class Command(val control: ByteArray)
+    private data class Command(val sessionId: Int, val payload: ByteArray)
 
     private val lock = Object()
     private val commands = ArrayDeque<Command>()
     private var commandBytes = 0
     private val controls = ArrayDeque<ByteArray>()
     private var controlBytes = 0
+
+    @Volatile
+    private var fileTransferListener: ((ByteArray) -> Unit)? = null
 
     private var ready = false
     private var peerMaxControlPayloadBytes: Int? = null
@@ -59,6 +62,11 @@ class Iap2LinkChannel private constructor(
      */
     fun peerMaxControlPayloadBytes(): Int? = synchronized(lock) { peerMaxControlPayloadBytes }
 
+    /** Registers or clears the callback invoked on inbound session-12 (File Transfer) payloads. */
+    fun setFileTransferListener(listener: ((ByteArray) -> Unit)?) {
+        fileTransferListener = listener
+    }
+
     /**
      * Copies and queues one raw session-10 payload.  Returns false after close/termination or when
      * the bounded command queue is full.  A peer LSP length violation is discovered by the worker
@@ -71,7 +79,25 @@ class Iap2LinkChannel private constructor(
         val copy = bytes.copyOf()
         synchronized(lock) {
             if (terminated || closing) return false
-            return enqueueCommandLocked(copy)
+            return enqueueCommandLocked(copy, Iap2LinkEngine.CONTROL_SESSION_ID)
+        }
+    }
+
+    /**
+     * Copies and queues one raw session-12 (File Transfer) payload. Returns false after
+     * close/termination, when the bounded command queue is full, or when the payload exceeds the
+     * negotiated peer limit.
+     */
+    fun sendFileTransfer(bytes: ByteArray): Boolean {
+        require(bytes.size <= Iap2LinkEngine.MAX_PAYLOAD_BYTES) {
+            "iAP2 file transfer payload exceeds ${Iap2LinkEngine.MAX_PAYLOAD_BYTES} bytes"
+        }
+        val copy = bytes.copyOf()
+        synchronized(lock) {
+            if (terminated || closing) return false
+            val peerMax = peerMaxControlPayloadBytes
+            if (peerMax != null && copy.size > peerMax) return false
+            return enqueueCommandLocked(copy, Iap2LinkEngine.FILE_TRANSFER_SESSION_ID)
         }
     }
 
@@ -91,7 +117,7 @@ class Iap2LinkChannel private constructor(
             }
             throwTerminalFailureLocked()
             if (terminated || closing) return false
-            return enqueueCommandLocked(copy)
+            return enqueueCommandLocked(copy, Iap2LinkEngine.CONTROL_SESSION_ID)
         }
     }
 
@@ -153,6 +179,12 @@ class Iap2LinkChannel private constructor(
                 flush(engine)
                 if (!drainEvents(engine)) return
                 if (isClosing()) return
+                if (hasQueuedCommands() && engine.writable()) {
+                    drainCommands(engine)
+                    flush(engine)
+                    if (!drainEvents(engine)) return
+                    if (isClosing()) return
+                }
 
                 val next = engine.nextDeadlineMillis()
                 val waitMillis = min(
@@ -184,12 +216,15 @@ class Iap2LinkChannel private constructor(
                     null
                 } else {
                     commands.removeFirst().also {
-                        commandBytes -= it.control.size
+                        commandBytes -= it.payload.size
                         lock.notifyAll()
                     }
                 }
             } ?: return
-            engine.sendControl(command.control, nowMillis())
+            when (command.sessionId) {
+                Iap2LinkEngine.FILE_TRANSFER_SESSION_ID -> engine.sendFileTransfer(command.payload, nowMillis())
+                else -> engine.sendControl(command.payload, nowMillis())
+            }
             if (isClosing()) return
         }
     }
@@ -229,6 +264,10 @@ class Iap2LinkChannel private constructor(
                         finish(IOException("iAP2 received-control queue limit exceeded"))
                         return false
                     }
+                }
+
+                is Iap2LinkEngine.Event.FileTransfer -> {
+                    runCatching { fileTransferListener?.invoke(event.bytes) }
                 }
 
                 is Iap2LinkEngine.Event.Dead -> {
@@ -289,14 +328,16 @@ class Iap2LinkChannel private constructor(
         }
     }
 
+    private fun hasQueuedCommands(): Boolean = synchronized(lock) { commands.isNotEmpty() }
+
     /** lock must already be held. */
     private fun hasCommandCapacityLocked(bytes: Int): Boolean =
         commands.size < MAX_PENDING_COMMANDS && bytes <= MAX_PENDING_COMMAND_BYTES - commandBytes
 
     /** lock must already be held. */
-    private fun enqueueCommandLocked(bytes: ByteArray): Boolean {
+    private fun enqueueCommandLocked(bytes: ByteArray, sessionId: Int): Boolean {
         if (!hasCommandCapacityLocked(bytes.size)) return false
-        commands += Command(bytes)
+        commands += Command(sessionId, bytes)
         commandBytes += bytes.size
         lock.notifyAll()
         return true

@@ -85,6 +85,12 @@ class Iap2Session private constructor(
 
     fun reader(frame: Iap2Frame): Iap2BodyReader = Iap2Messages.reader(frame)
 
+    fun setFileTransferListener(listener: ((ByteArray) -> Unit)?) {
+        channel.setFileTransferListener(listener)
+    }
+
+    fun sendFileTransfer(bytes: ByteArray): Boolean = channel.sendFileTransfer(bytes)
+
     override fun close() {
         try {
             channel.close()

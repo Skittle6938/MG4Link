@@ -11,8 +11,9 @@ import java.util.ArrayDeque
  * The iAP2 link layer, deliberately kept independent from I/O, threads, CSM, and media.
  *
  * The caller supplies a monotonic millisecond clock, writes [takeOutput] to its byte stream, and
- * feeds arbitrary receive fragments back through [feed].  This class only exposes control-session
- * (session 10) bytes.  It does not open a Lockdown connection or own a [BlockingDuplexByteStream].
+ * feeds arbitrary receive fragments back through [feed].  This class exposes control-session
+ * (session 10) and file-transfer-session (session 12) bytes.  It does not open a Lockdown
+ * connection or own a [BlockingDuplexByteStream].
  *
  * An inbound wire frame is limited to the largest u16 length (`65535` bytes total).  Pending
  * outbound and out-of-order packets are additionally capped by [Iap2LinkConfig] (64 by default).
@@ -32,6 +33,7 @@ class Iap2LinkEngine(
 
     sealed class Event {
         data class Control(val bytes: ByteArray) : Event()
+        data class FileTransfer(val bytes: ByteArray) : Event()
         data class Writable(val value: Boolean) : Event()
         data class Dead(val reason: String?) : Event()
     }
@@ -257,6 +259,19 @@ class Iap2LinkEngine(
         sendPacket(Packet(0, CONTROL_SESSION_ID, bytes.copyOf()), nowMillis)
     }
 
+    /** Queues a complete raw file-transfer-session payload (session id 12). */
+    fun sendFileTransfer(bytes: ByteArray, nowMillis: Long) {
+        require(bytes.size <= MAX_PAYLOAD_BYTES) {
+            "iAP2 file transfer payload exceeds $MAX_PAYLOAD_BYTES bytes"
+        }
+        if (peerSynchronizationReceived || state == State.NORMAL) {
+            require(peerPayloadIsAcceptable(bytes)) {
+                "iAP2 file transfer payload exceeds peer maxLength ${peerSynchronization.maxLength}"
+            }
+        }
+        sendPacket(Packet(0, FILE_TRANSFER_SESSION_ID, bytes.copyOf()), nowMillis)
+    }
+
     private fun parseAvailable(nowMillis: Long): Boolean {
         if (state == State.DEAD) return false
         if (state == State.DETECTING) {
@@ -431,7 +446,10 @@ class Iap2LinkEngine(
         while (outOfOrder.isNotEmpty() && sequenceDistance(outOfOrder.first().sequence, lastReceivedInOrder) == 1) {
             val inOrder = outOfOrder.removeAt(0)
             lastReceivedInOrder = inOrder.sequence
-            if (inOrder.sessionId == CONTROL_SESSION_ID) enqueueEvent(Event.Control(inOrder.payload))
+            when (inOrder.sessionId) {
+                CONTROL_SESSION_ID -> enqueueEvent(Event.Control(inOrder.payload))
+                FILE_TRANSFER_SESSION_ID -> enqueueEvent(Event.FileTransfer(inOrder.payload))
+            }
         }
 
         if (peerSynchronization.maxAcknowledgements == 0) return

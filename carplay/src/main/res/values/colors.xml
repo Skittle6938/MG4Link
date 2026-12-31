@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="da_background">#0C111B</color>
+    <color name="da_surface">#151E2C</color>
+    <color name="da_border">#2A384B</color>
+    <color name="da_accent">#A6C8FF</color>
+    <color name="da_text">#F1F5FC</color>
+    <color name="da_muted">#A8B6CA</color>
+</resources>

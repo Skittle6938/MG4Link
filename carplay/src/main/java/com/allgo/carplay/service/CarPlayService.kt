@@ -21,12 +21,14 @@ import android.view.MotionEvent
 import android.view.Surface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.allgo.android.carplay.CarPlayClient
 import com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
 import com.mg4play.carplay.AllgoCarPlayMediaBridge
 import com.mg4play.carplay.BuildConfig
 import com.mg4play.carplay.Mg4PlaySessionState
 import com.mg4play.carplay.R
+import com.mg4play.carplay.hud.CarPlayClusterYield
 import com.mg4play.carplay.mfi.Mg4MfiSocketAuthenticator
 import com.mg4play.carplay.session.Mg4PlayController
 
@@ -49,9 +51,11 @@ class CarPlayService : Service() {
     @Volatile private var userChoice: Int = 1
     @Volatile private var nightMode: Boolean = false
     @Volatile private var touchDisabled: Boolean = false
+    @Volatile private var clusterYieldRegistered: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
+        registerClusterYieldReceiver()
         var controllerToStart: Mg4PlayController? = null
         synchronized(serviceLock) {
             destroyed = false
@@ -89,6 +93,7 @@ class CarPlayService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterClusterYieldReceiver()
         Mg4PlaySessionState.onUserDisconnectRequested = null
         handleStopSession()
         val controller: Mg4PlayController?
@@ -119,6 +124,27 @@ class CarPlayService : Service() {
     }
 
     fun mediaCard(): AllgoCarPlayMediaBridge? = mediaBridge
+
+    private fun registerClusterYieldReceiver() {
+        if (clusterYieldRegistered) return
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                CarPlayClusterYield.receiver,
+                CarPlayClusterYield.intentFilter(),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+            clusterYieldRegistered = true
+        }.onFailure { err ->
+            Log.w(TAG, "Failed to register CarPlayClusterYield receiver: ${err.message}")
+        }
+    }
+
+    private fun unregisterClusterYieldReceiver() {
+        if (!clusterYieldRegistered) return
+        clusterYieldRegistered = false
+        runCatching { unregisterReceiver(CarPlayClusterYield.receiver) }
+    }
 
     private fun handleStopSession() {
         controllerHooks?.onStopSession()

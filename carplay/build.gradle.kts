@@ -167,6 +167,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.activity:activity-ktx:1.8.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
+    implementation("com.google.android.material:material:1.10.0")
 
     // Pure-JVM CarPlay protocol stack (AirPlay crypto, mDNS/Bonjour, Opus mic uplink).
     implementation("org.bouncycastle:bcprov-jdk18on:1.85")

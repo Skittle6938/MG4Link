@@ -3,6 +3,7 @@ package com.mg4play.carplay.media
 import android.content.Context
 import android.util.Log
 import android.view.Surface
+import com.mg4play.carplay.hud.CarPlayClusterPolicy
 import com.mg4play.carplay.protocol.airplay.AudioFormat
 import com.mg4play.carplay.protocol.airplay.AudioStreamId
 import com.mg4play.carplay.protocol.airplay.MediaSink
@@ -22,7 +23,10 @@ class Mg4CarPlayMediaSink(
     context: Context,
     private val defaultWidth: Int = 1280,
     private val defaultHeight: Int = 720,
+    private val altDefaultWidth: Int = CarPlayClusterPolicy.CLUSTER_MAP_WIDTH,
+    private val altDefaultHeight: Int = CarPlayClusterPolicy.CLUSTER_MAP_HEIGHT,
     private val onFirstFrameRendered: (Int) -> Unit = {},
+    private val onClusterStreamChanged: (Boolean) -> Unit = {},
     private val onMediaPlaybackChanged: (Boolean) -> Unit = {},
     private val onPhoneCallChanged: (Boolean) -> Unit = {},
     private val onSiriActiveChanged: (Boolean) -> Unit = {},
@@ -39,11 +43,13 @@ class Mg4CarPlayMediaSink(
     )
 
     private val surfaces = ConcurrentHashMap<Int, Surface>()
+    private val activeScreenStreams = ConcurrentHashMap.newKeySet<Int>()
     private val videoDecoders = ConcurrentHashMap<Int, Mg4CarPlayVideoDecoder>()
     private val pendingCodec = ConcurrentHashMap<Int, VideoCodec>()
     private val recoveryHandlers = ConcurrentHashMap<Int, () -> Unit>()
     private val diagnosticHandlers = ConcurrentHashMap<Int, (String) -> Unit>()
     private val recoveryInFlight = AtomicBoolean(false)
+    @Volatile private var closed = false
     private val recoveryExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "mg4play-video-recovery").apply { isDaemon = true }
     }
@@ -85,20 +91,36 @@ class Mg4CarPlayMediaSink(
     }
 
     override fun onVideoConfig(type: Int, codecData: ByteArray) {
+        if (closed || type !in activeScreenStreams) return
         val codec = pendingCodec[type] ?: VideoCodec.H264
         decoderFor(type).configure(codec, codecData)
     }
 
     override fun onVideoFrame(type: Int, naluBytes: ByteArray) {
+        if (closed || type !in activeScreenStreams) return
         decoderFor(type).submit(naluBytes)
     }
 
     override fun onScreenStreamActive(type: Int, active: Boolean) {
         if (!active) {
+            activeScreenStreams.remove(type)
+            // Detach surface before closing decoder so any late frame cannot spawn a decoder on a
+            // cluster surface about to be released by CarPlayClusterBlit.
+            if (type == STREAM_TYPE_ALT_SCREEN) {
+                surfaces.remove(type)
+            }
             recoveryHandlers.remove(type)
             diagnosticHandlers.remove(type)
             pendingCodec.remove(type)
             videoDecoders.remove(type)?.close()
+            if (type == STREAM_TYPE_ALT_SCREEN) {
+                onClusterStreamChanged(false)
+            }
+        } else if (!closed) {
+            activeScreenStreams.add(type)
+            if (type == STREAM_TYPE_ALT_SCREEN) {
+                onClusterStreamChanged(true)
+            }
         }
     }
 
@@ -127,6 +149,8 @@ class Mg4CarPlayMediaSink(
     }
 
     override fun close() {
+        closed = true
+        activeScreenStreams.clear()
         val decoders = videoDecoders.values.toList()
         videoDecoders.clear()
         decoders.forEach(Mg4CarPlayVideoDecoder::close)
@@ -140,11 +164,16 @@ class Mg4CarPlayMediaSink(
 
     private fun decoderFor(type: Int): Mg4CarPlayVideoDecoder =
         videoDecoders.computeIfAbsent(type) {
+            val (decoderWidth, decoderHeight) = if (type == STREAM_TYPE_ALT_SCREEN) {
+                altDefaultWidth to altDefaultHeight
+            } else {
+                defaultWidth to defaultHeight
+            }
             Mg4CarPlayVideoDecoder(
                 streamType = type,
                 initialSurface = surfaces[type],
-                defaultWidth = defaultWidth,
-                defaultHeight = defaultHeight,
+                defaultWidth = decoderWidth,
+                defaultHeight = decoderHeight,
                 requestKeyFrame = { requestKeyFrame(type) },
                 onFirstFrameRendered = { onFirstFrameRendered(type) },
                 onDiagnostic = { msg ->
