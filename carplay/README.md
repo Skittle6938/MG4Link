@@ -50,7 +50,6 @@ adb shell pm uninstall-updates com.allgo.carplay.service
 - **Full-screen MG4 display:**
   - Native immersive **`1920×720`** (1:1 with the MG4's 10.25" 8:3 panel, `300 mm` Retina UI
     scale) — zero black bars and no aspect-ratio stretching.
-  - Supports up to **`1920×1080`** on 1080p screens.
   - Hardware MediaTek `OMX.MTK.VIDEO.DECODER.AVC` zero-reorder decoding (`enableDecNoReorder=1`).
 - **Native SAIC DSP audio & microphone:**
   - Routes Media (`50`), Navigation (`52`, mixed/ducked), Telephony (`53`), Siri, and Alerts
