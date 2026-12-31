@@ -72,6 +72,13 @@ sha256sum -c MG4Play_<version>.apk.sha256
 gh attestation verify MG4Play_<version>.apk --repo Skittle6938/MG4Link
 ```
 
+## Credits
+
+The AirPlay, iAP2 and Bonjour CarPlay protocol core is derived from
+[shilapi/xcertplay](https://github.com/shilapi/xcertplay) and
+[fatihdonmezdev/DiPlay-MG4](https://github.com/fatihdonmezdev/DiPlay-MG4) (GPL-3.0). See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full details and MG4Play modifications.
+
 ## Changelog & licences
 
 - Changes: [carplay/CHANGELOG.md](CHANGELOG.md)
