@@ -1,8 +1,8 @@
-# MG4Link
+# MG4Link & MG4Play
 
-**Wireless Android Auto for the MG4's screen**, built for the car. It replaces the car's own
-Android Auto, connects by itself when you get in, and gives Google Maps your MG4's battery so Maps
-can plan your charging stops.
+**Wireless Android Auto ([MG4Link](#does-it-work-on-my-car)) and Apple CarPlay ([MG4Play](carplay/README.md))** for the MG4's screen.
+MG4Link replaces the car's own Android Auto, connects by itself when you get in, and gives Google Maps
+your MG4's battery so Maps can plan your charging stops.
 
 > Latest stable version: **2.3.2** ([releases](https://github.com/Skittle6938/MG4Link/releases)).
 > New features come out first as betas: turn on *Settings → About → Receive betas* to get them.
