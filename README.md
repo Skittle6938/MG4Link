@@ -8,7 +8,7 @@ can plan your charging stops.
 > New features come out first as betas: turn on *Settings → About → Receive betas* to get them.
 > This page describes the latest beta.
 
-For Apple CarPlay, use **DiPlay-MG4** instead: do not install both.
+For Apple CarPlay, see **[MG4Play](carplay/README.md)** (beta, separate APK in this repository — safe to install alongside MG4Link).
 
 ## Does it work on my car?
 
