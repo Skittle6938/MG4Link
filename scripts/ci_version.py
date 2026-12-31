@@ -42,27 +42,32 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True, encoding="utf-8-sig").strip()
 
 
-def published_versions(repo):
+def published_versions(repo, build_file=BUILD, tag_prefix="v"):
     pages = json.loads(subprocess.check_output(
         ["gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases"], text=True
     ))
     releases = [release for page in pages for release in page if not release["draft"]]
-    return {
-        release["tag_name"]: read_version(git("show", f'{release["tag_name"]}:{BUILD.as_posix()}'))
-        for release in releases
-        if VERSION.fullmatch(release["tag_name"].removeprefix("v"))
-    }
+    result = {}
+    for release in releases:
+        tag = release["tag_name"]
+        if not tag.startswith(tag_prefix):
+            continue
+        bare = tag.removeprefix(tag_prefix)
+        if not VERSION.fullmatch(bare):
+            continue
+        result[tag] = read_version(git("show", f"{tag}:{build_file.as_posix()}"))
+    return result
 
 
-def prepare(source, requested, repo):
+def prepare(source, requested, repo, build_file=BUILD, tag_prefix="v"):
     if not VERSION.fullmatch(requested):
         raise SystemExit("Expected a version such as 2.3.1-beta1 or 2.3.1")
     code, name = read_version(source)
-    published = published_versions(repo)
-    tag = "v" + requested
+    published = published_versions(repo, build_file=build_file, tag_prefix=tag_prefix)
+    tag = tag_prefix + requested
     if tag in published:
         raise SystemExit(f"{tag} is already published")
-    if any(version_order(requested) <= version_order(old_tag.removeprefix("v")) for old_tag in published):
+    if any(version_order(requested) <= version_order(old_tag.removeprefix(tag_prefix)) for old_tag in published):
         raise SystemExit("The requested version must be newer than the published versions")
     highest_code = max((old_code for old_code, _ in published.values()), default=0)
     if requested == name:
@@ -78,17 +83,25 @@ def prepare(source, requested, repo):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-file", type=Path, default=BUILD,
+                        help="Gradle build file carrying versionCode/versionName")
+    parser.add_argument("--tag-prefix", default="v",
+                        help="Git release tag prefix (e.g. 'v' for MG4Link, 'carplay-v' for MG4Play)")
+    parser.add_argument("--no-readme", action="store_true",
+                        help="Skip updating README.md on official versions")
     parser.add_argument("--base", help="Compare with the version at this Git revision")
     parser.add_argument("--prepare", "--prepare-beta", dest="prepare",
                         help="Set the requested version (beta or official) and increment versionCode")
     args = parser.parse_args()
-    source = BUILD.read_text(encoding="utf-8-sig")
+    build_file = args.build_file
+    source = build_file.read_text(encoding="utf-8-sig")
     if args.prepare:
-        updated = prepare(source, args.prepare, os.environ["GITHUB_REPOSITORY"])
+        updated = prepare(source, args.prepare, os.environ["GITHUB_REPOSITORY"],
+                          build_file=build_file, tag_prefix=args.tag_prefix)
         if updated != source:
-            BUILD.write_text(updated, encoding="utf-8", newline="\n")
+            build_file.write_text(updated, encoding="utf-8", newline="\n")
         source = updated
-        if "-" not in args.prepare:
+        if "-" not in args.prepare and not args.no_readme:
             readme = README.read_text(encoding="utf-8")
             if len(STABLE_LINE.findall(readme)) != 1:
                 raise SystemExit("README.md needs exactly one 'Latest stable version: **x.y.z**' line")
@@ -96,11 +109,17 @@ def main():
             README.write_text(updated_readme, encoding="utf-8", newline="\n")
     code, name = read_version(source)
     if args.base and args.base.strip("0"):
-        old_code, old_name = read_version(git("show", f"{args.base}:{BUILD.as_posix()}"))
-        if (code, name) != (old_code, old_name) and (
-            code <= old_code or version_order(name) <= version_order(old_name)
-        ):
-            raise SystemExit("Changes must increase both versionCode and versionName")
+        subprocess.check_call(["git", "cat-file", "-e", f"{args.base}^{{commit}}"])
+        try:
+            old_source = git("show", f"{args.base}:{build_file.as_posix()}")
+        except subprocess.CalledProcessError:
+            old_source = None
+        if old_source is not None:
+            old_code, old_name = read_version(old_source)
+            if (code, name) != (old_code, old_name) and (
+                code <= old_code or version_order(name) <= version_order(old_name)
+            ):
+                raise SystemExit("Changes must increase both versionCode and versionName")
     print(f"{name} (versionCode {code})")
 
 

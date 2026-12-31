@@ -33,24 +33,29 @@ jobs:
   housekeeping:
     runs-on: ubuntu-latest
     steps:
-      # MG4Link betas only (tags v*): the optional Pico TTS release (pico-tts-*) is what
-      # Settings installs Pico from, so it is never deleted.
+      # Prune old betas for MG4Link (v*) and MG4Play (carplay-v*) independently so neither
+      # feed overflows page 1; the optional Pico TTS release (pico-tts-*) is never deleted.
       - name: Delete older betas
         run: |
           set -euo pipefail
-          echo "## Betas (keeping the newest $KEEP_BETAS)" >> "$GITHUB_STEP_SUMMARY"
-          gh api --paginate "repos/$REPO/releases?per_page=100" \
-            --jq '.[] | select(.prerelease and (.draft | not) and (.tag_name | startswith("v"))) | [.published_at, .tag_name] | @tsv' \
-            | sort -r | tail -n +$((KEEP_BETAS + 1)) | cut -f2 > old-betas.txt
-          if [ ! -s old-betas.txt ]; then echo "Nothing to delete." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          while read -r tag; do
-            if [ "$DRY_RUN" = true ]; then
-              echo "- would delete $tag" >> "$GITHUB_STEP_SUMMARY"
-            else
-              gh release delete "$tag" -R "$REPO" --yes
-              echo "- deleted $tag (tag kept)" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          done < old-betas.txt
+          echo "## Betas (keeping the newest $KEEP_BETAS per product)" >> "$GITHUB_STEP_SUMMARY"
+          deleted_any=false
+          for prefix in "v" "carplay-v"; do
+            gh api --paginate "repos/$REPO/releases?per_page=100" \
+              --jq --arg p "$prefix" '.[] | select(.prerelease and (.draft | not) and (.tag_name | startswith($p))) | [.published_at, .tag_name] | @tsv' \
+              | sort -r | tail -n +$((KEEP_BETAS + 1)) | cut -f2 > old-betas.txt
+            if [ ! -s old-betas.txt ]; then continue; fi
+            deleted_any=true
+            while read -r tag; do
+              if [ "$DRY_RUN" = true ]; then
+                echo "- would delete $tag" >> "$GITHUB_STEP_SUMMARY"
+              else
+                gh release delete "$tag" -R "$REPO" --yes
+                echo "- deleted $tag (tag kept)" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            done < old-betas.txt
+          done
+          if [ "$deleted_any" = false ]; then echo "Nothing to delete." >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Delete merged branches, list stale ones
         run: |
           set -euo pipefail

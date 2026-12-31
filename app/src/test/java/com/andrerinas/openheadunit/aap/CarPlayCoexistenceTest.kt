@@ -50,6 +50,11 @@ class CarPlayCoexistenceTest {
         CarPlayCoexistence.activeOverride = null
         CarPlayCoexistence.mediaKeySourceOverride = null
         CarPlayCoexistence.cachedSaicMediaSource = null
+        AndroidSettings.Global.putString(
+            app.contentResolver,
+            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.GLOBAL_PROJECTION_OWNER,
+            "",
+        )
     }
 
     // --- Pure CarPlay USB & audio source state ---
@@ -266,5 +271,68 @@ class CarPlayCoexistenceTest {
 
         DongleBluetoothGuard.release(app, "test")
         assertEquals(-1, AndroidSettings.Global.getInt(app.contentResolver, "bluetooth_headset_priority_${androidPhone.address}", -1))
+    }
+
+    // --- Symmetric MG4Play peer lease coexistence ---
+
+    @Test
+    fun `detects live MG4Play peer lease and rejects dead, rebooted, recycled-PID, or stale leases`() {
+        val contract = com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
+        val self = contract.PACKAGE_ANDROID_AUTO
+        val peer = contract.PACKAGE_CARPLAY
+
+        val liveConnected = com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.OwnerLease(
+            ownerPackage = peer,
+            bootCount = 7,
+            pid = 4242,
+            phase = contract.PHASE_CONNECTED,
+            elapsedRealtimeMs = 100_000L,
+        ).encode()
+        assertTrue(contract.isHeldByPeer(liveConnected, self, currentBootCount = 7, nowElapsedMs = 500_000L) { pid, pkg -> pid == 4242 && pkg == peer })
+        assertFalse("dead PID must not deadlock", contract.isHeldByPeer(liveConnected, self, currentBootCount = 7, nowElapsedMs = 500_000L) { _, _ -> false })
+        assertFalse("lease from previous boot must be ignored even if PID was reused", contract.isHeldByPeer(liveConnected, self, currentBootCount = 8, nowElapsedMs = 500_000L) { _, _ -> true })
+        assertFalse("self lease must not block self", contract.isHeldByPeer(liveConnected, peer, currentBootCount = 7, nowElapsedMs = 500_000L) { _, _ -> true })
+        assertFalse("future timestamp must be ignored", contract.isHeldByPeer(liveConnected, self, currentBootCount = 7, nowElapsedMs = 1_000L) { _, _ -> true })
+
+        val connectingFresh = com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.OwnerLease(peer, bootCount = 7, pid = 4242, phase = contract.PHASE_CONNECTING, elapsedRealtimeMs = 100_000L).encode()
+        assertTrue(contract.isHeldByPeer(connectingFresh, self, currentBootCount = 7, nowElapsedMs = 150_000L) { _, _ -> true })
+        assertFalse(
+            "stalled connecting lease must expire after TTL",
+            contract.isHeldByPeer(connectingFresh, self, currentBootCount = 7, nowElapsedMs = 100_000L + contract.CONNECTING_LEASE_TTL_MS + 1L) { _, _ -> true },
+        )
+
+        val idleLease = com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.OwnerLease(peer, bootCount = 7, pid = 4242, phase = contract.PHASE_IDLE, elapsedRealtimeMs = 100_000L).encode()
+        assertFalse(contract.isHeldByPeer(idleLease, self, currentBootCount = 7, nowElapsedMs = 100_500L) { _, _ -> true })
+
+        // End-to-end check through CarPlayCoexistence.isActive(context) verifying package-owned PID matching.
+        AndroidSettings.Global.putInt(app.contentResolver, AndroidSettings.Global.BOOT_COUNT, 7)
+        val am = app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val peerProc = android.app.ActivityManager.RunningAppProcessInfo(peer, 4242, arrayOf(peer))
+        shadowOf(am).setProcesses(listOf(peerProc))
+
+        assertTrue(contract.writeOwnerLease(app, peer, contract.PHASE_CONNECTING, pid = 4242, bootCount = 7))
+        assertTrue("MG4Link must detect active MG4Play peer lease", CarPlayCoexistence.isActive(app))
+
+        // If PID 4242 belongs to a different package (recycled PID), lease must NOT hold.
+        val otherProc = android.app.ActivityManager.RunningAppProcessInfo("com.other.app", 4242, arrayOf("com.other.app"))
+        shadowOf(am).setProcesses(listOf(otherProc))
+        assertFalse("recycled PID belonging to another package must not deadlock", CarPlayCoexistence.isActive(app))
+
+        shadowOf(am).setProcesses(listOf(peerProc))
+        assertFalse("clearOwnerLeaseIfOwned must not clear peer's lease", contract.clearOwnerLeaseIfOwned(app, self))
+        assertTrue(CarPlayCoexistence.isActive(app))
+        assertTrue(contract.clearOwnerLeaseIfOwned(app, peer))
+        assertFalse("already-empty lease short-circuits clearOwnerLeaseIfOwned", contract.clearOwnerLeaseIfOwned(app, peer))
+        assertFalse(CarPlayCoexistence.isActive(app))
+    }
+
+    @Test
+    fun `UserDisconnectReceiver with silent_yield disconnects without launching MainActivity`() {
+        val contract = com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
+        contract.requestPeerDisconnect(app, contract.PACKAGE_ANDROID_AUTO)
+        val sent = shadowOf(app).broadcastIntents.last()
+        assertEquals(contract.ACTION_AA_USER_DISCONNECT, sent.action)
+        assertEquals(contract.PACKAGE_ANDROID_AUTO, sent.`package`)
+        assertTrue(sent.getBooleanExtra(contract.EXTRA_SILENT_YIELD, false))
     }
 }

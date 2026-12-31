@@ -15,7 +15,7 @@ import java.util.Set;
 final class OtaUrls {
 
     static final String REPO = "Skittle6938/MG4Link";
-    static final String RELEASES_API = "https://api.github.com/repos/" + REPO + "/releases?per_page=20";
+    static final String RELEASES_API = "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
 
     private static final String ASSET_PATH_PREFIX = "/" + REPO + "/releases/download/";
 

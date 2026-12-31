@@ -64,10 +64,10 @@ jobs:
             printf '%s' '{"version":"2.1.0","$schema":"https://json.schemastore.org/sarif-2.1.0.json","runs":[{"tool":{"driver":{"name":"'"$1"'","rules":[]}},"results":[]}]}' > "$2"
           }
           pip install --quiet mobsfscan semgrep
-          mobsfscan --sarif -o mobsfscan.sarif app/src/main app/src/car || true
+          mobsfscan --sarif -o mobsfscan.sarif app/src/main app/src/car carplay/src/main carplay/src/car || true
           [ -s mobsfscan.sarif ] || empty_sarif mobsfscan mobsfscan.sarif
           semgrep --config p/java --config p/kotlin --config p/security-audit \
-            --sarif -o semgrep.sarif app/src/main app/src/car evhardware/src/main || true
+            --sarif -o semgrep.sarif app/src/main app/src/car carplay/src/main carplay/src/car evhardware/src/main || true
           [ -s semgrep.sarif ] || empty_sarif semgrep semgrep.sarif
           for f in mobsfscan semgrep; do
             python3 -c "import json,sys;d=json.load(open('$f.sarif'));print('$f findings:',sum(len(r.get('results',[])) for r in d.get('runs',[])))"

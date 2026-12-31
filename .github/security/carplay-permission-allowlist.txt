@@ -1,0 +1,51 @@
+# Permissions MG4Play (:carplay) may declare. A manifest permission missing here fails CI.
+# One full permission name per line, '#' starts a comment. Say why next to each
+# group: MG4Play runs as android.uid.system on the head unit, so every capability is reviewed.
+
+# --- Projection link: Bluetooth iAP2 bootstrap, Wi-Fi hotspot, AirPlay network, USB ---
+android.permission.BLUETOOTH
+android.permission.BLUETOOTH_ADMIN
+android.permission.BLUETOOTH_CONNECT
+android.permission.BLUETOOTH_SCAN
+android.permission.ACCESS_WIFI_STATE
+android.permission.CHANGE_WIFI_STATE
+android.permission.NEARBY_WIFI_DEVICES
+android.permission.ACCESS_NETWORK_STATE
+android.permission.CHANGE_NETWORK_STATE
+android.permission.INTERNET
+# car flavor: claim Apple USB devices and coordinate USB role-switch on the head unit.
+android.permission.MANAGE_USB
+
+# --- Location: wireless discovery and optional GPS forwarding to CarPlay ---
+android.permission.ACCESS_FINE_LOCATION
+android.permission.ACCESS_COARSE_LOCATION
+
+# --- Audio, Siri microphone, telephony state ---
+android.permission.MODIFY_AUDIO_SETTINGS
+android.permission.RECORD_AUDIO
+android.permission.READ_PHONE_STATE
+
+# --- Vehicle telemetry read for Apple Maps EV battery & range (read-only) ---
+android.car.permission.CAR_ENERGY
+android.car.permission.CAR_ENERGY_PORTS
+android.car.permission.CAR_INFO
+android.car.permission.CAR_PROJECTION
+android.car.permission.CAR_SPEED
+android.car.permission.CAR_VENDOR_EXTENSION
+
+# --- Service lifecycle and system coexistence settings ---
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+android.permission.POST_NOTIFICATIONS
+android.permission.WAKE_LOCK
+# car flavor: shared SoftAP/session ownership lease in Settings.Global with MG4Link.
+android.permission.WRITE_SETTINGS
+android.permission.WRITE_SECURE_SETTINGS
+
+# --- Coexistence permissions shared with MG4Link & MG4Dash (signature) ---
+com.allgo.carplay.service.permission.SESSION_STATE
+com.allgo.carplay.service.permission.USER_DISCONNECT
+# signature: lets MG4Play ask MG4Link to yield when the driver manually starts CarPlay.
+com.allgo.app.androidauto.permission.USER_DISCONNECT

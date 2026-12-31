@@ -1007,6 +1007,11 @@ class AapService : Service(), UsbReceiver.Listener {
                 when (state) {
                     is CommManager.ConnectionState.Connected -> {
                         connectedSinceLastDisconnect = true
+                        com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.writeOwnerLease(
+                            this@AapService,
+                            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+                            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PHASE_CONNECTING,
+                        )
                         onConnected()
                     }
                     is CommManager.ConnectionState.HandshakeComplete -> {
@@ -1067,6 +1072,11 @@ class AapService : Service(), UsbReceiver.Listener {
                     is CommManager.ConnectionState.TransportStarted -> {
                         sessionTransportStartedAtMs = SystemClock.elapsedRealtime()
                         SessionState.publish(this@AapService, true, commManager.isWirelessSession)
+                        com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.writeOwnerLease(
+                            this@AapService,
+                            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+                            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PHASE_CONNECTED,
+                        )
                         clusterMap.start()
                         clusterGuidance.start()
                         sendVehicleSensors()
@@ -1111,6 +1121,10 @@ class AapService : Service(), UsbReceiver.Listener {
                     }
                     is CommManager.ConnectionState.Disconnected -> {
                         SessionState.publish(this@AapService, false, false)
+                        com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
+                            this@AapService,
+                            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+                        )
                         com.andrerinas.openheadunit.utils.PhoneIdentity.sessionEnded()
                         PhoneProfiles.sessionEnded(this@AapService)
                         openWhenPhoneKnown = false
@@ -2205,6 +2219,10 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     override fun onDestroy() {
+        com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
+            this,
+            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+        )
         PhoneProfiles.onPhoneKnown = null
         try { contentResolver.unregisterContentObserver(climateHoldObserver) } catch (_: Exception) {}
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.stop()
@@ -4039,6 +4057,10 @@ class AapService : Service(), UsbReceiver.Listener {
         if (!CarPlayCoexistence.isActive(this)) return
         pausedByCarPlay = false
         manualOverrideDuringCarPlayUntilMs = SystemClock.elapsedRealtime() + CarPlayCoexistence.MANUAL_OVERRIDE_WINDOW_MS
+        com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.requestPeerDisconnect(
+            this,
+            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_CARPLAY,
+        )
         AppLog.i("AapService: $reason — allowing manual Android Auto connect during CarPlay (${CarPlayCoexistence.MANUAL_OVERRIDE_WINDOW_MS / 1000}s window).")
     }
 

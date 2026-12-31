@@ -1,0 +1,128 @@
+name: MG4Play CI
+
+on:
+  pull_request:
+    paths:
+      - 'carplay/**'
+      - 'contract/**'
+      - 'evhardware/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'scripts/ci_version.py'
+      - 'scripts/check_release_apk.py'
+      - 'scripts/ci_summary.py'
+      - 'scripts/verify_apk.py'
+      - 'scripts/sign_car_apk.sh'
+      - 'scripts/ci_android_sdk.sh'
+      - '.github/workflows/carplay-ci.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'carplay/**'
+      - 'contract/**'
+      - 'evhardware/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'scripts/ci_version.py'
+      - 'scripts/check_release_apk.py'
+      - 'scripts/ci_summary.py'
+      - 'scripts/verify_apk.py'
+      - 'scripts/sign_car_apk.sh'
+      - 'scripts/ci_android_sdk.sh'
+      - '.github/workflows/carplay-ci.yml'
+
+concurrency:
+  group: carplay-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build, test and lint (MG4Play)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install pinned Android packages
+        run: bash scripts/ci_android_sdk.sh
+
+      - name: Check version progression
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 scripts/ci_version.py \
+            --build-file carplay/build.gradle.kts \
+            --tag-prefix carplay-v \
+            --no-readme \
+            --base "$BASE_SHA"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore Robolectric's Android images
+        id: robolectric-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17-sdk34
+
+      - name: Assemble MG4Play car debug + release and phone debug APKs
+        run: ./gradlew :carplay:assembleCarDebug :carplay:assembleCarRelease :carplay:assemblePhoneDebug --stacktrace
+
+      - name: Run MG4Play and evhardware unit tests
+        id: unit-tests
+        run: ./gradlew :carplay:testCarDebugUnitTest :carplay:testPhoneDebugUnitTest :evhardware:testDebugUnitTest --stacktrace
+
+      - name: Keep Robolectric's Android images
+        if: always() && steps.unit-tests.outcome == 'success' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-4.17-sdk34
+
+      - name: Report Android lint findings
+        run: ./gradlew :carplay:lintCarDebug --stacktrace
+
+      - name: Test, lint and APK summary
+        if: always()
+        run: python3 scripts/ci_summary.py --module carplay --require-tests --lint carDebug
+
+      - name: Check API, thread and resource correctness
+        run: ./gradlew :carplay:lintCarDebug -Pmg4link.strictLint=true --stacktrace
+
+      - name: Check the shrunk release APK (manifest classes kept by R8, size)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/check_release_apk.py carplay/build/outputs/apk/car/release/*.apk \
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" \
+            --tag-prefix carplay-v
+
+      - name: Upload MG4Play debug APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mg4play-review-apk
+          path: |
+            carplay/build/outputs/apk/car/debug/*.apk
+            carplay/build/outputs/apk/phone/debug/*.apk
+          if-no-files-found: warn

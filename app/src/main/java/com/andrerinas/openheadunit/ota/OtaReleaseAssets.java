@@ -21,7 +21,9 @@ final class OtaReleaseAssets {
             if (asset == null) continue;
             String name = asset.optString("name", "");
             String downloadUrl = asset.optString("browser_download_url", "");
-            if (!name.toLowerCase(Locale.US).endsWith(".apk") || downloadUrl.isEmpty()) continue;
+            String lower = name.toLowerCase(Locale.US);
+            if (!lower.endsWith(".apk") || downloadUrl.isEmpty()) continue;
+            if (lower.startsWith("mg4play") || lower.startsWith("carplay") || lower.startsWith("picotts") || lower.startsWith("pico-tts")) continue;
             candidates.add(new ApkAsset(name, downloadUrl, asset.optLong("size", 0L)));
         }
         return chooseBestApkAsset(candidates);

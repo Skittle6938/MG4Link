@@ -269,6 +269,41 @@ object SaicMediaPlayer {
         return SaicCarAudioSource.isAndroidAuto(appContext)
     }
 
+    /**
+     * Makes the car's media source Apple CarPlay (`SRC_CARPLAY` / 0x32), matching stock AllGo
+     * CarPlay so the DSP routes audio directly without Bluetooth A2DP workarounds.
+     */
+    fun switchToCarPlay(): Boolean {
+        val binder = projection.binder()
+        if (binder != null) {
+            val focusOk = SaicAidl.callVoid(binder, DESC_CPAA, TX_CPAA_REQUEST_AUDIO_FOCUS)
+            val playOk = SaicAidl.callBoolean(binder, DESC_CPAA, TX_CPAA_PLAY) ?: false
+            val source = currentSource()
+            AppLogger.i(
+                TAG,
+                "switchToCarPlay: requestCpAaAudioFocus=$focusOk play=$playOk " +
+                    "source=$source (${sourceName(source)})",
+            )
+            if (focusOk || source == SRC_CARPLAY) return true
+        } else {
+            AppLogger.i(TAG, "switchToCarPlay: CPAA player not bound — trying eh32 AudioFocus path")
+        }
+        val ctx = appContext
+        if (ctx == null) {
+            AppLogger.i(TAG, "switchToCarPlay: no context for car-source AudioFocus")
+            return false
+        }
+        return SaicCarAudioSource.claimCarPlay(ctx)
+    }
+
+    /** True when SAIC MediaService or eh32 AudioFocus reports Apple CarPlay as current. */
+    fun isCarPlaySource(): Boolean {
+        val source = currentSource()
+        if (source == SRC_CARPLAY) return true
+        if (source >= 0) return false
+        return SaicCarAudioSource.isCarPlay(appContext)
+    }
+
     fun next(): Boolean = command(Command.NEXT)
 
     fun previous(): Boolean = command(Command.PREVIOUS)

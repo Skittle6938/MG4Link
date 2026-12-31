@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.media.AudioManager
 import com.andrerinas.openheadunit.connection.carkey.CarKeyBroadcastReceiver
+import com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
 import com.evsuite.hardware.saic.SaicCarAudioSource
 import com.evsuite.hardware.saic.SaicMediaPlayer
 
@@ -26,20 +27,10 @@ object CarPlayCoexistence {
     /** How long an explicit user "Connect phone" tap overrides CarPlay hold if no AA session lands. */
     const val MANUAL_OVERRIDE_WINDOW_MS = 90_000L
 
-    /** Known Apple Bluetooth service UUIDs (iAP2, Wireless CarPlay, ANCS, AMS). */
-    private val APPLE_BT_UUIDS = setOf(
-        "00000000-deca-fade-deca-deafdecacafe", // iAP2
-        "ec884348-cd41-40a2-9727-575d50bf1fd3", // Wireless CarPlay
-        "7905f431-b5ce-4e99-a40f-4b1e122d00d0", // ANCS
-        "89d3502b-0f36-433a-8ef4-c502ad55f8dc", // AMS
-    )
-
-    private val APPLE_NAME_REGEX = Regex("(?i)(^|[^a-z])(iphone|ipad)")
-
     /** OEM AllGo packages present on MG4 head units, where the car already owns HFP. */
     private val OEM_CAR_STACK_PACKAGES = listOf(
         "com.allgo.rui",
-        "com.allgo.carplay.service",
+        ProjectionCoexistenceContract.PACKAGE_CARPLAY,
     )
 
     /** Test hook for Robolectric tests to simulate an active CarPlay session deterministically. */
@@ -89,13 +80,16 @@ object CarPlayCoexistence {
     fun isCarPlayAudioSource(currentSource: Int?): Boolean =
         currentSource != null && currentSource in SRC_CARPLAY_MIN..SRC_CARPLAY_MAX
 
-    /** Pure decision combining the live USB gadget state and current active audio focus source. */
+    /** Pure decision combining live USB gadget state, current active audio source, and MG4Play peer lease. */
     @JvmStatic
+    @JvmOverloads
     fun isActiveState(
         usbConfig: String?,
         allgoUsbInterface: String?,
         currentAudioSource: Int?,
-    ): Boolean = isCarPlayUsbState(usbConfig, allgoUsbInterface) ||
+        peerCarPlayLeaseActive: Boolean = false,
+    ): Boolean = peerCarPlayLeaseActive ||
+        isCarPlayUsbState(usbConfig, allgoUsbInterface) ||
         isCarPlayAudioSource(currentAudioSource)
 
     /**
@@ -117,6 +111,13 @@ object CarPlayCoexistence {
     @JvmStatic
     fun isActive(context: Context): Boolean {
         activeOverride?.let { return it(context) }
+        if (ProjectionCoexistenceContract.isPeerHoldingLease(
+                context,
+                ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+            )
+        ) {
+            return true
+        }
         val usbConfig = readSystemProperty("sys.usb.config")
         val usbInterface = readSystemProperty("allgo.usb.interface")
         if (isCarPlayUsbState(usbConfig, usbInterface)) return true
@@ -150,11 +151,8 @@ object CarPlayCoexistence {
 
     /** Pure check for identifying an Apple Bluetooth device by name or cached service UUIDs. */
     @JvmStatic
-    fun isAppleBluetoothDevice(name: String?, uuids: Collection<String>): Boolean {
-        if (uuids.any { it.trim().lowercase() in APPLE_BT_UUIDS }) return true
-        val cleanName = name?.trim().orEmpty()
-        return cleanName.isNotEmpty() && APPLE_NAME_REGEX.containsMatchIn(cleanName)
-    }
+    fun isAppleBluetoothDevice(name: String?, uuids: Collection<String>): Boolean =
+        ProjectionCoexistenceContract.isAppleBluetoothDevice(name, uuids)
 
     /** Identifies a paired iPhone/iPad so MG4Link never pokes or suppresses its Bluetooth links. */
     @JvmStatic

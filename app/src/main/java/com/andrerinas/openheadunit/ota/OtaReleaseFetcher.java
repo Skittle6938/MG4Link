@@ -135,7 +135,7 @@ final class OtaReleaseFetcher {
         }
     }
 
-    private static JSONObject selectGitHubRelease(JSONArray releases, boolean allowBetaUpdates) {
+    static JSONObject selectGitHubRelease(JSONArray releases, boolean allowBetaUpdates) {
         if (releases == null || releases.length() == 0) return null;
 
         JSONObject best = null;
@@ -143,7 +143,7 @@ final class OtaReleaseFetcher {
         for (int i = 0; i < releases.length(); i++) {
             JSONObject candidate = releases.optJSONObject(i);
             if (candidate == null || candidate.optBoolean("draft", false)) continue;
-            if (candidate.optString("tag_name", "").startsWith("pico-tts-")) continue;
+            if (!isMg4LinkReleaseTag(candidate.optString("tag_name", ""))) continue;
             boolean prerelease = candidate.optBoolean("prerelease", false);
             if (prerelease && !allowBetaUpdates) continue;
 
@@ -167,6 +167,21 @@ final class OtaReleaseFetcher {
             }
         }
         return best;
+    }
+
+    /**
+     * Accepts only MG4Link release tags (`v2.3.3`, `v2.3.3-beta4`, `2.3.3`).
+     * Companion packages in the same repository use prefixed tags such as `pico-tts-...` or
+     * `carplay-v...` and must never be treated as MG4Link updates.
+     */
+    static boolean isMg4LinkReleaseTag(String tagName) {
+        if (tagName == null) return false;
+        String trimmed = tagName.trim();
+        if (trimmed.isEmpty()) return false;
+        if (trimmed.charAt(0) == 'v' || trimmed.charAt(0) == 'V') {
+            trimmed = trimmed.substring(1);
+        }
+        return trimmed.matches("\\d+(?:\\.\\d+)*(?:-.+)?");
     }
 
     private static String readFully(InputStream inputStream) throws Exception {

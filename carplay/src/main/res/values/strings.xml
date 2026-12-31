@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MG4Play</string>
+    <string name="status_ready">MG4Play %1$s ready (Phase 1 foundation)</string>
+    <string name="status_firmware">Firmware: %1$s</string>
+    <string name="notification_channel_name">MG4Play</string>
+    <string name="notification_title">MG4Play</string>
+    <string name="notification_running">Ready for CarPlay connection</string>
+</resources>
