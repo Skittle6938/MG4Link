@@ -10,15 +10,19 @@ BUILD = Path("app/build")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--module", choices=("app", "carplay"), default="app")
     parser.add_argument("--lint", choices=("carDebug", "carRelease"))
     parser.add_argument("--require-tests", action="store_true")
     args = parser.parse_args()
+    build = Path(args.module) / "build"
     lines = ["## Validation", ""]
     failed = False
     if args.require_tests:
         counts = Counter()
-        results = [BUILD / "test-results/testCarDebugUnitTest",
+        results = [build / "test-results/testCarDebugUnitTest",
                    Path("evhardware/build/test-results/testDebugUnitTest")]
+        if args.module == "carplay":
+            results.append(build / "test-results/testPhoneDebugUnitTest")
         for path in (xml for folder in results for xml in folder.glob("TEST-*.xml")):
             suite = ET.parse(path).getroot()
             counts.update({field: int(suite.get(field, 0))
@@ -32,7 +36,7 @@ def main():
         )
         failed = counts["tests"] == 0 or bool(counts["failures"] or counts["errors"])
     if args.lint:
-        report = BUILD / f"reports/lint-results-{args.lint}.xml"
+        report = build / f"reports/lint-results-{args.lint}.xml"
         if report.is_file():
             findings = Counter(issue.get("severity") for issue in ET.parse(report).getroot().findall("issue"))
             errors = findings["Error"] + findings["Fatal"]
@@ -42,7 +46,7 @@ def main():
             lines.append(f"Android lint ({args.lint}): report missing.")
             failed = True
     lines.extend(["", "### APKs", ""])
-    for apk in sorted((BUILD / "outputs/apk").glob("**/*.apk")):
+    for apk in sorted((build / "outputs/apk").glob("**/*.apk")):
         lines.append(f"- `{apk.name}` — {apk.stat().st_size / 1024**2:.2f} MiB")
     summary = "\n".join(lines) + "\n"
     print(summary)

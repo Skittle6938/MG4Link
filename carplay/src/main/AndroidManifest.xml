@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- sharedUserId is only on the "car" flavor (platform-signed MG4). Phone builds omit it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <queries>
+        <package android:name="app.mg4dash" />
+        <package android:name="com.allgo.app.androidauto" />
+        <package android:name="com.allgo.rui" />
+        <package android:name="com.allgo.remoteui.mediabrowserservice" />
+        <package android:name="com.allgo.mirroring.control.service" />
+        <package android:name="com.yfve.server.devicemanager" />
+        <package android:name="com.saicmotor.service.media" />
+        <package android:name="com.saicmotor.projection" />
+    </queries>
+
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+
+    <!-- Platform-signed peers (MG4Link, MG4Dash) observe MG4Play session state. -->
+    <permission
+        android:name="com.allgo.carplay.service.permission.SESSION_STATE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.allgo.carplay.service.permission.SESSION_STATE" />
+
+    <!-- Platform-signed peers (MG4Link, MG4Dash) ask MG4Play to disconnect when switching phones. -->
+    <permission
+        android:name="com.allgo.carplay.service.permission.USER_DISCONNECT"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.allgo.carplay.service.permission.USER_DISCONNECT" />
+
+    <!-- Lets MG4Play ask MG4Link to yield when the driver manually starts CarPlay. -->
+    <uses-permission android:name="com.allgo.app.androidauto.permission.USER_DISCONNECT" />
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.car.permission.CAR_ENERGY" />
+    <uses-permission android:name="android.car.permission.CAR_ENERGY_PORTS" />
+    <uses-permission android:name="android.car.permission.CAR_INFO" />
+    <uses-permission android:name="android.car.permission.CAR_PROJECTION" />
+    <uses-permission android:name="android.car.permission.CAR_SPEED" />
+    <uses-permission
+        android:name="android.car.permission.CAR_VENDOR_EXTENSION"
+        tools:ignore="ProtectedPermissions" />
+
+    <application
+        android:name="com.mg4play.carplay.Mg4PlayApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MG4Play">
+
+        <activity
+            android:name="com.allgo.carplay.service.CarPlayActivity"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleInstance"
+            android:resumeWhilePausing="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_device_filter" />
+        </activity>
+
+        <service
+            android:name="com.allgo.carplay.service.CarPlayService"
+            android:enabled="true"
+            android:exported="true"
+            android:foregroundServiceType="connectedDevice|mediaPlayback"
+            tools:ignore="ExportedService" />
+
+        <receiver
+            android:name="com.allgo.carplay.service.CarPlayStarter"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="com.mg4play.carplay.Mg4PlayUserDisconnectReceiver"
+            android:exported="true"
+            android:permission="com.allgo.carplay.service.permission.USER_DISCONNECT">
+            <intent-filter>
+                <action android:name="com.allgo.carplay.service.USER_DISCONNECT" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="com.mg4play.carplay.Mg4PlaySessionStateReceiver"
+            android:exported="true"
+            android:permission="com.allgo.carplay.service.permission.SESSION_STATE">
+            <intent-filter>
+                <action android:name="com.allgo.carplay.service.QUERY_SESSION_STATE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

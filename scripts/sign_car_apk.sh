@@ -1,7 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+module="app"
+if [[ "${1:-}" == "--module" ]]; then
+    module=${2:?Missing module name}
+    shift 2
+fi
 version=${1:?Missing APK version}
+case "$module" in
+    app)
+        apk_prefix="MG4Link"
+        build_file="app/build.gradle.kts"
+        package_name="com.allgo.app.androidauto"
+        ;;
+    carplay)
+        apk_prefix="MG4Play"
+        build_file="carplay/build.gradle.kts"
+        package_name="com.allgo.carplay.service"
+        ;;
+    *)
+        echo "Unsupported module: $module (expected app or carplay)" >&2
+        exit 1
+        ;;
+esac
 tools="$ANDROID_HOME/build-tools/36.0.0"
 keys=$(mktemp -d "${RUNNER_TEMP:-/tmp}/mg4link-sign.XXXXXX")
 trap 'rm -rf -- "$keys"' EXIT
@@ -22,15 +43,15 @@ printf '%s\n' \
     | sha256sum --check --status
 
 shopt -s nullglob
-unsigned=(app/build/outputs/apk/car/release/*.apk)
+unsigned=("$module"/build/outputs/apk/car/release/*.apk)
 if (( ${#unsigned[@]} != 1 )); then
-    echo 'Expected exactly one unsigned carRelease APK' >&2
+    echo "Expected exactly one unsigned $module carRelease APK" >&2
     exit 1
 fi
-apk="MG4Link_$version.apk"
+apk="${apk_prefix}_${version}.apk"
 "$tools/zipalign" -f -p 4 "${unsigned[0]}" "$keys/aligned.apk"
 "$tools/apksigner" sign --key "$keys/platform.pk8" --cert "$keys/platform.x509.pem" \
     --v4-signing-enabled false --out "$apk" "$keys/aligned.apk"
-python3 scripts/verify_apk.py "$apk" --build-tools "$tools"
+python3 scripts/verify_apk.py "$apk" --build-tools "$tools" --build-file "$build_file" --package "$package_name"
 sha256sum "$apk" > "$apk.sha256"
 sha256sum --check "$apk.sha256"

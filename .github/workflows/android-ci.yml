@@ -62,7 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 scripts/check_release_apk.py app/build/outputs/apk/car/release/*.apk             --build-tools "$ANDROID_HOME/build-tools/36.0.0"
+          python3 scripts/check_release_apk.py app/build/outputs/apk/car/release/*.apk \
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" \
+            --tag-prefix v
 
       - name: Upload debug APK
         if: always()

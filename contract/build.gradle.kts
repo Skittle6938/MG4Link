@@ -7,7 +7,7 @@ android {
     namespace = "com.andrerinas.openheadunit.contract"
 
     defaultConfig {
-        minSdk = 16
+        minSdk = 24
     }
 
 //    buildTypes {

@@ -63,6 +63,8 @@ android.permission.FORCE_STOP_PACKAGES
 
 # --- Permissions MG4Link declares for its own components (signature unless said otherwise) ---
 com.allgo.app.androidauto.permission.USER_DISCONNECT
+# signature: lets MG4Link ask MG4Play to yield when the driver manually starts Android Auto.
+com.allgo.carplay.service.permission.USER_DISCONNECT
 # signature: platform-signed apps reserve a strip at the side of Android Auto (#69).
 com.allgo.app.androidauto.permission.RESERVE_MARGIN
 # signature: platform-signed apps learn whether an Android Auto session runs (#78).

@@ -1,0 +1,162 @@
+package com.mg4play.carplay.media
+
+import android.content.Context
+import android.util.Log
+import android.view.Surface
+import com.mg4play.carplay.protocol.airplay.AudioFormat
+import com.mg4play.carplay.protocol.airplay.AudioStreamId
+import com.mg4play.carplay.protocol.airplay.MediaSink
+import com.mg4play.carplay.protocol.airplay.MicrophoneConfig
+import com.mg4play.carplay.protocol.airplay.VideoCodec
+import java.io.Closeable
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * MG4-native [MediaSink] bridging decrypted CarPlay screen, audio, microphone, and iAP tunnel
+ * callbacks to [Mg4CarPlayVideoDecoder] (MediaTek low-latency H.264) and [Mg4CarPlayAudioSink]
+ * (native SAIC DSP buses 50/52/53/Siri/Alert).
+ */
+class Mg4CarPlayMediaSink(
+    context: Context,
+    private val defaultWidth: Int = 1280,
+    private val defaultHeight: Int = 720,
+    private val onFirstFrameRendered: (Int) -> Unit = {},
+    private val onMediaPlaybackChanged: (Boolean) -> Unit = {},
+    private val onPhoneCallChanged: (Boolean) -> Unit = {},
+    private val onSiriActiveChanged: (Boolean) -> Unit = {},
+    private val onIapMessageReceived: (ByteArray) -> Unit = {},
+    private val onDiagnostic: (String) -> Unit = {},
+) : MediaSink, Closeable {
+
+    private val audioSink = Mg4CarPlayAudioSink(
+        context = context,
+        onMediaActiveChanged = onMediaPlaybackChanged,
+        onPhoneCallChanged = onPhoneCallChanged,
+        onSiriActiveChanged = onSiriActiveChanged,
+        onDiagnostic = onDiagnostic,
+    )
+
+    private val surfaces = ConcurrentHashMap<Int, Surface>()
+    private val videoDecoders = ConcurrentHashMap<Int, Mg4CarPlayVideoDecoder>()
+    private val pendingCodec = ConcurrentHashMap<Int, VideoCodec>()
+    private val recoveryHandlers = ConcurrentHashMap<Int, () -> Unit>()
+    private val diagnosticHandlers = ConcurrentHashMap<Int, (String) -> Unit>()
+    private val recoveryInFlight = AtomicBoolean(false)
+    private val recoveryExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "mg4play-video-recovery").apply { isDaemon = true }
+    }
+
+    fun setSurface(surface: Surface?, streamType: Int = STREAM_TYPE_MAIN_SCREEN) {
+        if (surface != null) {
+            surfaces[streamType] = surface
+        } else {
+            surfaces.remove(streamType)
+        }
+        videoDecoders[streamType]?.setSurface(surface)
+    }
+
+    fun requestKeyFrame(streamType: Int = STREAM_TYPE_MAIN_SCREEN) {
+        if (!recoveryInFlight.compareAndSet(false, true)) return
+        runCatching {
+            recoveryExecutor.execute {
+                try {
+                    recoveryHandlers[streamType]?.invoke()
+                } catch (error: Exception) {
+                    Log.w(TAG, "Keyframe recovery callback failed: ${error.message}")
+                } finally {
+                    recoveryInFlight.set(false)
+                }
+            }
+        }.onFailure { recoveryInFlight.set(false) }
+    }
+
+    override fun setVideoRecoveryHandler(type: Int, handler: () -> Unit) {
+        recoveryHandlers[type] = handler
+    }
+
+    override fun setVideoDiagnosticHandler(type: Int, handler: (String) -> Unit) {
+        diagnosticHandlers[type] = handler
+    }
+
+    override fun onVideoCodec(type: Int, codec: VideoCodec) {
+        pendingCodec[type] = codec
+    }
+
+    override fun onVideoConfig(type: Int, codecData: ByteArray) {
+        val codec = pendingCodec[type] ?: VideoCodec.H264
+        decoderFor(type).configure(codec, codecData)
+    }
+
+    override fun onVideoFrame(type: Int, naluBytes: ByteArray) {
+        decoderFor(type).submit(naluBytes)
+    }
+
+    override fun onScreenStreamActive(type: Int, active: Boolean) {
+        if (!active) {
+            recoveryHandlers.remove(type)
+            diagnosticHandlers.remove(type)
+            pendingCodec.remove(type)
+            videoDecoders.remove(type)?.close()
+        }
+    }
+
+    override fun onAudioStarted(id: AudioStreamId, format: AudioFormat, firstSample: Int) {
+        audioSink.onAudioStarted(id, format)
+    }
+
+    override fun onAudioRtp(id: AudioStreamId, format: AudioFormat, rtp: ByteArray, sample: Int) {
+        audioSink.onAudioRtp(id, format, rtp, sample)
+    }
+
+    override fun onAudioStopped(id: AudioStreamId) {
+        audioSink.onAudioStopped(id)
+    }
+
+    override fun onMicrophoneStarted(id: AudioStreamId, config: MicrophoneConfig) {
+        audioSink.onMicrophoneStarted(id, config)
+    }
+
+    override fun onMicrophoneStopped(id: AudioStreamId) {
+        audioSink.onMicrophoneStopped(id)
+    }
+
+    override fun onIapMessage(bytes: ByteArray) {
+        onIapMessageReceived(bytes)
+    }
+
+    override fun close() {
+        val decoders = videoDecoders.values.toList()
+        videoDecoders.clear()
+        decoders.forEach(Mg4CarPlayVideoDecoder::close)
+        recoveryHandlers.clear()
+        diagnosticHandlers.clear()
+        pendingCodec.clear()
+        surfaces.clear()
+        recoveryExecutor.shutdownNow()
+        audioSink.close()
+    }
+
+    private fun decoderFor(type: Int): Mg4CarPlayVideoDecoder =
+        videoDecoders.computeIfAbsent(type) {
+            Mg4CarPlayVideoDecoder(
+                streamType = type,
+                initialSurface = surfaces[type],
+                defaultWidth = defaultWidth,
+                defaultHeight = defaultHeight,
+                requestKeyFrame = { requestKeyFrame(type) },
+                onFirstFrameRendered = { onFirstFrameRendered(type) },
+                onDiagnostic = { msg ->
+                    diagnosticHandlers[type]?.invoke(msg)
+                    onDiagnostic(msg)
+                },
+            )
+        }
+
+    companion object {
+        private const val TAG = "MG4PlayMediaSink"
+        const val STREAM_TYPE_MAIN_SCREEN = 110
+        const val STREAM_TYPE_ALT_SCREEN = 111
+    }
+}

@@ -14,6 +14,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk")
     parser.add_argument("--build-tools", type=Path, required=True)
+    parser.add_argument("--build-file", type=Path, default=BUILD)
+    parser.add_argument("--package", default=PACKAGE)
     args = parser.parse_args()
     tools = args.build_tools
     signer = tools / "apksigner"
@@ -26,11 +28,11 @@ def main():
     if digests != [CERTIFICATE]:
         raise SystemExit("Unexpected APK signing certificate")
     badging = subprocess.check_output([str(aapt), "dump", "badging", args.apk], encoding="utf-8")
-    code, name = read_version(BUILD.read_text(encoding="utf-8-sig"))
-    expected = f"package: name='{PACKAGE}' versionCode='{code}' versionName='{name}' "
+    code, name = read_version(args.build_file.read_text(encoding="utf-8-sig"))
+    expected = f"package: name='{args.package}' versionCode='{code}' versionName='{name}' "
     if not badging.startswith(expected) or re.search(r"^application-debuggable", badging, re.M):
         raise SystemExit("Expected the non-debuggable car package and source version")
-    print(f"Verified {PACKAGE} {name} ({code}) with the MG4 platform certificate")
+    print(f"Verified {args.package} {name} ({code}) with the MG4 platform certificate")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Match Apple Inc. (VID 0x05AC = 1452) only so MG4Play never intercepts Android phones
+     (handled by MG4Link) or USB flash drives. -->
+<resources>
+    <usb-device vendor-id="1452" />
+</resources>

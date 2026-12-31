@@ -81,6 +81,8 @@
     <permission
         android:name="com.allgo.app.androidauto.permission.USER_DISCONNECT"
         android:protectionLevel="signature" />
+    <!-- Lets MG4Link ask MG4Play to yield when the driver manually starts Android Auto. -->
+    <uses-permission android:name="com.allgo.carplay.service.permission.USER_DISCONNECT" />
 
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />

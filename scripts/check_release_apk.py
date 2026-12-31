@@ -56,14 +56,33 @@ def dex_classes(dexdump: str, apk: str) -> set[str]:
     return classes
 
 
-def latest_release_size(repo: str) -> tuple[str, int] | None:
+def latest_release_size(repo: str, tag_prefix: str | None = None) -> tuple[str, int] | None:
+    if not tag_prefix:
+        try:
+            out = subprocess.check_output(["gh", "release", "view", "-R", repo, "--json", "tagName,assets"], encoding="utf-8")
+        except (OSError, subprocess.CalledProcessError):
+            return None
+        release = json.loads(out)
+        sizes = [a["size"] for a in release["assets"] if a["name"].endswith(".apk")]
+        return (release["tagName"], sizes[0]) if sizes else None
     try:
-        out = subprocess.check_output(["gh", "release", "view", "-R", repo, "--json", "tagName,assets"], encoding="utf-8")
+        out = subprocess.check_output(
+            ["gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"],
+            encoding="utf-8",
+        )
     except (OSError, subprocess.CalledProcessError):
         return None
-    release = json.loads(out)
-    sizes = [a["size"] for a in release["assets"] if a["name"].endswith(".apk")]
-    return (release["tagName"], sizes[0]) if sizes else None
+    for page in json.loads(out):
+        for release in page:
+            if release.get("draft"):
+                continue
+            tag = release.get("tag_name", "")
+            if not tag.startswith(tag_prefix):
+                continue
+            sizes = [a["size"] for a in release.get("assets", []) if a.get("name", "").endswith(".apk")]
+            if sizes:
+                return (tag, sizes[0])
+    return None
 
 
 def main() -> int:
@@ -71,6 +90,8 @@ def main() -> int:
     parser.add_argument("apk")
     parser.add_argument("--build-tools", type=Path, required=True)
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "Skittle6938/MG4Link"))
+    parser.add_argument("--tag-prefix", default=None,
+                        help="Compare size against the latest release matching this tag prefix")
     args = parser.parse_args()
     aapt, dexdump = tool(args.build_tools, "aapt2"), tool(args.build_tools, "dexdump")
     summary = []
@@ -85,7 +106,7 @@ def main() -> int:
 
     size = Path(args.apk).stat().st_size
     line = f"Release APK: {size / 1e6:.2f} MB"
-    previous = latest_release_size(args.repo)
+    previous = latest_release_size(args.repo, tag_prefix=args.tag_prefix)
     if previous:
         tag, before = previous
         change = (size - before) / before
