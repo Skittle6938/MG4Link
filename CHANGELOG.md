@@ -1,3 +1,7 @@
+# MG4Link 2.3.3-beta5
+
+Keep Polish (pl) translations in the built APK (#124).
+
 # MG4Link 2.3.3-beta4
 
 - **Apple CarPlay coexistence:** avoids USB popups, Bluetooth reconnect loops, steering-wheel shortcut hijacks, and OTA restarts interfering with stock wired AllGo CarPlay, while keeping manual Android Auto switching working.
