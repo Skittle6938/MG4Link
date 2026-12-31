@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MG4Play</string>
-    <string name="status_ready">MG4Play %1$s prêt (socle Phase 1)</string>
+    <string name="status_ready">MG4Play %1$s prêt</string>
     <string name="status_firmware">Firmware : %1$s</string>
+    <string name="status_mfi_checking">Vérification de la puce matérielle Apple MFi…</string>
+    <string name="status_mfi_ok">MFi OK : %1$s · cert %2$d o · signature %3$d ms</string>
+    <string name="status_mfi_unavailable">Puce MFi indisponible (%1$s)</string>
+    <string name="status_rui_bridge">Pont voiture RUI : %1$d appareil / %2$d session</string>
     <string name="notification_channel_name">MG4Play</string>
     <string name="notification_title">MG4Play</string>
     <string name="notification_running">Prêt pour une connexion CarPlay</string>

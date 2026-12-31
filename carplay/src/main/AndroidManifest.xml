@@ -4,6 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <queries>
+        <package android:name="app.mg4dash" />
         <package android:name="com.allgo.app.androidauto" />
         <package android:name="com.allgo.rui" />
         <package android:name="com.allgo.remoteui.mediabrowserservice" />
