@@ -1,3 +1,10 @@
+# MG4Play 0.1.0-beta2
+
+- **Secondary Apple Maps navigation (instrument cluster & MG4Dash tile):** adds CarPlay alt-screen (`stream 111`) support for both the MG4 instrument cluster (`SWI68/131/132/133`, including `CLUSTER_YIELD` compatibility with MG4Control and MG4Dash) and MG4Dash's home map tile (including single-screen `SWI69`), with selectable Map / Turn card / Map + guidance content.
+- **Now Playing album artwork:** adds iAP2 File Transfer (`session 12`) cover art receiving so MG4Dash's media card and the instrument cluster media overlay display live CarPlay album art.
+- **Single-radio 5 GHz Wi-Fi / SoftAP precautions:** pauses station `wlan0` and background scans before bringing up the car hotspot on a 5 GHz UNII-1 channel (`36–48`), matching MG4Link's MT6630 stability policy, and restores Wi-Fi client cleanly after disconnecting.
+- **Touch gestures & Settings UI:** adds MG4Link-style dark automotive Settings (English & French, showing only supported options for your firmware) and touch gestures (return home from screen edges, MG4Dash shortcuts bar pull, fullscreen/nav-bar toggle, and quick menu).
+
 # MG4Play 0.1.0-beta1
 
 - **Native MG4 Apple CarPlay replacement (`com.allgo.carplay.service`, `versionCode = 2000`):** installs as an in-place platform-signed update over stock AllGo CarPlay so the MG4 launcher, `com.allgo.rui`, `RemoteUIMediaBrowserService`, steering-wheel controls, and `MG4Dash` recognize MG4Play natively (reversible via `pm uninstall-updates com.allgo.carplay.service`).
