@@ -1,3 +1,7 @@
+# MG4Link 2.3.3-beta6
+
+- **CarPlay coexistence (#130):** fixed a false positive on SWI68 (and potentially other firmwares) where stock AllGo CarPlay sets `allgo.usb.interface=up` on power-on even with no iPhone connected while `sys.usb.config` remains `host`. MG4Link now requires `sys.usb.config` to report a CarPlay role (`carplay_allgo`) for the USB check, keeping real CarPlay coexistence (wired AllGo and wireless MG4Play) intact, and logs the exact signal that triggered coexistence.
+
 # MG4Link 2.3.3-beta5
 
 Keep Polish (pl) translations in the built APK (#124).
