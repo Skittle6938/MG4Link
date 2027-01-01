@@ -1,3 +1,9 @@
+# MG4Play 0.1.0-beta4
+
+- **Wired USB CarPlay (all MG4 firmwares):** registers with `com.allgo.mirroring.control.service` on startup (without starting `iap2TransportService`) so `UsbCarPlayDevice` finishes role-switch and brings up `usb0` IPv6 routing cleanly, opens `/dev/ipodout0` directly for raw iAP2 + MFi handshake, and removes the conflicting `USB_DEVICE_ATTACHED` filter so stock `com.allgo.rui` handles plug/unplug and gray-port filtering.
+- **Complete diagnostic log export:** fixes the `logcat` tag filter (now captures all `MG4Play*` tags and stock `UsbCarPlay` / `MirroringControl` / `RemoteUI` tags), keeps the last 2,000 matching lines without truncating noisy system buffers, routes AirPlay/BT/Wi-Fi/USB diagnostics into the persistent log, and strengthens redaction (`serialNumber`/`mSerialId`).
+- **MG4Dash integration:** declares `mg4dash.shortcuts_pull` and `mg4dash.connect` meta-data so MG4Dash opens MG4Play even when no phone is connected (giving easy access to Connect, Settings and Export logs).
+
 # MG4Play 0.1.0-beta3
 
 - **Diagnostic logs & export (`Settings → About → Export logs`):** adds a bounded in-memory and rotating persistent log (`MG4PlayLogs/MG4Play_Log_*.txt`) capturing startup, MFi, Bluetooth/RFCOMM, SoftAP/Wi-Fi, AirPlay, iAP2, Bonjour, video/audio diagnostics, and uncaught crashes.
