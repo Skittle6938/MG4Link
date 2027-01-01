@@ -37,12 +37,14 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.mg4play.carplay.BuildConfig
 import com.mg4play.carplay.R
 import com.mg4play.carplay.hud.CarPlayProjectionTileService
+import com.mg4play.carplay.logging.Mg4PlayLog
 import com.mg4play.carplay.mfi.MfiSelfCheckResult
 import com.mg4play.carplay.protocol.airplay.CarPlayClusterDisplay
 import com.mg4play.carplay.protocol.airplay.CarPlaySize
 import com.mg4play.carplay.session.Mg4PlayController
 import com.mg4play.carplay.session.Mg4PlayUiState
 import com.mg4play.carplay.session.Mg4SoftApManager
+import java.lang.ref.WeakReference
 import com.mg4play.carplay.settings.Mg4PlaySettings
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -624,12 +626,79 @@ class Mg4PlaySettingsActivity : AppCompatActivity() {
             value(mfiBadge, mfiColor),
         )
 
+        section(R.string.mpset_section_logs)
+        lateinit var exportBtn: MaterialButton
+        exportBtn = button(getString(R.string.mpset_export_logs_button)) {
+            runLogExport(exportBtn)
+        }
+        row(
+            R.string.mpset_export_logs_title,
+            R.string.mpset_export_logs_summary,
+            exportBtn,
+        )
+
         section(R.string.mpset_section_reset)
         row(
             R.string.mpset_reset_title,
             R.string.mpset_reset_summary,
             button(getString(R.string.mpset_reset_button), danger = true) { confirmReset() },
         )
+    }
+
+    private fun runLogExport(exportButton: MaterialButton) {
+        exportButton.isEnabled = false
+        exportButton.text = getString(R.string.mpset_export_logs_busy)
+        val state = Mg4PlayController.currentState
+        val stateSummary = buildString {
+            append("phase=").append(state.phase)
+            append(" wireless=").append(state.wireless)
+            append(" videoActive=").append(state.videoActive)
+            append(" port=").append(state.airPlayPort)
+            append(" aaActive=").append(state.androidAutoActive)
+            state.mfiResult?.let {
+                append(" mfiOk=").append(it.ok)
+                append(" mfiCertBytes=").append(it.certificateBytes)
+                append(" mfiSignMs=").append(it.signLatencyMs)
+                it.error?.let { err -> append(" mfiErr=").append(err) }
+            }
+            if (state.networkSummary.isNotBlank()) {
+                append(" net=").append(state.networkSummary)
+            }
+        }
+        val activityRef = WeakReference(this)
+        val buttonRef = WeakReference(exportButton)
+        Thread({
+            val appCtx = activityRef.get()?.applicationContext ?: return@Thread
+            val result = Mg4PlayLog.exportLog(appCtx, extraState = stateSummary)
+            val activity = activityRef.get() ?: return@Thread
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                buttonRef.get()?.let { btn ->
+                    btn.isEnabled = true
+                    btn.text = activity.getString(R.string.mpset_export_logs_button)
+                }
+                val message = when {
+                    !result.ok -> activity.getString(
+                        R.string.mpset_export_logs_failed,
+                        result.error ?: activity.getString(R.string.mpset_mfi_error_unknown),
+                    )
+                    result.destination == Mg4PlayLog.Destination.USB ->
+                        activity.getString(R.string.mpset_export_logs_done_usb, result.path)
+                    result.destination == Mg4PlayLog.Destination.DOWNLOADS ->
+                        activity.getString(R.string.mpset_export_logs_done_downloads, result.path)
+                    else ->
+                        activity.getString(R.string.mpset_export_logs_done_internal, result.path)
+                }
+                MaterialAlertDialogBuilder(activity, R.style.Theme_MG4Play_DarkAlertDialog)
+                    .setTitle(R.string.mpset_export_logs_title)
+                    .setMessage(message)
+                    .setPositiveButton(R.string.mpset_export_logs_ok, null)
+                    .showLarge()
+            }
+        }, "mg4play-log-export").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     private fun confirmReset() {
@@ -746,7 +815,7 @@ class Mg4PlaySettingsActivity : AppCompatActivity() {
         setPadding(dp(16), dp(20), dp(8), dp(20))
     }
 
-    private fun button(text: String, danger: Boolean = false, onClick: () -> Unit): View =
+    private fun button(text: String, danger: Boolean = false, onClick: () -> Unit): MaterialButton =
         MaterialButton(this).apply {
             this.text = text
             isAllCaps = false

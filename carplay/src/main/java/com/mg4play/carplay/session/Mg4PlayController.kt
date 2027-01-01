@@ -34,6 +34,7 @@ import com.mg4play.carplay.hud.CarPlayClusterPolicy
 import com.mg4play.carplay.hud.CarPlayClusterPollHub
 import com.mg4play.carplay.hud.CarPlayClusterStreamRouter
 import com.mg4play.carplay.hud.CarPlayProjectionTileService
+import com.mg4play.carplay.logging.Mg4PlayLog
 import com.mg4play.carplay.media.CarPlayTouchMapper
 import com.mg4play.carplay.media.Mg4CarPlayMediaSink
 import com.mg4play.carplay.mfi.MfiAuthenticator
@@ -557,7 +558,7 @@ class Mg4PlayController(
     override fun onSessionActive(session: AirPlaySession) {
         if (activeSession.get() !== session) return
         val wireless = !isWiredSession(session)
-        Log.i(TAG, "CarPlay AirPlay session active (wireless=$wireless)")
+        Mg4PlayLog.i(TAG, "CarPlay AirPlay session active (wireless=$wireless)")
         cancelPendingStationRestore()
         session.setNightMode(effectiveNightMode())
         Mg4PlaySessionState.publish(appContext, ProjectionCoexistenceContract.PHASE_CONNECTED, wireless = wireless)
@@ -606,6 +607,7 @@ class Mg4PlayController(
         synchronized(sessionLock) {
             if (!activeSession.compareAndSet(session, null)) return
             Log.i(TAG, "CarPlay AirPlay session ended")
+            Mg4PlayLog.record("I", TAG, "CarPlay AirPlay session ended")
             cleanupSessionResourcesLocked(publishIdle = true)
         }
     }
@@ -621,7 +623,7 @@ class Mg4PlayController(
                     bind(InetSocketAddress(InetAddress.getByName("::"), airPlayPort))
                 }
             } catch (error: Exception) {
-                Log.e(TAG, "Failed to bind AirPlay TCP server on port $airPlayPort: ${error.message}")
+                Mg4PlayLog.e(TAG, "Failed to bind AirPlay TCP server on port $airPlayPort: ${error.message}")
                 return
             }
             airPlayServer = server
@@ -629,7 +631,7 @@ class Mg4PlayController(
                 isDaemon = true
                 start()
             }
-            Log.i(TAG, "AirPlay dual-stack server listening on [::]:$airPlayPort")
+            Mg4PlayLog.i(TAG, "AirPlay dual-stack server listening on [::]:$airPlayPort")
         }
     }
 
@@ -746,7 +748,7 @@ class Mg4PlayController(
                     siriActive.set(active)
                 },
                 onDiagnostic = { msg ->
-                    Log.i(TAG, msg)
+                    Mg4PlayLog.i(TAG, msg)
                 },
             )
             synchronized(surfaceLock) {
@@ -815,10 +817,10 @@ class Mg4PlayController(
                         timeoutMillis = Iap2WiredControlClient.NO_TIMEOUT_MILLIS,
                         vehicleStatusProvider = if (settings.evTelemetryEnabled) evVehicleProvider else null,
                         onIncoming = ::handleIap2IncomingFrame,
-                        onProgress = { msg -> Log.i(TAG, "iAP2-tunnel: $msg") },
+                        onProgress = { msg -> Mg4PlayLog.i(TAG, "iAP2-tunnel: $msg") },
                     )
                 } catch (error: Exception) {
-                    if (running.get()) Log.w(TAG, "iAP2 AirPlay tunnel stopped: ${error.message}")
+                    if (running.get()) Mg4PlayLog.w(TAG, "iAP2 AirPlay tunnel stopped: ${error.message}")
                 } finally {
                     iapSession.setFileTransferListener(null)
                     fileTransfer.reset()
@@ -845,7 +847,7 @@ class Mg4PlayController(
             return
         }
         val mfi = mfiProvider() ?: run {
-            Log.w(TAG, "Wireless bootstrap aborted: MFi authenticator unavailable")
+            Mg4PlayLog.w(TAG, "Wireless bootstrap aborted: MFi authenticator unavailable")
             return
         }
         if (!hotspotPrepared) {
@@ -853,7 +855,7 @@ class Mg4PlayController(
         }
         val snap = wifiSnapshot
         if (snap == null || !snap.isHotspotInterface || !snap.hasHotspotCredentials) {
-            Log.w(TAG, "Wireless bootstrap waiting: MG4 SoftAP interface or credentials not ready yet")
+            Mg4PlayLog.w(TAG, "Wireless bootstrap waiting: MG4 SoftAP interface or credentials not ready yet")
             updateState { copy(statusDetail = "Enable MG4 Wi-Fi hotspot for Wireless CarPlay") }
             scheduleStationRestore()
             return
@@ -937,7 +939,7 @@ class Mg4PlayController(
                     timeoutMillis = RFCOMM_BOOTSTRAP_TIMEOUT_MS,
                     vehicleStatusProvider = if (settings.evTelemetryEnabled) evVehicleProvider else null,
                     onIncoming = ::handleIap2IncomingFrame,
-                    onProgress = { msg -> Log.i(TAG, "BT-iAP2: $msg") },
+                    onProgress = { msg -> Mg4PlayLog.i(TAG, "BT-iAP2: $msg") },
                 )
             } finally {
                 iapSession.setFileTransferListener(null)
@@ -945,7 +947,7 @@ class Mg4PlayController(
             }
         } catch (error: Exception) {
             if (running.get()) {
-                Log.w(TAG, "Wireless BT iAP2 session ended: ${error.message}")
+                Mg4PlayLog.w(TAG, "Wireless BT iAP2 session ended: ${error.message}")
             }
         } finally {
             if (duplex != null) activeRfcommStream.compareAndSet(duplex, null)
@@ -1163,7 +1165,7 @@ class Mg4PlayController(
                         config = config,
                         identity = identity,
                         useInterfaceMdns = false,
-                        onEvent = { ev -> Log.i(TAG, "Bonjour(NSD): ${ev.diagnosticSummary()}") },
+                        onEvent = { ev -> Mg4PlayLog.i(TAG, "Bonjour(NSD): ${ev.diagnosticSummary()}") },
                     )
                     try {
                         nsd.start()
@@ -1186,18 +1188,18 @@ class Mg4PlayController(
                         identity = identity,
                         advertisedHost = host,
                         useInterfaceMdns = true,
-                        onEvent = { ev -> Log.i(TAG, "Bonjour($host): ${ev.diagnosticSummary()}") },
+                        onEvent = { ev -> Mg4PlayLog.i(TAG, "Bonjour($host): ${ev.diagnosticSummary()}") },
                     )
                     try {
                         instance.start()
                         bonjourInstances.add(instance)
-                        Log.i(TAG, "Bonjour advertising _airplay._tcp on $host:$airPlayPort")
+                        Mg4PlayLog.i(TAG, "Bonjour advertising _airplay._tcp on $host:$airPlayPort")
                     } catch (err: Exception) {
                         runCatching { instance.close() }
                         throw err
                     }
                 }.onFailure { err ->
-                    Log.w(TAG, "Bonjour($host) failed: ${err.message}")
+                    Mg4PlayLog.w(TAG, "Bonjour($host) failed: ${err.message}")
                 }
             }
         }

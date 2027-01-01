@@ -123,6 +123,16 @@
     <string name="mpset_mfi_badge_checking">Checking…</string>
     <string name="mpset_mfi_badge_unavailable">Unavailable</string>
     <string name="mpset_mfi_error_unknown">unavailable</string>
+    <string name="mpset_section_logs">Diagnostic logs</string>
+    <string name="mpset_export_logs_title">Export logs</string>
+    <string name="mpset_export_logs_summary">Saves a redacted text log to a plugged-in USB key (or Downloads if no USB key is found).</string>
+    <string name="mpset_export_logs_button">Export</string>
+    <string name="mpset_export_logs_busy">Exporting…</string>
+    <string name="mpset_export_logs_done_usb">Saved to USB key:\n%1$s</string>
+    <string name="mpset_export_logs_done_downloads">No USB key found. Saved to Downloads:\n%1$s</string>
+    <string name="mpset_export_logs_done_internal">Saved to app storage:\n%1$s</string>
+    <string name="mpset_export_logs_failed">Could not export logs: %1$s</string>
+    <string name="mpset_export_logs_ok">OK</string>
     <string name="mpset_section_reset">Reset</string>
     <string name="mpset_reset_title">Reset settings</string>
     <string name="mpset_reset_summary">Restores all MG4Play settings to their default values.</string>

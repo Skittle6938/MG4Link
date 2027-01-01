@@ -1,8 +1,8 @@
 package com.mg4play.carplay
 
 import android.app.Application
-import android.util.Log
 import com.evsuite.hardware.EVHardware
+import com.mg4play.carplay.logging.Mg4PlayLog
 
 /**
  * Application entrypoint for MG4Play (`com.allgo.carplay.service`).
@@ -12,10 +12,11 @@ open class Mg4PlayApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        runCatching { Mg4PlayLog.init(this) }
         runCatching {
             EVHardware.init(this, telemetryOnly = true)
         }.onFailure { err ->
-            Log.w(TAG, "EVHardware init skipped: ${err.message}")
+            Mg4PlayLog.w(TAG, "EVHardware init skipped: ${err.message}")
         }
     }
 
