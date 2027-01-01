@@ -1,3 +1,9 @@
+# MG4Play 0.1.0-beta3
+
+- **Diagnostic logs & export (`Settings → About → Export logs`):** adds a bounded in-memory and rotating persistent log (`MG4PlayLogs/MG4Play_Log_*.txt`) capturing startup, MFi, Bluetooth/RFCOMM, SoftAP/Wi-Fi, AirPlay, iAP2, Bonjour, video/audio diagnostics, and uncaught crashes.
+- **Easy sharing for testers:** tapping **Export** saves a single redacted `.txt` file (persistent log + filtered recent `logcat` + firmware/settings/state header) straight to a plugged-in USB key, falling back to `Downloads` or app storage when no USB key is present.
+- **Privacy redaction:** automatically strips Wi-Fi passphrases/PSKs, personal device/phone names, MFi certificate serials, and MAC addresses before writing to Logcat, disk, or exported files.
+
 # MG4Play 0.1.0-beta2
 
 - **Secondary Apple Maps navigation (instrument cluster & MG4Dash tile):** adds CarPlay alt-screen (`stream 111`) support for both the MG4 instrument cluster (`SWI68/131/132/133`, including `CLUSTER_YIELD` compatibility with MG4Control and MG4Dash) and MG4Dash's home map tile (including single-screen `SWI69`), with selectable Map / Turn card / Map + guidance content.
