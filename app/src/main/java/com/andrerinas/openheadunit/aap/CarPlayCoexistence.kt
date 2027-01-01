@@ -56,19 +56,22 @@ object CarPlayCoexistence {
     }
 
     /**
-     * True when the MG4 USB gadget properties report an active OEM CarPlay session.
+     * True when the MG4 USB gadget property reports an active OEM wired CarPlay session.
      *
      * Across all MG4 firmwares (`carplay.rc` / `DeviceManagerService`), wired CarPlay switches
-     * `sys.usb.config` to `carplay_allgo` and `allgo.usb.interface` to `setup` -> `up`, and
-     * resets them to `host` / `down` on disconnect. An iPhone merely charging on the non-CarPlay
-     * port never flips these properties.
+     * `sys.usb.config` to `carplay_allgo` when the iPhone role-switches the port to USB device
+     * mode, and resets it to `host` on disconnect. An iPhone merely charging on the non-CarPlay
+     * port never flips `sys.usb.config`.
+     *
+     * Note: `allgo.usb.interface` MUST NOT be treated as a CarPlay-active indicator on its own.
+     * Stock `com.allgo.carplay.service` (`CarPlayAppFocusManager` `CarPowerStateListener`)
+     * unconditionally sets `allgo.usb.interface=up` on every car power-ON transition (even with
+     * no iPhone or USB device connected) and leaves it `up` until IGN OFF (#130).
      */
     @JvmStatic
-    fun isCarPlayUsbState(usbConfig: String?, allgoUsbInterface: String?): Boolean {
+    fun isCarPlayUsbState(usbConfig: String?, @Suppress("UNUSED_PARAMETER") allgoUsbInterface: String?): Boolean {
         val cfg = usbConfig?.trim().orEmpty()
-        if (cfg.contains("carplay", ignoreCase = true)) return true
-        val iface = allgoUsbInterface?.trim().orEmpty()
-        return iface.equals("up", ignoreCase = true) || iface.equals("setup", ignoreCase = true)
+        return cfg.contains("carplay", ignoreCase = true)
     }
 
     /**
@@ -80,6 +83,28 @@ object CarPlayCoexistence {
     fun isCarPlayAudioSource(currentSource: Int?): Boolean =
         currentSource != null && currentSource in SRC_CARPLAY_MIN..SRC_CARPLAY_MAX
 
+    /**
+     * Pure decision returning the exact diagnostic signal that triggered CarPlay active state,
+     * or `null` when CarPlay is inactive.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun activeReasonForState(
+        usbConfig: String?,
+        allgoUsbInterface: String?,
+        currentAudioSource: Int?,
+        peerCarPlayLeaseActive: Boolean = false,
+    ): String? {
+        if (peerCarPlayLeaseActive) return "peer_lease"
+        if (isCarPlayUsbState(usbConfig, allgoUsbInterface)) {
+            return "usb_config=${usbConfig?.trim().orEmpty()}"
+        }
+        if (isCarPlayAudioSource(currentAudioSource)) {
+            return "audio_source=$currentAudioSource"
+        }
+        return null
+    }
+
     /** Pure decision combining live USB gadget state, current active audio source, and MG4Play peer lease. */
     @JvmStatic
     @JvmOverloads
@@ -88,9 +113,12 @@ object CarPlayCoexistence {
         allgoUsbInterface: String?,
         currentAudioSource: Int?,
         peerCarPlayLeaseActive: Boolean = false,
-    ): Boolean = peerCarPlayLeaseActive ||
-        isCarPlayUsbState(usbConfig, allgoUsbInterface) ||
-        isCarPlayAudioSource(currentAudioSource)
+    ): Boolean = activeReasonForState(
+        usbConfig = usbConfig,
+        allgoUsbInterface = allgoUsbInterface,
+        currentAudioSource = currentAudioSource,
+        peerCarPlayLeaseActive = peerCarPlayLeaseActive,
+    ) != null
 
     /**
      * Pure rule for the bounded manual override when the driver taps Connect during CarPlay:
@@ -104,26 +132,36 @@ object CarPlayCoexistence {
     ): Boolean = overrideUntilMs > 0L && (aaConnected || nowMs < overrideUntilMs)
 
     /**
-     * True when an OEM Apple CarPlay session is currently running on the head unit.
+     * Returns the diagnostic signal currently reporting an active CarPlay session (e.g.
+     * `peer_lease`, `usb_config=carplay_allgo`, `audio_source=50`), or `null` when inactive.
      * Direct-Boot safe (does not read credential-encrypted SharedPreferences) and avoids
      * blocking `SaicMediaPlayer` Binder calls on the main thread.
      */
     @JvmStatic
-    fun isActive(context: Context): Boolean {
-        activeOverride?.let { return it(context) }
+    fun activeReason(context: Context): String? {
+        activeOverride?.let { return if (it(context)) "test_override" else null }
         if (ProjectionCoexistenceContract.isPeerHoldingLease(
                 context,
                 ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
             )
         ) {
-            return true
+            return "peer_lease"
         }
         val usbConfig = readSystemProperty("sys.usb.config")
-        val usbInterface = readSystemProperty("allgo.usb.interface")
-        if (isCarPlayUsbState(usbConfig, usbInterface)) return true
+        if (isCarPlayUsbState(usbConfig, null)) {
+            return "usb_config=${usbConfig?.trim().orEmpty()}"
+        }
         val audioSource = currentAudioSourceOnly(context)
-        return isActiveState(usbConfig, usbInterface, audioSource)
+        return activeReasonForState(usbConfig, null, audioSource)
     }
+
+    /**
+     * True when an OEM Apple CarPlay session is currently running on the head unit.
+     * Direct-Boot safe (does not read credential-encrypted SharedPreferences) and avoids
+     * blocking `SaicMediaPlayer` Binder calls on the main thread.
+     */
+    @JvmStatic
+    fun isActive(context: Context): Boolean = activeReason(context) != null
 
     /**
      * Current car media source for deciding whether external `MEDIA_BUTTON` / hardkey events

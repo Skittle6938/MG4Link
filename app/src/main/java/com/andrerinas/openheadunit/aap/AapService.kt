@@ -4054,20 +4054,19 @@ class AapService : Service(), UsbReceiver.Listener {
     private var carPlayWatchJob: Job? = null
 
     private fun grantManualOverrideDuringCarPlay(reason: String) {
-        if (!CarPlayCoexistence.isActive(this)) return
+        val signal = CarPlayCoexistence.activeReason(this) ?: return
         pausedByCarPlay = false
         manualOverrideDuringCarPlayUntilMs = SystemClock.elapsedRealtime() + CarPlayCoexistence.MANUAL_OVERRIDE_WINDOW_MS
         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.requestPeerDisconnect(
             this,
             com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_CARPLAY,
         )
-        AppLog.i("AapService: $reason — allowing manual Android Auto connect during CarPlay (${CarPlayCoexistence.MANUAL_OVERRIDE_WINDOW_MS / 1000}s window).")
+        AppLog.i("AapService: $reason — allowing manual Android Auto connect during CarPlay ($signal, ${CarPlayCoexistence.MANUAL_OVERRIDE_WINDOW_MS / 1000}s window).")
     }
 
     /** True while OEM Apple CarPlay is running and no active/unexpired manual override is held. */
-    internal fun carPlayHoldsNow(): Boolean {
-        val active = CarPlayCoexistence.isActive(this)
-        if (!active) {
+    internal fun carPlayHoldsNow(activeSignal: String? = CarPlayCoexistence.activeReason(this)): Boolean {
+        if (activeSignal == null) {
             manualOverrideDuringCarPlayUntilMs = 0L
             return false
         }
@@ -4078,14 +4077,14 @@ class AapService : Service(), UsbReceiver.Listener {
         )
         if (!overrideActive && manualOverrideDuringCarPlayUntilMs != 0L) {
             manualOverrideDuringCarPlayUntilMs = 0L
-            AppLog.i("AapService: Manual Android Auto override window expired while CarPlay is still active.")
+            AppLog.i("AapService: Manual Android Auto override window expired while CarPlay is still active ($activeSignal).")
         }
         return !overrideActive
     }
 
     /**
-     * Watches OEM CarPlay state transitions on MG4 (`sys.usb.config` / `allgo.usb.interface`) and
-     * keeps the cached SAIC MediaService source refreshed off the main thread.
+     * Watches OEM CarPlay state transitions on MG4 (`sys.usb.config` / peer lease / audio source)
+     * and keeps the cached SAIC MediaService source refreshed off the main thread.
      *
      * - When CarPlay starts after `AapService.onCreate()`: pauses SoftAP, BT pokes, and listeners.
      * - When CarPlay ends: finishes any deferred OTA `com.allgo.rui` restart and re-arms wireless AA.
@@ -4094,20 +4093,24 @@ class AapService : Service(), UsbReceiver.Listener {
         carPlayWatchJob?.cancel()
         if (!CarPlayCoexistence.hasOemCarStack(this)) return
         carPlayWatchJob = serviceScope.launch(Dispatchers.IO) {
-            var wasCarPlayActive = CarPlayCoexistence.isActive(this@AapService)
-            if (wasCarPlayActive && carPlayHoldsNow()) {
+            var lastCarPlaySignal = CarPlayCoexistence.activeReason(this@AapService)
+            var wasCarPlayActive = lastCarPlaySignal != null
+            if (wasCarPlayActive && carPlayHoldsNow(lastCarPlaySignal)) {
                 pausedByCarPlay = true
+                AppLog.i("AapService: CarPlay already active at startup ($lastCarPlaySignal) — keeping wireless Android Auto paused.")
             } else if (!wasCarPlayActive) {
                 com.andrerinas.openheadunit.ota.OtaPackageReplacedReceiver.restartRuiIfDeferred(this@AapService)
             }
             while (isActive && !shuttingDown) {
                 CarPlayCoexistence.refreshSaicMediaSourceOnIo()
-                val nowCarPlayActive = CarPlayCoexistence.isActive(this@AapService)
-                val nowHeld = carPlayHoldsNow()
+                val nowCarPlaySignal = CarPlayCoexistence.activeReason(this@AapService)
+                val nowCarPlayActive = nowCarPlaySignal != null
+                val nowHeld = carPlayHoldsNow(nowCarPlaySignal)
                 if (nowHeld && !pausedByCarPlay) {
                     withContext(Dispatchers.Main) {
-                        if (!shuttingDown && !commManager.isConnected && !commManager.isBusy && carPlayHoldsNow()) {
-                            AppLog.i("AapService: CarPlay became active — pausing wireless Android Auto and releasing hotspot.")
+                        val mainSignal = CarPlayCoexistence.activeReason(this@AapService)
+                        if (!shuttingDown && !commManager.isConnected && !commManager.isBusy && carPlayHoldsNow(mainSignal)) {
+                            AppLog.i("AapService: CarPlay became active ($mainSignal) — pausing wireless Android Auto and releasing hotspot.")
                             pausedByCarPlay = true
                             wirelessInitialized = false
                             nativeAaPokeJob?.cancel()
@@ -4118,6 +4121,7 @@ class AapService : Service(), UsbReceiver.Listener {
                         }
                     }
                 } else if (!nowCarPlayActive && wasCarPlayActive) {
+                    val previousSignal = lastCarPlaySignal ?: "unknown"
                     com.andrerinas.openheadunit.ota.OtaPackageReplacedReceiver.restartRuiIfDeferred(this@AapService)
                     withContext(Dispatchers.Main) {
                         val shouldResume = (pausedByCarPlay || !wirelessInitialized) &&
@@ -4125,7 +4129,7 @@ class AapService : Service(), UsbReceiver.Listener {
                             !wifiHandedBackOnExit && !climateHoldActive() && !carPlayHoldsNow()
                         pausedByCarPlay = false
                         if (shouldResume) {
-                            AppLog.i("AapService: CarPlay ended — resuming wireless Android Auto.")
+                            AppLog.i("AapService: CarPlay ended (was $previousSignal) — resuming wireless Android Auto.")
                             if (App.provide(this@AapService).settings.phoneHotspotMode && !preemptingWirelessForUsb) {
                                 phoneHotspotClient?.start()
                                 phoneHotspotClient?.pokeNow("CarPlay ended")
@@ -4137,6 +4141,7 @@ class AapService : Service(), UsbReceiver.Listener {
                     }
                 }
                 wasCarPlayActive = nowCarPlayActive
+                lastCarPlaySignal = nowCarPlaySignal
                 delay(CARPLAY_WATCH_INTERVAL_MS)
             }
         }

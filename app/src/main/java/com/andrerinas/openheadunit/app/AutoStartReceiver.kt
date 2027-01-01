@@ -99,15 +99,16 @@ class AutoStartReceiver : BroadcastReceiver() {
                 return
             }
             if (targetMacs.contains(address)) {
-                if (CarPlayCoexistence.isActive(context)) {
+                val carPlaySignal = CarPlayCoexistence.activeReason(context)
+                if (carPlaySignal != null) {
                     if (isLocked) {
-                        AppLog.i("AutoStartReceiver: CarPlay is active before unlock — skipping Bluetooth auto-start for $address.")
+                        AppLog.i("AutoStartReceiver: CarPlay is active ($carPlaySignal) before unlock — skipping Bluetooth auto-start for $address.")
                         return
                     }
                     // Keep AapService alive in silent standby so its CarPlay watcher resumes
                     // wireless Android Auto automatically once CarPlay ends — without poking or
                     // touching SoftAP while CarPlay runs.
-                    AppLog.i("AutoStartReceiver: CarPlay is active — starting AapService in silent standby for $address.")
+                    AppLog.i("AutoStartReceiver: CarPlay is active ($carPlaySignal) — starting AapService in silent standby for $address.")
                     try {
                         ContextCompat.startForegroundService(
                             context,

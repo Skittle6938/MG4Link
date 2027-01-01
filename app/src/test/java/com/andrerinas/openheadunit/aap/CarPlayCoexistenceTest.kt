@@ -60,17 +60,49 @@ class CarPlayCoexistenceTest {
     // --- Pure CarPlay USB & audio source state ---
 
     @Test
-    fun `detects OEM CarPlay from USB gadget properties across all MG4 firmwares`() {
+    fun `detects OEM CarPlay from sys_usb_config and rejects allgo_usb_interface false positive (#130)`() {
         assertTrue(CarPlayCoexistence.isCarPlayUsbState("carplay_allgo", "down"))
+        assertTrue(CarPlayCoexistence.isCarPlayUsbState("carplay_allgo", "setup"))
+        assertTrue(CarPlayCoexistence.isCarPlayUsbState("carplay_allgo", "up"))
         assertTrue(CarPlayCoexistence.isCarPlayUsbState("CARPLAY_ALLGO", null))
-        assertTrue(CarPlayCoexistence.isCarPlayUsbState("host", "setup"))
-        assertTrue(CarPlayCoexistence.isCarPlayUsbState("host", "up"))
-        assertTrue(CarPlayCoexistence.isCarPlayUsbState(null, "UP"))
 
+        // Regression test for #130: stock com.allgo.carplay.service unconditionally sets
+        // allgo.usb.interface=up on every car power-ON transition even with no iPhone or USB
+        // device connected while sys.usb.config stays "host".
+        assertFalse(CarPlayCoexistence.isCarPlayUsbState("host", "up"))
+        assertFalse(CarPlayCoexistence.isCarPlayUsbState("host", "setup"))
+        assertFalse(CarPlayCoexistence.isCarPlayUsbState(null, "UP"))
         assertFalse(CarPlayCoexistence.isCarPlayUsbState("host", "down"))
         assertFalse(CarPlayCoexistence.isCarPlayUsbState("mtp,adb", "down"))
         assertFalse(CarPlayCoexistence.isCarPlayUsbState("", ""))
         assertFalse(CarPlayCoexistence.isCarPlayUsbState(null, null))
+    }
+
+    @Test
+    fun `reports exact activeReasonForState signal and returns null on SWI68 cold-boot idle (#130)`() {
+        // Exact SWI68 R67 cold-boot power-ON state with no iPhone connected:
+        assertNull(CarPlayCoexistence.activeReasonForState("host", "up", null, peerCarPlayLeaseActive = false))
+        assertNull(CarPlayCoexistence.activeReasonForState("host", "up", 1, peerCarPlayLeaseActive = false))
+        assertNull(CarPlayCoexistence.activeReasonForState("host", "up", 70, peerCarPlayLeaseActive = false))
+        assertFalse(CarPlayCoexistence.isActiveState("host", "up", null, peerCarPlayLeaseActive = false))
+
+        // True positives report the exact triggering signal:
+        assertEquals(
+            "peer_lease",
+            CarPlayCoexistence.activeReasonForState("host", "up", null, peerCarPlayLeaseActive = true),
+        )
+        assertEquals(
+            "usb_config=carplay_allgo",
+            CarPlayCoexistence.activeReasonForState("carplay_allgo", "up", 1, peerCarPlayLeaseActive = false),
+        )
+        assertEquals(
+            "audio_source=50",
+            CarPlayCoexistence.activeReasonForState("host", "down", 50, peerCarPlayLeaseActive = false),
+        )
+        assertEquals(
+            "audio_source=52",
+            CarPlayCoexistence.activeReasonForState("host", "up", 52, peerCarPlayLeaseActive = false),
+        )
     }
 
     @Test
@@ -312,11 +344,13 @@ class CarPlayCoexistenceTest {
 
         assertTrue(contract.writeOwnerLease(app, peer, contract.PHASE_CONNECTING, pid = 4242, bootCount = 7))
         assertTrue("MG4Link must detect active MG4Play peer lease", CarPlayCoexistence.isActive(app))
+        assertEquals("peer_lease", CarPlayCoexistence.activeReason(app))
 
         // If PID 4242 belongs to a different package (recycled PID), lease must NOT hold.
         val otherProc = android.app.ActivityManager.RunningAppProcessInfo("com.other.app", 4242, arrayOf("com.other.app"))
         shadowOf(am).setProcesses(listOf(otherProc))
         assertFalse("recycled PID belonging to another package must not deadlock", CarPlayCoexistence.isActive(app))
+        assertNull(CarPlayCoexistence.activeReason(app))
 
         shadowOf(am).setProcesses(listOf(peerProc))
         assertFalse("clearOwnerLeaseIfOwned must not clear peer's lease", contract.clearOwnerLeaseIfOwned(app, self))
