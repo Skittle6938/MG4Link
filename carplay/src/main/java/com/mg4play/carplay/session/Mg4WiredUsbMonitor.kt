@@ -1,6 +1,6 @@
 package com.mg4play.carplay.session
 
-import android.util.Log
+import com.mg4play.carplay.logging.Mg4PlayLog
 import java.net.Inet6Address
 import java.net.NetworkInterface
 import java.util.concurrent.atomic.AtomicBoolean
@@ -16,17 +16,19 @@ data class Mg4WiredInterface(
  * Monitors MG4's native kernel wired CarPlay interface (`usb0`, brought up by `com.allgo.rui` +
  * `DeviceManagerService` when an iPhone switches to `sys.usb.config=carplay_allgo`).
  *
- * When `usb0` appears, triggers best-effort `allgo.usb.interface=setup` (so `/system/etc/setiface.sh`
- * disables IPv6 DAD/RA for instant link bring-up) and exposes the scoped IPv6 link-local address
- * for per-interface Bonjour advertisement on port `7001`.
+ * When `usb0` appears, exposes the scoped IPv6 link-local address for per-interface Bonjour
+ * advertisement on port `7001`, and provides a fallback `allgo.usb.interface=up` helper if
+ * stock `UsbCarPlayDevice` did not bring `usb0` up after the grace period.
  */
 class Mg4WiredUsbMonitor(
     private val onInterfaceChanged: (Mg4WiredInterface?) -> Unit,
 ) {
 
     private val running = AtomicBoolean(false)
+    private val inspectLock = Any()
     @Volatile private var worker: Thread? = null
     @Volatile private var lastDetected: Mg4WiredInterface? = null
+    @Volatile private var lastCarplayRoleActive = false
     @Volatile private var setupTriggeredForLink = false
 
     fun start() {
@@ -41,13 +43,34 @@ class Mg4WiredUsbMonitor(
         if (!running.compareAndSet(true, false)) return
         worker?.interrupt()
         worker = null
-        lastDetected = null
-        setupTriggeredForLink = false
+        synchronized(inspectLock) {
+            lastDetected = null
+            lastCarplayRoleActive = false
+            setupTriggeredForLink = false
+        }
     }
 
-    /** Immediate check triggered when an Apple USB device (`0x05AC`) attaches. */
-    fun checkNow() {
-        inspectOnce()
+    /** Immediate check triggered when MirroringControl reports USB attach/detach. */
+    fun checkNow(): Mg4WiredInterface? = inspectOnce()
+
+    /**
+     * Fallback helper invoked ONLY if `usb0` still lacks an IPv6 link-local address after the
+     * grace period following `MirroringControlService` `CB_ON_DEVICE_CONNECTED`.
+     */
+    fun triggerAllgoUsbUpFallback() {
+        val currentState = readSystemProperty("allgo.usb.interface")
+        if (currentState.equals("up", ignoreCase = true)) {
+            Mg4PlayLog.i(TAG, "allgo.usb.interface is already 'up'")
+            return
+        }
+        runCatching {
+            val sp = Class.forName("android.os.SystemProperties")
+            sp.getMethod("set", String::class.java, String::class.java)
+                .invoke(null, "allgo.usb.interface", "up")
+            Mg4PlayLog.i(TAG, "Triggered fallback allgo.usb.interface=up (was '$currentState')")
+        }.onFailure { err ->
+            Mg4PlayLog.w(TAG, "Fallback allgo.usb.interface=up failed: ${err.message}")
+        }
     }
 
     private fun pollLoop() {
@@ -61,33 +84,48 @@ class Mg4WiredUsbMonitor(
         }
     }
 
-    private fun inspectOnce() {
-        val usbConfig = readSystemProperty("sys.usb.config")
-        val carplayRoleActive = usbConfig.contains("carplay", ignoreCase = true)
-        val found = if (carplayRoleActive) findActiveWiredInterface() else null
-
-        if (carplayRoleActive && !setupTriggeredForLink) {
-            setupTriggeredForLink = true
-            val currentState = readSystemProperty("allgo.usb.interface")
-            if (!currentState.equals("up", ignoreCase = true) &&
-                !currentState.equals("setup", ignoreCase = true)
-            ) {
-                triggerAllgoUsbSetup()
+    private fun inspectOnce(): Mg4WiredInterface? {
+        var changed = false
+        var current: Mg4WiredInterface? = null
+        synchronized(inspectLock) {
+            val usbConfig = readSystemProperty("sys.usb.config")
+            val carplayRoleActive = usbConfig.contains("carplay", ignoreCase = true)
+            if (carplayRoleActive != lastCarplayRoleActive) {
+                lastCarplayRoleActive = carplayRoleActive
+                Mg4PlayLog.i(
+                    TAG,
+                    "USB role-switch state changed: carplayRole=$carplayRoleActive (sys.usb.config='$usbConfig')",
+                )
             }
-        } else if (!carplayRoleActive) {
-            setupTriggeredForLink = false
-        }
+            val found = if (carplayRoleActive) findActiveWiredInterface() else null
 
-        val previous = lastDetected
-        if (found != previous) {
-            lastDetected = found
-            Log.i(
-                TAG,
-                if (found != null) "Wired CarPlay interface up: ${found.name} (${found.ipv6Scoped})"
-                else "Wired CarPlay interface down",
-            )
-            onInterfaceChanged(found)
+            if (carplayRoleActive && !setupTriggeredForLink) {
+                setupTriggeredForLink = true
+                val currentState = readSystemProperty("allgo.usb.interface")
+                if (!currentState.equals("up", ignoreCase = true) &&
+                    !currentState.equals("setup", ignoreCase = true)
+                ) {
+                    triggerAllgoUsbSetup()
+                }
+            } else if (!carplayRoleActive) {
+                setupTriggeredForLink = false
+            }
+
+            if (found != lastDetected) {
+                lastDetected = found
+                changed = true
+                Mg4PlayLog.i(
+                    TAG,
+                    if (found != null) "Wired CarPlay interface up: ${found.name} (${found.ipv6Scoped})"
+                    else "Wired CarPlay interface down",
+                )
+            }
+            current = found
         }
+        if (changed) {
+            onInterfaceChanged(current)
+        }
+        return current
     }
 
     private fun triggerAllgoUsbSetup() {
@@ -95,9 +133,9 @@ class Mg4WiredUsbMonitor(
             val sp = Class.forName("android.os.SystemProperties")
             sp.getMethod("set", String::class.java, String::class.java)
                 .invoke(null, "allgo.usb.interface", "setup")
-            Log.i(TAG, "Triggered allgo.usb.interface=setup for fast usb0 IPv6 bring-up")
+            Mg4PlayLog.i(TAG, "Triggered allgo.usb.interface=setup for fast usb0 IPv6 bring-up")
         }.onFailure { err ->
-            Log.d(TAG, "allgo.usb.interface=setup skipped: ${err.message}")
+            Mg4PlayLog.w(TAG, "allgo.usb.interface=setup skipped: ${err.message}")
         }
     }
 

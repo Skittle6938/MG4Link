@@ -3,8 +3,8 @@ package com.mg4play.carplay.session
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Build
-import android.util.Log
 import com.evsuite.hardware.FirmwareInfo
+import com.mg4play.carplay.logging.Mg4PlayLog
 import com.mg4play.carplay.protocol.network.CarHotspotController
 import com.mg4play.carplay.protocol.network.CarHotspotStatus
 import com.mg4play.carplay.protocol.network.Mg4WifiChannelPicker
@@ -219,7 +219,7 @@ object Mg4SoftApManager {
             val channel = Mg4NetworkPolicy.channelFromBandAndChannel(apBand, apChannel)
             if (ssid.isNotBlank()) SystemApConfig(ssid, pass, channel) else null
         }.onFailure { err ->
-            Log.d(TAG, "Unable to read WifiApConfiguration: ${err.message}")
+            Mg4PlayLog.w(TAG, "Unable to read WifiApConfiguration: ${err.message}")
         }.getOrNull()
     }
 }

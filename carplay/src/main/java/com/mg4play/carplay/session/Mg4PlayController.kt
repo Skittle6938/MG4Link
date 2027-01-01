@@ -12,7 +12,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
-import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
@@ -55,6 +54,7 @@ import com.mg4play.carplay.protocol.network.CarPlayBonjour
 import com.mg4play.carplay.protocol.network.diagnosticSummary
 import com.mg4play.carplay.protocol.transport.BlockingDuplexByteStream
 import com.mg4play.carplay.protocol.transport.BluetoothRfcommDuplexStream
+import com.mg4play.carplay.protocol.transport.DevIpodOutDuplexStream
 import com.mg4play.carplay.protocol.transport.EvChargingConnectors
 import com.mg4play.carplay.protocol.transport.Iap2IdentificationConfig
 import com.mg4play.carplay.protocol.transport.Iap2MfiAuthenticationClient
@@ -159,12 +159,16 @@ class Mg4PlayController(
     private val touchDisabled = AtomicBoolean(false)
     private val btReceiverRegistered = AtomicBoolean(false)
     private val wifiApReceiverRegistered = AtomicBoolean(false)
+    private val cpDetachedReceiverRegistered = AtomicBoolean(false)
     private val hotspotOwnedByUs = AtomicBoolean(false)
+    private val wiredIapGen = AtomicLong(0L)
 
     private val activeSession = AtomicReference<AirPlaySession?>(null)
     private val activeMediaSink = AtomicReference<Mg4CarPlayMediaSink?>(null)
     private val activeRfcommStream = AtomicReference<AutoCloseable?>(null)
     private val activeIapTunnelSession = AtomicReference<AutoCloseable?>(null)
+    private val activeWiredIapStream = AtomicReference<AutoCloseable?>(null)
+    private val activeWiredIapSession = AtomicReference<AutoCloseable?>(null)
     private val currentSurface = AtomicReference<Surface?>(null)
 
     @Volatile private var surfaceWidth: Int = initialDisplaySize().first
@@ -173,6 +177,7 @@ class Mg4PlayController(
     @Volatile private var pendingPhoneName: String = ""
     @Volatile private var pendingPhoneBtMac: ByteArray? = null
     @Volatile private var wiredInterface: Mg4WiredInterface? = null
+    @Volatile private var activeSessionWired: Boolean = false
     @Volatile private var wifiSnapshot: Mg4WifiEndpointSnapshot? = null
     @Volatile private var userConnectWindowUntilNs: Long = 0L
     @Volatile private var declaredClusterWidth: Int = 0
@@ -182,6 +187,7 @@ class Mg4PlayController(
     private var airPlayServer: ServerSocket? = null
     private var acceptThread: Thread? = null
     private var wiredMonitor: Mg4WiredUsbMonitor? = null
+    private var mirroringBridge: Mg4MirroringControlBridge? = null
     private var stationRestoreFuture: ScheduledFuture<*>? = null
     private val bonjourInstances = ArrayList<CarPlayBonjour>()
     private var lastBonjourHosts: List<String>? = null
@@ -191,6 +197,9 @@ class Mg4PlayController(
     }
     private val rfcommExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "mg4play-rfcomm").apply { isDaemon = true }
+    }
+    private val wiredIapExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "mg4play-wired-iap2").apply { isDaemon = true }
     }
     private val iapTunnelExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "mg4play-iap-tunnel").apply { isDaemon = true }
@@ -212,7 +221,7 @@ class Mg4PlayController(
             val name = safeDeviceName(device)
             val uuids = safeDeviceUuids(device)
             if (!ProjectionCoexistenceContract.isAppleBluetoothDevice(name, uuids)) return
-            Log.i(TAG, "Bonded Apple Bluetooth device connected; scheduling polite wireless CarPlay bootstrap")
+            Mg4PlayLog.i(TAG, "Bonded Apple Bluetooth device connected; scheduling polite wireless CarPlay bootstrap")
             runOnControl {
                 tryAutoConnectWireless(device, forceYieldAndroidAuto = false)
             }
@@ -225,9 +234,18 @@ class Mg4PlayController(
             if (intent.action != ACTION_WIFI_AP_STATE_CHANGED) return
             val state = intent.getIntExtra(EXTRA_WIFI_AP_STATE, -1)
             if (state == WIFI_AP_STATE_ENABLED || state == WIFI_AP_STATE_DISABLED) {
-                Log.i(TAG, "SoftAP state changed (state=$state); refreshing CarPlay network & Bonjour")
+                Mg4PlayLog.i(TAG, "SoftAP state changed (state=$state); refreshing CarPlay network & Bonjour")
                 runOnControl { refreshNetworkAndBonjour() }
             }
+        }
+    }
+
+    private val cpDetachedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!running.get()) return
+            if (intent.action != ACTION_CP_DEVICE_DETACHED) return
+            Mg4PlayLog.i(TAG, "Received CP_DEVICE_DETACHED broadcast; tearing down wired USB CarPlay")
+            handleWiredDeviceDetached()
         }
     }
 
@@ -245,8 +263,10 @@ class Mg4PlayController(
         }
         registerBluetoothReceiver()
         registerWifiApReceiver()
+        registerCpDetachedReceiver()
         startAirPlayServer()
         startWiredUsbMonitor()
+        startMirroringControlBridge()
         updateState {
             copy(
                 running = true,
@@ -271,11 +291,15 @@ class Mg4PlayController(
         cancelPendingStationRestore()
         unregisterBluetoothReceiver()
         unregisterWifiApReceiver()
+        unregisterCpDetachedReceiver()
+        wiredIapGen.incrementAndGet()
+        mirroringBridge?.stop()
+        mirroringBridge = null
         wiredMonitor?.stop()
         wiredMonitor = null
         closeBonjourInstances()
         stopAirPlayServer()
-        teardownActiveSession(publishIdle = true, scheduleRestore = false)
+        teardownActiveSession(publishIdle = true, scheduleRestore = false, closeWiredIap = true)
         if (hotspotOwnedByUs.compareAndSet(true, false)) {
             runCatching { Mg4SoftApManager.disable(appContext) }
         }
@@ -289,19 +313,11 @@ class Mg4PlayController(
         }
         controlExecutor.shutdownNow()
         rfcommExecutor.shutdownNow()
+        wiredIapExecutor.shutdownNow()
         iapTunnelExecutor.shutdownNow()
         teardownExecutor.shutdownNow()
         stationRestoreExecutor.shutdownNow()
         updateState { Mg4PlayUiState(running = false) }
-    }
-
-    /** Triggered by `USB_DEVICE_ATTACHED` (`0x05AC`) in [CarPlayActivity]. */
-    fun onUsbDeviceAttached() {
-        if (!running.get()) return
-        runOnControl {
-            wiredMonitor?.checkNow()
-            refreshNetworkAndBonjour()
-        }
     }
 
     /** Triggered by `CarPlayActivity` button or `ICarPlayService.TX_START_SESSION`. */
@@ -310,24 +326,27 @@ class Mg4PlayController(
         if (forceYieldAndroidAuto) {
             userConnectWindowUntilNs = System.nanoTime() + USER_CONNECT_WINDOW_NS
         }
+        Mg4PlayLog.i(TAG, "requestConnect(forceYieldAndroidAuto=$forceYieldAndroidAuto)")
         runOnControl {
             val aaActive = Mg4PlaySessionState.isAndroidAutoPeerActive(appContext)
             if (aaActive && !forceYieldAndroidAuto) {
-                Log.i(TAG, "Android Auto is active; skipping automatic CarPlay connect")
+                Mg4PlayLog.i(TAG, "Android Auto is active; skipping automatic CarPlay connect")
                 updateState { copy(androidAutoActive = true, statusDetail = "Android Auto active") }
                 return@runOnControl
             }
             if (aaActive && forceYieldAndroidAuto) {
-                Log.i(TAG, "Driver requested CarPlay: asking MG4Link to yield cleanly")
+                Mg4PlayLog.i(TAG, "Driver requested CarPlay: asking MG4Link to yield cleanly")
                 updateState { copy(statusDetail = "Switching from Android Auto…") }
                 Mg4PlaySessionState.requestAndroidAutoYield(appContext)
                 waitForAndroidAutoRelease()
             }
             if (activeSession.get() != null) {
+                Mg4PlayLog.i(TAG, "requestConnect: session already active, requesting keyframe")
                 activeMediaSink.get()?.requestKeyFrame()
                 return@runOnControl
             }
             if (!settings.wirelessEnabled) {
+                Mg4PlayLog.i(TAG, "requestConnect: wireless disabled, waiting for USB on port $airPlayPort")
                 updateState {
                     copy(
                         androidAutoActive = false,
@@ -339,8 +358,10 @@ class Mg4PlayController(
             ensureHotspotReadyAndRefresh()
             val appleDevice = findBondedAppleDevice()
             if (appleDevice != null) {
+                Mg4PlayLog.i(TAG, "requestConnect: bonded Apple BT device found; launching wireless bootstrap")
                 tryAutoConnectWireless(appleDevice, forceYieldAndroidAuto = true, hotspotPrepared = true)
             } else {
+                Mg4PlayLog.i(TAG, "requestConnect: no bonded Apple BT device found; waiting on port $airPlayPort")
                 updateState {
                     copy(
                         androidAutoActive = false,
@@ -414,7 +435,9 @@ class Mg4PlayController(
     override fun onStopSession() {
         // Immediately release the coexistence lease so MG4Link never waits on thread joins,
         // then run blocking socket/decoder teardown off the main/Binder thread.
+        Mg4PlayLog.i(TAG, "onStopSession requested")
         userConnectWindowUntilNs = 0L
+        wiredIapGen.incrementAndGet()
         Mg4PlaySessionState.publish(appContext, ProjectionCoexistenceContract.PHASE_IDLE, wireless = false)
         updateState {
             copy(
@@ -425,7 +448,7 @@ class Mg4PlayController(
         }
         runCatching {
             teardownExecutor.execute {
-                teardownActiveSession(publishIdle = true)
+                teardownActiveSession(publishIdle = true, closeWiredIap = true)
                 // If MG4Play brought up the SoftAP, take it down so the iPhone leaves the AP
                 // cleanly instead of spinning in a reconnect loop, then restore any paused Wi-Fi.
                 if (hotspotOwnedByUs.compareAndSet(true, false)) {
@@ -557,7 +580,7 @@ class Mg4PlayController(
 
     override fun onSessionActive(session: AirPlaySession) {
         if (activeSession.get() !== session) return
-        val wireless = !isWiredSession(session)
+        val wireless = !activeSessionWired
         Mg4PlayLog.i(TAG, "CarPlay AirPlay session active (wireless=$wireless)")
         cancelPendingStationRestore()
         session.setNightMode(effectiveNightMode())
@@ -599,15 +622,23 @@ class Mg4PlayController(
 
     override fun onHostUiRequested(session: AirPlaySession) {
         if (activeSession.get() !== session) return
-        Log.i(TAG, "iPhone requested OEM MG4 UI")
+        Mg4PlayLog.i(TAG, "iPhone requested OEM MG4 UI")
         CarPlayRuiBridge.notifyNativeUiLaunch(1)
+    }
+
+    override fun onTransportError(message: String) {
+        Mg4PlayLog.w(TAG, "AirPlay transport error: $message")
+    }
+
+    override fun onDebugLog(message: String) {
+        if (message.startsWith("TRACE ")) return
+        Mg4PlayLog.record("I", "MG4PlayAirPlay", message)
     }
 
     override fun onSessionEnded(session: AirPlaySession) {
         synchronized(sessionLock) {
             if (!activeSession.compareAndSet(session, null)) return
-            Log.i(TAG, "CarPlay AirPlay session ended")
-            Mg4PlayLog.record("I", TAG, "CarPlay AirPlay session ended")
+            Mg4PlayLog.i(TAG, "CarPlay AirPlay session ended")
             cleanupSessionResourcesLocked(publishIdle = true)
         }
     }
@@ -664,20 +695,20 @@ class Mg4PlayController(
     private fun handleIncomingAirPlaySocket(socket: Socket) {
         val mfi = mfiProvider()
         if (mfi == null) {
-            Log.w(TAG, "Rejecting AirPlay connection: MFi authenticator unavailable")
+            Mg4PlayLog.w(TAG, "Rejecting AirPlay connection: MFi authenticator unavailable")
             runCatching { socket.close() }
             return
         }
 
         val wireless = !isWiredSocket(socket)
         if (wireless && !settings.wirelessEnabled) {
-            Log.i(TAG, "Rejecting incoming wireless AirPlay connection: wireless CarPlay is disabled in settings")
+            Mg4PlayLog.i(TAG, "Rejecting incoming wireless AirPlay connection: wireless CarPlay is disabled in settings")
             runCatching { socket.close() }
             return
         }
         val withinUserWindow = System.nanoTime() <= userConnectWindowUntilNs
         if (wireless && !withinUserWindow && Mg4PlaySessionState.isAndroidAutoPeerActive(appContext)) {
-            Log.i(TAG, "Rejecting unsolicited wireless AirPlay connection while Android Auto holds lease")
+            Mg4PlayLog.i(TAG, "Rejecting unsolicited wireless AirPlay connection while Android Auto holds lease")
             runCatching { socket.close() }
             updateState { copy(androidAutoActive = true) }
             return
@@ -688,9 +719,14 @@ class Mg4PlayController(
                 runCatching { socket.close() }
                 return
             }
+            Mg4PlayLog.i(
+                TAG,
+                "Accepted incoming AirPlay connection (wireless=$wireless local=${socket.localAddress?.hostAddress})",
+            )
             // Hold sessionLock across teardown + installation so neither a dying RFCOMM bootstrap
             // nor a previous session's onSessionEnded can clear the lease or destroy the new sink.
-            teardownActiveSessionLocked(publishIdle = false)
+            // Preserve the live /dev/ipodout0 wired iAP2 session when accepting a wired AirPlay socket!
+            teardownActiveSessionLocked(publishIdle = false, closeWiredIap = wireless)
 
             Mg4PlaySessionState.publish(appContext, ProjectionCoexistenceContract.PHASE_CONNECTING, wireless = wireless)
             updateState {
@@ -773,6 +809,7 @@ class Mg4PlayController(
                 listener = this,
                 media = mediaEngine,
             )
+            activeSessionWired = !wireless
             activeSession.set(session)
             session.start()
         }
@@ -830,8 +867,237 @@ class Mg4PlayController(
             }
             true
         }.onFailure { err ->
-            Log.w(TAG, "Failed to schedule iAP2 tunnel worker: ${err.message}")
+            Mg4PlayLog.w(TAG, "Failed to schedule iAP2 tunnel worker: ${err.message}")
         }.getOrDefault(false)
+    }
+
+    // ── Wired USB CarPlay (MirroringControlService + /dev/ipodout0 iAP2) ────
+
+    private fun startMirroringControlBridge() {
+        val bridge = Mg4MirroringControlBridge(
+            context = appContext,
+            onDeviceConnected = ::onMirroringDeviceConnected,
+            onDeviceDisconnected = ::onMirroringDeviceDisconnected,
+        )
+        mirroringBridge = bridge
+        bridge.start()
+    }
+
+    private fun onMirroringDeviceConnected(device: MirroringDevice) {
+        if (!running.get()) return
+        Mg4PlayLog.i(
+            TAG,
+            "MirroringControl device connected: transport=${device.transport} port=${device.portNum} " +
+                "vid=0x${device.vendorId.toString(16)} pid=0x${device.productId.toString(16)} node=${device.node}",
+        )
+        if (!device.isUsb) return
+
+        val nodePath = resolveWiredDeviceNode(device.node)
+        val myGen = wiredIapGen.incrementAndGet()
+        closeWiredIapSession()
+        runCatching {
+            wiredIapExecutor.execute {
+                runWiredUsbIap2Session(myGen, nodePath)
+            }
+        }.onFailure { err ->
+            Mg4PlayLog.w(TAG, "Failed to schedule wired USB iAP2 worker: ${err.message}")
+        }
+    }
+
+    private fun onMirroringDeviceDisconnected(device: MirroringDevice?) {
+        if (!running.get()) return
+        if (device != null && !device.isUsb) return
+        Mg4PlayLog.i(
+            TAG,
+            if (device != null) {
+                "MirroringControl USB device disconnected: port=${device.portNum} node=${device.node}"
+            } else {
+                "MirroringControl USB device disconnected"
+            },
+        )
+        handleWiredDeviceDetached()
+    }
+
+    private fun handleWiredDeviceDetached() {
+        wiredIapGen.incrementAndGet()
+        runCatching {
+            teardownExecutor.execute {
+                closeWiredIapSession()
+                val shouldTeardownWired = synchronized(sessionLock) {
+                    activeSession.get() != null && activeSessionWired
+                }
+                if (shouldTeardownWired) {
+                    Mg4PlayLog.i(TAG, "Closing active wired CarPlay AirPlay session after USB detach")
+                    teardownActiveSession(publishIdle = true, closeWiredIap = true)
+                } else {
+                    resetIdleIfNoAirPlaySession()
+                }
+            }
+        }
+        runOnControl {
+            wiredMonitor?.checkNow()
+            refreshNetworkAndBonjour()
+        }
+    }
+
+    private fun runWiredUsbIap2Session(gen: Long, nodePath: String) {
+        if (!running.get() || wiredIapGen.get() != gen) return
+        val mfi = mfiProvider()
+        if (mfi == null) {
+            Mg4PlayLog.w(TAG, "Wired USB iAP2 aborted: MFi authenticator unavailable")
+            return
+        }
+        if (Mg4PlaySessionState.isAndroidAutoPeerActive(appContext)) {
+            Mg4PlayLog.i(TAG, "Wired USB iPhone connected: asking MG4Link to yield")
+            Mg4PlaySessionState.requestAndroidAutoYield(appContext)
+        }
+
+        val wired = waitForWiredInterfaceReady(gen)
+        if (wired == null) {
+            if (running.get() && wiredIapGen.get() == gen) {
+                Mg4PlayLog.w(TAG, "Wired usb0 IPv6 not ready after ${WIRED_USB0_WAIT_MS} ms; aborting wired iAP2")
+            }
+            return
+        }
+        synchronized(lifecycleLock) {
+            wiredInterface = wired
+        }
+        // Refresh Bonjour synchronously on usb0 BEFORE advertising CarPlay over iAP2.
+        refreshNetworkAndBonjour()
+
+        val stream = openWiredIpodOutWithRetry(gen, nodePath) ?: return
+        var iapSession: Iap2Session? = null
+        try {
+            val installed = synchronized(sessionLock) {
+                if (!running.get() || wiredIapGen.get() != gen) {
+                    false
+                } else {
+                    activeWiredIapStream.getAndSet(stream)?.let { runCatching { it.close() } }
+                    if (activeSession.get() == null) {
+                        Mg4PlaySessionState.publish(
+                            appContext,
+                            ProjectionCoexistenceContract.PHASE_CONNECTING,
+                            wireless = false,
+                        )
+                        updateState {
+                            copy(
+                                phase = ProjectionCoexistenceContract.PHASE_CONNECTING,
+                                wireless = false,
+                                statusDetail = "USB CarPlay handshake…",
+                            )
+                        }
+                    }
+                    true
+                }
+            }
+            if (!installed) return
+
+            Mg4PlayLog.i(TAG, "Starting wired USB iAP2 session on $nodePath (usb0=${wired.ipv6Unscoped}:$airPlayPort)")
+            val session = Iap2Session.open(stream, traceContext = "usb-wired")
+            iapSession = session
+            activeWiredIapSession.getAndSet(session)?.let { runCatching { it.close() } }
+            if (!running.get() || wiredIapGen.get() != gen) return
+
+            val config = buildAirPlayConfig(surfaceWidth, surfaceHeight)
+            val endpoint = Iap2WiredCarPlayEndpoint(
+                ipv6Addresses = listOf(wired.ipv6Unscoped),
+                airPlayPort = config.port,
+                publicKey = identity.publicKeyHex,
+                sourceVersion = config.sourceVersion,
+                deviceIdentifier = config.deviceId,
+            )
+            val identification = buildIap2Identification(wireless = null)
+            val fileTransfer = Iap2FileTransferReceiver(
+                sendPacket = { session.sendFileTransfer(it) },
+                onFileCompleted = ::handleIap2ArtworkReceived,
+                onFileCleared = ::handleIap2ArtworkCleared,
+                onFileStarted = ::handleIap2ArtworkStarted,
+            )
+            session.setFileTransferListener { payload -> fileTransfer.onPacket(payload) }
+            try {
+                Iap2WiredControlClient(
+                    session = session,
+                    mfi = Iap2MfiAuthenticationClient(mfi),
+                ).run(
+                    identification = identification,
+                    endpoint = endpoint,
+                    availableCurrentMilliAmps = WIRED_AVAILABLE_CURRENT_MA,
+                    timeoutMillis = Iap2WiredControlClient.NO_TIMEOUT_MILLIS,
+                    vehicleStatusProvider = if (settings.evTelemetryEnabled) evVehicleProvider else null,
+                    onIncoming = ::handleIap2IncomingFrame,
+                    onProgress = { msg -> Mg4PlayLog.i(TAG, "USB-iAP2: $msg") },
+                )
+            } finally {
+                session.setFileTransferListener(null)
+                fileTransfer.reset()
+            }
+        } catch (error: Exception) {
+            if (running.get() && wiredIapGen.get() == gen) {
+                Mg4PlayLog.w(TAG, "Wired USB iAP2 session stopped: ${error.message}")
+            }
+        } finally {
+            if (iapSession != null) activeWiredIapSession.compareAndSet(iapSession, null)
+            activeWiredIapStream.compareAndSet(stream, null)
+            runCatching { iapSession?.close() }
+            runCatching { stream.close() }
+            resetIdleIfNoAirPlaySession()
+        }
+    }
+
+    private fun waitForWiredInterfaceReady(gen: Long): Mg4WiredInterface? {
+        val startNs = System.nanoTime()
+        val deadlineNs = startNs + TimeUnit.MILLISECONDS.toNanos(WIRED_USB0_WAIT_MS)
+        val fallbackTriggerNs = startNs + TimeUnit.MILLISECONDS.toNanos(WIRED_UP_FALLBACK_GRACE_MS)
+        var fallbackTriggered = false
+
+        while (running.get() && wiredIapGen.get() == gen) {
+            val found = wiredMonitor?.checkNow() ?: Mg4WiredUsbMonitor.findActiveWiredInterface()
+            if (found != null) return found
+
+            val nowNs = System.nanoTime()
+            if (nowNs >= deadlineNs) return null
+            if (!fallbackTriggered && nowNs >= fallbackTriggerNs) {
+                fallbackTriggered = true
+                wiredMonitor?.triggerAllgoUsbUpFallback()
+            }
+            try {
+                Thread.sleep(WIRED_USB0_POLL_MS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return null
+            }
+        }
+        return null
+    }
+
+    private fun openWiredIpodOutWithRetry(gen: Long, nodePath: String): DevIpodOutDuplexStream? {
+        var lastError: Exception? = null
+        for (attempt in 1..WIRED_DEV_OPEN_RETRIES) {
+            if (!running.get() || wiredIapGen.get() != gen) return null
+            try {
+                return DevIpodOutDuplexStream.open(nodePath)
+            } catch (err: Exception) {
+                lastError = err
+                if (attempt < WIRED_DEV_OPEN_RETRIES) {
+                    try {
+                        Thread.sleep(WIRED_DEV_OPEN_RETRY_MS)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return null
+                    }
+                }
+            }
+        }
+        Mg4PlayLog.w(
+            TAG,
+            "Failed to open wired iAP2 device $nodePath after $WIRED_DEV_OPEN_RETRIES attempts: ${lastError?.message}",
+        )
+        return null
+    }
+
+    private fun closeWiredIapSession() {
+        activeWiredIapSession.getAndSet(null)?.let { runCatching { it.close() } }
+        activeWiredIapStream.getAndSet(null)?.let { runCatching { it.close() } }
     }
 
     // ── Wireless Bluetooth RFCOMM iAP2 bootstrap ─────────────────────────────
@@ -843,7 +1109,7 @@ class Mg4PlayController(
     ) {
         if (!running.get() || activeSession.get() != null) return
         if (!forceYieldAndroidAuto && Mg4PlaySessionState.isAndroidAutoPeerActive(appContext)) {
-            Log.i(TAG, "Yielding wireless CarPlay bootstrap because Android Auto holds lease")
+            Mg4PlayLog.i(TAG, "Yielding wireless CarPlay bootstrap because Android Auto holds lease")
             return
         }
         val mfi = mfiProvider() ?: run {
@@ -890,7 +1156,11 @@ class Mg4PlayController(
         identification: Iap2IdentificationConfig,
         endpoint: Iap2WirelessCarPlayEndpoint,
     ) {
-        if (!running.get() || !hasBluetoothConnectPermission()) return
+        if (!running.get()) return
+        if (!hasBluetoothConnectPermission()) {
+            Mg4PlayLog.w(TAG, "Wireless BT iAP2 skipped: missing BLUETOOTH_CONNECT permission")
+            return
+        }
         synchronized(sessionLock) {
             if (activeSession.get() != null) return
             Mg4PlaySessionState.publish(appContext, ProjectionCoexistenceContract.PHASE_CONNECTING, wireless = true)
@@ -906,7 +1176,7 @@ class Mg4PlayController(
         val socket = try {
             device.createInsecureRfcommSocketToServiceRecord(IAP2_BLUETOOTH_UUID)
         } catch (error: Exception) {
-            Log.w(TAG, "RFCOMM socket creation failed: ${error.message}")
+            Mg4PlayLog.w(TAG, "RFCOMM socket creation failed: ${error.message}")
             resetIdleIfNoAirPlaySession()
             return
         }
@@ -914,6 +1184,7 @@ class Mg4PlayController(
         var duplex: BluetoothRfcommDuplexStream? = null
         var iapSession: Iap2Session? = null
         try {
+            Mg4PlayLog.i(TAG, "Connecting wireless BT iAP2 RFCOMM socket")
             socket.connect()
             duplex = BluetoothRfcommDuplexStream(socket)
             synchronized(sessionLock) {
@@ -960,7 +1231,13 @@ class Mg4PlayController(
 
     private fun resetIdleIfNoAirPlaySession() {
         val becameIdle = synchronized(sessionLock) {
-            if (activeSession.get() != null || activeRfcommStream.get() != null) return@synchronized false
+            if (
+                activeSession.get() != null ||
+                activeRfcommStream.get() != null ||
+                activeWiredIapStream.get() != null
+            ) {
+                return@synchronized false
+            }
             Mg4PlaySessionState.publish(appContext, ProjectionCoexistenceContract.PHASE_IDLE, wireless = false)
             updateState {
                 copy(
@@ -1044,7 +1321,9 @@ class Mg4PlayController(
 
     private fun startWiredUsbMonitor() {
         val monitor = Mg4WiredUsbMonitor { iface ->
-            wiredInterface = iface
+            synchronized(lifecycleLock) {
+                wiredInterface = iface
+            }
             runOnControl { refreshNetworkAndBonjour() }
         }
         wiredMonitor = monitor
@@ -1118,18 +1397,22 @@ class Mg4PlayController(
         if (!running.get()) return
         val generation = runCatching { FirmwareInfo.getGeneration() }.getOrDefault(FirmwareInfo.Gen.UNKNOWN)
         val snap = Mg4SoftApManager.readSnapshot(appContext, generation)
-        wifiSnapshot = snap
-        val wired = wiredInterface
+        val wired = synchronized(lifecycleLock) {
+            if (!running.get()) return
+            wifiSnapshot = snap
+            val currentWired = wiredInterface
 
-        // Advertise ONE JmDNS instance per physical interface (primary Wi-Fi family when wireless
-        // CarPlay is enabled + wired usb0) so two JmDNS instances never self-collide on ap0.
-        val hosts = LinkedHashSet<String>()
-        if (settings.wirelessEnabled) {
-            snap?.preferredBonjourHost?.let { hosts.add(it) }
+            // Advertise ONE JmDNS instance per physical interface (primary Wi-Fi family when wireless
+            // CarPlay is enabled + wired usb0) so two JmDNS instances never self-collide on ap0.
+            val hosts = LinkedHashSet<String>()
+            if (settings.wirelessEnabled) {
+                snap?.preferredBonjourHost?.let { hosts.add(it) }
+            }
+            currentWired?.ipv6Scoped?.let { hosts.add(it) }
+
+            rebuildBonjourIfChangedLocked(hosts.toList())
+            currentWired
         }
-        wired?.ipv6Scoped?.let { hosts.add(it) }
-
-        rebuildBonjourIfChanged(hosts.toList())
 
         val summary = buildString {
             if (snap != null) {
@@ -1150,57 +1433,55 @@ class Mg4PlayController(
         }
     }
 
-    private fun rebuildBonjourIfChanged(interfaceHosts: List<String>) {
-        synchronized(lifecycleLock) {
-            if (!running.get()) return
-            if (interfaceHosts == lastBonjourHosts && bonjourInstances.isNotEmpty()) return
-            closeBonjourInstancesLocked()
-            lastBonjourHosts = interfaceHosts
+    private fun rebuildBonjourIfChangedLocked(interfaceHosts: List<String>) {
+        if (!running.get()) return
+        if (interfaceHosts == lastBonjourHosts && bonjourInstances.isNotEmpty()) return
+        closeBonjourInstancesLocked()
+        lastBonjourHosts = interfaceHosts
 
-            val config = buildAirPlayConfig(surfaceWidth, surfaceHeight)
-            if (interfaceHosts.isEmpty()) {
-                runCatching {
-                    val nsd = CarPlayBonjour(
-                        context = appContext,
-                        config = config,
-                        identity = identity,
-                        useInterfaceMdns = false,
-                        onEvent = { ev -> Mg4PlayLog.i(TAG, "Bonjour(NSD): ${ev.diagnosticSummary()}") },
-                    )
-                    try {
-                        nsd.start()
-                        bonjourInstances.add(nsd)
-                    } catch (err: Exception) {
-                        runCatching { nsd.close() }
-                        throw err
-                    }
-                }.onFailure { err ->
-                    Log.w(TAG, "Bonjour NSD start failed: ${err.message}")
+        val config = buildAirPlayConfig(surfaceWidth, surfaceHeight)
+        if (interfaceHosts.isEmpty()) {
+            runCatching {
+                val nsd = CarPlayBonjour(
+                    context = appContext,
+                    config = config,
+                    identity = identity,
+                    useInterfaceMdns = false,
+                    onEvent = { ev -> Mg4PlayLog.i(TAG, "Bonjour(NSD): ${ev.diagnosticSummary()}") },
+                )
+                try {
+                    nsd.start()
+                    bonjourInstances.add(nsd)
+                } catch (err: Exception) {
+                    runCatching { nsd.close() }
+                    throw err
                 }
-                return
+            }.onFailure { err ->
+                Mg4PlayLog.w(TAG, "Bonjour NSD start failed: ${err.message}")
             }
+            return
+        }
 
-            for (host in interfaceHosts) {
-                runCatching {
-                    val instance = CarPlayBonjour(
-                        context = appContext,
-                        config = config,
-                        identity = identity,
-                        advertisedHost = host,
-                        useInterfaceMdns = true,
-                        onEvent = { ev -> Mg4PlayLog.i(TAG, "Bonjour($host): ${ev.diagnosticSummary()}") },
-                    )
-                    try {
-                        instance.start()
-                        bonjourInstances.add(instance)
-                        Mg4PlayLog.i(TAG, "Bonjour advertising _airplay._tcp on $host:$airPlayPort")
-                    } catch (err: Exception) {
-                        runCatching { instance.close() }
-                        throw err
-                    }
-                }.onFailure { err ->
-                    Mg4PlayLog.w(TAG, "Bonjour($host) failed: ${err.message}")
+        for (host in interfaceHosts) {
+            runCatching {
+                val instance = CarPlayBonjour(
+                    context = appContext,
+                    config = config,
+                    identity = identity,
+                    advertisedHost = host,
+                    useInterfaceMdns = true,
+                    onEvent = { ev -> Mg4PlayLog.i(TAG, "Bonjour($host): ${ev.diagnosticSummary()}") },
+                )
+                try {
+                    instance.start()
+                    bonjourInstances.add(instance)
+                    Mg4PlayLog.i(TAG, "Bonjour advertising _airplay._tcp on $host:$airPlayPort")
+                } catch (err: Exception) {
+                    runCatching { instance.close() }
+                    throw err
                 }
+            }.onFailure { err ->
+                Mg4PlayLog.w(TAG, "Bonjour($host) failed: ${err.message}")
             }
         }
     }
@@ -1220,20 +1501,33 @@ class Mg4PlayController(
 
     // ── Teardown & helpers ───────────────────────────────────────────────────
 
-    private fun teardownActiveSession(publishIdle: Boolean, scheduleRestore: Boolean = true) {
+    private fun teardownActiveSession(
+        publishIdle: Boolean,
+        scheduleRestore: Boolean = true,
+        closeWiredIap: Boolean = false,
+    ) {
         synchronized(sessionLock) {
-            teardownActiveSessionLocked(publishIdle, scheduleRestore)
+            teardownActiveSessionLocked(publishIdle, scheduleRestore, closeWiredIap)
         }
     }
 
-    private fun teardownActiveSessionLocked(publishIdle: Boolean, scheduleRestore: Boolean = true) {
+    private fun teardownActiveSessionLocked(
+        publishIdle: Boolean,
+        scheduleRestore: Boolean = true,
+        closeWiredIap: Boolean = false,
+    ) {
         activeRfcommStream.getAndSet(null)?.let { runCatching { it.close() } }
         activeIapTunnelSession.getAndSet(null)?.let { runCatching { it.close() } }
+        if (closeWiredIap) {
+            wiredIapGen.incrementAndGet()
+            closeWiredIapSession()
+        }
         activeSession.getAndSet(null)?.let { runCatching { it.close() } }
         cleanupSessionResourcesLocked(publishIdle, scheduleRestore)
     }
 
     private fun cleanupSessionResourcesLocked(publishIdle: Boolean, scheduleRestore: Boolean = true) {
+        activeSessionWired = false
         activeIapTunnelSession.getAndSet(null)?.let { runCatching { it.close() } }
         val sink = synchronized(surfaceLock) {
             activeMediaSink.getAndSet(null)
@@ -1277,6 +1571,14 @@ class Mg4PlayController(
         val mfi = mfiProvider() as? Mg4MfiSocketAuthenticator ?: return
         val result = runCatching { mfi.selfCheck() }.getOrElse { err ->
             MfiSelfCheckResult(ok = false, error = err.message ?: err.javaClass.simpleName)
+        }
+        if (result.ok) {
+            Mg4PlayLog.i(
+                TAG,
+                "MFi self-check OK: ${result.chipDescription} cert=${result.certificateBytes}B sign=${result.signLatencyMs}ms",
+            )
+        } else {
+            Mg4PlayLog.w(TAG, "MFi self-check failed: ${result.error}")
         }
         updateState { copy(mfiResult = result) }
     }
@@ -1431,13 +1733,6 @@ class Mg4PlayController(
             chargingConnectors = EvChargingConnectors.CCS2_TYPE2,
         )
 
-    private fun isWiredSession(session: AirPlaySession): Boolean {
-        val local = session.localAddress ?: return false
-        val wired = wiredInterface ?: return false
-        return local is Inet6Address &&
-            local.hostAddress?.substringBefore('%').equals(wired.ipv6Unscoped, ignoreCase = true)
-    }
-
     private fun isWiredSocket(socket: Socket): Boolean {
         val local = socket.localAddress ?: return false
         val wired = wiredInterface ?: return false
@@ -1535,6 +1830,26 @@ class Mg4PlayController(
         runCatching { appContext.unregisterReceiver(wifiApReceiver) }
     }
 
+    private fun registerCpDetachedReceiver() {
+        if (!cpDetachedReceiverRegistered.compareAndSet(false, true)) return
+        val filter = IntentFilter(ACTION_CP_DEVICE_DETACHED)
+        runCatching {
+            ContextCompat.registerReceiver(
+                appContext,
+                cpDetachedReceiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }.onFailure {
+            cpDetachedReceiverRegistered.set(false)
+        }
+    }
+
+    private fun unregisterCpDetachedReceiver() {
+        if (!cpDetachedReceiverRegistered.compareAndSet(true, false)) return
+        runCatching { appContext.unregisterReceiver(cpDetachedReceiver) }
+    }
+
     private fun runOnControl(block: () -> Unit) {
         if (!running.get()) return
         runCatching { controlExecutor.execute(block) }
@@ -1560,6 +1875,13 @@ class Mg4PlayController(
         private const val EXTRA_WIFI_AP_STATE = "wifi_state"
         private const val WIFI_AP_STATE_DISABLED = 11
         private const val WIFI_AP_STATE_ENABLED = 13
+        private const val ACTION_CP_DEVICE_DETACHED = "com.allgo.carplay.service.CP_DEVICE_DETACHED"
+        private const val WIRED_USB0_WAIT_MS = 5_000L
+        private const val WIRED_USB0_POLL_MS = 200L
+        private const val WIRED_UP_FALLBACK_GRACE_MS = 1_200L
+        private const val WIRED_DEV_OPEN_RETRIES = 10
+        private const val WIRED_DEV_OPEN_RETRY_MS = 200L
+        private const val WIRED_AVAILABLE_CURRENT_MA = 1_500
 
         /** Standard Apple iAP2 Bluetooth RFCOMM service UUID. */
         val IAP2_BLUETOOTH_UUID: UUID = UUID.fromString("00000000-deca-fade-deca-deafdecacafe")
@@ -1602,8 +1924,13 @@ class Mg4PlayController(
             activeController?.requestConnect(forceYieldAndroidAuto = true)
         }
 
-        fun notifyUsbDeviceAttached() {
-            activeController?.onUsbDeviceAttached()
+        internal fun resolveWiredDeviceNode(rawNode: String?): String {
+            val trimmed = rawNode?.trim().orEmpty()
+            return if (trimmed.startsWith("/dev/") && !trimmed.contains("..")) {
+                trimmed
+            } else {
+                DevIpodOutDuplexStream.DEFAULT_DEVICE_PATH
+            }
         }
 
         internal fun appUrlForId(appId: Int): String = when (appId) {

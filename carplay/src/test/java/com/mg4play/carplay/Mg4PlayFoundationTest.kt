@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.hardware.usb.UsbManager
 import android.os.Process
 import android.provider.Settings
 import com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
@@ -20,7 +21,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowProcess
-import org.xmlpull.v1.XmlPullParser
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
@@ -56,20 +56,15 @@ class Mg4PlayFoundationTest {
     }
 
     @Test
-    fun `usb device filter matches Apple VID 0x05AC only with no wildcard`() {
-        val parser = app.resources.getXml(R.xml.usb_device_filter)
-        val vendors = mutableListOf<Int>()
-        var wildcard = false
-        var event = parser.eventType
-        while (event != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG && parser.name == "usb-device") {
-                val vid = parser.getAttributeIntValue(null, "vendor-id", -1)
-                if (vid < 0) wildcard = true else vendors += vid
-            }
-            event = parser.next()
-        }
-        assertFalse("usb_device_filter must never include a wildcard", wildcard)
-        assertEquals(listOf(0x05AC), vendors)
+    fun `manifest does not declare USB_DEVICE_ATTACHED so stock RUI owns USB role-switch`() {
+        val matches = app.packageManager.queryIntentActivities(
+            Intent(UsbManager.ACTION_USB_DEVICE_ATTACHED).setPackage(app.packageName),
+            0,
+        )
+        assertTrue(
+            "CarPlayActivity must not intercept USB_DEVICE_ATTACHED (handled by com.allgo.rui)",
+            matches.isEmpty(),
+        )
     }
 
     @Test

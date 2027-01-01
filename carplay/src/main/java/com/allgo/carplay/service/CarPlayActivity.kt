@@ -8,7 +8,6 @@ import android.content.ServiceConnection
 import android.database.ContentObserver
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.hardware.usb.UsbManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -69,7 +68,6 @@ class CarPlayActivity : AppCompatActivity() {
     private var serviceBound = false
     private var currentSurface: Surface? = null
     private var sentSurface: Surface? = null
-    private var pendingUsbAttach = false
 
     private var rootContainer: FrameLayout? = null
     private var surfaceView: SurfaceView? = null
@@ -86,6 +84,7 @@ class CarPlayActivity : AppCompatActivity() {
     private var mg4DashStripObserverRegistered = false
     private var lastMenuPullMoveMs = 0L
     private var lastImmersiveReported: Boolean? = null
+    private var pendingDashConnect = false
 
     private val mg4DashStripObserver = object : ContentObserver(mainHandler) {
         override fun onChange(selfChange: Boolean) {
@@ -117,11 +116,8 @@ class CarPlayActivity : AppCompatActivity() {
                 sentSurface = surf
                 sendSetSurface(surf)
             }
-            if (pendingUsbAttach) {
-                pendingUsbAttach = false
-                Mg4PlayController.notifyUsbDeviceAttached()
-            }
             updateRuiStatus()
+            flushPendingDashConnect()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -334,13 +330,17 @@ class CarPlayActivity : AppCompatActivity() {
         setContentView(root)
         applyInsetsPolicy(root)
 
-        handleUsbAttachIntent(intent)
         updateRuiStatus()
+        if (savedInstanceState == null) {
+            noteDashConnect(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleUsbAttachIntent(intent)
+        setIntent(intent)
+        noteDashConnect(intent)
+        flushPendingDashConnect()
     }
 
     override fun onStart() {
@@ -365,6 +365,7 @@ class CarPlayActivity : AppCompatActivity() {
         sendActivityChanged(CarPlayService.ACTIVITY_RESUMED)
         updateRuiStatus()
         renderState(Mg4PlayController.currentState)
+        flushPendingDashConnect()
         if (Mg4PlaySettingsActivity.reconnectNeeded) {
             Mg4PlaySettingsActivity.reconnectNeeded = false
             if (Mg4PlayController.currentState.phase != ProjectionCoexistenceContract.PHASE_IDLE) {
@@ -530,6 +531,25 @@ class CarPlayActivity : AppCompatActivity() {
         reportImmersiveToMg4Dash()
     }
 
+    private fun noteDashConnect(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_DASH_CONNECT, false) != true) return
+        intent.removeExtra(EXTRA_DASH_CONNECT)
+        if (Mg4PlayController.currentState.phase != ProjectionCoexistenceContract.PHASE_IDLE) return
+        Log.i(TAG, "MG4Dash asked MG4Play to connect")
+        pendingDashConnect = true
+    }
+
+    private fun flushPendingDashConnect() {
+        if (!pendingDashConnect) return
+        if (Mg4PlayController.currentState.phase != ProjectionCoexistenceContract.PHASE_IDLE) {
+            pendingDashConnect = false
+            return
+        }
+        val hooks = Mg4PlayController.activeController ?: CarPlayService.controllerHooks ?: return
+        pendingDashConnect = false
+        hooks.requestConnect(forceYieldAndroidAuto = true)
+    }
+
     private fun moveToBackground() {
         val home = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
@@ -649,15 +669,6 @@ class CarPlayActivity : AppCompatActivity() {
                 Log.i(TAG, "Reported CarPlay immersive=$immersive to MG4Dash")
             }
         }, IMMERSIVE_REPORT_DELAY_MS)
-    }
-
-    private fun handleUsbAttachIntent(intent: Intent?) {
-        if (intent?.action != UsbManager.ACTION_USB_DEVICE_ATTACHED) return
-        if (Mg4PlayController.activeController != null) {
-            Mg4PlayController.notifyUsbDeviceAttached()
-        } else {
-            pendingUsbAttach = true
-        }
     }
 
     private fun renderState(state: Mg4PlayUiState) {
@@ -785,6 +796,8 @@ class CarPlayActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MG4PlayActivity"
+        /** Sent by MG4Dash's CarPlay button; MG4Play declares it supports it in its manifest. */
+        const val EXTRA_DASH_CONNECT = "mg4dash.connect"
         private const val MENU_PULL_THROTTLE_MS = 20L
         private const val IMMERSIVE_REPORT_DELAY_MS = 120L
     }

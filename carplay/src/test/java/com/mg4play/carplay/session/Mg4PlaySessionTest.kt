@@ -184,5 +184,12 @@ class Mg4PlaySessionTest {
             Mg4PlayController.parseMacBytes("aa-bb-cc-dd-ee-ff"),
         )
         assertNull(Mg4PlayController.parseMacBytes("invalid"))
+
+        assertEquals("/dev/ipodout0", Mg4PlayController.resolveWiredDeviceNode("/dev/ipodout0"))
+        assertEquals("/dev/ipodout1", Mg4PlayController.resolveWiredDeviceNode(" /dev/ipodout1 "))
+        assertEquals("/dev/ipodout0", Mg4PlayController.resolveWiredDeviceNode(""))
+        assertEquals("/dev/ipodout0", Mg4PlayController.resolveWiredDeviceNode(null))
+        assertEquals("/dev/ipodout0", Mg4PlayController.resolveWiredDeviceNode("/dev/../etc/passwd"))
+        assertEquals("/dev/ipodout0", Mg4PlayController.resolveWiredDeviceNode("/tmp/fake"))
     }
 }

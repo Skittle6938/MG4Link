@@ -40,7 +40,7 @@ object Mg4PlayLog {
     const val MAX_SINGLE_FILE_BYTES = 2L * 1024 * 1024
     const val MAX_TOTAL_BYTES = 8L * 1024 * 1024
     private const val MAX_EXPORT_PERSISTENT_BYTES = 1536 * 1024
-    private const val MAX_EXPORT_LOGCAT_LINES = 1500
+    internal const val MAX_EXPORT_LOGCAT_LINES = 2000
     private const val DEFAULT_LOGCAT_TIMEOUT_MS = 4_000L
     private const val WRITER_FLUSH_TIMEOUT_MS = 1_500L
 
@@ -84,7 +84,7 @@ object Mg4PlayLog {
     // Privacy redaction patterns (compiled once):
     // 1) Quoted or unquoted secret key-value / JSON pairs: "passphrase": "abc", psk=abc
     private val RE_SECRET_KV = Regex(
-        """(?i)(["']?)\b(passphrase|password|psk|preSharedKey|wifiKey|serial|certSerial)\b\1(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;}\]\r\n]+)""",
+        """(?i)(["']?)\b(passphrase|password|psk|preSharedKey|wifiKey|serial|certSerial|serialId|mSerialId|serialNumber|mSerialNumber)\b\1(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;}\]\r\n]+)""",
     )
     // 2) Device/phone names (may contain spaces when unquoted, e.g. phoneName=Alice iPhone, ...)
     private val RE_NAME_KV = Regex(
@@ -93,8 +93,8 @@ object Mg4PlayLog {
     // 3) Colon- or hyphen-separated MAC addresses
     private val RE_MAC = Regex("""(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b""")
 
-    private val LOGCAT_TAG_FILTER = Regex(
-        """\b(MG4Play|CarPlay|AirPlay|Iap2|Mfi|AllGo|RemoteUI|MG4L\.|AndroidRuntime|FATAL EXCEPTION)\b""",
+    internal val LOGCAT_TAG_FILTER = Regex(
+        """(?i)\b(MG4Play|CarPlay|AirPlay|Iap2|Mfi|AllGo|RemoteUI|MG4L\.|UsbCarPlay|UsbHAL|ConnectionHandler|MirroringControl|UsbHostManager|setiface|AndroidRuntime|FATAL EXCEPTION)""",
     )
 
     fun init(context: Context) {
@@ -111,21 +111,21 @@ object Mg4PlayLog {
 
     fun i(tag: String, message: String) {
         val clean = redact(message)
-        Log.i(tag, clean)
+        runCatching { Log.i(tag, clean) }
         recordRedacted("I", tag, clean)
     }
 
     fun w(tag: String, message: String, error: Throwable? = null) {
         val clean = redact(message)
         val suffix = error?.let { " (${it.javaClass.simpleName}: ${redact(it.message.orEmpty())})" }.orEmpty()
-        Log.w(tag, "$clean$suffix")
+        runCatching { Log.w(tag, "$clean$suffix") }
         recordRedacted("W", tag, "$clean$suffix")
     }
 
     fun e(tag: String, message: String, error: Throwable? = null) {
         val clean = redact(message)
         val suffix = error?.let { " (${it.javaClass.simpleName}: ${redact(it.message.orEmpty())})" }.orEmpty()
-        Log.e(tag, "$clean$suffix")
+        runCatching { Log.e(tag, "$clean$suffix") }
         recordRedacted("E", tag, "$clean$suffix")
     }
 
@@ -385,12 +385,29 @@ object Mg4PlayLog {
         }
     }
 
+    internal fun filterLogcatLines(
+        lines: Sequence<String>,
+        maxLines: Int = MAX_EXPORT_LOGCAT_LINES,
+    ): List<String> {
+        if (maxLines <= 0) return emptyList()
+        val ring = ArrayDeque<String>(minOf(maxLines, 256))
+        for (line in lines) {
+            if (LOGCAT_TAG_FILTER.containsMatchIn(line)) {
+                if (ring.size >= maxLines) {
+                    ring.removeFirst()
+                }
+                ring.addLast(redact(line))
+            }
+        }
+        return ring.toList()
+    }
+
     private fun captureFilteredLogcat(): String {
-        val lines = ArrayList<String>()
+        val lines = ArrayDeque<String>(minOf(MAX_EXPORT_LOGCAT_LINES, 256))
         val linesLock = Any()
         var process: Process? = null
         return try {
-            process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "-t", MAX_EXPORT_LOGCAT_LINES.toString())
+            process = ProcessBuilder("logcat", "-d", "-v", "threadtime")
                 .redirectErrorStream(true)
                 .start()
             val proc = process
@@ -401,7 +418,12 @@ object Mg4PlayLog {
                             val line = br.readLine() ?: break
                             if (LOGCAT_TAG_FILTER.containsMatchIn(line)) {
                                 val clean = redact(line)
-                                synchronized(linesLock) { lines.add(clean) }
+                                synchronized(linesLock) {
+                                    if (lines.size >= MAX_EXPORT_LOGCAT_LINES) {
+                                        lines.removeFirst()
+                                    }
+                                    lines.addLast(clean)
+                                }
                             }
                         }
                     }

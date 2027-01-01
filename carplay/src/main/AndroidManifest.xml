@@ -81,6 +81,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MG4Play">
 
+        <!-- MG4Dash's CarPlay button may ask for the iPhone to be connected (mg4dash.connect extra). -->
+        <meta-data android:name="mg4dash.connect" android:value="true" />
+        <!-- MG4Dash's shortcuts menu: CarPlayActivity handles the one-finger top swipe itself,
+             so MG4Dash lets its strip through over the projection. -->
+        <meta-data android:name="mg4dash.shortcuts_pull" android:value="true" />
+
         <activity
             android:name="com.allgo.carplay.service.CarPlayActivity"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize"
@@ -88,16 +94,12 @@
             android:label="@string/app_name"
             android:launchMode="singleInstance"
             android:resumeWhilePausing="true">
+            <!-- MG4Dash's CarPlay button may ask for the iPhone to be connected (mg4dash.connect extra). -->
+            <meta-data android:name="mg4dash.connect" android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
-                android:resource="@xml/usb_device_filter" />
         </activity>
 
         <activity

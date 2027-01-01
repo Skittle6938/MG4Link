@@ -14,7 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
 import android.provider.Settings
-import android.util.Log
+import com.mg4play.carplay.logging.Mg4PlayLog
 import java.lang.reflect.Proxy
 
 /**
@@ -63,13 +63,13 @@ object CarHotspotController {
             )
         }
         if (isApUp(context)) {
-            Log.i(TAG, "MG hotspot already enabled; leaving running AP untouched")
+            Mg4PlayLog.i(TAG, "MG hotspot already enabled; leaving running AP untouched")
             return true
         }
 
         val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
         if (wifi == null) {
-            Log.w(TAG, "MG hotspot enable failed: WifiManager unavailable")
+            Mg4PlayLog.w(TAG, "MG hotspot enable failed: WifiManager unavailable")
             return false
         }
 
@@ -101,11 +101,11 @@ object CarHotspotController {
                 }
             }
             if (cancelCheck()) {
-                Log.i(TAG, "MG hotspot start cancelled while waiting for wlan0 to disable")
+                Mg4PlayLog.i(TAG, "MG hotspot start cancelled while waiting for wlan0 to disable")
                 return false
             }
             if (!Mg4OneRadioPolicy.mayStartAccessPoint(isStationBusy(wifi))) {
-                Log.w(
+                Mg4PlayLog.w(
                     TAG,
                     "Car Wi-Fi station still busy after ${AP_STATE_TIMEOUT_MS} ms; aborting SoftAP start to avoid 2.4 GHz",
                 )
@@ -127,13 +127,13 @@ object CarHotspotController {
 
             if (cancelCheck()) {
                 if (attempted) {
-                    Log.i(TAG, "MG hotspot start cancelled after posting start; stopping AP")
+                    Mg4PlayLog.i(TAG, "MG hotspot start cancelled after posting start; stopping AP")
                     stopAp(context, wifi)
                 }
                 return false
             }
             if (!attempted) {
-                Log.w(TAG, "MG hotspot start failed: no start path accepted the request")
+                Mg4PlayLog.w(TAG, "MG hotspot start failed: no start path accepted the request")
                 return false
             }
 
@@ -142,19 +142,19 @@ object CarHotspotController {
             }
 
             if (!cancelCheck() && isApEnabling(wifi)) {
-                Log.i(TAG, "MG hotspot still enabling; extending wait by ${ENABLING_AP_GRACE_MS} ms")
+                Mg4PlayLog.i(TAG, "MG hotspot still enabling; extending wait by ${ENABLING_AP_GRACE_MS} ms")
                 if (awaitApUp(context, ENABLING_AP_GRACE_MS, cancelCheck)) {
                     return commitStart(context, wifi, myGeneration)
                 }
             }
 
             if (cancelCheck()) {
-                Log.i(TAG, "MG hotspot start cancelled while awaiting AP up; stopping AP")
+                Mg4PlayLog.i(TAG, "MG hotspot start cancelled while awaiting AP up; stopping AP")
                 stopAp(context, wifi)
                 return false
             }
 
-            Log.w(TAG, "MG hotspot start requested but AP did not confirm enabled within timeout")
+            Mg4PlayLog.w(TAG, "MG hotspot start requested but AP did not confirm enabled within timeout")
             return false
         } finally {
             synchronized(stationLock) {
@@ -190,12 +190,12 @@ object CarHotspotController {
                 if (cancelCheck()) return@synchronized false
                 val stored = legacyBandAndChannel(context)
                 val apUp = isApUp(context)
-                Log.i(TAG, "ensure5GhzBeforeSession: apUp=$apUp pausedStation=$pausedStation stored=$stored")
+                Mg4PlayLog.i(TAG, "ensure5GhzBeforeSession: apUp=$apUp pausedStation=$pausedStation stored=$stored")
                 if (!Mg4OneRadioPolicy.needs5GhzRestart(apUp, stored?.first, stored?.second, pausedStation)) {
                     return@synchronized null
                 }
 
-                Log.i(
+                Mg4PlayLog.i(
                     TAG,
                     if (pausedStation) {
                         "Restarting MG hotspot once on 5 GHz so it leaves the car Wi-Fi station's channel"
@@ -216,7 +216,7 @@ object CarHotspotController {
                 }
                 if (cancelCheck()) return@synchronized false
                 val up = enableLocked(context)
-                Log.i(TAG, "5 GHz pre-session restart finished: up=$up stored=${legacyBandAndChannel(context)}")
+                Mg4PlayLog.i(TAG, "5 GHz pre-session restart finished: up=$up stored=${legacyBandAndChannel(context)}")
                 up
             } finally {
                 synchronized(stationLock) {
@@ -239,7 +239,7 @@ object CarHotspotController {
 
     /** Stops the SoftAP, waits [RESTART_SETTLE_MS] for clients to notice, then brings it back up. */
     fun restart(context: Context): Boolean {
-        Log.i(TAG, "Restarting MG hotspot to drop joined client and reapply 5 GHz config")
+        Mg4PlayLog.i(TAG, "Restarting MG hotspot to drop joined client and reapply 5 GHz config")
         synchronized(stationLock) {
             startGeneration++
         }
@@ -249,7 +249,7 @@ object CarHotspotController {
             try {
                 Thread.sleep(RESTART_SETTLE_MS)
             } catch (_: InterruptedException) {
-                Log.w(TAG, "Interrupted while MG hotspot was down during restart; bringing it back first")
+                Mg4PlayLog.w(TAG, "Interrupted while MG hotspot was down during restart; bringing it back first")
                 val restored = enableLocked(context)
                 Thread.currentThread().interrupt()
                 return@synchronized restored
@@ -292,7 +292,7 @@ object CarHotspotController {
                 val apUp = isApUp(context)
                 if (!Mg4OneRadioPolicy.shouldRestoreStation(stillPaused, apUp, startInFlight)) {
                     if (stillPaused && (apUp || startInFlight)) {
-                        Log.w(TAG, "MG hotspot still up/starting after ${AP_STATE_TIMEOUT_MS} ms; leaving wlan0 off")
+                        Mg4PlayLog.w(TAG, "MG hotspot still up/starting after ${AP_STATE_TIMEOUT_MS} ms; leaving wlan0 off")
                     }
                     return
                 }
@@ -304,14 +304,14 @@ object CarHotspotController {
                 }
                 @Suppress("DEPRECATION")
                 val enabled = runCatching { wifi.setWifiEnabled(true) }.onFailure { err ->
-                    Log.w(TAG, "Unable to restore car Wi-Fi station: ${err.message}")
+                    Mg4PlayLog.w(TAG, "Unable to restore car Wi-Fi station: ${err.message}")
                 }.getOrDefault(false)
                 if (Mg4OneRadioPolicy.shouldClearStationPaused(alreadyActive = false, enableSucceeded = enabled)) {
                     prefs.edit().putBoolean(KEY_STATION_PAUSED, false).apply()
                 }
                 enabled
             }
-            Log.i(TAG, "Restored paused car Wi-Fi station: ok=$restored")
+            Mg4PlayLog.i(TAG, "Restored paused car Wi-Fi station: ok=$restored")
         }
     }
 
@@ -326,7 +326,7 @@ object CarHotspotController {
             val channel = config.javaClass.getField("apChannel").getInt(config)
             band to channel
         }.onFailure { err ->
-            Log.w(TAG, "Unable to read stored legacy AP band/channel: ${err.message}")
+            Mg4PlayLog.w(TAG, "Unable to read stored legacy AP band/channel: ${err.message}")
         }.getOrNull()
     }
 
@@ -352,9 +352,9 @@ object CarHotspotController {
             val wasActive = isStationActive(wifi)
             if (!wasActive) return false
             val freq = runCatching { wifi.connectionInfo?.frequency ?: -1 }.getOrDefault(-1)
-            Log.i(TAG, "Car Wi-Fi station is on (freq=$freq MHz); pausing wlan0 for 5 GHz SoftAP")
+            Mg4PlayLog.i(TAG, "Car Wi-Fi station is on (freq=$freq MHz); pausing wlan0 for 5 GHz SoftAP")
             val ok = runCatching { wifi.setWifiEnabled(false) }.onFailure { err ->
-                Log.w(TAG, "Unable to disable car Wi-Fi station: ${err.message}")
+                Mg4PlayLog.w(TAG, "Unable to disable car Wi-Fi station: ${err.message}")
             }.getOrDefault(false)
             if (Mg4OneRadioPolicy.shouldRecordStationPaused(wasActive, ok)) {
                 stationPrefs(context).edit().putBoolean(KEY_STATION_PAUSED, true).apply()
@@ -376,11 +376,11 @@ object CarHotspotController {
     private fun commitStart(context: Context, wifi: WifiManager, myGeneration: Int): Boolean {
         val committed = synchronized(stationLock) { startGeneration == myGeneration }
         if (!committed) {
-            Log.i(TAG, "MG hotspot came up after disable was requested; turning it back off")
+            Mg4PlayLog.i(TAG, "MG hotspot came up after disable was requested; turning it back off")
             stopAp(context, wifi)
             return false
         }
-        Log.i(TAG, "MG hotspot is up on 5 GHz (stored=${legacyBandAndChannel(context)})")
+        Mg4PlayLog.i(TAG, "MG hotspot is up on 5 GHz (stored=${legacyBandAndChannel(context)})")
         return true
     }
 
@@ -413,7 +413,7 @@ object CarHotspotController {
                 .getMethod("getWifiApConfiguration")
                 .invoke(wifi) as? android.net.wifi.WifiConfiguration
         }.onFailure { err ->
-            Log.w(TAG, "Unable to read legacy SoftAP configuration: ${err.message}")
+            Mg4PlayLog.w(TAG, "Unable to read legacy SoftAP configuration: ${err.message}")
         }.getOrNull() ?: return null
 
         // Preserve existing SSID and preSharedKey; only apply 5 GHz band + UNII-1 channel.
@@ -428,13 +428,13 @@ object CarHotspotController {
             val applied = WifiManager::class.java
                 .getMethod("setWifiApConfiguration", android.net.wifi.WifiConfiguration::class.java)
                 .invoke(wifi, config) as? Boolean ?: false
-            Log.i(
+            Mg4PlayLog.i(
                 TAG,
                 "Applied legacy 5 GHz SoftAP config: apBand $prevBand->${Mg4OneRadioPolicy.LEGACY_BAND_5GHZ}, " +
                     "apChannel $prevChannel->$targetChannel (applied=$applied)",
             )
         }.onFailure { err ->
-            Log.w(TAG, "Unable to write 5 GHz band/channel to legacy SoftAP config: ${err.message}")
+            Mg4PlayLog.w(TAG, "Unable to write 5 GHz band/channel to legacy SoftAP config: ${err.message}")
         }
         return config
     }
@@ -443,7 +443,7 @@ object CarHotspotController {
         val softApConfigClass = Class.forName("android.net.wifi.SoftApConfiguration")
         val existing = wifi.javaClass.getMethod("getSoftApConfiguration").invoke(wifi)
         if (existing == null) {
-            Log.w(TAG, "Existing SoftApConfiguration unreadable; refusing to invent an empty config")
+            Mg4PlayLog.w(TAG, "Existing SoftApConfiguration unreadable; refusing to invent an empty config")
             return@runCatching false
         }
         val builderClass = Class.forName("android.net.wifi.SoftApConfiguration\$Builder")
@@ -454,10 +454,10 @@ object CarHotspotController {
         val applied = wifi.javaClass
             .getMethod("setSoftApConfiguration", softApConfigClass)
             .invoke(wifi, updated) as? Boolean ?: false
-        Log.i(TAG, "Applied API 30+ 5 GHz SoftApConfiguration (applied=$applied)")
+        Mg4PlayLog.i(TAG, "Applied API 30+ 5 GHz SoftApConfiguration (applied=$applied)")
         applied
     }.onFailure { err ->
-        Log.w(TAG, "Unable to apply API 30+ 5 GHz SoftApConfiguration: ${err.message}")
+        Mg4PlayLog.w(TAG, "Unable to apply API 30+ 5 GHz SoftApConfiguration: ${err.message}")
     }.getOrDefault(false)
 
     @Suppress("DEPRECATION")
@@ -473,13 +473,13 @@ object CarHotspotController {
             )
             .invoke(wifi, config, true) as? Boolean ?: false
         if (enabled) {
-            Log.i(TAG, "MG hotspot enable requested with saved configuration")
+            Mg4PlayLog.i(TAG, "MG hotspot enable requested with saved configuration")
         } else {
-            Log.w(TAG, "MG hotspot enable request was rejected")
+            Mg4PlayLog.w(TAG, "MG hotspot enable request was rejected")
         }
         enabled
     }.onFailure { error ->
-        Log.w(TAG, "Legacy MG hotspot enable failed", error)
+        Mg4PlayLog.w(TAG, "Legacy MG hotspot enable failed", error)
     }.getOrDefault(false)
 
     private fun stopAp(context: Context, wifi: WifiManager?): Boolean {
@@ -496,10 +496,10 @@ object CarHotspotController {
                         Boolean::class.javaPrimitiveType,
                     )
                     .invoke(wifi, null, false) as? Boolean ?: false
-                Log.i(TAG, "Legacy MG hotspot disable requested: $stopped")
+                Mg4PlayLog.i(TAG, "Legacy MG hotspot disable requested: $stopped")
                 stopped
             }.onFailure { error ->
-                Log.w(TAG, "Legacy MG hotspot disable failed", error)
+                Mg4PlayLog.w(TAG, "Legacy MG hotspot disable failed", error)
             }.getOrDefault(false)
         } else {
             false
@@ -520,8 +520,8 @@ object CarHotspotController {
                 ?: error("Connectivity service unavailable")
             val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
                 override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-                    if (resultCode == 0) Log.i(TAG, "MG hotspot started through tethering service")
-                    else Log.w(TAG, "MG hotspot start failed through tethering service: $resultCode")
+                    if (resultCode == 0) Mg4PlayLog.i(TAG, "MG hotspot started through tethering service")
+                    else Mg4PlayLog.w(TAG, "MG hotspot start failed through tethering service: $resultCode")
                 }
             }
             val method = service.javaClass.methods.firstOrNull { candidate ->
@@ -543,10 +543,10 @@ object CarHotspotController {
                 }
             }.toTypedArray()
             method.invoke(service, *arguments)
-            Log.i(TAG, "MG hotspot start requested through tethering service")
+            Mg4PlayLog.i(TAG, "MG hotspot start requested through tethering service")
             true
         }.onFailure { error ->
-            Log.w(TAG, "MG hotspot fallback failed", error)
+            Mg4PlayLog.w(TAG, "MG hotspot fallback failed", error)
         }.getOrDefault(false)
     }
 
@@ -564,7 +564,7 @@ object CarHotspotController {
             } ?: return@runCatching false
             stopMethod.isAccessible = true
             stopMethod.invoke(connectivity, TETHERING_WIFI)
-            Log.i(TAG, "MG hotspot stop requested through ConnectivityManager")
+            Mg4PlayLog.i(TAG, "MG hotspot stop requested through ConnectivityManager")
             true
         }.getOrDefault(false)
         if (cmStopped) return true
@@ -590,10 +590,10 @@ object CarHotspotController {
                 }
             }.toTypedArray()
             method.invoke(service, *arguments)
-            Log.i(TAG, "MG hotspot stop requested through tethering service")
+            Mg4PlayLog.i(TAG, "MG hotspot stop requested through tethering service")
             true
         }.onFailure { error ->
-            Log.w(TAG, "MG hotspot stop fallback failed", error)
+            Mg4PlayLog.w(TAG, "MG hotspot stop fallback failed", error)
         }.getOrDefault(false)
     }
 
@@ -628,10 +628,10 @@ object CarHotspotController {
             builderClass.getMethod("build").invoke(builder) ?: return@runCatching false
         }
         method.invoke(tm, firstArg, context.mainExecutor, callback)
-        Log.i(TAG, "MG hotspot start requested through TetheringManager")
+        Mg4PlayLog.i(TAG, "MG hotspot start requested through TetheringManager")
         true
     }.onFailure { err ->
-        Log.w(TAG, "TetheringManager start failed: ${err.message}")
+        Mg4PlayLog.w(TAG, "TetheringManager start failed: ${err.message}")
     }.getOrDefault(false)
 
     @SuppressLint("WrongConstant")
@@ -643,10 +643,10 @@ object CarHotspotController {
                 it.parameterTypes[0] == Int::class.javaPrimitiveType
         } ?: return@runCatching false
         stopMethod.invoke(tm, TETHERING_WIFI)
-        Log.i(TAG, "MG hotspot stop requested through TetheringManager")
+        Mg4PlayLog.i(TAG, "MG hotspot stop requested through TetheringManager")
         true
     }.onFailure { err ->
-        Log.w(TAG, "TetheringManager stop failed: ${err.message}")
+        Mg4PlayLog.w(TAG, "TetheringManager stop failed: ${err.message}")
     }.getOrDefault(false)
 
     private fun isApEnabling(wifi: WifiManager): Boolean = runCatching {

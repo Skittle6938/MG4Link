@@ -39,7 +39,9 @@ class Mg4PlayLogTest {
     @Test
     fun redact_hidesSecretsNamesSerialsAndMacs() {
         val raw = "ssid=MG4 passphrase=\"Secret1234!\" psk=abc999 {\"password\": \"JsonPass\"} " +
-            "phoneName=Alice iPhone, certSerial=0123456789ABCDEF peer=AA:BB:CC:DD:EE:FF alt=11-22-33-44-55-66"
+            "phoneName=Alice iPhone, certSerial=0123456789ABCDEF mSerialNumber=00008140-00112233445566 " +
+            "serialNumber=SER-999 serialId=SID-777 mSerialId=MSID-888 " +
+            "peer=AA:BB:CC:DD:EE:FF alt=11-22-33-44-55-66"
         val clean = Mg4PlayLog.redact(raw)
 
         assertFalse(clean.contains("Secret1234!"))
@@ -48,6 +50,10 @@ class Mg4PlayLogTest {
         assertFalse(clean.contains("Alice"))
         assertFalse(clean.contains("iPhone"))
         assertFalse(clean.contains("0123456789ABCDEF"))
+        assertFalse(clean.contains("00008140-00112233445566"))
+        assertFalse(clean.contains("SER-999"))
+        assertFalse(clean.contains("SID-777"))
+        assertFalse(clean.contains("MSID-888"))
         assertFalse(clean.contains("AA:BB:CC:DD:EE:FF"))
         assertFalse(clean.contains("11-22-33-44-55-66"))
         assertTrue(clean.contains("passphrase=<redacted>"))
@@ -55,6 +61,10 @@ class Mg4PlayLogTest {
         assertTrue(clean.contains("\"password\": <redacted>"))
         assertTrue(clean.contains("phoneName=<redacted>"))
         assertTrue(clean.contains("certSerial=<redacted>"))
+        assertTrue(clean.contains("mSerialNumber=<redacted>"))
+        assertTrue(clean.contains("serialNumber=<redacted>"))
+        assertTrue(clean.contains("serialId=<redacted>"))
+        assertTrue(clean.contains("mSerialId=<redacted>"))
         assertTrue(clean.contains("peer=<mac>"))
         assertTrue(clean.contains("alt=<mac>"))
     }
@@ -128,5 +138,61 @@ class Mg4PlayLogTest {
         assertEquals(Mg4PlayLog.Destination.DOWNLOADS, result.destination)
         assertTrue(File(result.path).exists())
         assertEquals(dlDir.canonicalPath, File(result.path).parentFile?.canonicalPath)
+    }
+
+    @Test
+    fun logcatFilter_matchesMg4PlayAndStockCarPlayUsbTags() {
+        val matchingSamples = listOf(
+            "01-01 12:00:00.001  1234  1234 I MG4PlayCtrl: Accepted incoming AirPlay connection",
+            "01-01 12:00:00.002  1234  1234 I MG4PlayUsb0: Wired CarPlay interface up: usb0",
+            "01-01 12:00:00.003  1234  1234 I MG4PlayHotspot: MG hotspot is up on 5 GHz",
+            "01-01 12:00:00.004  1234  1234 I MG4PlayBonjour: Registered _airplay._tcp",
+            "01-01 12:00:00.005  1234  1234 I MG4PlayActivity: Reported CarPlay immersive=true",
+            "01-01 12:00:00.006  1234  1234 I MG4PlayRui: Session active",
+            "01-01 12:00:00.007  1234  1234 I MG4PlayService: Started",
+            "01-01 12:00:00.008  1234  1234 I MG4PlayTileService: Tile ready",
+            "01-01 12:00:00.009  1234  1234 I MG4PlayMirror: TX_INIT succeeded",
+            "01-01 12:00:00.010   900   910 D UsbCarPlayDevice: onRoleswitchCompleted",
+            "01-01 12:00:00.011   900   910 D UsbHAL  : role switch complete",
+            "01-01 12:00:00.012   900   910 D ConnectionHandler: ipodout0 attached",
+            "01-01 12:00:00.013   950   960 I MirroringControlService: init ok",
+            "01-01 12:00:00.014   970   980 I RemoteUIDeviceListener: USB attach port 002",
+            "01-01 12:00:00.015   500   510 D UsbHostManager: Added device 05ac:12a8",
+            "01-01 12:00:00.016   400   401 I setiface: usb0 up",
+            "01-01 12:00:00.017   800   801 I MFISocket: cert read ok",
+            "01-01 12:00:00.018   800   801 I iap2TransportService: idle",
+            "01-01 12:00:00.019   800   801 I AllgoCarplay: legacy tag",
+            "01-01 12:00:00.020   800   801 I MG4L.Service: yielding lease",
+            "01-01 12:00:00.021   800   801 E AndroidRuntime: FATAL EXCEPTION: main",
+        )
+        for (line in matchingSamples) {
+            assertTrue("Expected logcat filter to match: $line", Mg4PlayLog.LOGCAT_TAG_FILTER.containsMatchIn(line))
+        }
+
+        val noiseSamples = listOf(
+            "01-01 12:00:00.100   300   301 D SurfaceFlinger: vsync tick",
+            "01-01 12:00:00.101   302   303 I ThermalEngine: temp=42C",
+            "01-01 12:00:00.102   304   305 W AudioFlinger: underrun",
+        )
+        for (line in noiseSamples) {
+            assertFalse("Expected logcat filter to ignore noise: $line", Mg4PlayLog.LOGCAT_TAG_FILTER.containsMatchIn(line))
+        }
+    }
+
+    @Test
+    fun filterLogcatLines_retainsMostRecentMatchingTailAndRedacts() {
+        val raw = sequence {
+            for (i in 0 until 2_500) {
+                yield("01-01 12:00:00.000 100 100 D SurfaceFlinger: noise-$i")
+                yield("01-01 12:00:00.001 200 200 I MG4PlayCtrl: evt-$i psk=Secret$i peer=AA:BB:CC:DD:EE:FF")
+                yield("01-01 12:00:00.002 300 300 D ThermalEngine: noise2-$i")
+            }
+        }
+        val filtered = Mg4PlayLog.filterLogcatLines(raw)
+        assertEquals(Mg4PlayLog.MAX_EXPORT_LOGCAT_LINES, filtered.size)
+        assertTrue(filtered.first().contains("evt-500"))
+        assertTrue(filtered.last().contains("evt-2499"))
+        assertTrue(filtered.all { !it.contains("Secret") && !it.contains("AA:BB:CC:DD:EE:FF") })
+        assertTrue(filtered.all { it.contains("psk=<redacted>") && it.contains("peer=<mac>") })
     }
 }
