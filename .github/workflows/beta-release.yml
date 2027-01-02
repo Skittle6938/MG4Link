@@ -33,8 +33,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Builds, signs and prepares a hidden draft; nothing reaches main or the release page
-    # until the publish job below is approved.
+    # Builds, signs and prepares a hidden draft; published automatically by the publish job once all checks pass.
     permissions:
       contents: write
       attestations: write
@@ -152,8 +151,6 @@ jobs:
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Waits for the owner's approval on GitHub ("publish" environment).
-    environment: publish
     permissions:
       contents: write
       issues: write

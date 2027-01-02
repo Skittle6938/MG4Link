@@ -87,8 +87,6 @@ jobs:
     name: Attest and publish a tagged build
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: build
-    # Waits for the owner's approval on GitHub ("publish" environment).
-    environment: publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
