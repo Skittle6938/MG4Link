@@ -102,8 +102,8 @@ android {
         applicationId = "com.allgo.app.androidauto"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2287
-        versionName = "2.3.3-beta6"
+        versionCode = 2288
+        versionName = "2.3.3-beta7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 

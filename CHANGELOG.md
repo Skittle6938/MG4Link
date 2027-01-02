@@ -1,3 +1,8 @@
+# MG4Link 2.3.3-beta7
+
+- **MG4Control / steering-wheel shortcuts (#122):** adds short on-screen status toasts as soon as a shortcut triggers (*Connecting Android Auto…*, *Disconnecting Android Auto*, *Android Auto connection cancelled*, *No Android phone found*, *Android Auto is already connected*), falls back to a currently Bluetooth-connected Android phone (excluding iPhones) when none is saved in auto-start, waits cleanly for SoftAP credentials before poking, and protects `toggle_connection` against accidental double-triggers or closing a session that just opened (while keeping dedicated `disconnect` always immediate).
+- **MG4Play coexistence:** preserves the shared 5 GHz SoftAP across wireless Android Auto ↔ CarPlay handoffs (`EXTRA_SILENT_YIELD` and `peer_lease`), guards SoftAP teardown / station-restore timers and service shutdown against active CarPlay, publishes an early `PHASE_CONNECTING` lease during cold-boot wireless bring-up, excludes Apple Bluetooth devices from wireless connect pickers, and skips passive USB scans while CarPlay is active.
+
 # MG4Link 2.3.3-beta6
 
 - **CarPlay coexistence (#130):** fixed a false positive on SWI68 (and potentially other firmwares) where stock AllGo CarPlay sets `allgo.usb.interface=up` on power-on even with no iPhone connected while `sys.usb.config` remains `host`. MG4Link now requires `sys.usb.config` to report a CarPlay role (`carplay_allgo`) for the USB check, keeping real CarPlay coexistence (wired AllGo and wireless MG4Play) intact, and logs the exact signal that triggered coexistence.
