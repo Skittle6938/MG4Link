@@ -32,6 +32,20 @@ object Mg4NetworkPolicy {
     fun preferIpv6ForWireless(generation: FirmwareInfo.Gen): Boolean =
         generation == FirmwareInfo.Gen.SWI132 || generation == FirmwareInfo.Gen.SWI133
 
+    /**
+     * True when the firmware-preferred IP family for wireless CarPlay is already present on `ap0`
+     * (IPv6 link-local on SWI132/133; IPv4 on SWI68/69/86/131/165/173).
+     */
+    fun hasPreferredIpFamily(
+        generation: FirmwareInfo.Gen,
+        ipv4: String?,
+        ipv6Unscoped: String?,
+    ): Boolean {
+        val cleanV4 = ipv4?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanV6 = ipv6Unscoped?.substringBefore('%')?.trim()?.takeIf { it.isNotEmpty() }
+        return if (preferIpv6ForWireless(generation)) cleanV6 != null else cleanV4 != null
+    }
+
     /** Returns the single reachable IP literal (without `%iface` scope) for iAP2 `0x4301` advertisement. */
     fun selectAdvertisedIps(
         generation: FirmwareInfo.Gen,
@@ -133,6 +147,13 @@ object Mg4NetworkPolicy {
         else -> DEFAULT_24GHZ_CHANNEL
     }
 
+    /** Maps API 30+ `SoftApConfiguration` band bitmask (`BAND_5GHZ = 2`, dual-band = `3`) & channel. */
+    fun channelFromSoftApBandAndChannel(band: Int, channel: Int): Int = when {
+        channel in 1..196 -> channel
+        (band and SOFTAP_BAND_5GHZ_BIT) != 0 -> DEFAULT_5GHZ_CHANNEL
+        else -> DEFAULT_24GHZ_CHANNEL
+    }
+
     fun unquote(raw: String?): String {
         if (raw.isNullOrEmpty()) return ""
         return if (raw.length >= 2 && raw.first() == '"' && raw.last() == '"') {
@@ -143,7 +164,9 @@ object Mg4NetworkPolicy {
     }
 
     fun isHotspotInterfaceName(name: String): Boolean {
-        val lower = name.lowercase()
+        val lower = name.lowercase(Locale.ROOT)
+        // Exclude MediaTek Wi-Fi station interfaces (apcli0, apcli1, ...).
+        if (lower.startsWith("apcli")) return false
         return lower.startsWith("ap") ||
             lower.startsWith("swlan") ||
             lower.startsWith("softap") ||
@@ -153,6 +176,7 @@ object Mg4NetworkPolicy {
 
     const val DEFAULT_5GHZ_CHANNEL = 36
     const val DEFAULT_24GHZ_CHANNEL = 6
+    const val SOFTAP_BAND_5GHZ_BIT = 2
     const val LEGACY_AUTH_NONE = 0
     const val LEGACY_AUTH_WPA_PSK = 1
     const val LEGACY_AUTH_WPA2_PSK = 4
@@ -177,9 +201,14 @@ data class Mg4WifiEndpointSnapshot(
     val preferredBonjourHost: String?,
     val advertisedIps: List<String>,
     val bssidMac: String? = null,
+    val hasPreferredIp: Boolean = advertisedIps.isNotEmpty(),
 ) {
     val hasHotspotCredentials: Boolean
         get() = !ssid.isNullOrBlank() && advertisedIps.isNotEmpty()
+
+    /** True when SSID is present AND the firmware-preferred IP family is assigned on `ap0`. */
+    val hasPreferredHotspotCredentials: Boolean
+        get() = hasHotspotCredentials && hasPreferredIp
 
     /** Returns a fresh 6-byte BSSID array suitable for iAP2 `0x5703`, or null if unavailable. */
     fun bssidBytes(): ByteArray? = Mg4NetworkPolicy.parseUsableMacBytes(bssidMac)
@@ -234,12 +263,19 @@ object Mg4SoftApManager {
         generation: FirmwareInfo.Gen = runCatching { FirmwareInfo.getGeneration() }.getOrDefault(FirmwareInfo.Gen.UNKNOWN),
     ): Mg4WifiEndpointSnapshot? {
         val apConfig = readSystemApConfig(context)
+        val apEnabled = CarHotspotStatus.isEnabled(context)
         val interfaces = runCatching { NetworkInterface.getNetworkInterfaces()?.toList().orEmpty() }
             .getOrDefault(emptyList())
             .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
 
-        val apIface = interfaces.firstOrNull { Mg4NetworkPolicy.isHotspotInterfaceName(it.name) }
-        val stationIface = interfaces.firstOrNull { it.name.lowercase().startsWith("wlan") }
+        // Require SoftAP not to be explicitly disabled so a lingering IFF_UP ap0 during teardown
+        // or a stuck interface is never published as a live hotspot.
+        val apIface = if (apEnabled != false) {
+            interfaces.firstOrNull { Mg4NetworkPolicy.isHotspotInterfaceName(it.name) }
+        } else {
+            null
+        }
+        val stationIface = interfaces.firstOrNull { it.name.lowercase(Locale.ROOT).startsWith("wlan") }
         val chosen = apIface ?: stationIface ?: return null
 
         val addresses = chosen.inetAddresses.toList()
@@ -253,6 +289,7 @@ object Mg4SoftApManager {
 
         val isHotspot = apIface != null
         val advertised = Mg4NetworkPolicy.selectAdvertisedIps(generation, ipv4, ipv6Unscoped)
+        val hasPreferredIp = Mg4NetworkPolicy.hasPreferredIpFamily(generation, ipv4, ipv6Unscoped)
         val bonjourHost = Mg4NetworkPolicy.selectPrimaryBonjourHost(generation, ipv4, ipv6Scoped)
         // Never pair wlan0's station IP with SoftAP SSID/passphrase while ap0 is still coming up.
         val hotspotSsid = if (isHotspot) apConfig?.ssid?.takeIf { it.isNotBlank() } else null
@@ -279,26 +316,46 @@ object Mg4SoftApManager {
             preferredBonjourHost = bonjourHost,
             advertisedIps = advertised,
             bssidMac = bssidMac,
+            hasPreferredIp = hasPreferredIp,
         )
     }
 
     private fun readHotspotBssid(apIface: NetworkInterface): String? {
-        // 1) Preferred on SWI165+: reverse modified EUI-64 from ap0's IPv6 link-local address.
-        HotspotInterfaceBssid.read(apIface.name)
+        val name = apIface.name
+        if (!Mg4NetworkPolicy.isHotspotInterfaceName(name)) return null
+        return resolveHotspotBssid(
+            ifaceName = name,
+            readSysfsMac = { iface ->
+                if (!iface.contains('/') && !iface.contains("..")) {
+                    runCatching { File("/sys/class/net/$iface/address").readText().trim() }.getOrNull()
+                } else {
+                    null
+                }
+            },
+            readHardwareBytes = { runCatching { apIface.hardwareAddress }.getOrNull() },
+            readIpv6Eui64Mac = { iface -> HotspotInterfaceBssid.read(iface) },
+        )
+    }
+
+    internal fun resolveHotspotBssid(
+        ifaceName: String,
+        readSysfsMac: (String) -> String?,
+        readHardwareBytes: () -> ByteArray?,
+        readIpv6Eui64Mac: (String) -> String?,
+    ): String? {
+        if (!Mg4NetworkPolicy.isHotspotInterfaceName(ifaceName)) return null
+        // 1) Preferred: direct sysfs MAC address (works even when IPv6 is absent or RFC 7217 opaque).
+        readSysfsMac(ifaceName)
             ?.let(Mg4NetworkPolicy::normalizeUsableMac)
             ?.let { return it }
         // 2) Fallback: Java NetworkInterface.hardwareAddress.
-        runCatching { Mg4NetworkPolicy.formatUsableMac(apIface.hardwareAddress) }
-            .getOrNull()
+        readHardwareBytes()
+            ?.let(Mg4NetworkPolicy::formatUsableMac)
             ?.let { return it }
-        // 3) Fallback: sysfs address file.
-        val name = apIface.name
-        if (!name.contains('/') && !name.contains("..")) {
-            runCatching { File("/sys/class/net/$name/address").readText().trim() }
-                .getOrNull()
-                ?.let(Mg4NetworkPolicy::normalizeUsableMac)
-                ?.let { return it }
-        }
+        // 3) Fallback: reverse modified EUI-64 from ap0's IPv6 link-local address.
+        readIpv6Eui64Mac(ifaceName)
+            ?.let(Mg4NetworkPolicy::normalizeUsableMac)
+            ?.let { return it }
         return null
     }
 
@@ -311,8 +368,10 @@ object Mg4SoftApManager {
                 val cfg = wm.javaClass.getMethod("getSoftApConfiguration").invoke(wm) ?: return@runCatching null
                 val ssid = Mg4NetworkPolicy.unquote(cfg.javaClass.getMethod("getSsid").invoke(cfg) as? String)
                 val rawPass = Mg4NetworkPolicy.unquote(cfg.javaClass.getMethod("getPassphrase").invoke(cfg) as? String)
-                val band = runCatching { cfg.javaClass.getMethod("getBand").invoke(cfg) as? Int }.getOrNull() ?: 2
-                val channel = if (band == 2) Mg4NetworkPolicy.DEFAULT_5GHZ_CHANNEL else Mg4NetworkPolicy.DEFAULT_24GHZ_CHANNEL
+                val band = runCatching { cfg.javaClass.getMethod("getBand").invoke(cfg) as? Int }
+                    .getOrNull() ?: Mg4NetworkPolicy.SOFTAP_BAND_5GHZ_BIT
+                val rawChannel = readSoftApChannel(cfg)
+                val channel = Mg4NetworkPolicy.channelFromSoftApBandAndChannel(band, rawChannel)
                 val secType = runCatching { cfg.javaClass.getMethod("getSecurityType").invoke(cfg) as? Int }.getOrNull()
                 val security = Mg4NetworkPolicy.securityFromSoftApType(secType, rawPass.isNotBlank())
                 val pass = if (security == Iap2WirelessSecurity.NONE) "" else rawPass
@@ -335,6 +394,26 @@ object Mg4SoftApManager {
         }.onFailure { err ->
             Mg4PlayLog.w(TAG, "Unable to read WifiApConfiguration: ${err.message}")
         }.getOrNull()
+    }
+
+    internal fun readSoftApChannel(cfg: Any): Int {
+        // API 31+ exposes getChannels(): SparseIntArray keyed by band bit (2 = 5 GHz).
+        val fromMap = runCatching {
+            val channels = cfg.javaClass.getMethod("getChannels").invoke(cfg) as? android.util.SparseIntArray
+                ?: return@runCatching 0
+            val fiveGhz = channels.get(Mg4NetworkPolicy.SOFTAP_BAND_5GHZ_BIT, 0)
+            if (fiveGhz in 1..196) return@runCatching fiveGhz
+            for (i in 0 until channels.size()) {
+                val ch = channels.valueAt(i)
+                if (ch in 1..196) return@runCatching ch
+            }
+            0
+        }.getOrDefault(0)
+        if (fromMap in 1..196) return fromMap
+
+        return runCatching {
+            (cfg.javaClass.getMethod("getChannel").invoke(cfg) as? Int) ?: 0
+        }.getOrDefault(0)
     }
 
     private fun readLegacyAuthType(cfg: Any): Int? {

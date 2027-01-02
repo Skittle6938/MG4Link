@@ -21,23 +21,36 @@ class PairSetup(
         private set
 
     fun handle(body: ByteArray): ByteArray {
-        val tlv = Tlv8Codec.decode(body)
+        val tlv = try {
+            Tlv8Codec.decode(body)
+        } catch (_: Exception) {
+            return err(2)
+        }
         val state = tlv[TYPE_STATE]?.firstOrNull()?.toInt()?.and(0xff)
         return try {
             when (state) {
                 1 -> m2()
                 3 -> m4(tlv)
                 5 -> m6(tlv)
-                else -> err(state ?: 0)
+                else -> err(errorStateFor(state))
             }
         } catch (_: Exception) {
-            err(state ?: 0)
+            err(errorStateFor(state))
         }
+    }
+
+    private fun errorStateFor(clientState: Int?): Int = when (clientState) {
+        1 -> 2
+        3 -> 4
+        5 -> 6
+        else -> clientState?.takeIf { it > 0 && it % 2 == 0 } ?: 2
     }
 
     private fun m2(): ByteArray {
         val session = Srp6a.start(SETUP_USERNAME, SETUP_CODE)
         srp = session
+        sessionKey = null
+        complete = false
         return Tlv8Codec.encode(
             listOf(
                 Tlv8Item(TYPE_STATE, byteArrayOf(2)),

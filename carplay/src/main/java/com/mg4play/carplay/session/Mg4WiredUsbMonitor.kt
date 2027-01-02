@@ -104,7 +104,7 @@ class Mg4WiredUsbMonitor(
             }
             val found = if (carplayRoleActive) findActiveWiredInterface() else null
 
-            if (carplayRoleActive && !setupTriggeredForLink) {
+            if (carplayRoleActive && !setupTriggeredForLink && found == null && hasWiredInterfacePresent()) {
                 setupTriggeredForLink = true
                 val currentState = readSystemProperty("allgo.usb.interface")
                 if (!currentState.equals("up", ignoreCase = true) &&
@@ -221,6 +221,12 @@ class Mg4WiredUsbMonitor(
         internal fun isWiredUsbCarPlayName(name: String): Boolean {
             val lower = name.lowercase()
             return lower == "usb0" || lower == "ncm0" || lower.startsWith("usb") && lower.length <= 5
+        }
+
+        internal fun hasWiredInterfacePresent(): Boolean {
+            val ifaces = runCatching { NetworkInterface.getNetworkInterfaces()?.toList().orEmpty() }
+                .getOrDefault(emptyList())
+            return ifaces.any { isWiredUsbCarPlayName(it.name) }
         }
     }
 }

@@ -130,15 +130,7 @@ class Mg4OneRadioPolicyTest {
     }
 
     @Test
-    fun `needs5GhzRestart leaves live 5 GHz AP untouched when channel is auto or UNII-1`() {
-        assertFalse(
-            Mg4OneRadioPolicy.needs5GhzRestart(
-                apUp = true,
-                storedBand = Mg4OneRadioPolicy.LEGACY_BAND_5GHZ,
-                storedChannel = 0,
-                pausedStation = false,
-            ),
-        )
+    fun `needs5GhzRestart leaves live 5 GHz AP untouched only when pinned to UNII-1`() {
         for (channel in Mg4PlaySettings.ALLOWED_WIFI_CHANNELS) {
             assertFalse(
                 "Expected live 5 GHz AP on channel $channel to stay untouched",
@@ -150,6 +142,30 @@ class Mg4OneRadioPolicyTest {
                 ),
             )
         }
+    }
+
+    @Test
+    fun `needs5GhzRestart restarts live 5 GHz AP when stored channel is 0 (Auto)`() {
+        // Android 9 MG4 picks a random 5 GHz channel when apChannel == 0 while 0x5703/0x4301
+        // advertise a concrete UNII-1 channel; force a pinned UNII-1 restart.
+        assertTrue(
+            Mg4OneRadioPolicy.needs5GhzRestart(
+                apUp = true,
+                storedBand = Mg4OneRadioPolicy.LEGACY_BAND_5GHZ,
+                storedChannel = 0,
+                pausedStation = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `hotspot interface matcher excludes MediaTek apcli station interfaces`() {
+        assertTrue(CarHotspotStatus.isHotspotInterface("ap0"))
+        assertTrue(CarHotspotStatus.isHotspotInterface("swlan0"))
+        assertTrue(CarHotspotStatus.isHotspotInterface("softap0"))
+        assertFalse(CarHotspotStatus.isHotspotInterface("apcli0"))
+        assertFalse(CarHotspotStatus.isHotspotInterface("apcli1"))
+        assertFalse(CarHotspotStatus.isHotspotInterface("wlan0"))
     }
 
     @Test

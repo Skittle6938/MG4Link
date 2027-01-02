@@ -27,8 +27,8 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Captures one PCM microphone stream and sends it back to the phone as sealed CarPlay RTP.
  *
- * The recorder runs only while the matching audio stream is active, so callers start this after
- * the first downlink audio packet and close it on stream teardown.
+ * The recorder starts as soon as the matching telephony/speech stream is negotiated in SETUP
+ * (without waiting for the first downlink audio packet) and closes on stream teardown.
  */
 internal class MicrophoneUplink(
     private val config: MicrophoneConfig,
@@ -136,7 +136,7 @@ internal class MicrophoneUplink(
         val nextSocket = try {
             DatagramSocket(null).apply {
                 reuseAddress = true
-                bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+                bind(InetSocketAddress(config.localAddress ?: InetAddress.getByName("::"), 0))
             }
         } catch (error: Exception) {
             Log.e(TAG, "microphone socket creation failed", error)
@@ -180,7 +180,8 @@ internal class MicrophoneUplink(
         val upsample = captureRate == 16_000 && config.sampleRate == 48_000 && config.channels == 1
         val capFrameBytes = if (upsample) config.frameBytes / 3 else config.frameBytes
         val frame = ByteArray(capFrameBytes)
-        val readBuffer = ByteArray(maxOf(frame.size, MIN_READ_BYTES))
+        // Read exact 20 ms frames (640 B @ 16 kHz mono PCM) directly to avoid 64 ms burst latency.
+        val readBuffer = ByteArray(capFrameBytes.coerceAtLeast(2))
         var filled = 0
         val startedAt = android.os.SystemClock.elapsedRealtime()
         var capturedBytes = 0L
@@ -392,7 +393,6 @@ internal class MicrophoneUplink(
 
     private companion object {
         const val TAG = "MG4PlayMedia"
-        const val MIN_READ_BYTES = 2_048
         const val CLOSE_JOIN_MILLIS = 500L
         const val FRAME_QUEUE_CAPACITY = 25 // 500 ms of 20 ms frames
         const val SENDER_POLL_MS = 100L

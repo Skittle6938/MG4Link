@@ -5,6 +5,7 @@
 package com.mg4play.carplay.protocol.airplay
 
 import com.mg4play.carplay.mfi.MfiAuthenticator
+import java.io.IOException
 import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
@@ -41,16 +42,25 @@ object MfiSapAuthSetup {
         val aesKey = sha1("AES-KEY".asciiBytes(), shared).copyOf(16)
         val aesIv = sha1("AES-IV".asciiBytes(), shared).copyOf(16)
 
-        val certificate = mfi.readCertificate()
+        val certificate = try {
+            mfi.readCertificate()
+        } catch (error: IOException) {
+            throw IOException("MFi readCertificate failed during /auth-setup: ${error.message}", error)
+        }
         val digest = if (mfi.protocolMajor() == 2) {
             sha1(pair.publicKey, peerPublicKey)
         } else {
             sha256(pair.publicKey, peerPublicKey)
         }
+        val signature = try {
+            mfi.signChallenge(digest)
+        } catch (error: IOException) {
+            throw IOException("MFi signChallenge failed during /auth-setup: ${error.message}", error)
+        }
         val encryptedSignature = aesCtr128(
             aesKey,
             aesIv,
-            mfi.signChallenge(digest),
+            signature,
         )
         return buildMfiResponse(pair.publicKey, certificate, encryptedSignature)
     }

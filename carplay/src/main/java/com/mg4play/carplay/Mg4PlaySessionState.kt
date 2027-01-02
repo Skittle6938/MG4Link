@@ -28,7 +28,7 @@ object Mg4PlaySessionState {
         get() = phase == ProjectionCoexistenceContract.PHASE_CONNECTED
 
     @Volatile
-    var onUserDisconnectRequested: (() -> Unit)? = null
+    var onUserDisconnectRequested: ((silentYield: Boolean) -> Unit)? = null
 
     fun extras(phase: String, wireless: Boolean): Bundle {
         val isConnected = phase == ProjectionCoexistenceContract.PHASE_CONNECTED
@@ -58,7 +58,19 @@ object Mg4PlaySessionState {
         }
         val bundle = extras(validPhase, wireless)
         val newTransport = bundle.getString(ProjectionCoexistenceContract.EXTRA_TRANSPORT).orEmpty()
-        if (validPhase == phase && newTransport == transport) return
+        if (validPhase == phase && newTransport == transport) {
+            // Refresh the connecting lease timestamp even when (phase, transport) is unchanged so
+            // repeated retries / RFCOMM -> AirPlay handoff never age past CONNECTING_LEASE_TTL_MS,
+            // while still deduplicating SESSION_STATE broadcasts.
+            if (validPhase == ProjectionCoexistenceContract.PHASE_CONNECTING) {
+                ProjectionCoexistenceContract.writeOwnerLease(
+                    context,
+                    ProjectionCoexistenceContract.PACKAGE_CARPLAY,
+                    validPhase,
+                )
+            }
+            return
+        }
 
         phase = validPhase
         transport = newTransport
@@ -130,7 +142,8 @@ class Mg4PlaySessionStateReceiver : BroadcastReceiver() {
 class Mg4PlayUserDisconnectReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ProjectionCoexistenceContract.ACTION_CARPLAY_USER_DISCONNECT) return
-        Mg4PlaySessionState.onUserDisconnectRequested?.invoke()
+        val silentYield = intent.getBooleanExtra(ProjectionCoexistenceContract.EXTRA_SILENT_YIELD, false)
+        Mg4PlaySessionState.onUserDisconnectRequested?.invoke(silentYield)
         Mg4PlaySessionState.publish(context, ProjectionCoexistenceContract.PHASE_IDLE, wireless = false)
     }
 }

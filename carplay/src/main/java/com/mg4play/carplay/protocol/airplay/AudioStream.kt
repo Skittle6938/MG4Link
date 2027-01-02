@@ -36,6 +36,7 @@ class AudioStream(
     private val key: ByteArray,
     private val streamType: Int = -1,
     private val onDiagnostic: (String) -> Unit = {},
+    private val bindAddress: InetAddress? = null,
 ) : Closeable {
     interface Listener {
         fun onStarted(firstSample: Int) {}
@@ -88,6 +89,12 @@ class AudioStream(
         val sample: Int,
         val receivedNs: Long,
     )
+
+    internal val boundDataLocalAddress: InetAddress?
+        get() = dataSocket?.localAddress
+
+    internal val boundControlLocalAddress: InetAddress?
+        get() = controlSocket?.localAddress
 
     fun listen(listener: Listener): Pair<Int, Int> {
         val data = bindAnyPort()
@@ -429,7 +436,7 @@ class AudioStream(
     private fun bindAnyPort(): DatagramSocket {
         val socket = DatagramSocket(null)
         socket.reuseAddress = true
-        socket.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+        socket.bind(InetSocketAddress(bindAddress ?: InetAddress.getByName("::"), 0))
         return socket
     }
 
@@ -470,7 +477,15 @@ object AudioStreamCodec {
         val isOpus = (bits and OPUS_MONO) != 0L
         val pcm = PCM_FORMAT[bits]
         return when {
-            isOpus -> AudioFormat(AudioCodecKind.OPUS, 48_000, 1, payloadType, audioType)
+            isOpus -> {
+                val opusSampleRate = when {
+                    (bits and OPUS_48K) != 0L -> 48_000
+                    (bits and OPUS_24K) != 0L -> 24_000
+                    (bits and OPUS_16K) != 0L -> 16_000
+                    else -> 48_000
+                }
+                AudioFormat(AudioCodecKind.OPUS, opusSampleRate, 1, payloadType, audioType)
+            }
             isAacLc -> AudioFormat(
                 AudioCodecKind.AAC_LC,
                 if ((bits and AAC_LC_48K_STEREO) != 0L) 48_000 else 44_100,
@@ -485,7 +500,10 @@ object AudioStreamCodec {
 
     private const val AAC_LC_44K_STEREO = 0x400000L
     private const val AAC_LC_48K_STEREO = 0x800000L
-    private const val OPUS_MONO = 0x10000000L or 0x20000000L or 0x40000000L
+    private const val OPUS_16K = 0x10000000L
+    private const val OPUS_24K = 0x20000000L
+    private const val OPUS_48K = 0x40000000L
+    private const val OPUS_MONO = OPUS_16K or OPUS_24K or OPUS_48K
 
     private val PCM_FORMAT = mapOf(
         0x4L to (8_000 to 1),

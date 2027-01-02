@@ -21,16 +21,9 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
-    <!-- Platform-signed peers (MG4Link, MG4Dash) observe MG4Play session state. -->
-    <permission
-        android:name="com.allgo.carplay.service.permission.SESSION_STATE"
-        android:protectionLevel="signature" />
+    <!-- Canonical <permission> declarations live in src/car/AndroidManifest.xml so the phone flavor
+         never collides with differently-signed car builds (INSTALL_FAILED_DUPLICATE_PERMISSION). -->
     <uses-permission android:name="com.allgo.carplay.service.permission.SESSION_STATE" />
-
-    <!-- Platform-signed peers (MG4Link, MG4Dash) ask MG4Play to disconnect when switching phones. -->
-    <permission
-        android:name="com.allgo.carplay.service.permission.USER_DISCONNECT"
-        android:protectionLevel="signature" />
     <uses-permission android:name="com.allgo.carplay.service.permission.USER_DISCONNECT" />
 
     <!-- Lets MG4Play ask MG4Link to yield when the driver manually starts CarPlay. -->
@@ -134,6 +127,10 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.mediatek.intent.action.BOOT_IPO" />
+                <action android:name="com.mediatek.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
 

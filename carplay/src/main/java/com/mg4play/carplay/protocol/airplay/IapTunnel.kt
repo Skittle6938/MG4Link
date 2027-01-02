@@ -161,7 +161,7 @@ class IapTunnel(
         } finally {
             if (socket === sock) socket = null
             safeClose(sock)
-            if (!closed.get() && failure != null) listener.onClosed(failure)
+            if (!closed.get()) listener.onClosed(failure)
         }
     }
 

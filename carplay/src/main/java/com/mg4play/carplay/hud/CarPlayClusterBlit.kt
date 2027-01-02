@@ -17,6 +17,7 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * EGL / OpenGL ES 2.0 blitter copying CarPlay's instrument-cluster H.264 stream (`stream 111`)
@@ -37,16 +38,19 @@ class CarPlayClusterBlit(
     private val onShown: (Surface?) -> Unit = {},
     @Volatile private var cornerRadius: Float = 0f,
     @Volatile private var edgeFade: Float = 0f,
+    private val onAttachFailed: (Surface) -> Unit = {},
 ) {
     private val thread = HandlerThread("carplay-cluster-blit").also { it.start() }
     private val handler = Handler(thread.looper)
 
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
+    private var eglInitialized = false
     private var context: EGLContext = EGL14.EGL_NO_CONTEXT
     private var config: EGLConfig? = null
     private var offscreen: EGLSurface = EGL14.EGL_NO_SURFACE
     private var window: EGLSurface = EGL14.EGL_NO_SURFACE
     private var attachedSurface: Surface? = null
+    @Volatile private var outputAttachedSurface: Surface? = null
 
     private var program = 0
     private var positionLocation = 0
@@ -96,12 +100,46 @@ class CarPlayClusterBlit(
         return input
     }
 
-    /** Attaches the cluster overlay [Surface]. Returns true if a decoded frame is already ready to draw. */
+    /**
+     * Attaches the cluster overlay [Surface] synchronously on the EGL thread.
+     *
+     * Returns `true` only after `eglCreateWindowSurface` + `eglMakeCurrent` succeed AND a decoded
+     * frame has actually been swapped onto [surface]. If the bounded wait times out, the posted
+     * attach is cancelled so a late `attachWindow()` can never bind an orphaned `EGLSurface`.
+     */
     fun setOutput(surface: Surface): Boolean {
         if (released) return false
-        handler.post { attachWindow(surface) }
-        return hasFrame
+        val done = CountDownLatch(1)
+        val drawn = AtomicBoolean(false)
+        val cancelled = AtomicBoolean(false)
+        val posted = handler.post {
+            try {
+                if (cancelled.get()) return@post
+                val ok = attachWindow(surface, cancelled)
+                if (cancelled.get()) {
+                    detachWindow()
+                    return@post
+                }
+                drawn.set(ok)
+            } finally {
+                done.countDown()
+            }
+        }
+        if (!posted) return false
+        val completed = awaitUninterruptibly(done, ATTACH_WAIT_MS)
+        if (!completed) {
+            cancelled.set(true)
+            if (outputAttachedSurface === surface) {
+                clearOutput()
+            }
+            return false
+        }
+        return drawn.get()
     }
+
+    /** True when [surface] is currently attached to a live EGL window surface. */
+    fun isOutputAttached(surface: Surface): Boolean =
+        !released && outputAttachedSurface === surface
 
     /** Synchronously detaches the output surface so nothing renders onto it after this returns. */
     fun clearOutput() {
@@ -144,6 +182,7 @@ class CarPlayClusterBlit(
         check(display != EGL14.EGL_NO_DISPLAY) { "no EGL display" }
         val version = IntArray(2)
         check(EGL14.eglInitialize(display, version, 0, version, 1)) { "eglInitialize failed" }
+        eglInitialized = true
         val attribs = intArrayOf(
             EGL14.EGL_RED_SIZE, 8,
             EGL14.EGL_GREEN_SIZE, 8,
@@ -204,11 +243,17 @@ class CarPlayClusterBlit(
         )
     }
 
-    private fun attachWindow(surface: Surface) {
-        if (released || display == EGL14.EGL_NO_DISPLAY) return
+    private fun attachWindow(surface: Surface, cancelled: AtomicBoolean): Boolean {
+        if (released || cancelled.get() || display == EGL14.EGL_NO_DISPLAY || !eglInitialized) {
+            if (!cancelled.get()) onAttachFailed(surface)
+            return false
+        }
         detachWindow()
         val chosen = config
-        if (!surface.isValid || chosen == null) return
+        if (!surface.isValid || chosen == null) {
+            onAttachFailed(surface)
+            return false
+        }
         val created = try {
             EGL14.eglCreateWindowSurface(display, chosen, surface, intArrayOf(EGL14.EGL_NONE), 0)
         } catch (e: Exception) {
@@ -217,25 +262,45 @@ class CarPlayClusterBlit(
         }
         if (created == EGL14.EGL_NO_SURFACE) {
             Log.w(TAG, "No window surface (EGL error 0x${Integer.toHexString(EGL14.eglGetError())})")
-            return
+            onAttachFailed(surface)
+            return false
         }
         window = created
         attachedSurface = surface
         shownOnWindow = false
         scaled = null
-        if (!EGL14.eglMakeCurrent(display, window, window, context)) {
-            Log.w(TAG, "Could not make output surface current")
+        if (cancelled.get() || !EGL14.eglMakeCurrent(display, window, window, context)) {
+            if (!cancelled.get()) {
+                Log.w(TAG, "Could not make output surface current")
+                onAttachFailed(surface)
+            }
             detachWindow()
-            return
+            return false
         }
-        if (hasFrame) draw()
+        if (cancelled.get()) {
+            detachWindow()
+            return false
+        }
+        outputAttachedSurface = surface
+        if (hasFrame) {
+            draw()
+            if (cancelled.get()) {
+                detachWindow()
+                return false
+            }
+            return shownOnWindow && outputAttachedSurface === surface
+        }
+        return false
     }
 
     private fun detachWindow() {
         attachedSurface = null
+        outputAttachedSurface = null
         if (window == EGL14.EGL_NO_SURFACE) return
-        EGL14.eglMakeCurrent(display, offscreen, offscreen, context)
-        EGL14.eglDestroySurface(display, window)
+        if (eglInitialized && display != EGL14.EGL_NO_DISPLAY) {
+            EGL14.eglMakeCurrent(display, offscreen, offscreen, context)
+            EGL14.eglDestroySurface(display, window)
+        }
         window = EGL14.EGL_NO_SURFACE
     }
 
@@ -271,7 +336,9 @@ class CarPlayClusterBlit(
             drawQuad(target)
             if (!EGL14.eglSwapBuffers(display, window)) {
                 Log.w(TAG, "Output surface gone (EGL error 0x${Integer.toHexString(EGL14.eglGetError())})")
+                val failedSurface = attachedSurface
                 detachWindow()
+                failedSurface?.let(onAttachFailed)
                 return
             }
             if (!shownOnWindow) {
@@ -318,12 +385,13 @@ class CarPlayClusterBlit(
 
     private fun tearDown() {
         attachedSurface = null
+        outputAttachedSurface = null
         runCatching { input?.release() }
         runCatching { texture?.release() }
         input = null
         texture = null
         hasFrame = false
-        if (display != EGL14.EGL_NO_DISPLAY) {
+        if (display != EGL14.EGL_NO_DISPLAY && eglInitialized) {
             if (offscreen != EGL14.EGL_NO_SURFACE && context != EGL14.EGL_NO_CONTEXT) {
                 EGL14.eglMakeCurrent(display, offscreen, offscreen, context)
                 if (program != 0) {
@@ -346,6 +414,7 @@ class CarPlayClusterBlit(
             if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context)
             EGL14.eglTerminate(display)
         }
+        eglInitialized = false
         display = EGL14.EGL_NO_DISPLAY
         window = EGL14.EGL_NO_SURFACE
         offscreen = EGL14.EGL_NO_SURFACE
@@ -386,16 +455,15 @@ class CarPlayClusterBlit(
         return 0
     }
 
-    private fun awaitUninterruptibly(latch: CountDownLatch, timeoutMs: Long) {
+    private fun awaitUninterruptibly(latch: CountDownLatch, timeoutMs: Long): Boolean {
         val deadlineNs = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
         var interrupted = false
         try {
             while (true) {
                 val remainingNs = deadlineNs - System.nanoTime()
-                if (remainingNs <= 0L) return
+                if (remainingNs <= 0L) return false
                 try {
-                    latch.await(remainingNs, TimeUnit.NANOSECONDS)
-                    return
+                    return latch.await(remainingNs, TimeUnit.NANOSECONDS)
                 } catch (_: InterruptedException) {
                     interrupted = true
                 }
@@ -408,6 +476,7 @@ class CarPlayClusterBlit(
     private companion object {
         const val TAG = "MG4PlayClusterBlit"
         const val START_WAIT_MS = 2_000L
+        const val ATTACH_WAIT_MS = 250L
         const val DETACH_WAIT_MS = 250L
         const val RELEASE_WAIT_MS = 1_000L
         val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)

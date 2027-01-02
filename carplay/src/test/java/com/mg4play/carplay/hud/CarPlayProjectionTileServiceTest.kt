@@ -348,6 +348,117 @@ class CarPlayProjectionTileServiceTest {
         }
     }
 
+    @Test
+    fun attach_returnsShownNowZeroAndCallsClearOutputOnEglAttachFailureOrTimeoutRollback() {
+        val visibleEvents = mutableListOf<Boolean>()
+        var fakeBlit: TestBlit? = null
+        val router = CarPlayClusterStreamRouter(
+            onConsumerVisible = { visibleEvents += it },
+            onFrameStateChanged = { showing, w, h, surf ->
+                CarPlayProjectionTileService.onBlitFrameState(showing, w, h, surf)
+            },
+            onStreamStateChanged = { active ->
+                CarPlayProjectionTileService.onStreamStateChanged(active)
+            },
+            blitFactory = { _, _, _, _, _ ->
+                TestBlit(onOutput = {}, attachSucceeds = false).also { fakeBlit = it }
+            },
+        )
+        settings.clusterMapEnabled = true
+        settings.mapTarget = Mg4PlaySettings.MapTarget.DASH
+        CarPlayProjectionTileService.attachController(app, settings, router)
+        CarPlayProjectionTileService.onSessionDeclared(forTile = true, width = 640, height = 400)
+        router.startStream(640, 400, onCluster = false, edgeFade = false) {}
+        val blit = fakeBlit!!
+        blit.hasFrame = true
+
+        val tex = SurfaceTexture(33)
+        val surf = Surface(tex)
+        val callbacks = mutableListOf<CbState>()
+        try {
+            ShadowBinder.setCallingUid(10_300)
+            val (handled, shownNow, reason) = transactAttachRaw(surf, recordingClient(callbacks), 640, 400)
+            assertTrue(handled)
+            assertEquals("Failed/timed-out EGL attachWindow must NOT report shownNow=1", 0, shownNow)
+            assertEquals(CarPlayProjectionTileService.REASON_NONE, reason)
+            assertFalse("Router must roll back failed EGL output attach", router.hasActiveOutput)
+            assertEquals(
+                "Router rollback must call clearOutput() so no orphaned EGLSurface remains",
+                1,
+                blit.clearOutputCalls,
+            )
+            assertTrue("Consumer visible must not be reported on failed/timed-out attach", visibleEvents.isEmpty())
+        } finally {
+            surf.release()
+            tex.release()
+            blit.releaseInput()
+        }
+    }
+
+    @Test
+    fun midStreamSwapFailure_notifiesRouterInvisibleAndClearsTileShowingState() {
+        val visibleEvents = mutableListOf<Boolean>()
+        var fakeBlit: TestBlit? = null
+        var onShownCb: ((Surface?) -> Unit)? = null
+        var attachedSurface: Surface? = null
+        val router = CarPlayClusterStreamRouter(
+            onConsumerVisible = { visibleEvents += it },
+            onFrameStateChanged = { showing, w, h, surf ->
+                CarPlayProjectionTileService.onBlitFrameState(showing, w, h, surf)
+            },
+            onStreamStateChanged = { active ->
+                CarPlayProjectionTileService.onStreamStateChanged(active)
+            },
+            blitFactory = { _, _, _, _, onShown ->
+                onShownCb = onShown
+                TestBlit(attachSucceeds = true) { s -> attachedSurface = s }.also { fakeBlit = it }
+            },
+        )
+        settings.clusterMapEnabled = true
+        settings.mapTarget = Mg4PlaySettings.MapTarget.DASH
+        CarPlayProjectionTileService.attachController(app, settings, router)
+        CarPlayProjectionTileService.onSessionDeclared(forTile = true, width = 640, height = 400)
+        router.startStream(640, 400, onCluster = false, edgeFade = false) {}
+        val blit = fakeBlit!!
+
+        val tex = SurfaceTexture(34)
+        val surf = Surface(tex)
+        val callbacks = mutableListOf<CbState>()
+        try {
+            ShadowBinder.setCallingUid(10_301)
+            val (handled, shownNow, _) = transactAttachRaw(surf, recordingClient(callbacks), 640, 400)
+            assertTrue(handled)
+            assertEquals(0, shownNow)
+            assertTrue(router.hasActiveOutput)
+            assertEquals(listOf(true), visibleEvents)
+            val unparcelled = attachedSurface
+            assertNotNull(unparcelled)
+
+            blit.hasFrame = true
+            onShownCb!!.invoke(unparcelled)
+            assertEquals(
+                CbState(showing = true, width = 640, height = 400, reason = CarPlayProjectionTileService.REASON_NONE),
+                callbacks.last(),
+            )
+
+            // Simulate mid-stream eglSwapBuffers failure invoking onAttachFailed -> router detaches
+            // cleanly and tile client is notified showing=false once main-thread routeTile() runs.
+            blit.attachSucceeds = false
+            router.notifyAttachFailedForTests(unparcelled!!)
+            assertFalse(router.hasActiveOutput)
+            assertEquals(listOf(true, false), visibleEvents)
+            Shadows.shadowOf(app.mainLooper).idle()
+            assertEquals(
+                CbState(showing = false, width = 0, height = 0, reason = CarPlayProjectionTileService.REASON_NONE),
+                callbacks.last(),
+            )
+        } finally {
+            surf.release()
+            tex.release()
+            blit.releaseInput()
+        }
+    }
+
     private data class CbState(val showing: Boolean, val width: Int, val height: Int, val reason: Int)
 
     private fun recordingClient(out: MutableList<CbState>): IBinder = object : Binder() {
@@ -409,20 +520,33 @@ class CarPlayProjectionTileServiceTest {
         }
     }
 
-    private class TestBlit(private val onOutput: (Surface) -> Unit) : BlitHandle {
+    private class TestBlit(
+        var attachSucceeds: Boolean = true,
+        private val onOutput: (Surface) -> Unit,
+    ) : BlitHandle {
         private val inputTexture = SurfaceTexture(77)
         private val inputSurface = Surface(inputTexture)
         override var hasFrame: Boolean = false
         var clearOutputCalls: Int = 0
+        private var attached: Surface? = null
 
         override fun start(): Surface = inputSurface
 
         override fun setOutput(surface: Surface): Boolean {
             onOutput(surface)
+            if (!attachSucceeds) {
+                attached = null
+                return false
+            }
+            attached = surface
             return hasFrame
         }
 
+        override fun isOutputAttached(surface: Surface): Boolean =
+            attachSucceeds && attached === surface
+
         override fun clearOutput() {
+            attached = null
             clearOutputCalls++
         }
 

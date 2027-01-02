@@ -117,7 +117,13 @@ object CarHotspotController {
                 startViaTetheringManager(context)
             } else {
                 val config = configureLegacy5Ghz(context, wifi)
-                val legacyAccepted = startLegacyWifiAp(wifi, config)
+                // WifiManager.setWifiApEnabled was removed in Android 8.0 (API 26); skip it on
+                // API 26+ (including MG4 Android 9) to avoid NoSuchMethodException log spam.
+                val legacyAccepted = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    startLegacyWifiAp(wifi, config)
+                } else {
+                    false
+                }
                 if (legacyAccepted || hotspotIsStarting(wifi)) {
                     true
                 } else {
@@ -486,7 +492,7 @@ object CarHotspotController {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return stopViaTetheringManager(context)
         }
-        val legacyStopped = if (wifi != null) {
+        val legacyStopped = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && wifi != null) {
             runCatching {
                 @Suppress("DEPRECATION")
                 val stopped = WifiManager::class.java

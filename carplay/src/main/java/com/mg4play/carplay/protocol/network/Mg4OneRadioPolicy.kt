@@ -51,8 +51,9 @@ object Mg4OneRadioPolicy {
      * - never if the AP is not currently up (the next start configures 5 GHz directly),
      * - always if we just paused `wlan0` (the running AP may sit on the station's band/channel),
      * - always if the stored band is not 5 GHz (`LEGACY_BAND_5GHZ`),
-     * - always if the stored channel is unreadable or pinned outside allowed UNII-1 channels
-     *   (e.g., MG4's default pinned 2.4 GHz channel 7 or a DFS channel).
+     * - always if the stored channel is unreadable, `0` (Auto — Android 9 MG4 picks a random 5 GHz
+     *   channel when `apChannel == 0`), or pinned outside allowed UNII-1 channels (e.g., MG4's
+     *   default pinned 2.4 GHz channel 7 or a DFS channel).
      */
     fun needs5GhzRestart(
         apUp: Boolean,
@@ -64,6 +65,6 @@ object Mg4OneRadioPolicy {
         if (pausedStation) return true
         if (storedBand != LEGACY_BAND_5GHZ) return true
         return storedChannel == null ||
-            (storedChannel != 0 && storedChannel !in Mg4PlaySettings.ALLOWED_WIFI_CHANNELS)
+            storedChannel !in Mg4PlaySettings.ALLOWED_WIFI_CHANNELS
     }
 }

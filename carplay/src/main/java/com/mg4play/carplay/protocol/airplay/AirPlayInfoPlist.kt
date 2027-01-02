@@ -28,7 +28,7 @@ object AirPlayInfoPlist {
     private const val PRIORITY_NICE_TO_HAVE = 100
     private const val CONSTRAINT_ANYTIME = 100
 
-    fun build(config: AirPlayConfig): Map<String, Any?> {
+    fun build(config: AirPlayConfig, nightMode: Boolean = config.nightMode): Map<String, Any?> {
         val displays = arrayListOf<Any?>(
             displayEntry(config.main, STREAM_TYPE_MAIN_SCREEN, MAIN_UUID),
         )
@@ -44,6 +44,7 @@ object AirPlayInfoPlist {
             "bluetoothIDs" to listOf(config.btMac),
             "name" to config.deviceName,
             "rightHandDrive" to config.rightHandDrive,
+            "nightMode" to nightMode,
             "keepAliveLowPower" to false,
             "keepAliveSendStatsAsBody" to false,
             "modes" to modes(config.disableAudioOutput),

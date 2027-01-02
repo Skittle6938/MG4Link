@@ -39,11 +39,20 @@ class NtpClock : Closeable {
     private var pendingT1: BigInteger? = null
     private var synced = false
 
-    fun listen(): Int {
+    internal val localAddress: InetAddress?
+        get() = synchronized(socketLock) { socket?.localAddress }
+
+    fun listen(bindAddress: InetAddress? = null): Int {
         check(!running.getAndSet(true)) { "NtpClock is already running" }
         val bound = DatagramSocket(null)
-        bound.reuseAddress = true
-        bound.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+        try {
+            bound.reuseAddress = true
+            bound.bind(InetSocketAddress(bindAddress ?: InetAddress.getByName("::"), 0))
+        } catch (error: Exception) {
+            running.set(false)
+            safeClose(bound)
+            throw error
+        }
         synchronized(socketLock) { socket = bound }
         receiver = Thread(::runReceiver, "airplay-ntp-rx").apply { isDaemon = true; start() }
         return bound.localPort
@@ -203,11 +212,12 @@ class NtpClock : Closeable {
 
 private const val NTP_EPOCH_OFFSET = 2_208_988_800L
 private val TWO32 = BigInteger.ONE.shiftLeft(32)
+private val MASK64 = BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE)
 private val NANOS_PER_SECOND = BigInteger.valueOf(1_000_000_000L)
 
 private fun wallClockNtpOffsetNs(monoNs: Long): Long {
     val ntpNs = ntp64Now()
-        .and(BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE))
+        .and(MASK64)
         .multiply(NANOS_PER_SECOND)
         .shiftRight(32)
     return ntpNs.subtract(BigInteger.valueOf(monoNs)).toLong()
@@ -220,14 +230,14 @@ private fun ntp64Now(): BigInteger {
     return BigInteger.valueOf(whole).shiftLeft(32).or(BigInteger.valueOf(fraction))
 }
 
-private fun ntpFromNanos(ns: Long): BigInteger {
+internal fun ntpFromNanos(ns: Long): BigInteger {
     val seconds = BigInteger.valueOf(Math.floorDiv(ns, 1_000_000_000L))
     val nanos = BigInteger.valueOf(Math.floorMod(ns, 1_000_000_000L))
-    return seconds.shiftLeft(32).or(nanos.shiftLeft(32).divide(NANOS_PER_SECOND))
+    return seconds.shiftLeft(32).or(nanos.shiftLeft(32).divide(NANOS_PER_SECOND)).and(MASK64)
 }
 
 private fun ntpBytes(value: BigInteger): ByteArray {
-    val bytes = value.and(BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE)).toByteArray()
+    val bytes = value.and(MASK64).toByteArray()
     return ByteArray(8).also { target ->
         val source = if (bytes.size > 8) bytes.copyOfRange(bytes.size - 8, bytes.size) else bytes
         source.copyInto(target, target.size - source.size)

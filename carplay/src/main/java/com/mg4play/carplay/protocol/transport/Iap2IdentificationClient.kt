@@ -144,16 +144,36 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
         while (true) {
             val frame = session.recv(remainingMillis(deadlineNanos))
                 ?: throw Iap2TransportException.TimedOut("Timed out waiting for iAP2 identification")
-            when (frame.messageId) {
-                START_IDENTIFICATION -> session.send(identificationInformation(config), remainingMillis(deadlineNanos))
-                IDENTIFICATION_ACCEPTED -> return
-                IDENTIFICATION_REJECTED -> {
-                    val rejected = Iap2BodyReader.of(frame).list().mapTo(LinkedHashSet()) { it.id }
-                    throw Iap2IdentificationException.Rejected(rejected)
-                }
-                else -> throw Iap2IdentificationException.UnexpectedMessage(frame.messageId)
-            }
+            val handled = handleFrame(frame, config) { remainingMillis(deadlineNanos) }
+                ?: throw Iap2IdentificationException.UnexpectedMessage(frame.messageId)
+            if (handled) return
         }
+    }
+
+    /**
+     * Handles a single identification frame (`0x1D00`/`0x1D02`/`0x1D03`).
+     *
+     * Returns `true` when identification was accepted (`0x1D02`), `false` when `0x1D00` was
+     * answered with `0x1D01`, or `null` when [frame] is not an identification message.
+     */
+    @Throws(Iap2TransportException::class, Iap2IdentificationException::class)
+    internal fun handleFrame(
+        frame: Iap2Frame,
+        config: Iap2IdentificationConfig,
+        remainingMillis: () -> Long,
+    ): Boolean? = when (frame.messageId) {
+        START_IDENTIFICATION -> {
+            val budget = remainingMillis()
+            if (budget <= 0L) throw Iap2TransportException.TimedOut("iAP2 identification timed out")
+            session.send(identificationInformation(config), budget)
+            false
+        }
+        IDENTIFICATION_ACCEPTED -> true
+        IDENTIFICATION_REJECTED -> {
+            val rejected = Iap2BodyReader.of(frame).list().mapTo(LinkedHashSet()) { it.id }
+            throw Iap2IdentificationException.Rejected(rejected)
+        }
+        else -> null
     }
 
     companion object {

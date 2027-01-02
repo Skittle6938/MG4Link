@@ -48,7 +48,7 @@ class Mg4CarPlayMediaSink(
     private val pendingCodec = ConcurrentHashMap<Int, VideoCodec>()
     private val recoveryHandlers = ConcurrentHashMap<Int, () -> Unit>()
     private val diagnosticHandlers = ConcurrentHashMap<Int, (String) -> Unit>()
-    private val recoveryInFlight = AtomicBoolean(false)
+    private val recoveryInFlight = ConcurrentHashMap<Int, AtomicBoolean>()
     @Volatile private var closed = false
     private val recoveryExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "mg4play-video-recovery").apply { isDaemon = true }
@@ -64,19 +64,28 @@ class Mg4CarPlayMediaSink(
     }
 
     fun requestKeyFrame(streamType: Int = STREAM_TYPE_MAIN_SCREEN) {
-        if (!recoveryInFlight.compareAndSet(false, true)) return
+        val inFlight = recoveryInFlight.computeIfAbsent(streamType) { AtomicBoolean(false) }
+        if (!inFlight.compareAndSet(false, true)) return
         runCatching {
             recoveryExecutor.execute {
                 try {
                     recoveryHandlers[streamType]?.invoke()
                 } catch (error: Exception) {
-                    Log.w(TAG, "Keyframe recovery callback failed: ${error.message}")
+                    Log.w(TAG, "Keyframe recovery callback failed (stream=$streamType): ${error.message}")
                 } finally {
-                    recoveryInFlight.set(false)
+                    inFlight.set(false)
                 }
             }
-        }.onFailure { recoveryInFlight.set(false) }
+        }.onFailure { inFlight.set(false) }
     }
+
+    /** Forwards SAIC / Android audio focus changes (e.g. CAN_DUCK / GAIN) to the CarPlay audio sink. */
+    fun onAudioFocusChange(focusChange: Int) {
+        audioSink.onAudioFocusChange(focusChange)
+    }
+
+    internal val isMediaDucked: Boolean
+        get() = audioSink.isMediaDucked
 
     override fun setVideoRecoveryHandler(type: Int, handler: () -> Unit) {
         recoveryHandlers[type] = handler
@@ -111,6 +120,7 @@ class Mg4CarPlayMediaSink(
             }
             recoveryHandlers.remove(type)
             diagnosticHandlers.remove(type)
+            recoveryInFlight.remove(type)
             pendingCodec.remove(type)
             videoDecoders.remove(type)?.close()
             if (type == STREAM_TYPE_ALT_SCREEN) {
@@ -136,6 +146,10 @@ class Mg4CarPlayMediaSink(
         audioSink.onAudioStopped(id)
     }
 
+    override fun onAudioDuckChanged(ducked: Boolean, durationSecs: Double) {
+        audioSink.setAirPlayDucked(ducked, durationSecs)
+    }
+
     override fun onMicrophoneStarted(id: AudioStreamId, config: MicrophoneConfig) {
         audioSink.onMicrophoneStarted(id, config)
     }
@@ -156,6 +170,7 @@ class Mg4CarPlayMediaSink(
         decoders.forEach(Mg4CarPlayVideoDecoder::close)
         recoveryHandlers.clear()
         diagnosticHandlers.clear()
+        recoveryInFlight.clear()
         pendingCodec.clear()
         surfaces.clear()
         recoveryExecutor.shutdownNow()

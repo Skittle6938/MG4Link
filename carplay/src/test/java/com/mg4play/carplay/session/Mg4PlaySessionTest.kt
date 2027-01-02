@@ -355,4 +355,169 @@ class Mg4PlaySessionTest {
         assertEquals("/dev/ipodout0", Mg4PlayController.resolveWiredDeviceNode("/dev/../etc/passwd"))
         assertEquals("/dev/ipodout0", Mg4PlayController.resolveWiredDeviceNode("/tmp/fake"))
     }
+
+    @Test
+    fun networkPolicy_preferredIpFamily_apcliExclusion_softApBandAndBssidPriority() {
+        val v4 = "192.168.43.1"
+        val v6 = "fe80::1234:56ff:fe78:9abc"
+
+        // SWI68/165 prefer IPv4 (transient IPv6-only on ap0 must NOT satisfy hasPreferredIpFamily)
+        assertFalse(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI68, ipv4 = null, ipv6Unscoped = v6))
+        assertTrue(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI68, ipv4 = v4, ipv6Unscoped = v6))
+        assertFalse(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI165, ipv4 = null, ipv6Unscoped = v6))
+        assertTrue(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI165, ipv4 = v4, ipv6Unscoped = null))
+
+        // SWI132/133 prefer IPv6 (transient IPv4-only on ap0 must NOT satisfy hasPreferredIpFamily)
+        assertFalse(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI132, ipv4 = v4, ipv6Unscoped = null))
+        assertTrue(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI132, ipv4 = v4, ipv6Unscoped = v6))
+        assertFalse(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI133, ipv4 = v4, ipv6Unscoped = null))
+        assertTrue(Mg4NetworkPolicy.hasPreferredIpFamily(FirmwareInfo.Gen.SWI133, ipv4 = null, ipv6Unscoped = v6))
+
+        // MediaTek station apcli* must be excluded while ap0/swlan0/softap0/wlan1 match
+        assertFalse(Mg4NetworkPolicy.isHotspotInterfaceName("apcli0"))
+        assertFalse(Mg4NetworkPolicy.isHotspotInterfaceName("APCLI1"))
+        assertTrue(Mg4NetworkPolicy.isHotspotInterfaceName("ap0"))
+        assertTrue(Mg4NetworkPolicy.isHotspotInterfaceName("swlan0"))
+        assertTrue(Mg4NetworkPolicy.isHotspotInterfaceName("softap0"))
+        assertTrue(Mg4NetworkPolicy.isHotspotInterfaceName("wlan1"))
+
+        // API 30+ dual-band bitmask (3 = 2.4 + 5 GHz) and explicit channels
+        assertEquals(36, Mg4NetworkPolicy.channelFromSoftApBandAndChannel(band = 2, channel = 0))
+        assertEquals(36, Mg4NetworkPolicy.channelFromSoftApBandAndChannel(band = 3, channel = 0))
+        assertEquals(6, Mg4NetworkPolicy.channelFromSoftApBandAndChannel(band = 1, channel = 0))
+        assertEquals(44, Mg4NetworkPolicy.channelFromSoftApBandAndChannel(band = 3, channel = 44))
+
+        // BSSID resolution prefers sysfs MAC before EUI-64 fallback and rejects apcli*
+        assertEquals(
+            "AA:BB:CC:DD:EE:01",
+            Mg4SoftApManager.resolveHotspotBssid(
+                ifaceName = "ap0",
+                readSysfsMac = { "aa:bb:cc:dd:ee:01" },
+                readHardwareBytes = { byteArrayOf(0x10, 0x20, 0x30, 0x40, 0x50, 0x60) },
+                readIpv6Eui64Mac = { "CC:DD:EE:FF:00:11" },
+            ),
+        )
+        assertEquals(
+            "CC:DD:EE:FF:00:11",
+            Mg4SoftApManager.resolveHotspotBssid(
+                ifaceName = "ap0",
+                readSysfsMac = { "02:00:00:00:00:00" },
+                readHardwareBytes = { null },
+                readIpv6Eui64Mac = { "cc:dd:ee:ff:00:11" },
+            ),
+        )
+        assertNull(
+            Mg4SoftApManager.resolveHotspotBssid(
+                ifaceName = "apcli0",
+                readSysfsMac = { "aa:bb:cc:dd:ee:01" },
+                readHardwareBytes = { null },
+                readIpv6Eui64Mac = { null },
+            ),
+        )
+    }
+
+    @Test
+    fun controller_bonjourTargets_serverBindDiff_andBtCandidateOrdering() {
+        val apSnapV4 = Mg4WifiEndpointSnapshot(
+            interfaceName = "ap0",
+            isHotspotInterface = true,
+            ssid = "MG4-AP",
+            passphrase = "secret",
+            channel = 36,
+            security = Iap2WirelessSecurity.WPA_WPA2,
+            ipv4 = "192.168.43.1",
+            ipv6Scoped = "fe80::c4bb:4cff:fe34:d5da%ap0",
+            ipv6Unscoped = "fe80::c4bb:4cff:fe34:d5da",
+            preferredBonjourHost = "192.168.43.1",
+            advertisedIps = listOf("192.168.43.1"),
+        )
+        val usb0 = Mg4WiredInterface("usb0", "fe80::aabb:ccff:fedd:eeff%usb0", "fe80::aabb:ccff:fedd:eeff")
+
+        // When wired usb0 is active and no wireless session is running, advertise ONLY usb0 (never dual ap0+usb0 JmDNS).
+        val wiredOnly = Mg4PlayController.desiredBonjourTargets(
+            snap = apSnapV4,
+            wired = usb0,
+            wirelessEnabled = true,
+            wirelessSessionActive = false,
+        )
+        assertEquals(1, wiredOnly.size)
+        assertEquals("usb0", wiredOnly.single().ifaceName)
+        assertEquals("fe80::aabb:ccff:fedd:eeff%usb0", wiredOnly.single().host)
+
+        // When a wireless session is live and USB is plugged in to charge, keep ap0 and avoid usb0 JmDNS hijack.
+        val keepWireless = Mg4PlayController.desiredBonjourTargets(
+            snap = apSnapV4,
+            wired = usb0,
+            wirelessEnabled = true,
+            wirelessSessionActive = true,
+        )
+        assertEquals(1, keepWireless.size)
+        assertEquals("ap0", keepWireless.single().ifaceName)
+        assertEquals("192.168.43.1", keepWireless.single().host)
+
+        // Per-host AirPlay bind diff preserves untouched hosts and replaces wildcard cleanly.
+        val fromWildcard = Mg4PlayController.computeAirPlayBindDiff(
+            currentLabels = setOf(Mg4PlayController.WILDCARD_BIND_LABEL),
+            desiredHosts = listOf("192.168.43.1"),
+        )
+        assertEquals(listOf("[::]"), fromWildcard.toRemove)
+        assertEquals(listOf("192.168.43.1"), fromWildcard.toAdd)
+
+        val addUsb0 = Mg4PlayController.computeAirPlayBindDiff(
+            currentLabels = setOf("192.168.43.1"),
+            desiredHosts = listOf("192.168.43.1", "fe80::aabb:ccff:fedd:eeff%usb0"),
+        )
+        assertTrue("ap0 listener must not be torn down when usb0 is added", addUsb0.toRemove.isEmpty())
+        assertEquals(listOf("fe80::aabb:ccff:fedd:eeff%usb0"), addUsb0.toAdd)
+
+        val removeUsb0 = Mg4PlayController.computeAirPlayBindDiff(
+            currentLabels = setOf("192.168.43.1", "fe80::aabb:ccff:fedd:eeff%usb0"),
+            desiredHosts = listOf("192.168.43.1"),
+        )
+        assertEquals(listOf("fe80::aabb:ccff:fedd:eeff%usb0"), removeUsb0.toRemove)
+        assertTrue("ap0 listener must stay untouched when usb0 is removed", removeUsb0.toAdd.isEmpty())
+
+        // BT candidate ordering: ACL-connected Apple first, then disconnected Apple.
+        val orderedPlan = Mg4PlayController.selectWirelessCandidates(
+            bonded = listOf(
+                Mg4PlayController.BtCandidateInfo("AA:00:00:00:00:01", "Pixel 9", emptyList(), connected = true),
+                Mg4PlayController.BtCandidateInfo("AA:00:00:00:00:02", "Old iPhone", emptyList(), connected = false),
+                Mg4PlayController.BtCandidateInfo("AA:00:00:00:00:03", "Driver iPhone", emptyList(), connected = true),
+            ),
+            allowManualFallback = false,
+        )
+        assertEquals(listOf("AA:00:00:00:00:03", "AA:00:00:00:00:02"), orderedPlan.orderedAddresses)
+        assertTrue(orderedPlan.sdpFetchAddresses.isEmpty())
+
+        // Renamed iPhone with no cached UUIDs: auto-connect fetches SDP without poking; manual Connect tries fallback; Android excluded.
+        val renamedBonded = listOf(
+            Mg4PlayController.BtCandidateInfo("BB:00:00:00:00:01", "Galaxy S24", listOf("0000111e-0000-1000-8000-00805f9b34fb"), connected = true),
+            Mg4PlayController.BtCandidateInfo("BB:00:00:00:00:02", "Alex's Phone", listOf("0000111e-0000-1000-8000-00805f9b34fb"), connected = true),
+            Mg4PlayController.BtCandidateInfo("BB:00:00:00:00:03", "Disconnected Phone", emptyList(), connected = false),
+        )
+        val autoFallback = Mg4PlayController.selectWirelessCandidates(renamedBonded, allowManualFallback = false)
+        assertTrue("Passive auto-connect must not poke unverified devices", autoFallback.orderedAddresses.isEmpty())
+        assertEquals(listOf("BB:00:00:00:00:02"), autoFallback.sdpFetchAddresses)
+
+        val manualFallback = Mg4PlayController.selectWirelessCandidates(renamedBonded, allowManualFallback = true)
+        assertEquals(listOf("BB:00:00:00:00:02"), manualFallback.orderedAddresses)
+        assertEquals(listOf("BB:00:00:00:00:02"), manualFallback.sdpFetchAddresses)
+
+        // Wired physical attach helper & disableBluetooth MAC normalization
+        assertTrue(Mg4PlayController.isWiredIphonePhysicallyAttached("carplay_allgo", devNodeExists = true))
+        assertFalse(Mg4PlayController.isWiredIphonePhysicallyAttached("carplay_allgo", devNodeExists = false))
+        assertFalse(Mg4PlayController.isWiredIphonePhysicallyAttached("host", devNodeExists = true))
+
+        assertEquals(
+            "AA:BB:CC:DD:EE:FF",
+            Mg4PlayController.normalizeDisableBluetoothMac("aa-bb-cc-dd-ee-ff", null),
+        )
+        assertEquals(
+            "10:20:30:40:50:60",
+            Mg4PlayController.normalizeDisableBluetoothMac(
+                "",
+                byteArrayOf(0x10, 0x20, 0x30, 0x40, 0x50, 0x60),
+            ),
+        )
+    }
 }

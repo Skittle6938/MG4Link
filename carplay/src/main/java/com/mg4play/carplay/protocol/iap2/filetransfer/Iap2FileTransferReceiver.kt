@@ -1,6 +1,9 @@
 package com.mg4play.carplay.protocol.iap2.filetransfer
 
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Pure-JVM, thread-safe iAP2 File Transfer Session (session 12) receiver used for CarPlay
@@ -24,6 +27,7 @@ class Iap2FileTransferReceiver(
     private val onFileCompleted: (transferId: Int, data: ByteArray) -> Unit,
     private val onFileCleared: (transferId: Int) -> Unit = {},
     private val onFileStarted: (transferId: Int) -> Unit = {},
+    private val callbackExecutor: Executor = DEFAULT_CALLBACK_EXECUTOR,
 ) {
     private class PendingTransfer(
         val expectedSize: Int,
@@ -69,7 +73,7 @@ class Iap2FileTransferReceiver(
         if (size == 0L) {
             pending.remove(id)
             sendControlPacket(id, TYPE_CANCEL)
-            onFileCleared(id)
+            dispatchCallback { onFileCleared(id) }
             return
         }
         if (size < 0L || size > maxFileBytes.toLong()) {
@@ -93,8 +97,11 @@ class Iap2FileTransferReceiver(
             expectedSize = expectedSize,
             buffer = ByteArrayOutputStream(initialCapacity),
         )
-        onFileStarted(id)
-        sendControlPacket(id, TYPE_START)
+        if (!sendControlPacket(id, TYPE_START)) {
+            pending.remove(id)
+            return
+        }
+        dispatchCallback { onFileStarted(id) }
     }
 
     private fun handleData(id: Int, type: Int, payload: ByteArray) {
@@ -117,20 +124,40 @@ class Iap2FileTransferReceiver(
             if (transfer.buffer.size() == transfer.expectedSize) {
                 val completed = transfer.buffer.toByteArray()
                 sendControlPacket(id, TYPE_SUCCESS)
-                onFileCompleted(id, completed)
+                dispatchCallback { onFileCompleted(id, completed) }
             } else {
                 sendControlPacket(id, TYPE_FAILURE)
             }
         }
     }
 
-    private fun sendControlPacket(id: Int, type: Int) {
+    private fun sendControlPacket(id: Int, type: Int): Boolean =
         sendPacket(byteArrayOf(id.toByte(), type.toByte()))
+
+    private fun dispatchCallback(action: () -> Unit) {
+        try {
+            callbackExecutor.execute {
+                runCatching { action() }
+            }
+        } catch (_: RejectedExecutionException) {
+            // Ignore late callbacks if a custom executor was already shut down.
+        }
     }
 
     companion object {
         const val DEFAULT_MAX_FILE_BYTES = 2 * 1024 * 1024
         const val MAX_ACTIVE_TRANSFERS = 8
+
+        internal const val CALLBACK_THREAD_NAME = "mg4play-iap2-ft-cb"
+
+        /**
+         * Shared single-threaded daemon executor preserving strict FIFO callback order while
+         * keeping artwork decoding / Binder IPC off the `mg4play-iap2-link` I/O thread without
+         * leaking a thread per session.
+         */
+        val DEFAULT_CALLBACK_EXECUTOR: Executor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, CALLBACK_THREAD_NAME).apply { isDaemon = true }
+        }
 
         const val TYPE_DATA = 0x00
         const val TYPE_START = 0x01

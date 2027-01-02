@@ -77,7 +77,7 @@ class MfiSocketAuthenticatorTest {
     @Test
     fun `Mg4MfiSocketAuthenticator caches full cert, reconnects on EOF, does not retry CPStatus, and rejects calls after close`() {
         val kp = generateP256KeyPair()
-        val fakeCert = ByteArray(608) { (it * 31 and 0xFF).toByte() }
+        val fakeCert = Mg4MfiSocketAuthenticatorTest.selfSignedEcCertDer(kp)
         val fakeSerial = "IPA_MOCK_SERIAL_31BYTES_0000001".toByteArray(Charsets.US_ASCII)
         val connectCount = AtomicInteger(0)
         val dropNextSign = AtomicInteger(1)

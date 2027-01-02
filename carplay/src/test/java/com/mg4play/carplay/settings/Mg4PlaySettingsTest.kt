@@ -219,4 +219,39 @@ class Mg4PlaySettingsTest {
         assertEquals(Mg4PlaySettings.NightMode.CAR, settings.nightMode)
         assertFalse(settings.rightHandDrive)
     }
+
+    @Test
+    fun `carPullDownOverCarPlay syncs mg4play_car_pulldown to Settings Global and resets cleanly`() {
+        val settings = Mg4PlaySettings(context)
+        settings.carPullDownOverCarPlay = true
+        assertEquals(
+            1,
+            android.provider.Settings.Global.getInt(
+                context.contentResolver,
+                Mg4PlaySettings.GLOBAL_CAR_PULL_DOWN,
+                -1,
+            ),
+        )
+
+        settings.carPullDownOverCarPlay = false
+        assertEquals(
+            0,
+            android.provider.Settings.Global.getInt(
+                context.contentResolver,
+                Mg4PlaySettings.GLOBAL_CAR_PULL_DOWN,
+                -1,
+            ),
+        )
+
+        settings.carPullDownOverCarPlay = true
+        settings.resetToDefaults()
+        assertEquals(
+            0,
+            android.provider.Settings.Global.getInt(
+                context.contentResolver,
+                Mg4PlaySettings.GLOBAL_CAR_PULL_DOWN,
+                -1,
+            ),
+        )
+    }
 }

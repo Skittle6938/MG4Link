@@ -30,54 +30,87 @@ class Iap2MfiAuthenticationClient(
             "timeoutMillis must be in 1..$MAX_TIMEOUT_MILLIS"
         }
         val deadlineNanos = deadlineAfter(timeoutMillis)
-        val certificate = authentication.readCertificate(maximumCertificateLength)
-        val certificateFrame = Iap2AuthenticationMessages.accessoryCertificate(certificate)
-        val certificatePayloadBytes = certificateFrame.payload.size
-        onProgress(
-            "mfi protocol=${authentication.protocolMajor()} " +
-                "certificate loaded bytes=${certificate.size} " +
-                "payload bytes=$certificatePayloadBytes",
-        )
+        val exchange = newExchange(onProgress).also { it.preloadCertificate() }
         while (true) {
             val remaining = remainingMillis(deadlineNanos)
             if (remaining == 0L) throw Iap2MfiAuthenticationException("Timed out waiting for iAP2 MFi authentication")
             val frame = session.recv(remaining)
                 ?: throw Iap2MfiAuthenticationException("Timed out waiting for iAP2 MFi authentication")
-            when (frame.messageId) {
-                REQUEST_CERTIFICATE -> {
-                    onProgress("iap2 mfi rx=0xaa00 request-certificate")
-                    send(session, certificateFrame, deadlineNanos)
-                    onProgress("iap2 mfi tx=0xaa01 certificate bytes=$certificatePayloadBytes")
-                }
-                REQUEST_CHALLENGE -> {
-                    val challenge = requireParameterZero(frame)
-                    if (challenge.size !in 1..MAXIMUM_CHALLENGE_BYTES) {
-                        throw Iap2MfiAuthenticationException("Invalid iAP2 MFi challenge length ${challenge.size}")
-                    }
-                    onProgress("iap2 mfi rx=0xaa02 challenge bytes=${challenge.size}")
-                    val signature = authentication.signChallenge(challenge)
-                    send(session, Iap2AuthenticationMessages.response(signature), deadlineNanos)
-                    onProgress("iap2 mfi tx=0xaa03 signature bytes=${signature.size}")
-                }
-                AUTHENTICATION_SUCCEEDED -> {
-                    onProgress("iap2 mfi rx=0xaa05 authentication-succeeded")
-                    return
-                }
-                AUTHENTICATION_FAILED -> throw Iap2MfiAuthenticationException("iPhone sent AuthenticationFailed")
-                else -> throw Iap2MfiAuthenticationException(
+            val handled = exchange.handleFrame(session, frame) { remainingMillis(deadlineNanos) }
+                ?: throw Iap2MfiAuthenticationException(
                     "Unexpected iAP2 MFi message 0x${frame.messageId.toString(16).padStart(4, '0')}",
                 )
-            }
+            if (handled) return
         }
     }
 
-    private fun send(
+    /** Creates a stateful per-session MFi exchange usable inside a unified iAP2 handshake loop. */
+    internal fun newExchange(onProgress: (String) -> Unit = {}): Exchange = Exchange(onProgress)
+
+    internal inner class Exchange(
+        private val onProgress: (String) -> Unit,
+    ) {
+        private var cachedCertificateFrame: Iap2Frame? = null
+
+        fun preloadCertificate(): Iap2Frame = certificateFrame()
+
+        /**
+         * Handles a single MFi authentication frame (`0xAA00`/`0xAA02`/`0xAA04`/`0xAA05`).
+         *
+         * Returns `true` when `0xAA05` succeeded, `false` when `0xAA00`/`0xAA02` was answered,
+         * or `null` when [frame] is not an MFi authentication message.
+         */
+        fun handleFrame(
+            session: Iap2Session,
+            frame: Iap2Frame,
+            remainingMillis: () -> Long,
+        ): Boolean? = when (frame.messageId) {
+            REQUEST_CERTIFICATE -> {
+                onProgress("iap2 mfi rx=0xaa00 request-certificate")
+                val certificateFrame = certificateFrame()
+                sendWithBudget(session, certificateFrame, remainingMillis)
+                onProgress("iap2 mfi tx=0xaa01 certificate bytes=${certificateFrame.payload.size}")
+                false
+            }
+            REQUEST_CHALLENGE -> {
+                val challenge = requireParameterZero(frame)
+                if (challenge.size !in 1..MAXIMUM_CHALLENGE_BYTES) {
+                    throw Iap2MfiAuthenticationException("Invalid iAP2 MFi challenge length ${challenge.size}")
+                }
+                onProgress("iap2 mfi rx=0xaa02 challenge bytes=${challenge.size}")
+                val signature = authentication.signChallenge(challenge)
+                sendWithBudget(session, Iap2AuthenticationMessages.response(signature), remainingMillis)
+                onProgress("iap2 mfi tx=0xaa03 signature bytes=${signature.size}")
+                false
+            }
+            AUTHENTICATION_SUCCEEDED -> {
+                onProgress("iap2 mfi rx=0xaa05 authentication-succeeded")
+                true
+            }
+            AUTHENTICATION_FAILED -> throw Iap2MfiAuthenticationException("iPhone sent AuthenticationFailed")
+            else -> null
+        }
+
+        private fun certificateFrame(): Iap2Frame = cachedCertificateFrame ?: run {
+            val certificate = authentication.readCertificate(maximumCertificateLength)
+            val frame = Iap2AuthenticationMessages.accessoryCertificate(certificate)
+            onProgress(
+                "mfi protocol=${authentication.protocolMajor()} " +
+                    "certificate loaded bytes=${certificate.size} " +
+                    "payload bytes=${frame.payload.size}",
+            )
+            cachedCertificateFrame = frame
+            frame
+        }
+    }
+
+    private fun sendWithBudget(
         session: Iap2Session,
         frame: Iap2Frame,
-        deadlineNanos: Long,
+        remainingMillis: () -> Long,
     ) {
-        val remaining = remainingMillis(deadlineNanos)
-        if (remaining == 0L) throw Iap2MfiAuthenticationException("Timed out sending iAP2 MFi authentication reply")
+        val remaining = remainingMillis()
+        if (remaining <= 0L) throw Iap2MfiAuthenticationException("Timed out sending iAP2 MFi authentication reply")
         session.send(frame, remaining)
     }
 

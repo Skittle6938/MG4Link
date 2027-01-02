@@ -251,5 +251,7 @@ class CarPlayGestureRecognizerTest {
         assertEquals("mg4dash_shortcuts_strip", CarPlayGestureRecognizer.Mg4DashBridgeContract.GLOBAL_SHORTCUTS_STRIP)
         assertEquals("app.mg4dash.SHORTCUTS_PULL", CarPlayGestureRecognizer.Mg4DashBridgeContract.ACTION_SHORTCUTS_PULL)
         assertEquals("app.mg4dash.LINK_IMMERSIVE", CarPlayGestureRecognizer.Mg4DashBridgeContract.ACTION_LINK_IMMERSIVE)
+        assertEquals("app.mg4dash.CARPLAY_IMMERSIVE", CarPlayGestureRecognizer.Mg4DashBridgeContract.ACTION_CARPLAY_IMMERSIVE)
+        assertEquals("mg4play_car_pulldown", CarPlayGestureRecognizer.Mg4DashBridgeContract.GLOBAL_CARPLAY_CAR_PULLDOWN)
     }
 }

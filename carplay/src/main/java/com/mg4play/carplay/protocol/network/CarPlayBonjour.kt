@@ -20,8 +20,10 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.NetworkInterface
 import java.net.Socket
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
@@ -81,6 +83,39 @@ object CarPlayBonjourProtocol {
         "pk" to identity.publicKeyHex,
     )
 
+    /**
+     * Converts a 48-bit (or up to 64-bit) colon-delimited hex device ID to Apple's unsigned 64-bit
+     * base-10 decimal (`%llu`) required by `CarPlayControlClient` for `AirPlay-Receiver-Device-ID`.
+     */
+    fun receiverDeviceIdDecimal(deviceId: String): String {
+        require('\r' !in deviceId && '\n' !in deviceId) {
+            "deviceId must not contain a line break"
+        }
+        val hex = deviceId.trim().replace(":", "")
+        require(hex.isNotEmpty() && hex.length <= 16 && hex.all(::isHexDigit)) {
+            "deviceId must contain a 1..16 digit hexadecimal value"
+        }
+        return hex.toULong(16).toString()
+    }
+
+    /**
+     * Builds the JmDNS local hostname. Including [ifaceName] prevents RFC 6762 hostname collisions
+     * when `ap0` and `usb0` run JmDNS simultaneously.
+     */
+    fun mdnsHostName(deviceId: String, ifaceName: String? = null): String {
+        val sanitizedDeviceId = deviceId.replace(":", "").filter { it.isLetterOrDigit() }
+        val sanitizedIface = ifaceName
+            ?.trim()
+            ?.lowercase(Locale.ROOT)
+            ?.replace(Regex("[^a-z0-9-]"), "")
+            ?.takeIf { it.isNotEmpty() }
+        return if (sanitizedIface != null) {
+            "carplay-$sanitizedDeviceId-$sanitizedIface"
+        } else {
+            "carplay-$sanitizedDeviceId"
+        }
+    }
+
     fun connectProbeRequest(
         host: String,
         port: Int,
@@ -97,11 +132,7 @@ object CarPlayBonjourProtocol {
         require('\r' !in unbracketedHost && '\n' !in unbracketedHost) {
             "host must not contain a line break"
         }
-        val receiverDeviceId = deviceId.replace(":", "")
-        require(receiverDeviceId.isNotEmpty()) { "deviceId must contain a hexadecimal value" }
-        require('\r' !in receiverDeviceId && '\n' !in receiverDeviceId) {
-            "deviceId must not contain a line break"
-        }
+        val receiverDeviceId = receiverDeviceIdDecimal(deviceId)
         val hostHeader = if (':' in unbracketedHost) {
             "[$unbracketedHost]:$port"
         } else {
@@ -114,6 +145,127 @@ object CarPlayBonjourProtocol {
             "Connection: close\r\n" +
             "\r\n"
     }
+
+    /**
+     * Filters `_carplay-ctrl._tcp` addresses against the bound local interface's address family,
+     * IPv4 subnet (when known), and IPv6 link-local scope so JmDNS wildcard `[::]:5353` multicast
+     * leakage across interfaces (`usb0` <-> `wlan0`/`ap0`) is discarded.
+     */
+    internal fun selectMatchingAddress(
+        candidates: Iterable<InetAddress>,
+        localAddress: InetAddress?,
+        localPrefixLength: Int? = null,
+        localIfaceName: String? = null,
+    ): InetAddress? {
+        val usable = candidates.filterNot {
+            it.isAnyLocalAddress || it.isLoopbackAddress || it.isMulticastAddress
+        }
+        if (localAddress == null) {
+            return usable.firstOrNull { it is Inet6Address && it.isLinkLocalAddress }
+                ?: usable.firstOrNull { it is Inet4Address }
+                ?: usable.firstOrNull { it is Inet6Address }
+                ?: usable.firstOrNull()
+        }
+        val normalizedLocalIface = localIfaceName?.trim()?.takeIf { it.isNotEmpty() }
+        return when (localAddress) {
+            is Inet4Address -> usable
+                .filterIsInstance<Inet4Address>()
+                .firstOrNull { candidate ->
+                    !candidate.address.contentEquals(localAddress.address) &&
+                        (localPrefixLength == null || localPrefixLength !in 1..32 ||
+                            sameIpv4Subnet(localAddress, candidate, localPrefixLength))
+                }
+
+            is Inet6Address -> {
+                val localScopeId = localAddress.scopeId
+                val effectiveIface = normalizedLocalIface ?: localAddress.scopedInterface?.name
+                val matched = usable
+                    .filterIsInstance<Inet6Address>()
+                    .firstOrNull { candidate ->
+                        if (candidate.address.contentEquals(localAddress.address)) return@firstOrNull false
+                        if (localAddress.isLinkLocalAddress && !candidate.isLinkLocalAddress) return@firstOrNull false
+                        val candidateIface = candidate.scopedInterface?.name
+                        if (candidateIface != null && effectiveIface != null && candidateIface != effectiveIface) {
+                            return@firstOrNull false
+                        }
+                        if (candidate.scopeId != 0 && localScopeId != 0 && candidate.scopeId != localScopeId) {
+                            return@firstOrNull false
+                        }
+                        true
+                    } ?: return null
+                applyScopeIfNeeded(matched, localAddress)
+            }
+
+            else -> null
+        }
+    }
+
+    internal fun sameIpv4Subnet(a: Inet4Address, b: Inet4Address, prefixLength: Int): Boolean {
+        if (prefixLength <= 0) return true
+        val mask = if (prefixLength >= 32) -1 else (-1 shl (32 - prefixLength))
+        return (ipv4ToInt(a.address) and mask) == (ipv4ToInt(b.address) and mask)
+    }
+
+    internal fun isHttpSuccessStatus(statusLine: String?): Boolean {
+        if (statusLine == null) return false
+        val code = HTTP_STATUS_REGEX.find(statusLine)?.groupValues?.get(1)?.toIntOrNull()
+        return code != null && code in 200..299
+    }
+
+    private fun applyScopeIfNeeded(candidate: Inet6Address, localAddress: Inet6Address): Inet6Address {
+        if (candidate.scopeId != 0 || candidate.scopedInterface != null) return candidate
+        val scopedIface = localAddress.scopedInterface
+        if (scopedIface != null) {
+            return runCatching { Inet6Address.getByAddress(null, candidate.address, scopedIface) }
+                .getOrDefault(candidate)
+        }
+        val scope = localAddress.scopeId
+        if (scope == 0) return candidate
+        return runCatching { Inet6Address.getByAddress(null, candidate.address, scope) }
+            .getOrDefault(candidate)
+    }
+
+    private fun ipv4ToInt(bytes: ByteArray): Int =
+        ((bytes[0].toInt() and 0xff) shl 24) or
+            ((bytes[1].toInt() and 0xff) shl 16) or
+            ((bytes[2].toInt() and 0xff) shl 8) or
+            (bytes[3].toInt() and 0xff)
+
+    private fun isHexDigit(c: Char): Boolean =
+        c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+
+    private val HTTP_STATUS_REGEX = Regex("^HTTP/\\d(?:\\.\\d)? (\\d{3})(?: |$)")
+}
+
+/** Tracks probed `(name, host, port)` endpoints with failure eviction and teardown reset. */
+internal class SeenBonjourServices {
+    data class Key(
+        val name: String,
+        val host: String,
+        val port: Int,
+    )
+
+    private val keys = ConcurrentHashMap.newKeySet<Key>()
+
+    fun tryClaim(name: String, host: String, port: Int): Key? {
+        val key = Key(name, host, port)
+        return if (keys.add(key)) key else null
+    }
+
+    fun release(key: Key) {
+        keys.remove(key)
+    }
+
+    fun removeByName(name: String) {
+        keys.removeIf { it.name == name }
+    }
+
+    fun clear() {
+        keys.clear()
+    }
+
+    fun contains(name: String, host: String, port: Int): Boolean =
+        keys.contains(Key(name, host, port))
 }
 
 /**
@@ -129,19 +281,29 @@ class CarPlayBonjour(
     private val advertisedHost: String? = null,
     private val useInterfaceMdns: Boolean = false,
     private val controlProbeDelayMillis: Long = DEFAULT_CONTROL_PROBE_DELAY_MS,
+    private val ifaceName: String? = null,
     private val onEvent: (CarPlayBonjourEvent) -> Unit = {},
 ) : Closeable {
+    private data class QueuedInterfaceService(
+        val key: SeenBonjourServices.Key,
+        val endpoint: CarPlayBonjourEndpoint,
+        val address: InetAddress,
+    )
+
     init {
         require(controlProbeDelayMillis >= 0L) { "controlProbeDelayMillis must be >= 0" }
     }
     private val nsdManager = (context.applicationContext ?: context)
         .getSystemService(Context.NSD_SERVICE) as NsdManager
-    private val services = LinkedBlockingQueue<NsdServiceInfo>()
-    private val interfaceServices = LinkedBlockingQueue<Pair<CarPlayBonjourEndpoint, InetAddress>>()
+    private val services = LinkedBlockingQueue<Pair<String, NsdServiceInfo>>()
+    private val interfaceServices = LinkedBlockingQueue<QueuedInterfaceService>()
     private val discoveryEvents = LinkedBlockingQueue<CarPlayBonjourEvent.Discovery>(32)
-    private val seenServices = ConcurrentHashMap.newKeySet<String>()
+    private val seenServices = SeenBonjourServices()
+    private val pendingNsdResolutions = ConcurrentHashMap.newKeySet<String>()
     private val lifecycleLock = Any()
     private val localAdvertisedAddress = advertisedHostAddress()
+    private val boundInterfaceName = resolveEffectiveInterfaceName(localAdvertisedAddress)
+    private val boundIpv4PrefixLength = resolveLocalIpv4PrefixLength(localAdvertisedAddress)
     private val multicastLock = runCatching {
         (context.applicationContext ?: context)
             .getSystemService(WifiManager::class.java)
@@ -162,6 +324,15 @@ class CarPlayBonjour(
     private var activeSocket: Socket? = null
     private var interfaceMdns: JmDNS? = null
 
+    /**
+     * Clears remembered `_carplay-ctrl._tcp` endpoints so subsequent resolutions (e.g. after
+     * session teardown or an explicit reconnect request) will re-probe even if the phone kept the
+     * same service name, IP, and port.
+     */
+    fun clearSeenServices() {
+        seenServices.clear()
+    }
+
     private val interfaceListener = object : ServiceListener {
         override fun serviceAdded(event: ServiceEvent) {
             if (!closed) {
@@ -171,16 +342,18 @@ class CarPlayBonjour(
         }
 
         override fun serviceRemoved(event: ServiceEvent) {
-            seenServices.remove(event.name)
+            seenServices.removeByName(event.name)
         }
 
         override fun serviceResolved(event: ServiceEvent) {
             if (closed) return
             val info = event.info
-            // Keep the HTTP probe in the same address family as its bound source.
-            val address = info.inetAddresses.firstOrNull {
-                (it is Inet4Address) == (localAdvertisedAddress is Inet4Address)
-            }?.let(::applyLocalScope)
+            val address = CarPlayBonjourProtocol.selectMatchingAddress(
+                candidates = info.inetAddresses.asIterable(),
+                localAddress = localAdvertisedAddress,
+                localPrefixLength = boundIpv4PrefixLength,
+                localIfaceName = boundInterfaceName,
+            )
             if (address == null || info.port !in 1..65535) {
                 discoveryEvents.offer(CarPlayBonjourEvent.Discovery(
                     if (address == null) CarPlayBonjourEvent.Discovery.Stage.NO_MATCHING_ADDRESS
@@ -189,12 +362,15 @@ class CarPlayBonjour(
                 ))
                 return
             }
-            if (!seenServices.add(event.name)) return
+            val host = address.hostAddress ?: return
+            val key = seenServices.tryClaim(event.name, host, info.port) ?: return
             val endpoint = CarPlayBonjourEndpoint(
-                event.name, address.hostAddress ?: return, info.port,
+                event.name, host, info.port,
                 info.getPropertyString("id"),
             )
-            interfaceServices.offer(endpoint to address)
+            if (!interfaceServices.offer(QueuedInterfaceService(key, endpoint, address))) {
+                seenServices.release(key)
+            }
         }
     }
 
@@ -229,15 +405,18 @@ class CarPlayBonjour(
             if (closed) return
             val name = serviceInfo.serviceName ?: return
             val type = serviceInfo.serviceType ?: CARPLAY_CONTROL_SERVICE_TYPE
-            val key = "$type|$name"
-            if (!seenServices.add(key)) return
-            services.offer(serviceInfo)
+            val nsdKey = "$type|$name"
+            if (!pendingNsdResolutions.add(nsdKey)) return
+            if (!services.offer(nsdKey to serviceInfo)) {
+                pendingNsdResolutions.remove(nsdKey)
+            }
         }
 
         override fun onServiceLost(serviceInfo: NsdServiceInfo) {
             val name = serviceInfo.serviceName ?: return
             val type = serviceInfo.serviceType ?: CARPLAY_CONTROL_SERVICE_TYPE
-            seenServices.remove("$type|$name")
+            pendingNsdResolutions.remove("$type|$name")
+            seenServices.removeByName(name)
         }
     }
 
@@ -253,7 +432,8 @@ class CarPlayBonjour(
                     val address = requireNotNull(localAdvertisedAddress) {
                         "Interface mDNS requires a local advertised address"
                     }
-                    val dns = JmDNS.create(address, "carplay-${config.deviceId.replace(":", "")}")
+                    val hostName = CarPlayBonjourProtocol.mdnsHostName(config.deviceId, boundInterfaceName)
+                    val dns = JmDNS.create(address, hostName)
                     interfaceMdns = dns
                     dns.addServiceListener("$CARPLAY_CONTROL_SERVICE_TYPE.local.", interfaceListener)
                     dns.registerService(ServiceInfo.create(
@@ -315,6 +495,8 @@ class CarPlayBonjour(
             services.clear()
             interfaceServices.clear()
             discoveryEvents.clear()
+            seenServices.clear()
+            pendingNsdResolutions.clear()
             dnsToClose = interfaceMdns
             interfaceMdns = null
             workerToJoin = worker
@@ -360,16 +542,52 @@ class CarPlayBonjour(
         return address
     }
 
+    private fun resolveEffectiveInterfaceName(address: InetAddress?): String? {
+        ifaceName?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        advertisedHost
+            ?.substringAfter('%', "")
+            ?.removeSuffix("]")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
+        (address as? Inet6Address)?.scopedInterface?.name?.takeIf { it.isNotBlank() }?.let { return it }
+        if (address != null) {
+            runCatching { NetworkInterface.getByInetAddress(address)?.name }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { return it }
+        }
+        return null
+    }
+
+    private fun resolveLocalIpv4PrefixLength(address: InetAddress?): Int? {
+        val v4 = address as? Inet4Address ?: return null
+        return runCatching {
+            val nif = NetworkInterface.getByInetAddress(v4)
+                ?: boundInterfaceName?.let { NetworkInterface.getByName(it) }
+                ?: return@runCatching null
+            nif.interfaceAddresses
+                .firstOrNull { it.address is Inet4Address && it.address.address.contentEquals(v4.address) }
+                ?.networkPrefixLength
+                ?.toInt()
+                ?.takeIf { it in 1..32 }
+        }.getOrNull()
+    }
+
     private fun runWorker() {
         while (!closed) {
             if (useInterfaceMdns) {
                 try {
                     while (true) emit(discoveryEvents.poll() ?: break)
-                    val (endpoint, address) = interfaceServices.poll(
+                    val queued = interfaceServices.poll(
                         WORKER_POLL_MILLIS, TimeUnit.MILLISECONDS,
                     ) ?: continue
-                    emit(CarPlayBonjourEvent.Resolved(endpoint))
-                    probe(endpoint, address)?.let(::emit)
+                    emit(CarPlayBonjourEvent.Resolved(queued.endpoint))
+                    val probed = probe(queued.endpoint, queued.address)
+                    if (probed == null || !isProbeSuccess(probed)) {
+                        seenServices.release(queued.key)
+                    }
+                    probed?.let(::emit)
                 } catch (_: InterruptedException) {
                     return
                 } catch (error: Exception) {
@@ -377,14 +595,14 @@ class CarPlayBonjour(
                 }
                 continue
             }
-            val service = try {
+            val queuedNsd = try {
                 services.poll(WORKER_POLL_MILLIS, TimeUnit.MILLISECONDS)
             } catch (_: InterruptedException) {
                 return
             } ?: continue
             if (closed) return
             try {
-                handleService(service)
+                handleService(queuedNsd.first, queuedNsd.second)
             } catch (_: InterruptedException) {
                 return
             } catch (error: Exception) {
@@ -393,13 +611,18 @@ class CarPlayBonjour(
         }
     }
 
-    private fun handleService(service: NsdServiceInfo) {
-        val resolved = resolveWithRetry(service) ?: return
+    private fun handleService(nsdKey: String, service: NsdServiceInfo) {
+        val resolved = try {
+            resolveWithRetry(service)
+        } finally {
+            pendingNsdResolutions.remove(nsdKey)
+        } ?: return
         val address = preferredAddress(resolved) ?: return
         val port = resolved.port
         if (port !in 1..65535) return
         val serviceName = resolved.serviceName ?: service.serviceName ?: return
         val host = address.hostAddress ?: return
+        val key = seenServices.tryClaim(serviceName, host, port) ?: return
         val bluetoothId = resolved.attributes
             ?.get("id")
             ?.let(::decodeTxtValue)
@@ -411,8 +634,15 @@ class CarPlayBonjour(
             bluetoothId = bluetoothId,
         )
         emit(CarPlayBonjourEvent.Resolved(endpoint))
-        probe(endpoint, address)?.let(::emit)
+        val probed = probe(endpoint, address)
+        if (probed == null || !isProbeSuccess(probed)) {
+            seenServices.release(key)
+        }
+        probed?.let(::emit)
     }
+
+    private fun isProbeSuccess(probed: CarPlayBonjourEvent.Probed): Boolean =
+        probed.error == null && CarPlayBonjourProtocol.isHttpSuccessStatus(probed.statusLine)
 
     @Suppress("DEPRECATION")
     private fun resolveWithRetry(service: NsdServiceInfo): NsdServiceInfo? {
@@ -474,21 +704,12 @@ class CarPlayBonjour(
         } else {
             listOfNotNull(serviceInfo.host)
         }
-        return addresses.firstOrNull { it is Inet6Address && it.isLinkLocalAddress }
-            ?.let(::applyLocalScope)
-            ?: addresses.firstOrNull { it is Inet4Address }
-            ?: addresses.firstOrNull { it is Inet6Address }
-            ?: addresses.firstOrNull()
-    }
-
-    private fun applyLocalScope(address: InetAddress): InetAddress {
-        val scope = (localAdvertisedAddress as? Inet6Address)?.scopeId ?: return address
-        if (address !is Inet6Address || address.scopeId != 0) return address
-        return try {
-            Inet6Address.getByAddress(null, address.address, scope)
-        } catch (_: Exception) {
-            address
-        }
+        return CarPlayBonjourProtocol.selectMatchingAddress(
+            candidates = addresses,
+            localAddress = localAdvertisedAddress,
+            localPrefixLength = boundIpv4PrefixLength,
+            localIfaceName = boundInterfaceName,
+        )
     }
 
     private fun probe(

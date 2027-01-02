@@ -339,6 +339,7 @@ class Mg4CarPlayVideoDecoder(
             try {
                 active.setOutputSurface(surface)
                 Log.i(TAG, "Video decoder switched output surface cleanly (stream=$streamType)")
+                requestKeyFrameIfDue()
                 return
             } catch (error: Exception) {
                 Log.w(TAG, "setOutputSurface failed, reconfiguring decoder: ${error.message}")

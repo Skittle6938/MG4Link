@@ -11,8 +11,11 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.IOException
+import java.io.OutputStream
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
 
@@ -128,5 +131,49 @@ class DevIpodOutDuplexStreamTest {
             failed = true
         }
         assertTrue("Opening a missing device node must throw IOException", failed)
+    }
+
+    @Test
+    fun send_chunksWritesLargerThan4096BytesToMatchKernelIapBuffer() {
+        val recordedChunkSizes = ArrayList<Int>()
+        val written = ByteArrayOutputStream()
+        val recordingOutput = object : OutputStream() {
+            override fun write(b: Int) {
+                recordedChunkSizes += 1
+                written.write(b)
+            }
+
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                recordedChunkSizes += len
+                written.write(b, off, len)
+            }
+        }
+        val stream = DevIpodOutDuplexStream(
+            input = ByteArrayInputStream(ByteArray(0)),
+            output = recordingOutput,
+            closeHandle = Closeable {},
+            deviceLabel = "/dev/ipodout0-chunk-test",
+        )
+        try {
+            val largePayload = ByteArray(10_000) { ((it * 31 + 7) and 0xff).toByte() }
+            stream.send(largePayload)
+
+            assertEquals(listOf(4_096, 4_096, 1_808), recordedChunkSizes)
+            assertArrayEquals(largePayload, written.toByteArray())
+
+            recordedChunkSizes.clear()
+            written.reset()
+            val exactChunk = ByteArray(4_096) { (it and 0xff).toByte() }
+            stream.send(exactChunk)
+            assertEquals(listOf(4_096), recordedChunkSizes)
+            assertArrayEquals(exactChunk, written.toByteArray())
+        } finally {
+            stream.close()
+        }
+
+        // Wired iAP2 link config caps maxLength at 4096 while wireless/tunnel remain at 65535.
+        assertEquals(4_096, Iap2LinkChannel.WIRED_LINK_CONFIG.maxLength)
+        assertEquals(Iap2LinkEngine.MAX_WIRE_FRAME_BYTES, Iap2LinkChannel.WIRELESS_LINK_CONFIG.maxLength)
+        assertEquals(Iap2LinkEngine.MAX_WIRE_FRAME_BYTES, Iap2LinkChannel.TUNNEL_LINK_CONFIG.maxLength)
     }
 }

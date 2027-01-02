@@ -74,7 +74,7 @@ class CarPlayService : Service() {
             }
         }
         controllerToStart?.start()
-        Mg4PlaySessionState.onUserDisconnectRequested = { handleStopSession() }
+        Mg4PlaySessionState.onUserDisconnectRequested = { silentYield -> handleStopSession(silentYield) }
     }
 
     override fun onBind(intent: Intent?): IBinder = carPlayBinder
@@ -146,8 +146,8 @@ class CarPlayService : Service() {
         runCatching { unregisterReceiver(CarPlayClusterYield.receiver) }
     }
 
-    private fun handleStopSession() {
-        controllerHooks?.onStopSession()
+    private fun handleStopSession(silentYield: Boolean = false) {
+        controllerHooks?.onStopSession(silentYield)
         mediaBridge?.sessionEnded()
         CarPlayRuiBridge.endSession()
         Mg4PlaySessionState.publish(this, ProjectionCoexistenceContract.PHASE_IDLE, wireless = false)
@@ -242,7 +242,7 @@ class CarPlayService : Service() {
             TX_DISPATCH_KEY -> {
                 val keyCode = data.readInt()
                 val action = data.readInt()
-                val result = controllerHooks?.onKeyEvent(keyCode, action) ?: 0
+                val result = controllerHooks?.onKeyEvent(keyCode, action) ?: -1
                 reply?.writeNoException()
                 reply?.writeInt(result)
                 return true

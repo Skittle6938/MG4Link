@@ -11,10 +11,13 @@ interface CarPlayControllerHooks {
     fun onSurfaceChanged(surface: Surface?) {}
     fun onSurfaceSizeChanged(width: Int, height: Int) {}
     fun onTouchEvent(event: MotionEvent): Int = 0
-    fun onKeyEvent(keyCode: Int, action: Int): Int = 0
+    fun onKeyEvent(keyCode: Int, action: Int): Int = -1
     fun onPauseCarPlay(pause: Boolean) {}
     fun onResumeCarPlay() {}
     fun onStopSession() {}
+    fun onStopSession(silentYield: Boolean) {
+        onStopSession()
+    }
     fun onScreenFocusChanged(focus: Int) {}
     fun onLaunchSiri(mode: Int): Int = -1
     fun onLaunchApp(appId: Int): Int = 0

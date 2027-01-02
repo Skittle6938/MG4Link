@@ -126,12 +126,21 @@ class Mg4CarPlayAudioSink(
 
     private val stateLock = Any()
     private val focusLock = Any()
+    private val duckLock = Any()
     private val renderers = ConcurrentHashMap<AudioStreamId, Mg4AudioRenderer>()
     private val activeMediaIds = LinkedHashSet<AudioStreamId>()
     private val activeCallIds = LinkedHashSet<AudioStreamId>()
     private val activeSiriIds = LinkedHashSet<AudioStreamId>()
     @Volatile private var closed = false
     private var publishedMediaActive = false
+    private var focusDucked = false
+    private var airPlayDucked = false
+
+    internal val isMediaDucked: Boolean
+        get() = synchronized(duckLock) { focusDucked || airPlayDucked }
+
+    internal val currentMediaVolume: Float
+        get() = if (isMediaDucked) DUCKED_VOLUME else FULL_VOLUME
 
     private val micUplinks = ConcurrentHashMap<AudioStreamId, MicrophoneUplink>()
     private val micRouteLock = Any()
@@ -185,12 +194,58 @@ class Mg4CarPlayAudioSink(
         if (micUplinks.isEmpty()) deactivateMicrophoneRoute()
     }
 
+    /**
+     * Handles SAIC / Android `AudioManager` focus transitions for the CarPlay MEDIA bus
+     * (`AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK` ducks active MEDIA tracks; `AUDIOFOCUS_GAIN` restores).
+     */
+    fun onAudioFocusChange(focusChange: Int) {
+        if (closed) return
+        val nextFocusDucked = when (focusChange) {
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> true
+            AudioManager.AUDIOFOCUS_GAIN,
+            AudioManager.AUDIOFOCUS_LOSS,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            -> false
+            else -> return
+        }
+        val volume = synchronized(duckLock) {
+            if (focusDucked == nextFocusDucked) return
+            focusDucked = nextFocusDucked
+            if (focusDucked || airPlayDucked) DUCKED_VOLUME else FULL_VOLUME
+        }
+        applyMediaVolume(volume)
+        onDiagnostic("Audio: focus change=$focusChange mediaVolume=$volume")
+    }
+
+    /** Handles iOS AirPlay `POST /command` `duckAudio` / `unduckAudio` for the CarPlay MEDIA bus. */
+    fun setAirPlayDucked(ducked: Boolean, durationSecs: Double = 0.0) {
+        if (closed) return
+        val volume = synchronized(duckLock) {
+            if (airPlayDucked == ducked) return
+            airPlayDucked = ducked
+            if (focusDucked || airPlayDucked) DUCKED_VOLUME else FULL_VOLUME
+        }
+        applyMediaVolume(volume)
+        onDiagnostic("Audio: AirPlay duck=$ducked durationSecs=$durationSecs mediaVolume=$volume")
+    }
+
+    private fun applyMediaVolume(volume: Float) {
+        renderers.values
+            .filter { it.spec.bus == Mg4CarPlayAudioBus.MEDIA }
+            .forEach { it.setVolume(volume) }
+    }
+
     override fun close() {
         val allRenderers = synchronized(this) {
             closed = true
             renderers.values.toList().also { renderers.clear() }
         }
         allRenderers.forEach(Mg4AudioRenderer::close)
+
+        synchronized(duckLock) {
+            focusDucked = false
+            airPlayDucked = false
+        }
 
         val (hadCall, hadSiri) = synchronized(stateLock) {
             val c = activeCallIds.isNotEmpty()
@@ -229,6 +284,7 @@ class Mg4CarPlayAudioSink(
             audioManager = carPlayAudioManager,
             format = format,
             spec = spec,
+            initialVolume = if (spec.bus == Mg4CarPlayAudioBus.MEDIA) currentMediaVolume else FULL_VOLUME,
             onPlaybackStarted = { startedRenderer ->
                 if (spec.bus == Mg4CarPlayAudioBus.MEDIA) {
                     updateBusMembership(id, spec.bus, active = true, expectedRenderer = startedRenderer)
@@ -296,11 +352,12 @@ class Mg4CarPlayAudioSink(
             publishedMediaActive = wantActive
             if (wantActive) {
                 // Claim MG4 native CarPlay DSP source (50) only while entertainment audio plays.
-                val switched = runCatching { SaicMediaPlayer.switchToCarPlay() }.getOrDefault(false)
-                if (!switched) {
-                    runCatching { SaicCarAudioSource.claimCarPlay(appContext) }
-                }
+                // Always also call claimCarPlay() after switchToCarPlay() so AudioFocus (source 50),
+                // focus-loss/duck callbacks, and releaseCarPlay() work across all SWI variants.
+                runCatching { SaicMediaPlayer.switchToCarPlay() }
+                runCatching { SaicCarAudioSource.claimCarPlay(appContext) }
             } else {
+                synchronized(duckLock) { focusDucked = false }
                 runCatching { SaicCarAudioSource.releaseCarPlay(appContext) }
             }
             onMediaActiveChanged(wantActive)
@@ -342,6 +399,12 @@ class Mg4CarPlayAudioSink(
 
     companion object {
         private const val TAG = "MG4PlayAudio"
+        internal const val FULL_VOLUME = 1.0f
+        internal const val DUCKED_VOLUME = 0.25f
+        internal const val MIN_OPUS_BYTES = 1
+
+        /** RFC 6716 permits 1–3 byte Opus DTX / comfort-noise frames; only empty payloads are skipped. */
+        internal fun isValidOpusPayload(payload: ByteArray): Boolean = payload.size >= MIN_OPUS_BYTES
     }
 }
 
@@ -350,6 +413,7 @@ private class Mg4AudioRenderer(
     private val audioManager: AudioManager?,
     val format: AudioFormat,
     val spec: Mg4CarPlayAudioRouteSpec,
+    initialVolume: Float = Mg4CarPlayAudioSink.FULL_VOLUME,
     private val onPlaybackStarted: (Mg4AudioRenderer) -> Unit = {},
     private val onDiagnostic: (String) -> Unit,
 ) : Closeable {
@@ -357,6 +421,9 @@ private class Mg4AudioRenderer(
     private data class Packet(val rtp: ByteArray, val sample: Int)
 
     private val queue = LinkedBlockingQueue<Packet>(MAX_QUEUED_PACKETS)
+    // Android SoftOpus always outputs 48 kHz PCM regardless of negotiated RTP clock (16k/24k/48k).
+    private val outputSampleRate =
+        if (format.codec == AudioCodecKind.OPUS) OPUS_OUTPUT_SAMPLE_RATE else format.sampleRate
     private val frameBytes = if (format.channels >= 2) 4 else 2
     private val bufferInfo = MediaCodec.BufferInfo()
     private val trackLock = Any()
@@ -364,6 +431,7 @@ private class Mg4AudioRenderer(
     @Volatile private var running = true
     @Volatile private var started = false
     @Volatile private var track: AudioTrack? = null
+    @Volatile private var targetVolume: Float = initialVolume.coerceIn(0f, Mg4CarPlayAudioSink.FULL_VOLUME)
     private var codec: MediaCodec? = null
     private var focusRequest: AudioFocusRequest? = null
     private var pcmScratch = ByteArray(64 * 1024)
@@ -390,6 +458,14 @@ private class Mg4AudioRenderer(
             // Drop oldest packet so wireless bursts stay bounded without stalling RTP thread.
             queue.poll()
             queue.offer(Packet(rtp, sample))
+        }
+    }
+
+    fun setVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, Mg4CarPlayAudioSink.FULL_VOLUME)
+        targetVolume = clamped
+        synchronized(trackLock) {
+            track?.let { runCatching { it.setVolume(clamped) } }
         }
     }
 
@@ -448,7 +524,7 @@ private class Mg4AudioRenderer(
     private fun configureDecoder(mime: String) {
         val mediaFormat = MediaFormat().apply {
             setString(MediaFormat.KEY_MIME, mime)
-            setInteger(MediaFormat.KEY_SAMPLE_RATE, format.sampleRate)
+            setInteger(MediaFormat.KEY_SAMPLE_RATE, outputSampleRate)
             setInteger(MediaFormat.KEY_CHANNEL_COUNT, format.channels)
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 64 * 1024)
             if (mime == MediaFormat.MIMETYPE_AUDIO_AAC) {
@@ -478,21 +554,21 @@ private class Mg4AudioRenderer(
         } else {
             AndroidAudioFormat.CHANNEL_OUT_MONO
         }
-        val minBuffer = AudioTrack.getMinBufferSize(format.sampleRate, channelMask, encoding)
+        val minBuffer = AudioTrack.getMinBufferSize(outputSampleRate, channelMask, encoding)
         if (minBuffer <= 0) {
-            Log.e(TAG, "Invalid AudioTrack minBuffer=$minBuffer rate=${format.sampleRate}")
+            Log.e(TAG, "Invalid AudioTrack minBuffer=$minBuffer rate=$outputSampleRate")
             return
         }
 
         val isMedia = spec.bus == Mg4CarPlayAudioBus.MEDIA
         val plan = MediaAudioBuffer.plan(
             isMedia = isMedia,
-            sampleRate = format.sampleRate,
+            sampleRate = outputSampleRate,
             channels = format.channels,
             minBufferBytes = minBuffer,
             mediaMillis = MediaAudioBuffer.DEFAULT_MILLIS,
         )
-        val bytesPerSec = format.sampleRate.toLong() * frameBytes
+        val bytesPerSec = outputSampleRate.toLong() * frameBytes
         val busFloorBytes = ((bytesPerSec * spec.minBufferMs) / 1000L).toInt()
         val bufferBytes = maxOf(plan.trackBufferBytes, busFloorBytes)
 
@@ -501,7 +577,7 @@ private class Mg4AudioRenderer(
             .setAudioAttributes(attributes)
             .setAudioFormat(
                 AndroidAudioFormat.Builder()
-                    .setSampleRate(format.sampleRate)
+                    .setSampleRate(outputSampleRate)
                     .setChannelMask(channelMask)
                     .setEncoding(encoding)
                     .build(),
@@ -519,6 +595,10 @@ private class Mg4AudioRenderer(
                 runCatching { built.release() }
                 return
             }
+            val initialVol = targetVolume
+            if (initialVol != Mg4CarPlayAudioSink.FULL_VOLUME) {
+                runCatching { built.setVolume(initialVol) }
+            }
             track = built
         }
         startThresholdBytes = if (isMedia) {
@@ -529,7 +609,8 @@ private class Mg4AudioRenderer(
         }
         onDiagnostic(
             "Audio ready bus=${spec.bus} saicSrc=${spec.saicSourceType} codec=${format.codec} " +
-                "rate=${format.sampleRate} ch=${format.channels} bufMs=${actualCapacityBytes * 1000L / bytesPerSec}",
+                "rtpRate=${format.sampleRate} outRate=$outputSampleRate ch=${format.channels} " +
+                "bufMs=${actualCapacityBytes * 1000L / bytesPerSec}",
         )
     }
 
@@ -541,12 +622,11 @@ private class Mg4AudioRenderer(
             .setAudioAttributes(attributes)
             .setWillPauseWhenDucked(false)
             .setOnAudioFocusChangeListener { change ->
-                val activeTrack = track ?: return@setOnAudioFocusChangeListener
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK ->
-                        runCatching { activeTrack.setVolume(DUCKED_VOLUME) }
+                        setVolume(Mg4CarPlayAudioSink.DUCKED_VOLUME)
                     AudioManager.AUDIOFOCUS_GAIN ->
-                        runCatching { activeTrack.setVolume(FULL_VOLUME) }
+                        setVolume(Mg4CarPlayAudioSink.FULL_VOLUME)
                 }
             }
             .build()
@@ -576,7 +656,7 @@ private class Mg4AudioRenderer(
             }
             AudioCodecKind.OPUS -> {
                 val accessUnit = rtp.copyOfRange(RTP_HEADER_LEN, rtp.size)
-                if (accessUnit.size >= MIN_OPUS_BYTES) {
+                if (Mg4CarPlayAudioSink.isValidOpusPayload(accessUnit)) {
                     feedDecoder(accessUnit, timestampUs)
                 }
             }
@@ -669,7 +749,7 @@ private class Mg4AudioRenderer(
 
     private fun applyFadeIn(data: ByteArray, offset: Int, length: Int) {
         val samples = (length - (length % 2)) / 2
-        val fadeSamples = minOf(samples, maxOf(1, format.sampleRate / 100))
+        val fadeSamples = minOf(samples, maxOf(1, outputSampleRate / 100))
         for (i in 0 until fadeSamples) {
             val pos = offset + i * 2
             val sample = (data[pos].toInt() and 0xff) or (data[pos + 1].toInt() shl 8)
@@ -700,10 +780,10 @@ private class Mg4AudioRenderer(
         head[9] = format.channels.toByte()
         head[10] = 0x38
         head[11] = 0x01
-        head[12] = format.sampleRate.toByte()
-        head[13] = (format.sampleRate ushr 8).toByte()
-        head[14] = (format.sampleRate ushr 16).toByte()
-        head[15] = (format.sampleRate ushr 24).toByte()
+        head[12] = outputSampleRate.toByte()
+        head[13] = (outputSampleRate ushr 8).toByte()
+        head[14] = (outputSampleRate ushr 16).toByte()
+        head[15] = (outputSampleRate ushr 24).toByte()
         return head
     }
 
@@ -739,7 +819,7 @@ private class Mg4AudioRenderer(
         private const val CLOSE_JOIN_MS = 500L
         private const val RTP_HEADER_LEN = 12
         private const val AAC_LC_OBJECT_TYPE = 2
-        private const val MIN_OPUS_BYTES = 4
+        private const val OPUS_OUTPUT_SAMPLE_RATE = 48_000
         private const val OPUS_CODEC_DELAY_NS = 6_500_000L
         private const val OPUS_SEEK_PREROLL_NS = 80_000_000L
         private const val INPUT_TIMEOUT_US = 10_000L
@@ -747,7 +827,5 @@ private class Mg4AudioRenderer(
         private const val TAIL_FLUSH_WAIT_NS = 500_000_000L
         private const val MAX_QUEUED_PACKETS = 192
         private const val PREBUFFER_CHUNK_BYTES = 2 * 1024
-        private const val FULL_VOLUME = 1.0f
-        private const val DUCKED_VOLUME = 0.25f
     }
 }

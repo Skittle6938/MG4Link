@@ -14,9 +14,11 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
+import com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
 import com.evsuite.hardware.saic.SaicCarAudioSource
 import com.evsuite.hardware.saic.SaicMediaPlayer
 import com.evsuite.hardware.saic.SaicRadio
+import com.mg4play.carplay.Mg4PlaySessionState
 
 /**
  * Displays the current CarPlay Now Playing track inside a `260×260` card on the MG4 instrument
@@ -238,6 +240,7 @@ class CarPlayClusterMediaOverlay(
         main.removeCallbacks(tick)
         if (closed) return
         val wanted = enabled() &&
+            Mg4PlaySessionState.phase != ProjectionCoexistenceContract.PHASE_IDLE &&
             song.isNotEmpty() &&
             !otherSourceActive &&
             CarPlayClusterPollHub.findClusterDisplay(context) != null
@@ -335,6 +338,9 @@ class CarPlayClusterMediaOverlay(
         val now = SystemClock.elapsedRealtime()
         if (!force && now - lastSourceCheckAtMs < OTHER_SOURCE_CHECK_MS) return null
         lastSourceCheckAtMs = now
+        if (Mg4PlaySessionState.phase == ProjectionCoexistenceContract.PHASE_IDLE) {
+            return "session idle"
+        }
         ensureSaicServicesConnected()
 
         val radioPlaying = runCatching { SaicRadio.isPlaying() }.getOrNull()
@@ -357,7 +363,9 @@ class CarPlayClusterMediaOverlay(
             SaicCarAudioSource.audioManagerFor(context, SaicCarAudioSource.PKG_ALLGO_CARPLAY)
         }.getOrNull() ?: return null
         return runCatching {
-            SaicCarAudioSource.readCurrentSourceType(am) ?: SaicCarAudioSource.readLastSource(am)
+            val current = SaicCarAudioSource.readCurrentSourceType(am)
+            val last = if (current == null) SaicCarAudioSource.readLastSource(am) else null
+            resolveCarSource(current, last, Mg4PlaySessionState.phase)
         }.getOrNull()
     }
 
@@ -448,10 +456,30 @@ class CarPlayClusterMediaOverlay(
         null
     }
 
-    private companion object {
-        const val TAG = "MG4PlayClusterMedia"
-        const val TICK_MS = 250L
-        const val PAUSED_TICK_MS = 500L
-        const val OTHER_SOURCE_CHECK_MS = 1_000L
+    internal companion object {
+        private const val TAG = "MG4PlayClusterMedia"
+        private const val TICK_MS = 250L
+        private const val PAUSED_TICK_MS = 500L
+        private const val OTHER_SOURCE_CHECK_MS = 1_000L
+
+        /**
+         * Resolves the effective car audio source from live `currentSource` and sticky `lastSource`.
+         * Never lets a stale `lastSource == 50` (CarPlay from a previous drive) keep the cluster
+         * media overlay alive while [phase] is [ProjectionCoexistenceContract.PHASE_IDLE].
+         */
+        internal fun resolveCarSource(
+            currentSource: Int?,
+            lastSource: Int?,
+            phase: String = Mg4PlaySessionState.phase,
+        ): Int? {
+            if (currentSource != null) return currentSource
+            if (
+                lastSource == SaicCarAudioSource.SRC_CARPLAY &&
+                phase == ProjectionCoexistenceContract.PHASE_IDLE
+            ) {
+                return null
+            }
+            return lastSource
+        }
     }
 }

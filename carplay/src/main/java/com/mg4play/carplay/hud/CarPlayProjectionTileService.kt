@@ -355,9 +355,23 @@ class CarPlayProjectionTileService : Service() {
                             prevRouted === targetSurface &&
                             activeRouter.isAttached(CarPlayClusterStreamRouter.OutputOwner.TILE, targetSurface)
                         ) {
-                            activeRouter.hasFrame
+                            showing && activeRouter.hasFrame
                         } else {
-                            activeRouter.attachOutput(CarPlayClusterStreamRouter.OutputOwner.TILE, targetSurface)
+                            val ok = activeRouter.attachOutput(CarPlayClusterStreamRouter.OutputOwner.TILE, targetSurface)
+                            if (!activeRouter.isAttached(CarPlayClusterStreamRouter.OutputOwner.TILE, targetSurface)) {
+                                synchronized(stateLock) {
+                                    if (routedSurface === targetSurface) {
+                                        routedSurface = null
+                                        source = CarPlayProjectionTilePolicy.Source.NONE
+                                    }
+                                }
+                                if (wasShowing) {
+                                    notify(on = false, width = 0, height = 0)
+                                }
+                                false
+                            } else {
+                                ok
+                            }
                         }
                     } else {
                         false
@@ -431,9 +445,10 @@ class CarPlayProjectionTileService : Service() {
             Log.i(TAG, "Tile surface attached (uid=$uid, size=${width}x$height)")
 
             val drawn = routeTileLocked(notifyReason = false)
+            val attached = router?.isAttached(CarPlayClusterStreamRouter.OutputOwner.TILE, surface) == true
             synchronized(stateLock) {
                 if (
-                    (showing || (drawn && streamActive)) &&
+                    (showing || (drawn && streamActive && attached)) &&
                     this.surface === surface &&
                     client === newClient
                 ) {
@@ -442,7 +457,7 @@ class CarPlayProjectionTileService : Service() {
                     sentReason = REASON_NONE
                     true to REASON_NONE
                 } else {
-                    if (source == CarPlayProjectionTilePolicy.Source.MAP && !streamActive) {
+                    if (source == CarPlayProjectionTilePolicy.Source.MAP && (!streamActive || !attached)) {
                         source = CarPlayProjectionTilePolicy.Source.NONE
                         routedSurface = null
                     }

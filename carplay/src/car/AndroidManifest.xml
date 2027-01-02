@@ -4,6 +4,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:sharedUserId="android.uid.system">
 
+    <!-- Platform-signed peers (MG4Link, MG4Dash) observe MG4Play session state. -->
+    <permission
+        android:name="com.allgo.carplay.service.permission.SESSION_STATE"
+        android:protectionLevel="signature" />
+
+    <!-- Platform-signed peers (MG4Link, MG4Dash) ask MG4Play to disconnect when switching phones. -->
+    <permission
+        android:name="com.allgo.carplay.service.permission.USER_DISCONNECT"
+        android:protectionLevel="signature" />
+
     <!-- Claim Apple USB devices and coordinate role-switch on the head-unit USB bus. -->
     <uses-permission
         android:name="android.permission.MANAGE_USB"

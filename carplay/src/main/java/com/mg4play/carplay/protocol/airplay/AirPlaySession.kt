@@ -35,6 +35,7 @@ interface AirPlaySessionListener {
     fun onTransportError(message: String) {}
     fun onDeviceInfo(session: AirPlaySession, info: AirPlayDeviceInfo) {}
     fun onHostUiRequested(session: AirPlaySession) {}
+    fun onDisableBluetoothRequested(session: AirPlaySession, deviceId: String) {}
     fun onCommand(session: AirPlaySession, type: String, params: Map<String, Any?>) {}
     /** Video in car: a playback message on a remote control session (X-Apple-StreamID). */
     fun onRemoteControlMessage(session: AirPlaySession, streamId: Long, message: Map<String, Any?>) {}
@@ -43,6 +44,14 @@ interface AirPlaySessionListener {
     fun onDebugLog(message: String) {}
 }
 
+/** One stream entry inside an RTSP TEARDOWN request. */
+data class TeardownStream(
+    val type: Int,
+    val streamId: Long? = null,
+    val streamConnectionId: String? = null,
+    val audioType: String? = null,
+)
+
 /** Stream transport seam; media decode/render is supplied by a later layer. */
 interface AirPlayMediaHandler {
     fun onScreen(session: AirPlaySession, type: Int, stream: Map<String, Any?>): Int? = null
@@ -50,6 +59,12 @@ interface AirPlayMediaHandler {
     fun onDataStream(session: AirPlaySession, stream: Map<String, Any?>): Map<String, Any?>? = null
     fun onFeedback(session: AirPlaySession): Map<String, Any?>? = null
     fun onTeardown(session: AirPlaySession, type: Int) {}
+    fun onTeardown(session: AirPlaySession, stream: TeardownStream) {
+        onTeardown(session, stream.type)
+    }
+    fun hasActiveStream(session: AirPlaySession, type: Int): Boolean = false
+    fun onDuckAudio(session: AirPlaySession, durationSecs: Double = 0.0) {}
+    fun onUnduckAudio(session: AirPlaySession, durationSecs: Double = 0.0) {}
     fun onSessionClosed(session: AirPlaySession) {}
     fun setIapTunnelHandler(handler: ((BlockingDuplexByteStream) -> Boolean)?) {}
     fun onSetupResponseSent(session: AirPlaySession) {}
@@ -69,6 +84,7 @@ class AirPlaySession(
     private val mfi: MfiAuthenticator?,
     private val listener: AirPlaySessionListener,
     private val media: AirPlayMediaHandler,
+    private val onDisableBluetooth: (deviceId: String) -> Unit = {},
 ) : Closeable {
     internal val pairSetup = PairSetup(identity, pairings)
     internal val pairVerify = PairVerify(identity, pairings)
@@ -96,11 +112,16 @@ class AirPlaySession(
     private var keepAliveThread: Thread? = null
     private val eventWriteLock = Any()
     private val eventThreads = CopyOnWriteArrayList<Thread>()
-    private val pendingTouch = java.util.concurrent.atomic.AtomicReference<List<AirPlayContact>?>(null)
-    private val touchFlushScheduled = AtomicBoolean(false)
+    private val touchStateLock = Any()
+    private var lastDownContactIds: Set<Int> = emptySet()
+    private var activeMoveSlot: java.util.concurrent.atomic.AtomicReference<List<AirPlayContact>?>? = null
     private val asyncEventExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
         Thread(task, "airplay-event-tx").apply { isDaemon = true }
     }
+
+    internal val eventLocalAddress: InetAddress? get() = eventServer?.inetAddress
+    internal val keepAliveLocalAddress: InetAddress? get() = keepAliveSocket?.localAddress
+    internal val ntpLocalAddress: InetAddress? get() = ntp.localAddress
 
     val host: String = socket.inetAddress?.hostAddress ?: ""
     val localAddress: InetAddress? = socket.localAddress
@@ -218,24 +239,40 @@ class AirPlaySession(
         val scaled = contacts.map {
             it.copy(x = it.x * config.main.widthPixels, y = it.y * config.main.heightPixels)
         }
-        val isTerminalTouch = scaled.any { !it.down }
-        if (isTerminalTouch) {
-            // Never coalesce lift/cancel events behind an older move.
-            pendingTouch.set(null)
-            return enqueueTouchWrite(scaled)
-        }
-        pendingTouch.set(scaled)
-        if (!touchFlushScheduled.compareAndSet(false, true)) return true
-        return try {
-            asyncEventExecutor.execute {
-                touchFlushScheduled.set(false)
-                val latest = pendingTouch.getAndSet(null) ?: return@execute
-                if (!closed.get()) writeTouchReport(latest)
+        val currentDownIds = scaled.filter { it.down }.mapTo(HashSet()) { it.id }
+        val isPureMove: Boolean
+        synchronized(touchStateLock) {
+            isPureMove = scaled.isNotEmpty() &&
+                scaled.all { it.down } &&
+                currentDownIds == lastDownContactIds
+            if (isPureMove) {
+                val existingSlot = activeMoveSlot
+                if (existingSlot != null) {
+                    existingSlot.set(scaled)
+                    return true
+                }
+                val newSlot = java.util.concurrent.atomic.AtomicReference<List<AirPlayContact>?>(scaled)
+                activeMoveSlot = newSlot
+                return try {
+                    asyncEventExecutor.execute {
+                        val latest = synchronized(touchStateLock) {
+                            if (activeMoveSlot === newSlot) activeMoveSlot = null
+                            newSlot.getAndSet(null)
+                        } ?: return@execute
+                        if (!closed.get()) writeTouchReport(latest)
+                    }
+                    true
+                } catch (_: Exception) {
+                    if (activeMoveSlot === newSlot) activeMoveSlot = null
+                    false
+                }
             }
-            true
-        } catch (_: Exception) {
-            touchFlushScheduled.set(false)
-            false
+            // State transition (ACTION_DOWN / ACTION_POINTER_DOWN / ACTION_UP / ACTION_POINTER_UP /
+            // ACTION_CANCEL): seal any active move slot without discarding its queued payload, then
+            // enqueue this transition in strict FIFO order so rapid taps never drop ACTION_DOWN.
+            lastDownContactIds = currentDownIds
+            activeMoveSlot = null
+            return enqueueTouchWrite(scaled)
         }
     }
 
@@ -479,7 +516,24 @@ class AirPlaySession(
                 body = pairVerify.handle(request.body),
             )
             path.endsWith("/auth-setup") -> {
-                val body = mfi?.let { MfiSapAuthSetup.handle(request.body, it) }
+                val authenticator = mfi
+                if (authenticator == null) {
+                    Log.w(TAG, "airplay /auth-setup rejected: MFi authenticator unavailable")
+                    return RtspMessage.Response(status = 400)
+                }
+                val body = try {
+                    MfiSapAuthSetup.handle(request.body, authenticator)
+                } catch (error: java.io.IOException) {
+                    Log.e(
+                        TAG,
+                        "airplay /auth-setup MFi I/O failed: ${error.message ?: error.javaClass.simpleName}",
+                        error,
+                    )
+                    debugLog(
+                        "airplay /auth-setup MFi I/O failed: ${error.message ?: error.javaClass.simpleName}",
+                    )
+                    return RtspMessage.Response(status = 500)
+                }
                 if (body == null) RtspMessage.Response(status = 400)
                 else RtspMessage.Response(headers = mapOf("Content-Type" to OCTET_CONTENT_TYPE), body = body)
             }
@@ -658,10 +712,33 @@ class AirPlaySession(
                 ?.let { listener.onRemoteControlMessage(this, streamId, it) }
             return RtspMessage.Response(status = 200)
         }
-        if (type == "requestUI" && string(params["url"]) == VideoInCar.UI_URL) {
-            listener.onVideoPlaybackUiRequested(this)
-        } else if (type == "requestUI") {
-            listener.onHostUiRequested(this)
+        when (type) {
+            "requestUI" -> {
+                if (string(params["url"]) == VideoInCar.UI_URL) {
+                    listener.onVideoPlaybackUiRequested(this)
+                } else {
+                    listener.onHostUiRequested(this)
+                }
+            }
+            "disableBluetooth" -> {
+                val btDeviceId = string(params["deviceID"]).ifEmpty { deviceBtMac }
+                runCatching {
+                    onDisableBluetooth(btDeviceId)
+                    listener.onDisableBluetoothRequested(this, btDeviceId)
+                }.onFailure { err ->
+                    Log.w(TAG, "airplay disableBluetooth callback failed: ${err.message}")
+                }
+            }
+            "duckAudio" -> {
+                val durationSecs = (params["durationSecs"] as? Number)?.toDouble() ?: 0.0
+                runCatching { media.onDuckAudio(this, durationSecs) }
+                    .onFailure { err -> Log.w(TAG, "airplay duckAudio handler failed: ${err.message}") }
+            }
+            "unduckAudio" -> {
+                val durationSecs = (params["durationSecs"] as? Number)?.toDouble() ?: 0.0
+                runCatching { media.onUnduckAudio(this, durationSecs) }
+                    .onFailure { err -> Log.w(TAG, "airplay unduckAudio handler failed: ${err.message}") }
+            }
         }
         listener.onCommand(this, type, params)
         return RtspMessage.Response(status = 200)
@@ -673,26 +750,36 @@ class AirPlaySession(
         } catch (_: Exception) {
             null
         }
-        val types = teardownStreamTypes(decodedBody)
+        val streamsToTearDown = teardownStreams(decodedBody)
 
         debugLog(
-            "airplay TEARDOWN types=${types ?: "all"} activeBefore=$activeStreams " +
+            "airplay TEARDOWN streams=${streamsToTearDown ?: "all"} activeBefore=$activeStreams " +
                 "body=${request.body.size} bytes payload=$decodedBody",
         )
         trace("airplay TEARDOWN raw${request.body.size}Hex=${request.body.toHex()}")
 
-        if (types == null) {
-            activeStreams.toList().forEach { media.onTeardown(this, it) }
+        if (streamsToTearDown == null) {
+            val allTypes = activeStreams.toList()
             activeStreams.clear()
+            allTypes.forEach { media.onTeardown(this, it) }
         } else {
-            types.forEach { type -> if (activeStreams.remove(type)) media.onTeardown(this, type) }
+            // Do not gate on Set<Int>.remove(type): concurrent type=100 audio streams (media,
+            // alert, speechRecognition) share the same type and tear down independently.
+            streamsToTearDown.forEach { entry ->
+                media.onTeardown(this, entry)
+                if (!media.hasActiveStream(this, entry.type)) {
+                    activeStreams.remove(entry.type)
+                }
+            }
         }
         if (STREAM_TYPE_ALT_SCREEN !in activeStreams) clusterStream = 0
         return RtspMessage.Response(status = 200)
     }
 
+    private fun bindAddress(): InetAddress = localAddress ?: InetAddress.getByName("::")
+
     private fun openTiming(peerPort: Int): Int {
-        val port = ntp.listen()
+        val port = ntp.listen(bindAddress())
         if (peerPort > 0) peerAddress?.let { ntp.start(it, peerPort) }
         return port
     }
@@ -700,7 +787,7 @@ class AirPlaySession(
     private fun openKeepAlive(): Int {
         val socket = DatagramSocket(null)
         socket.reuseAddress = true
-        socket.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+        socket.bind(InetSocketAddress(bindAddress(), 0))
         keepAliveSocket = socket
         keepAliveThread = Thread({ runKeepAlive(socket) }, "airplay-keepalive").apply {
             isDaemon = true
@@ -721,7 +808,10 @@ class AirPlaySession(
     }
 
     private fun openEvent(): Int {
-        val server = ServerSocket(0, 50, InetAddress.getByName("::"))
+        val server = ServerSocket().apply {
+            reuseAddress = true
+            bind(InetSocketAddress(bindAddress(), 0), 50)
+        }
         eventServer = server
         spawnEvent("airplay-event-accept") { acceptEvent(server) }
         return server.localPort
@@ -889,15 +979,26 @@ internal fun setupEnabledFeatures(config: AirPlayConfig, proposed: List<*>?): Li
  * type-130 streams can be open, the iAP tunnel (streamID 1) and video in car's data streams; tearing
  * down one of the latter must not close the iAP tunnel.
  */
-internal fun teardownStreamTypes(body: Any?): List<Int>? {
+internal fun teardownStreams(body: Any?): List<TeardownStream>? {
     val entries = ((body as? Map<*, *>)?.get("streams") as? List<*>).orEmpty().mapNotNull { entry ->
         val stream = entry as? Map<*, *> ?: return@mapNotNull null
         val type = (stream["type"] as? Number)?.toInt() ?: return@mapNotNull null
-        type to (stream["streamID"] as? Number)?.toLong()
+        val streamId = (stream["streamID"] as? Number)?.toLong()
+        val connectionId = unsignedPlistDecimal(stream["streamConnectionID"])
+        val audioType = (stream["audioType"] as? String)?.lowercase()?.takeIf { it.isNotEmpty() }
+        TeardownStream(
+            type = type,
+            streamId = streamId,
+            streamConnectionId = connectionId,
+            audioType = audioType,
+        )
     }
     if (entries.isEmpty()) return null
-    return entries.filterNot { (type, streamId) -> type == 130 && streamId != null && streamId != 1L }.map { it.first }
+    return entries.filterNot { it.type == 130 && it.streamId != null && it.streamId != 1L }
 }
+
+internal fun teardownStreamTypes(body: Any?): List<Int>? =
+    teardownStreams(body)?.map { it.type }
 
 internal fun safeClose(closeable: Closeable?) {
     try {

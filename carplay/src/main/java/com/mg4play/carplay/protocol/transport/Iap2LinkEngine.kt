@@ -307,9 +307,13 @@ class Iap2LinkEngine(
             discarded = true
         }
         if (receive.size < HEADER_BYTES) return discarded
-        val rawHeader = receive.take(HEADER_BYTES)
+        val rawHeader = receive.peek(HEADER_BYTES)
         val header = parseHeader(rawHeader)
-        if (header == null || header.length < HEADER_BYTES) return true
+        if (header == null || header.length < HEADER_BYTES) {
+            receive.discard(1)
+            return true
+        }
+        receive.discard(HEADER_BYTES)
         if (header.length > MAX_WIRE_FRAME_BYTES) {
             die("iAP2 frame length ${header.length} exceeds $MAX_WIRE_FRAME_BYTES")
             return false
@@ -342,11 +346,10 @@ class Iap2LinkEngine(
             }
         }
         if ((header.control and CONTROL_ACKNOWLEDGEMENT) != 0) {
-            accumulatedAcknowledgements += 1
             handleAcknowledgement(header.acknowledgement, nowMillis)
         }
         if ((header.control and CONTROL_EXTENDED_ACKNOWLEDGEMENT) != 0 && payload != null) {
-            handleExtendedAcknowledgement(payload)
+            handleExtendedAcknowledgement(payload, nowMillis)
         }
         if ((header.control and CONTROL_ACKNOWLEDGEMENT.inv()) == 0 && payload != null) {
             handleData(Packet(header.sequence, header.sessionId, payload), nowMillis)
@@ -355,6 +358,7 @@ class Iap2LinkEngine(
             accumulatedAcknowledgements >= peerSynchronization.maxAcknowledgements
         ) {
             accumulatedAcknowledgements = 0
+            sendAcknowledgementDeadlineMillis = null
             lastAcknowledgedReceived = lastReceivedInOrder
             sendAcknowledgement()
         }
@@ -381,18 +385,15 @@ class Iap2LinkEngine(
         }
         lastSentAcknowledged = acknowledgement
 
-        var rearmed = false
         while (unacknowledged.isNotEmpty()) {
             val first = unacknowledged.first()
             val distance = sequenceDistance(first.sequence, lastSentAcknowledged)
             if (distance > 0 && distance <= peerSynchronization.maxAcknowledgements + ACK_SLACK) {
-                receiveAcknowledgementDeadlineMillis = first.deadlineMillis
-                rearmed = true
                 break
             }
             unacknowledged.removeAt(0)
         }
-        if (!rearmed) receiveAcknowledgementDeadlineMillis = null
+        receiveAcknowledgementDeadlineMillis = unacknowledged.minOfOrNull { it.deadlineMillis }
 
         while (sequenceDistance(sentSequence, lastSentAcknowledged) < peerSynchronization.maxOutgoing) {
             val packet = queued.pollFirst() ?: break
@@ -401,19 +402,21 @@ class Iap2LinkEngine(
         }
     }
 
-    private fun handleExtendedAcknowledgement(missing: ByteArray) {
+    private fun handleExtendedAcknowledgement(missing: ByteArray, nowMillis: Long) {
         if (state != State.NORMAL) return
         for (packet in unacknowledged) {
             if (!missing.any { u8(it) == packet.sequence }) continue
             packet.retransmissions += 1
-            if (packet.retransmissions == peerSynchronization.maxRetransmissions) {
+            if (packet.retransmissions > peerSynchronization.maxRetransmissions) {
                 die("iAP2 packet ${packet.sequence} was not acknowledged")
                 return
             }
+            packet.deadlineMillis = nowMillis + peerSynchronization.retransmissionTimeoutMillis
             sendData(packet.sequence, packet.sessionId, packet.payload)
             sendAcknowledgementDeadlineMillis = null
-            receiveAcknowledgementDeadlineMillis = packet.deadlineMillis
+            lastAcknowledgedReceived = lastReceivedInOrder
         }
+        receiveAcknowledgementDeadlineMillis = unacknowledged.minOfOrNull { it.deadlineMillis }
     }
 
     private fun handleData(packet: Packet, nowMillis: Long) {
@@ -443,14 +446,17 @@ class Iap2LinkEngine(
         }
 
         outOfOrder.sortBy { sequenceDistance(it.sequence, lastReceivedInOrder) }
+        var deliveredCount = 0
         while (outOfOrder.isNotEmpty() && sequenceDistance(outOfOrder.first().sequence, lastReceivedInOrder) == 1) {
             val inOrder = outOfOrder.removeAt(0)
             lastReceivedInOrder = inOrder.sequence
+            deliveredCount += 1
             when (inOrder.sessionId) {
                 CONTROL_SESSION_ID -> enqueueEvent(Event.Control(inOrder.payload))
                 FILE_TRANSFER_SESSION_ID -> enqueueEvent(Event.FileTransfer(inOrder.payload))
             }
         }
+        accumulatedAcknowledgements += deliveredCount
 
         if (peerSynchronization.maxAcknowledgements == 0) return
         val windowBeforeForcedAck = (peerSynchronization.maxOutgoing - config.maxOutgoingDelta).coerceAtLeast(1)
@@ -458,14 +464,16 @@ class Iap2LinkEngine(
             sendAcknowledgementDeadlineMillis = null
             lastAcknowledgedReceived = lastReceivedInOrder
             sendAcknowledgement()
-        } else {
-            sendAcknowledgementDeadlineMillis = nowMillis + peerSynchronization.acknowledgementTimeoutMillis
+        } else if (deliveredCount > 0) {
+            val candidate = nowMillis + peerSynchronization.acknowledgementTimeoutMillis
+            sendAcknowledgementDeadlineMillis =
+                sendAcknowledgementDeadlineMillis?.let { minOf(it, candidate) } ?: candidate
         }
     }
 
     private fun sendPacket(packet: Packet, nowMillis: Long) {
         if (state != State.NORMAL ||
-            sequenceDistance(sentSequence, lastSentAcknowledged) > peerSynchronization.maxOutgoing
+            sequenceDistance(sentSequence, lastSentAcknowledged) >= peerSynchronization.maxOutgoing
         ) {
             if (queued.size >= config.maximumQueuedPackets) {
                 die("iAP2 outbound queue limit exceeded")
@@ -484,7 +492,9 @@ class Iap2LinkEngine(
         lastAcknowledgedReceived = lastReceivedInOrder
         if (peerSynchronization.maxRetransmissions > 0) {
             unacknowledged += packet
-            receiveAcknowledgementDeadlineMillis = packet.deadlineMillis
+            receiveAcknowledgementDeadlineMillis =
+                receiveAcknowledgementDeadlineMillis?.let { minOf(it, packet.deadlineMillis) }
+                    ?: packet.deadlineMillis
         } else {
             lastSentAcknowledged = sentSequence
         }
@@ -493,15 +503,16 @@ class Iap2LinkEngine(
     private fun retransmitDuePacket(nowMillis: Long) {
         if (state != State.NORMAL || unacknowledged.isEmpty()) return
         val next = unacknowledged.minByOrNull { it.deadlineMillis } ?: return
-        val secondDeadline = unacknowledged.filter { it !== next }.minOfOrNull { it.deadlineMillis }
-        next.deadlineMillis = nowMillis + peerSynchronization.retransmissionTimeoutMillis
         next.retransmissions += 1
-        if (next.retransmissions == peerSynchronization.maxRetransmissions) {
+        if (next.retransmissions > peerSynchronization.maxRetransmissions) {
             die("iAP2 packet ${next.sequence} was not acknowledged")
             return
         }
+        next.deadlineMillis = nowMillis + peerSynchronization.retransmissionTimeoutMillis
+        sendAcknowledgementDeadlineMillis = null
         sendData(next.sequence, next.sessionId, next.payload)
-        receiveAcknowledgementDeadlineMillis = secondDeadline ?: next.deadlineMillis
+        lastAcknowledgedReceived = lastReceivedInOrder
+        receiveAcknowledgementDeadlineMillis = unacknowledged.minOfOrNull { it.deadlineMillis }
     }
 
     private fun sendSynchronization() {
@@ -581,16 +592,19 @@ class Iap2LinkEngine(
         events += event
     }
 
-    // A usable session-10 link must carry at least one control byte in addition to its frame
-    // header and payload checksum.  This also gives higher layers a positive chunk limit.
-    private fun peerLimitsAreUsable(): Boolean = peerSynchronization.maxLength > HEADER_BYTES + CHECKSUM_BYTES
+    // A usable session-10 link must carry at least one control byte, allow at least one
+    // in-flight packet, and use a positive retransmission timeout when retransmissions are enabled.
+    private fun peerLimitsAreUsable(): Boolean =
+        peerSynchronization.maxLength > HEADER_BYTES + CHECKSUM_BYTES &&
+            peerSynchronization.maxOutgoing >= 1 &&
+            (peerSynchronization.maxRetransmissions == 0 || peerSynchronization.retransmissionTimeoutMillis > 0)
 
     private fun peerPayloadIsAcceptable(payload: ByteArray): Boolean =
         peerLimitsAreUsable() && payload.size <= peerSynchronization.maxLength - HEADER_BYTES - CHECKSUM_BYTES
 
     private fun localSynchronization() = SynchronizationPayload(
         maxOutgoing = config.maxOutgoing,
-        maxLength = MAX_WIRE_FRAME_BYTES,
+        maxLength = config.maxLength,
         retransmissionTimeoutMillis = if (config.zeroAcknowledgements) 0 else DEFAULT_RETRANSMISSION_TIMEOUT_MILLIS,
         acknowledgementTimeoutMillis = if (config.zeroAcknowledgements) 0 else config.acknowledgementTimeoutMillis,
         maxRetransmissions = if (config.zeroAcknowledgements) 0 else DEFAULT_MAX_RETRANSMISSIONS,
@@ -631,6 +645,11 @@ class Iap2LinkEngine(
             }
         }
 
+        fun peek(count: Int): ByteArray {
+            require(count in 0..size)
+            return bytes.copyOfRange(head, head + count)
+        }
+
         fun take(count: Int): ByteArray {
             require(count in 0..size)
             return bytes.copyOfRange(head, head + count).also { discard(count) }
@@ -655,6 +674,7 @@ class Iap2LinkEngine(
 
         private const val HEADER_BYTES = 9
         private const val CHECKSUM_BYTES = 1
+        const val MIN_WIRE_FRAME_BYTES = HEADER_BYTES + CHECKSUM_BYTES + 1
         const val MAX_WIRE_FRAME_BYTES = 0xffff
         const val MAX_PAYLOAD_BYTES = MAX_WIRE_FRAME_BYTES - HEADER_BYTES - CHECKSUM_BYTES
         private const val SESSION_DESCRIPTOR_BYTES = 3
@@ -718,6 +738,7 @@ data class Iap2LinkConfig(
     val maximumOutOfOrderPackets: Int = 64,
     val maximumPendingOutputBytes: Int = 1_048_576,
     val maximumPendingEvents: Int = 256,
+    val maxLength: Int = Iap2LinkEngine.MAX_WIRE_FRAME_BYTES,
 ) {
     init {
         require(maxOutgoing in 0..0xff)
@@ -728,5 +749,6 @@ data class Iap2LinkConfig(
         require(maximumOutOfOrderPackets in 1..256)
         require(maximumPendingOutputBytes >= 1)
         require(maximumPendingEvents >= 1)
+        require(maxLength in Iap2LinkEngine.MIN_WIRE_FRAME_BYTES..Iap2LinkEngine.MAX_WIRE_FRAME_BYTES)
     }
 }

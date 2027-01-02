@@ -234,9 +234,14 @@ class Mg4MirroringControlBridge internal constructor(
         val reply = Parcel.obtain()
         val succeeded = try {
             writeInitParcel(data, callbacksBinder)
-            service.transact(TX_INIT, data, reply, 0)
-            reply.readException()
-            true
+            val transacted = service.transact(TX_INIT, data, reply, 0)
+            if (!transacted) {
+                Mg4PlayLog.w(TAG, "MirroringControlService TX_INIT returned false (unhandled transaction)")
+                false
+            } else {
+                reply.readException()
+                true
+            }
         } catch (err: Exception) {
             Mg4PlayLog.w(TAG, "MirroringControlService TX_INIT failed", err)
             false
@@ -281,9 +286,13 @@ class Mg4MirroringControlBridge internal constructor(
         val reply = Parcel.obtain()
         try {
             writeDeinitParcel(data)
-            service.transact(TX_DEINIT, data, reply, 0)
-            reply.readException()
-            Mg4PlayLog.i(TAG, "MirroringControlService TX_DEINIT succeeded")
+            val transacted = service.transact(TX_DEINIT, data, reply, 0)
+            if (!transacted) {
+                Mg4PlayLog.w(TAG, "MirroringControlService TX_DEINIT returned false (unhandled transaction)")
+            } else {
+                reply.readException()
+                Mg4PlayLog.i(TAG, "MirroringControlService TX_DEINIT succeeded")
+            }
         } catch (err: Exception) {
             Mg4PlayLog.w(TAG, "MirroringControlService TX_DEINIT failed: ${err.message}")
         } finally {

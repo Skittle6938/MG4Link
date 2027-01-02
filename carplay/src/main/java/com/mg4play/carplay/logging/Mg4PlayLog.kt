@@ -94,9 +94,18 @@ object Mg4PlayLog {
     )
     // 3) Colon- or hyphen-separated MAC addresses
     private val RE_MAC = Regex("""(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b""")
+    // 4) Android UsbHostManager slash-delimited descriptors: mfg/product/ver/serial .../SERIAL
+    //    Uses [^/\r\n,;\]]* per slash field so trailing "hasAudio/HID/Storage: ..." stays intact.
+    private val RE_USB_MFG_SERIAL = Regex(
+        """(?i)\b(mfg/product/ver/serial\s+)([^/\r\n,;\]]*/[^/\r\n,;\]]*/[^/\r\n,;\]]*/[^\s,;}\]\r\n]+|\S+)""",
+    )
+    // 5) Inline hardware/USB serial suffixes such as _SN:7895E366
+    private val RE_UNDERSCORE_SN = Regex("""(?i)(_SN:)([A-Za-z0-9]+)""")
+    // 6) MirroringControlService_ signed decimal Bluetooth MAC byte dumps (e.g. mAccBluetoothMac[i] : -60)
+    private val RE_ACC_BT_MAC_BYTE = Regex("""(?i)\b(mAccBluetoothMac\[[^\]]+\]\s*:\s*)-?\d+""")
 
     internal val LOGCAT_TAG_FILTER = Regex(
-        """(?i)\b(MG4Play|CarPlay|AirPlay|Iap2|Mfi|AllGo|RemoteUI|MG4L\.|UsbCarPlay|UsbHAL|ConnectionHandler|MirroringControl|UsbHostManager|setiface|AndroidRuntime|FATAL EXCEPTION)""",
+        """(?i)\b(MG4Play|CarPlay|AirPlay|Iap2|Mfi|AllGo|RemoteUI|MG4L\.(AaTile|Media|Dock|Shortcuts|Bars|Car|Boot)\b|UsbCarPlay|UsbHAL|ConnectionHandler|MirroringControl|UsbHostManager|setiface|AndroidRuntime|FATAL EXCEPTION)""",
     )
 
     fun init(context: Context) {
@@ -164,6 +173,15 @@ object Mg4PlayLog {
         out = RE_NAME_KV.replace(out) { m ->
             val q = m.groupValues[1]
             "$q${m.groupValues[2]}$q${m.groupValues[3]}<redacted>"
+        }
+        out = RE_USB_MFG_SERIAL.replace(out) { m ->
+            "${m.groupValues[1]}<redacted>"
+        }
+        out = RE_UNDERSCORE_SN.replace(out) { m ->
+            "${m.groupValues[1]}<redacted>"
+        }
+        out = RE_ACC_BT_MAC_BYTE.replace(out) { m ->
+            "${m.groupValues[1]}<redacted>"
         }
         out = RE_MAC.replace(out, "<mac>")
         return out

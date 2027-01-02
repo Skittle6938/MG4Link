@@ -8,8 +8,9 @@ package com.mg4play.carplay.protocol.airplay
  * Minimal Apple binary property list (bplist00) codec for the CarPlay control channel.
  *
  * It covers the subset the stack emits and reads: dictionaries, arrays, ASCII and UTF-16
- * strings, raw data, non-negative integers, 32/64-bit reals, and booleans. Dictionary keys are
- * serialized in insertion order, matching the reference implementation this stack targets.
+ * strings, raw data, signed and unsigned integers (including 16-byte 0x14 uint64 values),
+ * 32/64-bit reals, and booleans. Dictionary keys are serialized in insertion order, matching
+ * the reference implementation this stack targets.
  */
 object BplistCodec {
     private val magic = "bplist00".toByteArray(Charsets.US_ASCII)
@@ -83,7 +84,7 @@ object BplistCodec {
                     nodes[index] = if (number >= 0) {
                         Leaf(encodeInt(number))
                     } else {
-                        Leaf(byteArrayOf(0x23) + bigEndian(number.toDouble().toRawBits(), 8))
+                        Leaf(byteArrayOf(0x13) + bigEndian(number, 8))
                     }
                 }
                 is Float, is Double -> {
@@ -198,10 +199,14 @@ object BplistCodec {
                     else -> throw IllegalArgumentException("bplist: unsupported primitive 0x0$nibble")
                 }
                 0x1 -> {
-                    require(nibble in 0..3) { "bplist: invalid int size log $nibble" }
+                    require(nibble in 0..4) { "bplist: invalid int size log $nibble" }
                     val size = 1 shl nibble
                     requireAvailable(size)
-                    readBigEndianLong(bytes, position.toLong(), size)
+                    if (size == 16) {
+                        java.math.BigInteger(bytes.copyOfRange(position, position + size))
+                    } else {
+                        readBigEndianLong(bytes, position.toLong(), size)
+                    }
                 }
                 0x2 -> {
                     require(nibble in 2..3) { "bplist: invalid real size log $nibble" }
@@ -311,7 +316,15 @@ object BplistCodec {
             else -> 0
         }
         val raw = number.toByteArray()
-        return byteArrayOf((0x10 or log).toByte()) + raw.copyOfRange(raw.size - size, raw.size)
+        val out = ByteArray(size)
+        val copyLen = minOf(raw.size, size)
+        raw.copyInto(
+            destination = out,
+            destinationOffset = size - copyLen,
+            startIndex = raw.size - copyLen,
+            endIndex = raw.size,
+        )
+        return byteArrayOf((0x10 or log).toByte()) + out
     }
 
     private fun marker(type: Int, count: Int): ByteArray {

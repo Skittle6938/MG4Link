@@ -9,8 +9,7 @@ import com.mg4play.carplay.protocol.iap2.message.Iap2WirelessMessages
 import com.mg4play.carplay.protocol.iap2.message.Iap2WirelessSessionParameters
 import com.mg4play.carplay.protocol.iap2.session.Iap2Session
 import com.mg4play.carplay.protocol.iap2.wire.Iap2Frame
-import com.mg4play.carplay.protocol.transport.Iap2MfiAuthenticationClient
-import kotlin.math.min
+import java.util.ArrayDeque
 
 /**
  * The wireless LIVI control sequence after a CSM channel is ready:
@@ -35,6 +34,30 @@ class Iap2WirelessControlClient(
         onReady: () -> Unit = {},
         onIncoming: (Iap2Frame) -> Unit = {},
         onProgress: (String) -> Unit = {},
+    ): Iap2WirelessControlResult = run(
+        identification = identification,
+        endpointProvider = { endpoint },
+        timeoutMillis = timeoutMillis,
+        locationProvider = locationProvider,
+        vehicleStatusProvider = vehicleStatusProvider,
+        locationRequest = locationRequest,
+        continueLocationRequest = continueLocationRequest,
+        onReady = onReady,
+        onIncoming = onIncoming,
+        onProgress = onProgress,
+    )
+
+    fun run(
+        identification: Iap2IdentificationConfig,
+        endpointProvider: () -> Iap2WirelessCarPlayEndpoint?,
+        timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+        locationProvider: Iap2LocationProvider? = null,
+        vehicleStatusProvider: VehicleStatusProvider? = null,
+        locationRequest: Iap2LocationRequest? = null,
+        continueLocationRequest: Boolean = false,
+        onReady: () -> Unit = {},
+        onIncoming: (Iap2Frame) -> Unit = {},
+        onProgress: (String) -> Unit = {},
     ): Iap2WirelessControlResult {
         require(identification.wireless != null) {
             "Wireless control requires an Iap2IdentificationConfig with wireless transport"
@@ -43,25 +66,26 @@ class Iap2WirelessControlClient(
             "timeoutMillis must be in 1..$MAX_TIMEOUT_MILLIS or NO_TIMEOUT_MILLIS"
         }
 
-        val deadlineNanos = if (timeoutMillis == NO_TIMEOUT_MILLIS) {
-            Long.MAX_VALUE
-        } else {
-            deadlineAfter(timeoutMillis)
-        }
+        val deadline = Iap2ControlDeadline(timeoutMillis)
         val identified = identification.withVehicleStatusFrom(vehicleStatusProvider)
         if (identified.vehicleStatusEnabled != identification.vehicleStatusEnabled) {
             onProgress("iap2 no battery reading: not declaring an electric vehicle")
         }
-        Iap2IdentificationClient(session).identify(identified, requireRemaining(deadlineNanos))
-        onProgress("iap2 identification accepted")
         var stage = Iap2WirelessControlStage.IDENTIFIED
-
-        mfi.run(session, requireRemaining(deadlineNanos), onProgress)
-        stage = Iap2WirelessControlStage.AUTHENTICATED
-        onProgress("iap2 authentication accepted")
+        val handshake = Iap2Handshake.perform(
+            session = session,
+            identification = identified,
+            mfi = mfi,
+            remainingMillis = { remainingMillis(deadline) },
+            onProgress = onProgress,
+            onIdentified = { stage = later(stage, Iap2WirelessControlStage.IDENTIFIED) },
+            onAuthenticated = { stage = later(stage, Iap2WirelessControlStage.AUTHENTICATED) },
+        )
+        stage = later(stage, Iap2WirelessControlStage.AUTHENTICATED)
+        deadline.authenticated()
 
         for (subscription in Iap2WiredControlClient.subscriptions()) {
-            send(subscription, deadlineNanos)
+            send(subscription, deadline)
         }
         stage = Iap2WirelessControlStage.SUBSCRIBED
         onProgress("iap2 subscriptions sent")
@@ -74,10 +98,11 @@ class Iap2WirelessControlClient(
         var postTransportWiFiConfigurationsSent = 0
         var transportNotificationSeen = false
         var wirelessCarPlayAvailableSeen = false
+        val pendingFrames = ArrayDeque(handshake.deferredFrames)
         val location = Iap2LocationReporter(locationProvider, onProgress, locationRequest, continueLocationRequest)
         val vehicleStatus = Iap2VehicleStatusReporter(vehicleStatusProvider, onProgress)
         while (true) {
-                val remaining = remainingMillis(deadlineNanos)
+                val remaining = remainingMillis(deadline)
                 if (remaining == 0L) {
                     return Iap2WirelessControlResult(
                         Iap2WirelessControlTerminal.TIMED_OUT,
@@ -90,10 +115,10 @@ class Iap2WirelessControlClient(
                         wirelessCarPlayAvailableSeen,
                     )
                 }
-                location.tick { send(it, deadlineNanos) }
-                vehicleStatus.tick { send(it, deadlineNanos) }
+                location.tick { send(it, deadline) }
+                vehicleStatus.tick { send(it, deadline) }
                 val pollTimeout = vehicleStatus.pollTimeout(location.pollTimeout(remaining))
-                val incoming = session.recv(pollTimeout)
+                val incoming = pendingFrames.pollFirst() ?: session.recv(pollTimeout)
                 if (incoming == null) {
                     if (session.isClosed) {
                         return Iap2WirelessControlResult(
@@ -107,7 +132,7 @@ class Iap2WirelessControlClient(
                             wirelessCarPlayAvailableSeen,
                         )
                     }
-                    if (remainingMillis(deadlineNanos) == 0L) {
+                    if (remainingMillis(deadline) == 0L) {
                         return Iap2WirelessControlResult(
                             Iap2WirelessControlTerminal.TIMED_OUT,
                             stage,
@@ -141,32 +166,71 @@ class Iap2WirelessControlClient(
                                 "iap2 0x5703 ignored: maximum Wi-Fi configuration sends reached",
                             )
                         } else {
-                            send(accessoryWiFiConfiguration(endpoint), deadlineNanos)
-                            stage = later(
-                                stage,
-                                if (postTransport) {
-                                    Iap2WirelessControlStage.POST_TRANSPORT_WIFI_CONFIG_SENT
-                                } else {
-                                    Iap2WirelessControlStage.WIFI_CONFIG_SENT
-                                },
-                            )
-                            wifiConfigurationsSent++
-                            if (postTransport) {
-                                postTransportWiFiConfigurationsSent++
-                            } else {
-                                preTransportWiFiConfigurationsSent++
+                            val resolved = endpointProvider()
+                            if (session.isClosed) {
+                                return Iap2WirelessControlResult(
+                                    Iap2WirelessControlTerminal.CHANNEL_CLOSED,
+                                    stage,
+                                    forwardedFrames,
+                                    wifiConfigurationsSent,
+                                    carPlayStartSessionsSent,
+                                    transportNotificationSeen,
+                                    postTransportWiFiConfigurationsSent,
+                                    wirelessCarPlayAvailableSeen,
+                                )
                             }
-                            onProgress("iap2 tx=0x5703 accessory-wifi-configuration")
+                            if (resolved == null) {
+                                onProgress("iap2 0x5703 skipped: wireless endpoint not ready")
+                            } else {
+                                send(accessoryWiFiConfiguration(resolved), deadline)
+                                stage = later(
+                                    stage,
+                                    if (postTransport) {
+                                        Iap2WirelessControlStage.POST_TRANSPORT_WIFI_CONFIG_SENT
+                                    } else {
+                                        Iap2WirelessControlStage.WIFI_CONFIG_SENT
+                                    },
+                                )
+                                wifiConfigurationsSent++
+                                if (postTransport) {
+                                    postTransportWiFiConfigurationsSent++
+                                } else {
+                                    preTransportWiFiConfigurationsSent++
+                                }
+                                onProgress("iap2 tx=0x5703 accessory-wifi-configuration")
+                            }
                         }
                     }
 
                     CARPLAY_AVAILABILITY -> {
                         onProgress("iap2 rx=0x4300 carplay-availability")
+                        val availability = runCatching { Iap2CarPlayMessages.availability(incoming.payload) }.getOrNull()
                         onProgress(carPlayAvailabilitySummary(incoming.payload))
-                        send(carPlayStartSession(endpoint), deadlineNanos)
-                        stage = later(stage, Iap2WirelessControlStage.CARPLAY_START_SENT)
-                        carPlayStartSessionsSent++
-                        onProgress("iap2 tx=0x4301 carplay-start-session")
+                        if (availability?.wireless?.available == false) {
+                            onProgress("iap2 0x4301 skipped: iPhone reported wirelessAvailable=false")
+                        } else {
+                            val resolved = endpointProvider()
+                            if (session.isClosed) {
+                                return Iap2WirelessControlResult(
+                                    Iap2WirelessControlTerminal.CHANNEL_CLOSED,
+                                    stage,
+                                    forwardedFrames,
+                                    wifiConfigurationsSent,
+                                    carPlayStartSessionsSent,
+                                    transportNotificationSeen,
+                                    postTransportWiFiConfigurationsSent,
+                                    wirelessCarPlayAvailableSeen,
+                                )
+                            }
+                            if (resolved == null) {
+                                onProgress("iap2 0x4301 skipped: wireless endpoint not ready")
+                            } else {
+                                send(carPlayStartSession(resolved), deadline)
+                                stage = later(stage, Iap2WirelessControlStage.CARPLAY_START_SENT)
+                                carPlayStartSessionsSent++
+                                onProgress("iap2 tx=0x4301 carplay-start-session")
+                            }
+                        }
                     }
 
                     WIRELESS_CARPLAY_UPDATE -> {
@@ -194,26 +258,43 @@ class Iap2WirelessControlClient(
                                     "maximum Wi-Fi configuration sends reached",
                             )
                         } else {
-                            send(accessoryWiFiConfiguration(endpoint), deadlineNanos)
-                            stage = later(
-                                stage,
-                                Iap2WirelessControlStage.POST_TRANSPORT_WIFI_CONFIG_SENT,
-                            )
-                            wifiConfigurationsSent++
-                            postTransportWiFiConfigurationsSent++
-                            onProgress(
-                                "iap2 tx=0x5703 post-transport accessory-wifi-configuration",
-                            )
+                            val resolved = endpointProvider()
+                            if (session.isClosed) {
+                                return Iap2WirelessControlResult(
+                                    Iap2WirelessControlTerminal.CHANNEL_CLOSED,
+                                    stage,
+                                    forwardedFrames,
+                                    wifiConfigurationsSent,
+                                    carPlayStartSessionsSent,
+                                    transportNotificationSeen,
+                                    postTransportWiFiConfigurationsSent,
+                                    wirelessCarPlayAvailableSeen,
+                                )
+                            }
+                            if (resolved == null) {
+                                onProgress("iap2 post-transport 0x5703 skipped: wireless endpoint not ready")
+                            } else {
+                                send(accessoryWiFiConfiguration(resolved), deadline)
+                                stage = later(
+                                    stage,
+                                    Iap2WirelessControlStage.POST_TRANSPORT_WIFI_CONFIG_SENT,
+                                )
+                                wifiConfigurationsSent++
+                                postTransportWiFiConfigurationsSent++
+                                onProgress(
+                                    "iap2 tx=0x5703 post-transport accessory-wifi-configuration",
+                                )
+                            }
                         }
                     }
 
                     Iap2VehicleStatus.START_VEHICLE_STATUS_UPDATES, Iap2VehicleStatus.STOP_VEHICLE_STATUS_UPDATES -> {
-                        vehicleStatus.handle(incoming) { send(it, deadlineNanos) }
+                        vehicleStatus.handle(incoming) { send(it, deadline) }
                     }
 
                     Iap2LocationMessages.START_LOCATION_INFORMATION,
                     Iap2LocationMessages.STOP_LOCATION_INFORMATION -> {
-                        location.handle(incoming) { send(it, deadlineNanos) }
+                        location.handle(incoming) { send(it, deadline) }
                     }
 
                     else -> {
@@ -225,24 +306,20 @@ class Iap2WirelessControlClient(
         }
     }
 
-    private fun send(frame: Iap2Frame, deadlineNanos: Long) {
-        session.send(frame, requireRemaining(deadlineNanos))
+    private fun send(frame: Iap2Frame, deadline: Iap2ControlDeadline) {
+        session.send(frame, requireRemaining(deadline))
     }
 
     companion object {
         private const val REQUEST_ACCESSORY_WIFI_CONFIGURATION = 0x5702
-        private const val ACCESSORY_WIFI_CONFIGURATION = 0x5703
         private const val CARPLAY_AVAILABILITY = 0x4300
-        private const val CARPLAY_START_SESSION = 0x4301
         private const val WIRELESS_CARPLAY_UPDATE = 0x4e0d
         private const val DEVICE_TRANSPORT_IDENTIFIER_NOTIFICATION = 0x4e0e
         const val NO_TIMEOUT_MILLIS = Long.MAX_VALUE
         private const val DEFAULT_TIMEOUT_MILLIS = 60_000L
         private const val MAX_TIMEOUT_MILLIS = 24 * 60 * 60 * 1_000L
-        private const val MAX_RECV_TIMEOUT_MILLIS = 5 * 60 * 1_000L
         private const val MAX_PRE_TRANSPORT_WIFI_CONFIGURATION_SENDS = 5
         private const val MAX_POST_TRANSPORT_WIFI_CONFIGURATION_SENDS = 2
-        private const val NANOS_PER_MILLISECOND = 1_000_000L
 
         /** Reference-compatible 0x5703 body. Includes param 0 (BSSID) when the platform exposes it. */
         fun accessoryWiFiConfiguration(endpoint: Iap2WirelessCarPlayEndpoint): Iap2Frame =
@@ -285,24 +362,11 @@ class Iap2WirelessControlClient(
             next: Iap2WirelessControlStage,
         ): Iap2WirelessControlStage = if (current.ordinal >= next.ordinal) current else next
 
-        private fun deadlineAfter(timeoutMillis: Long): Long {
-            val now = System.nanoTime()
-            val delta = timeoutMillis * NANOS_PER_MILLISECOND
-            return if (Long.MAX_VALUE - now < delta) Long.MAX_VALUE else now + delta
-        }
-
-        private fun requireRemaining(deadlineNanos: Long): Long = remainingMillis(deadlineNanos).also {
+        private fun requireRemaining(deadline: Iap2ControlDeadline): Long = remainingMillis(deadline).also {
             if (it == 0L) throw Iap2TransportException.TimedOut("Timed out during wireless iAP2 control bring-up")
         }
 
-        private fun remainingMillis(deadlineNanos: Long): Long {
-            val remaining = deadlineNanos - System.nanoTime()
-            if (remaining <= 0) return 0L
-            return min(
-                MAX_RECV_TIMEOUT_MILLIS,
-                (remaining + NANOS_PER_MILLISECOND - 1) / NANOS_PER_MILLISECOND,
-            )
-        }
+        private fun remainingMillis(deadline: Iap2ControlDeadline): Long = deadline.remainingMillis()
     }
 }
 

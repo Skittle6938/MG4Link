@@ -126,7 +126,7 @@ class CarPlayServiceIpcTest {
         CarPlayService.controllerHooks = object : CarPlayControllerHooks {
             override fun onKeyEvent(keyCode: Int, action: Int): Int {
                 receivedKeyEvents += keyCode to action
-                return 0
+                return if (action == 1 || action == 2) 1 else 0
             }
             override fun onLaunchApp(appId: Int): Int {
                 launchedApps += appId
@@ -251,11 +251,17 @@ class CarPlayServiceIpcTest {
         val clients = clientListBundle.getParcelableArrayList<CarPlayClient>(CarPlayService.BUNDLE_KEY_CLIENT_LIST)
         assertEquals(1, clients?.size)
 
-        // tx 4, 6, 7, 10, 12, 13, 14, 19, 20, 21
+        // tx 4 (AllGo/MG4Dash convention: 2=tap -> 1, 1=press -> 1, 0=release -> 0), 6, 7, 10, 12, 13, 14, 19, 20, 21
         transact(binder, CarPlayService.TX_DISPATCH_KEY, { writeInt(87); writeInt(2) }) {
+            it.readException(); assertEquals(1, it.readInt())
+        }
+        transact(binder, CarPlayService.TX_DISPATCH_KEY, { writeInt(87); writeInt(1) }) {
+            it.readException(); assertEquals(1, it.readInt())
+        }
+        transact(binder, CarPlayService.TX_DISPATCH_KEY, { writeInt(87); writeInt(0) }) {
             it.readException(); assertEquals(0, it.readInt())
         }
-        assertEquals(listOf(87 to 2), receivedKeyEvents)
+        assertEquals(listOf(87 to 2, 87 to 1, 87 to 0), receivedKeyEvents)
 
         transact(binder, CarPlayService.TX_LAUNCH_APP, { writeInt(CarPlayService.APP_NOW_PLAYING) }) {
             it.readException(); assertEquals(0, it.readInt())
@@ -339,17 +345,45 @@ class CarPlayServiceIpcTest {
     }
 
     @Test
-    fun `TX_LAUNCH_SIRI and TX_DIAL return -1 when no controller hooks are attached`() {
+    fun `TX_LAUNCH_SIRI, TX_DIAL, and TX_DISPATCH_KEY return -1 when no controller hooks are attached`() {
         val service = Robolectric.setupService(CarPlayService::class.java)
         val binder = service.onBind(null)
         CarPlayRuiBridge.startSession(phoneName = "NoHooks", wireless = true)
 
+        assertEquals(-1, transact(binder, CarPlayService.TX_DISPATCH_KEY, { writeInt(87); writeInt(2) }) {
+            it.readException(); it.readInt()
+        })
         assertEquals(-1, transact(binder, CarPlayService.TX_LAUNCH_SIRI, { writeInt(CarPlayService.SIRI_BUTTON_DOWN) }) {
             it.readException(); it.readInt()
         })
         assertEquals(-1, transact(binder, CarPlayService.TX_DIAL, { writeString("1234") }) {
             it.readException(); it.readInt()
         })
+    }
+
+    @Test
+    fun `CarPlayStarter arms CarPlayService on boot, package replace, and MediaTek quick boot`() {
+        val app = RuntimeEnvironment.getApplication()
+        val starter = CarPlayStarter()
+        val actions = listOf(
+            android.content.Intent.ACTION_BOOT_COMPLETED,
+            android.content.Intent.ACTION_MY_PACKAGE_REPLACED,
+            CarPlayStarter.ACTION_QUICKBOOT_POWERON,
+            CarPlayStarter.ACTION_MTK_BOOT_IPO,
+            CarPlayStarter.ACTION_MTK_QUICKBOOT_POWERON,
+        )
+        for (action in actions) {
+            org.robolectric.Shadows.shadowOf(app).clearStartedServices()
+            starter.onReceive(app, android.content.Intent(action))
+            val started = org.robolectric.Shadows.shadowOf(app).nextStartedService
+            assertNotNull("Expected CarPlayService start for $action", started)
+            assertEquals(CarPlayService::class.java.name, started.component?.className)
+            assertTrue(started.getBooleanExtra(CarPlayService.EXTRA_FOREGROUND, false))
+        }
+
+        org.robolectric.Shadows.shadowOf(app).clearStartedServices()
+        starter.onReceive(app, android.content.Intent("com.example.UNRELATED"))
+        assertNull(org.robolectric.Shadows.shadowOf(app).nextStartedService)
     }
 
     @Test

@@ -24,7 +24,11 @@ enum class VideoCodec { H264, H265 }
  * (avcC/hvcC) or a ChaCha20-Poly1305 sealed VideoFrame. The key is the DataStream output key
  * and the per-frame nonce is an 8-byte little-endian counter.
  */
-class ScreenStream(private val key: ByteArray, private val onDiagnostic: (String) -> Unit = {}) : Closeable {
+class ScreenStream(
+    private val key: ByteArray,
+    private val onDiagnostic: (String) -> Unit = {},
+    private val bindAddress: InetAddress? = null,
+) : Closeable {
     interface Listener {
         fun onCodec(codec: VideoCodec) {}
         fun onConfig(codecData: ByteArray) {}
@@ -48,11 +52,16 @@ class ScreenStream(private val key: ByteArray, private val onDiagnostic: (String
 
     private val received = ArrayBlockingQueue<ReceivedMessage>(RECEIVE_QUEUE_MESSAGES)
 
+    internal val boundLocalAddress: InetAddress?
+        get() = server?.inetAddress
+
     fun listen(listener: Listener): Int {
         this.listener = listener
         val bound = ServerSocket()
         bound.reuseAddress = true
-        bound.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+        // Set SO_RCVBUF before bind() so accepted sockets inherit RFC 1323 TCP window scaling.
+        runCatching { bound.receiveBufferSize = VIDEO_RECEIVE_BUFFER_BYTES }
+        bound.bind(InetSocketAddress(bindAddress ?: InetAddress.getByName("::"), 0))
         server = bound
         thread = Thread({ accept(bound) }, "airplay-screen").apply { isDaemon = true; start() }
         return bound.localPort
@@ -109,7 +118,13 @@ class ScreenStream(private val key: ByteArray, private val onDiagnostic: (String
             failure = error
         } finally {
             stats.flush(ended = true)
-            if (!closed.get()) runCatching { received.put(ReceivedMessage.End(failure)) }
+            if (!closed.get()) {
+                val end = ReceivedMessage.End(failure)
+                if (!received.offer(end)) {
+                    received.clear()
+                    received.offer(end)
+                }
+            }
             if (socket === sock) socket = null
             safeClose(sock)
         }

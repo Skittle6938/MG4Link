@@ -55,6 +55,7 @@ data class AirPlayConfig(
     val oemLabel: String = "MG4",
     val icons: List<AirPlayIcon> = emptyList(),
     val videoInCar: Boolean = false,
+    val nightMode: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_AIRPLAY_PORT = 7001

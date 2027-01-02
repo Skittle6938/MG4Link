@@ -92,6 +92,25 @@ class CarPlayActivity : AppCompatActivity() {
         }
     }
 
+    private val reportImmersiveRunnable = Runnable {
+        if (isDestroyed || isFinishing || !mg4DashPresent) return@Runnable
+        val target = surfaceView ?: findViewById<View>(android.R.id.content) ?: return@Runnable
+        val loc = IntArray(2)
+        target.getLocationOnScreen(loc)
+        val immersive = settings.fullscreenMode == Mg4PlaySettings.FullscreenMode.IMMERSIVE && loc[1] <= 0
+        runCatching {
+            sendBroadcast(
+                Intent(CarPlayGestureRecognizer.ACTION_CARPLAY_IMMERSIVE)
+                    .setPackage(CarPlayGestureRecognizer.MG4DASH_PACKAGE)
+                    .putExtra(CarPlayGestureRecognizer.EXTRA_IMMERSIVE, immersive),
+            )
+        }
+        if (immersive != lastImmersiveReported) {
+            lastImmersiveReported = immersive
+            Log.i(TAG, "Reported CarPlay immersive=$immersive to MG4Dash")
+        }
+    }
+
     private val stateListener: (Mg4PlayUiState) -> Unit = { state ->
         runOnUiThread {
             if (!isDestroyed && !isFinishing) {
@@ -184,6 +203,7 @@ class CarPlayActivity : AppCompatActivity() {
         val videoSurface = SurfaceView(this).apply {
             holder.addCallback(surfaceCallback)
             setOnTouchListener { _, event ->
+                if (!Mg4PlayController.currentState.videoActive) return@setOnTouchListener false
                 dispatchTouchToService(event)
                 true
             }
@@ -207,6 +227,8 @@ class CarPlayActivity : AppCompatActivity() {
         val overlay = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
             setBackgroundColor(overlayBg)
             setPadding(pad, pad, pad, pad)
         }
@@ -359,6 +381,7 @@ class CarPlayActivity : AppCompatActivity() {
         super.onResume()
         mg4DashPresent = readMg4DashPresent()
         mg4DashStripCached = readMg4DashStripOn()
+        settings.syncCarPullDownGlobal()
         registerMg4DashStripObserver()
         applyWindowMode()
         rootContainer?.let(::applyInsetsPolicy)
@@ -384,6 +407,7 @@ class CarPlayActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        mainHandler.removeCallbacks(reportImmersiveRunnable)
         gestureRecognizer.reset()
         unregisterMg4DashStripObserver()
         sendActivityChanged(CarPlayService.ACTIVITY_PAUSED)
@@ -650,25 +674,8 @@ class CarPlayActivity : AppCompatActivity() {
 
     private fun reportImmersiveToMg4Dash() {
         if (!mg4DashPresent) return
-        val decor = window?.decorView ?: return
-        decor.postDelayed({
-            if (isDestroyed || isFinishing) return@postDelayed
-            val target = surfaceView ?: findViewById<View>(android.R.id.content) ?: return@postDelayed
-            val loc = IntArray(2)
-            target.getLocationOnScreen(loc)
-            val immersive = settings.fullscreenMode == Mg4PlaySettings.FullscreenMode.IMMERSIVE && loc[1] <= 0
-            runCatching {
-                sendBroadcast(
-                    Intent(CarPlayGestureRecognizer.ACTION_LINK_IMMERSIVE)
-                        .setPackage(CarPlayGestureRecognizer.MG4DASH_PACKAGE)
-                        .putExtra(CarPlayGestureRecognizer.EXTRA_IMMERSIVE, immersive),
-                )
-            }
-            if (immersive != lastImmersiveReported) {
-                lastImmersiveReported = immersive
-                Log.i(TAG, "Reported CarPlay immersive=$immersive to MG4Dash")
-            }
-        }, IMMERSIVE_REPORT_DELAY_MS)
+        mainHandler.removeCallbacks(reportImmersiveRunnable)
+        mainHandler.postDelayed(reportImmersiveRunnable, IMMERSIVE_REPORT_DELAY_MS)
     }
 
     private fun renderState(state: Mg4PlayUiState) {

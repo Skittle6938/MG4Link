@@ -85,7 +85,9 @@ object Iap2CarPlayMessages {
             wireless?.let {
                 group(1) {
                     string(0, it.ssid)
-                    string(1, it.passphrase)
+                    if (it.securityType != 0 && it.passphrase.isNotEmpty()) {
+                        string(1, it.passphrase)
+                    }
                     u8(2, it.channel)
                     it.ipAddresses.forEach { address -> string(3, address) }
                     u8(4, it.securityType)
@@ -168,7 +170,9 @@ object Iap2WirelessMessages {
     ): Iap2Frame = Iap2Messages.build(Iap2Endpoints.ACCESSORY_WIFI_CONFIGURATION) {
         optionalBytes(0, bssid)
         string(1, ssid)
-        string(2, passphrase)
+        if (securityType != 0 && passphrase.isNotEmpty()) {
+            string(2, passphrase)
+        }
         u8(3, securityType)
         u8(4, channel)
     }

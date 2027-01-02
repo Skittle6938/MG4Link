@@ -45,8 +45,10 @@ object CarHotspotStatus {
         if (flags and 0x2 == 0 || mac == "00:00:00:00:00:00" || !isHotspotInterface(iface)) null else mac
     }.toSet()
 
-    private fun isHotspotInterface(name: String): Boolean {
+    internal fun isHotspotInterface(name: String): Boolean {
         val normalized = name.lowercase()
+        // Exclude MediaTek Wi-Fi station interfaces (apcli0, apcli1, ...).
+        if (normalized.startsWith("apcli")) return false
         return normalized.startsWith("ap") || normalized.startsWith("swlan") ||
             normalized.startsWith("wlan1") || normalized.startsWith("wlan2") ||
             normalized.startsWith("softap")

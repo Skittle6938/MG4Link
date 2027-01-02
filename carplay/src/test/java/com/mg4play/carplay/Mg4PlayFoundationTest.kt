@@ -100,19 +100,64 @@ class Mg4PlayFoundationTest {
             lastBroadcast.getStringExtra(ProjectionCoexistenceContract.EXTRA_TRANSPORT),
         )
 
-        var disconnectCallbackFired = false
-        Mg4PlaySessionState.onUserDisconnectRequested = { disconnectCallbackFired = true }
+        val receivedSilentYields = mutableListOf<Boolean>()
+        Mg4PlaySessionState.onUserDisconnectRequested = { silentYield ->
+            receivedSilentYields += silentYield
+        }
         Mg4PlayUserDisconnectReceiver().onReceive(
             app,
             Intent(ProjectionCoexistenceContract.ACTION_CARPLAY_USER_DISCONNECT),
         )
-        assertTrue(disconnectCallbackFired)
+        assertEquals(listOf(false), receivedSilentYields)
         assertEquals(ProjectionCoexistenceContract.PHASE_IDLE, Mg4PlaySessionState.phase)
         assertFalse(
             ProjectionCoexistenceContract.isPeerHoldingLease(
                 app,
                 ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
             ),
+        )
+
+        // EXTRA_SILENT_YIELD=true must be forwarded verbatim for CarPlay -> AA SoftAP handoff.
+        Mg4PlayUserDisconnectReceiver().onReceive(
+            app,
+            Intent(ProjectionCoexistenceContract.ACTION_CARPLAY_USER_DISCONNECT)
+                .putExtra(ProjectionCoexistenceContract.EXTRA_SILENT_YIELD, true),
+        )
+        assertEquals(listOf(false, true), receivedSilentYields)
+    }
+
+    @Test
+    fun `publish refreshes owner lease timestamp on repeated PHASE_CONNECTING without duplicate broadcasts`() {
+        Mg4PlaySessionState.publish(app, ProjectionCoexistenceContract.PHASE_CONNECTING, wireless = true)
+        val broadcastCountAfterFirst = shadowOf(app).broadcastIntents.count {
+            it.action == ProjectionCoexistenceContract.ACTION_CARPLAY_SESSION_STATE
+        }
+        val firstRaw = Settings.Global.getString(
+            app.contentResolver,
+            ProjectionCoexistenceContract.GLOBAL_PROJECTION_OWNER,
+        )
+        val firstLease = ProjectionCoexistenceContract.parseOwnerLease(firstRaw)!!
+
+        // Advance Robolectric uptime clock and re-publish identical (PHASE_CONNECTING, wireless=true).
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(45))
+        Mg4PlaySessionState.publish(app, ProjectionCoexistenceContract.PHASE_CONNECTING, wireless = true)
+
+        val broadcastCountAfterSecond = shadowOf(app).broadcastIntents.count {
+            it.action == ProjectionCoexistenceContract.ACTION_CARPLAY_SESSION_STATE
+        }
+        assertEquals(
+            "Duplicate SESSION_STATE broadcast must still be suppressed",
+            broadcastCountAfterFirst,
+            broadcastCountAfterSecond,
+        )
+        val refreshedRaw = Settings.Global.getString(
+            app.contentResolver,
+            ProjectionCoexistenceContract.GLOBAL_PROJECTION_OWNER,
+        )
+        val refreshedLease = ProjectionCoexistenceContract.parseOwnerLease(refreshedRaw)!!
+        assertTrue(
+            "PHASE_CONNECTING owner lease timestamp must refresh on repeated publishes",
+            refreshedLease.elapsedRealtimeMs > firstLease.elapsedRealtimeMs,
         )
     }
 

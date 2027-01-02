@@ -2,9 +2,11 @@ package com.mg4play.carplay.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import com.evsuite.hardware.FirmwareInfo
 import com.mg4play.carplay.protocol.airplay.CarPlayClusterDisplay
 import com.mg4play.carplay.protocol.airplay.CarPlaySize
+import com.mg4play.carplay.ui.CarPlayGestureRecognizer
 
 /**
  * Persistent preferences for MG4Play, mirroring MG4Link's settings layout while exposing only
@@ -48,8 +50,9 @@ class Mg4PlaySettings(
         }
     }
 
+    private val appContext: Context = context.applicationContext
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     // ── Connection & Wi-Fi ───────────────────────────────────────────────────
 
@@ -117,7 +120,29 @@ class Mg4PlaySettings(
     /** When true, leaves the top edge to the car's own pull-down instead of MG4Dash/2-finger swipe. */
     var carPullDownOverCarPlay: Boolean
         get() = prefs.getBoolean(KEY_CAR_PULL_DOWN, false)
-        set(value) = prefs.edit().putBoolean(KEY_CAR_PULL_DOWN, value).apply()
+        set(value) {
+            prefs.edit().putBoolean(KEY_CAR_PULL_DOWN, value).apply()
+            publishCarPullDownGlobal(value)
+        }
+
+    /** Publishes the current [carPullDownOverCarPlay] flag to `Settings.Global` for MG4Dash. */
+    fun syncCarPullDownGlobal() {
+        publishCarPullDownGlobal(carPullDownOverCarPlay)
+    }
+
+    private fun publishCarPullDownGlobal(enabled: Boolean) {
+        try {
+            Settings.Global.putInt(
+                appContext.contentResolver,
+                GLOBAL_CAR_PULL_DOWN,
+                if (enabled) 1 else 0,
+            )
+        } catch (_: SecurityException) {
+            // Non-system builds (phone flavor) lack WRITE_SECURE_SETTINGS.
+        } catch (_: Exception) {
+            // Ignore on restricted environments.
+        }
+    }
 
     // ── Extra Map & Instrument Cluster ───────────────────────────────────────
 
@@ -186,11 +211,13 @@ class Mg4PlaySettings(
     fun resetToDefaults(): Int {
         val count = prefs.all.size
         prefs.edit().clear().apply()
+        publishCarPullDownGlobal(false)
         return count
     }
 
     companion object {
         const val PREFS_NAME = "mg4play_settings"
+        const val GLOBAL_CAR_PULL_DOWN = CarPlayGestureRecognizer.GLOBAL_CARPLAY_CAR_PULLDOWN
 
         val ALLOWED_WIFI_CHANNELS = listOf(36, 40, 44, 48)
         const val DEFAULT_WIFI_CHANNEL = 36

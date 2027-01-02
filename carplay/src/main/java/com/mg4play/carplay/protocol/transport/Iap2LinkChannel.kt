@@ -240,8 +240,10 @@ class Iap2LinkChannel private constructor(
             when (val event = engine.pollEvent() ?: return true) {
                 is Iap2LinkEngine.Event.Writable -> synchronized(lock) {
                     if (event.value) {
-                        // The engine only emits writable after validating this is positive.
-                        peerMaxControlPayloadBytes = engine.peerSynchronization().maxLength - 10
+                        // Cap outbound link payload size by both peer and local maxLength so
+                        // wired USB frames never exceed usb_f_iap.ko's 4096-byte req_in buffer.
+                        peerMaxControlPayloadBytes =
+                            minOf(engine.peerSynchronization().maxLength, linkConfig.maxLength) - 10
                     }
                     ready = event.value && !terminated
                     lock.notifyAll()
@@ -384,14 +386,24 @@ class Iap2LinkChannel private constructor(
         private const val MAX_PENDING_CONTROLS = 64
         private const val MAX_PENDING_CONTROL_BYTES = 1_048_576
 
-        private val WIRED_LINK_CONFIG = Iap2LinkConfig(
+        internal const val WIRED_MAX_WIRE_FRAME_BYTES = 4_096
+
+        internal val WIRED_LINK_CONFIG = Iap2LinkConfig(
             maxOutgoing = 4,
+            maxLength = WIRED_MAX_WIRE_FRAME_BYTES,
             controlSessionVersion = 2,
             zeroAcknowledgements = true,
         )
-        private val WIRELESS_LINK_CONFIG = Iap2LinkConfig(
+        internal val WIRELESS_LINK_CONFIG = Iap2LinkConfig(
             maxOutgoing = 4,
+            maxLength = Iap2LinkEngine.MAX_WIRE_FRAME_BYTES,
             controlSessionVersion = 2,
+        )
+        internal val TUNNEL_LINK_CONFIG = Iap2LinkConfig(
+            maxOutgoing = 4,
+            maxLength = Iap2LinkEngine.MAX_WIRE_FRAME_BYTES,
+            controlSessionVersion = 2,
+            zeroAcknowledgements = true,
         )
 
         /** Opens and immediately starts a wired iAP2 link, taking ownership of the supplied stream. */
@@ -412,7 +424,7 @@ class Iap2LinkChannel private constructor(
          * synchronization and zero-acknowledgement mode matches the Wi-Fi transport.
          */
         fun openTunnel(underlying: BlockingDuplexByteStream): Iap2LinkChannel =
-            Iap2LinkChannel(underlying, WIRED_LINK_CONFIG, initiateNegotiation = true)
+            Iap2LinkChannel(underlying, TUNNEL_LINK_CONFIG, initiateNegotiation = true)
                 .also { it.worker.start() }
 
         private fun nowMillis(): Long = System.nanoTime() / NANOS_PER_MILLISECOND

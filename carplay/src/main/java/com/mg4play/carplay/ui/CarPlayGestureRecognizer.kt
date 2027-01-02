@@ -254,8 +254,10 @@ class CarPlayGestureRecognizer {
     companion object Mg4DashBridgeContract {
         const val MG4DASH_PACKAGE = "app.mg4dash"
         const val GLOBAL_SHORTCUTS_STRIP = "mg4dash_shortcuts_strip"
+        const val GLOBAL_CARPLAY_CAR_PULLDOWN = "mg4play_car_pulldown"
         const val ACTION_SHORTCUTS_PULL = "app.mg4dash.SHORTCUTS_PULL"
         const val ACTION_LINK_IMMERSIVE = "app.mg4dash.LINK_IMMERSIVE"
+        const val ACTION_CARPLAY_IMMERSIVE = "app.mg4dash.CARPLAY_IMMERSIVE"
         const val EXTRA_PULL_PHASE = "phase"
         const val EXTRA_PULL_DY = "dy"
         const val EXTRA_IMMERSIVE = "immersive"

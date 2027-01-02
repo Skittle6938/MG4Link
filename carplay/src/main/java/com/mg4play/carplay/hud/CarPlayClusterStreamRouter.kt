@@ -20,13 +20,13 @@ class CarPlayClusterStreamRouter(
     private val onConsumerVisible: (Boolean) -> Unit = {},
     private val onFrameStateChanged: (showing: Boolean, width: Int, height: Int, surface: Surface?) -> Unit = { _, _, _, _ -> },
     private val onStreamStateChanged: (active: Boolean) -> Unit = {},
-    private val blitFactory: (
+    private val blitFactory: ((
         codecWidth: Int,
         codecHeight: Int,
         cornerRadius: Float,
         edgeFade: Float,
         onShown: (Surface?) -> Unit,
-    ) -> BlitHandle = ::defaultBlitFactory,
+    ) -> BlitHandle)? = null,
 ) {
     enum class OutputOwner { CLUSTER, TILE }
 
@@ -34,6 +34,7 @@ class CarPlayClusterStreamRouter(
         val hasFrame: Boolean
         fun start(): Surface?
         fun setOutput(surface: Surface): Boolean
+        fun isOutputAttached(surface: Surface): Boolean = true
         fun clearOutput()
         fun updateMask(cornerRadius: Float, edgeFade: Float)
         fun release()
@@ -114,8 +115,19 @@ class CarPlayClusterStreamRouter(
                 runCatching { previousBlit.release() }
             }
 
-            val created = blitFactory(codecWidth, codecHeight, cornerRadius, fadePx) { shownSurface ->
-                onBlitFirstFrame(nextGen, shownSurface)
+            val created = if (blitFactory != null) {
+                blitFactory.invoke(codecWidth, codecHeight, cornerRadius, fadePx) { shownSurface ->
+                    onBlitFirstFrame(nextGen, shownSurface)
+                }
+            } else {
+                defaultBlitFactory(
+                    codecWidth = codecWidth,
+                    codecHeight = codecHeight,
+                    cornerRadius = cornerRadius,
+                    edgeFade = fadePx,
+                    onShown = { shownSurface -> onBlitFirstFrame(nextGen, shownSurface) },
+                    onAttachFailed = { failedSurface -> onBlitAttachFailed(nextGen, failedSurface) },
+                )
             }
             val inputSurface = created.start()
             if (inputSurface == null) {
@@ -207,12 +219,27 @@ class CarPlayClusterStreamRouter(
                 if (!ok) return@synchronized false
                 activeOwner = owner
                 activeSurface = surface
-                notifyVisible = !consumerVisibleReported
-                consumerVisibleReported = true
                 true
             }
             if (!matchesTarget) return false
             drawnNow = currentBlit.setOutput(surface)
+            if (!currentBlit.isOutputAttached(surface)) {
+                synchronized(stateLock) {
+                    if (activeOwner == owner && activeSurface === surface) {
+                        activeOwner = null
+                        activeSurface = null
+                    }
+                }
+                // Clear any in-flight/late EGL window attach so no orphaned EGLSurface can remain.
+                runCatching { currentBlit.clearOutput() }
+                return false
+            }
+            synchronized(stateLock) {
+                if (activeOwner == owner && activeSurface === surface && !consumerVisibleReported) {
+                    consumerVisibleReported = true
+                    notifyVisible = true
+                }
+            }
         }
         if (notifyVisible) {
             runCatching { onConsumerVisible(true) }
@@ -278,12 +305,38 @@ class CarPlayClusterStreamRouter(
         runCatching { onFrameStateChanged(true, dims.first, dims.second, shownSurface) }
     }
 
+    private fun onBlitAttachFailed(gen: Long, failedSurface: Surface) {
+        var notifyInvisible = false
+        val wasActiveForSurface = synchronized(stateLock) {
+            if (!isStreamActive || activeGen != gen || activeSurface !== failedSurface) {
+                return@synchronized false
+            }
+            activeOwner = null
+            activeSurface = null
+            notifyInvisible = consumerVisibleReported
+            consumerVisibleReported = false
+            true
+        }
+        if (wasActiveForSurface) {
+            runCatching { onFrameStateChanged(false, 0, 0, failedSurface) }
+            if (notifyInvisible) {
+                runCatching { onConsumerVisible(false) }
+            }
+        }
+    }
+
+    internal fun notifyAttachFailedForTests(surface: Surface) {
+        val gen = synchronized(stateLock) { activeGen }
+        onBlitAttachFailed(gen, surface)
+    }
+
     private class RealBlitHandle(private val delegate: CarPlayClusterBlit) : BlitHandle {
         override val hasFrame: Boolean
             get() = delegate.hasFrame
 
         override fun start(): Surface? = delegate.start()
         override fun setOutput(surface: Surface): Boolean = delegate.setOutput(surface)
+        override fun isOutputAttached(surface: Surface): Boolean = delegate.isOutputAttached(surface)
         override fun clearOutput() = delegate.clearOutput()
         override fun updateMask(cornerRadius: Float, edgeFade: Float) =
             delegate.updateMask(cornerRadius, edgeFade)
@@ -298,6 +351,7 @@ class CarPlayClusterStreamRouter(
             cornerRadius: Float,
             edgeFade: Float,
             onShown: (Surface?) -> Unit,
+            onAttachFailed: (Surface) -> Unit = {},
         ): BlitHandle = RealBlitHandle(
             CarPlayClusterBlit(
                 codecWidth = codecWidth,
@@ -305,6 +359,7 @@ class CarPlayClusterStreamRouter(
                 onShown = onShown,
                 cornerRadius = cornerRadius,
                 edgeFade = edgeFade,
+                onAttachFailed = onAttachFailed,
             ),
         )
     }

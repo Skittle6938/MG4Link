@@ -49,24 +49,51 @@ class Mg4IdentityStore(context: Context) {
     @Synchronized
     fun loadOrCreateDeviceId(): String {
         val existing = prefs.getString(KEY_DEVICE_ID, null)
+        val existingIsFallback = prefs.getBoolean(KEY_DEVICE_ID_FALLBACK, false)
+        val hasPairings = prefs.all.keys.any { it.startsWith(PAIRING_PREFIX) }
         if (existing != null && MAC_REGEX.matches(existing) && existing !in PLACEHOLDER_MACS) {
+            // If an early-boot random fallback was stored before Bluetooth came up and no iPhone
+            // has paired yet, transparently upgrade to the real hardware BT MAC once available.
+            if (existingIsFallback && !hasPairings) {
+                val hardware = readLocalBluetoothMac()
+                if (hardware != null) {
+                    prefs.edit()
+                        .putString(KEY_DEVICE_ID, hardware)
+                        .putBoolean(KEY_DEVICE_ID_FALLBACK, false)
+                        .apply()
+                    return hardware
+                }
+            }
             return existing
         }
         val hardware = readLocalBluetoothMac()
-        val chosen = if (hardware != null && hardware !in PLACEHOLDER_MACS) {
-            hardware
-        } else {
-            generateLocallyAdministeredMac()
-        }
-        prefs.edit().putString(KEY_DEVICE_ID, chosen).apply()
+        val chosen = hardware ?: generateLocallyAdministeredMac()
+        prefs.edit()
+            .putString(KEY_DEVICE_ID, chosen)
+            .putBoolean(KEY_DEVICE_ID_FALLBACK, hardware == null)
+            .apply()
         return chosen
+    }
+
+    /**
+     * Dynamically resolves the local hardware Bluetooth MAC on every wireless connect, iAP2
+     * identification, and `/info` build (instead of latching an early-boot null/placeholder MAC
+     * when `def_bluetooth_on=false`), falling back to [fallbackDeviceId] only while BT is unavailable.
+     */
+    fun resolveBluetoothMac(fallbackDeviceId: String = loadOrCreateDeviceId()): Pair<String, String> {
+        val hardware = readLocalBluetoothMac()
+        return if (hardware != null) {
+            hardware to SOURCE_HARDWARE
+        } else {
+            fallbackDeviceId to SOURCE_DEVICE_ID_FALLBACK
+        }
     }
 
     fun readLocalBluetoothMac(): String? {
         val fromSecure = runCatching {
             Settings.Secure.getString(appContext.contentResolver, "bluetooth_address")
         }.getOrNull()?.trim()?.uppercase(Locale.ROOT)
-        if (fromSecure != null && MAC_REGEX.matches(fromSecure) && fromSecure !in PLACEHOLDER_MACS) {
+        if (isUsableBluetoothMac(fromSecure)) {
             return fromSecure
         }
         @Suppress("MissingPermission", "HardwareIds")
@@ -74,10 +101,15 @@ class Mg4IdentityStore(context: Context) {
             val bm = appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
             bm?.adapter?.address
         }.getOrNull()?.trim()?.uppercase(Locale.ROOT)
-        if (fromAdapter != null && MAC_REGEX.matches(fromAdapter) && fromAdapter !in PLACEHOLDER_MACS) {
+        if (isUsableBluetoothMac(fromAdapter)) {
             return fromAdapter
         }
         return null
+    }
+
+    private fun isUsableBluetoothMac(mac: String?): Boolean {
+        if (mac == null || !MAC_REGEX.matches(mac) || mac in PLACEHOLDER_MACS) return false
+        return Mg4NetworkPolicy.parseUsableMacBytes(mac) != null
     }
 
     fun createPairingStore(): PairingStore {
@@ -118,7 +150,10 @@ class Mg4IdentityStore(context: Context) {
         private const val KEY_PUB = "ed25519_pub"
         private const val KEY_PAIRING_ID = "pairing_id"
         private const val KEY_DEVICE_ID = "device_id"
+        private const val KEY_DEVICE_ID_FALLBACK = "device_id_fallback"
         private const val PAIRING_PREFIX = "pair_"
+        const val SOURCE_HARDWARE = "hardware"
+        const val SOURCE_DEVICE_ID_FALLBACK = "deviceIdFallback"
         private val MAC_REGEX = Regex("^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
         private val PLACEHOLDER_MACS = setOf("00:00:00:00:00:00", "02:00:00:00:00:00")
     }

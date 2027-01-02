@@ -3,9 +3,21 @@ package com.allgo.carplay.service
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.Bundle
+import android.os.Looper
+import android.os.Parcel
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.SurfaceView
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import com.mg4play.carplay.ui.CarPlayGestureRecognizer
+import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -140,6 +152,83 @@ class CarPlayDashContractTest {
         )
 
         assertEquals(listOf(true), connectCalls)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `immersive reports are debounced and use dedicated CARPLAY_IMMERSIVE action`() {
+        val dashPkg = PackageInfo().apply {
+            packageName = CarPlayGestureRecognizer.MG4DASH_PACKAGE
+            applicationInfo = ApplicationInfo().apply {
+                packageName = CarPlayGestureRecognizer.MG4DASH_PACKAGE
+                enabled = true
+            }
+        }
+        shadowOf(app.packageManager).installPackage(dashPkg)
+
+        val controller = Robolectric.buildActivity(CarPlayActivity::class.java)
+            .create()
+            .start()
+            .resume()
+        val activity = controller.get()
+        // Trigger multiple rapid focus changes before the 120 ms debounce fires.
+        activity.onWindowFocusChanged(true)
+        activity.onWindowFocusChanged(true)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250))
+
+        val broadcasts = shadowOf(app).broadcastIntents
+        val carplayImmersive = broadcasts.filter { it.action == CarPlayGestureRecognizer.ACTION_CARPLAY_IMMERSIVE }
+        val linkImmersive = broadcasts.filter { it.action == CarPlayGestureRecognizer.ACTION_LINK_IMMERSIVE }
+        assertEquals("Rapid immersive reports must debounce to a single broadcast", 1, carplayImmersive.size)
+        assertTrue("MG4Play must never broadcast LINK_IMMERSIVE", linkImmersive.isEmpty())
+        assertEquals(CarPlayGestureRecognizer.MG4DASH_PACKAGE, carplayImmersive.single().`package`)
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `idle overlay is clickable and videoSurface suppresses TX_DISPATCH_TOUCH when video inactive`() {
+        val txCodes = mutableListOf<Int>()
+        val recordingBinder = object : Binder() {
+            override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+                txCodes += code
+                reply?.writeNoException()
+                if (code == CarPlayService.TX_DISPATCH_TOUCH) reply?.writeInt(1)
+                return true
+            }
+        }
+        val controller = Robolectric.buildActivity(CarPlayActivity::class.java)
+            .create()
+            .start()
+            .resume()
+        val boundConns = shadowOf(app).boundServiceConnections
+        boundConns.last().onServiceConnected(
+            ComponentName(app, CarPlayService::class.java),
+            recordingBinder,
+        )
+        txCodes.clear()
+
+        val activity = controller.get()
+        val content = activity.findViewById<ViewGroup>(android.R.id.content)
+        val root = content.getChildAt(0) as FrameLayout
+        val videoSurface = root.getChildAt(0) as SurfaceView
+        val overlay = root.getChildAt(1) as LinearLayout
+        assertTrue("Idle/connecting overlay must be clickable to prevent touch fall-through", overlay.isClickable)
+
+        val now = SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, 200f, 200f, 0)
+        try {
+            assertFalse(
+                "videoSurface must not forward touches while videoActive is false",
+                videoSurface.dispatchTouchEvent(down),
+            )
+        } finally {
+            down.recycle()
+        }
+        assertFalse(
+            "TX_DISPATCH_TOUCH must not be sent while videoActive is false",
+            txCodes.contains(CarPlayService.TX_DISPATCH_TOUCH),
+        )
         controller.pause().stop().destroy()
     }
 }

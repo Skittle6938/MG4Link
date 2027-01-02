@@ -177,7 +177,103 @@ class CarPlayProtocolCoreTest {
 
         val probe = CarPlayBonjourProtocol.connectProbeRequest("fe80::1%ap0", 7001, config.sourceVersion, config.deviceId)
         assertTrue(probe.contains("Host: [fe80::1]:7001"))
-        assertTrue(probe.contains("AirPlay-Receiver-Device-ID: AABBCCDDEEFF"))
+        // 0xAABBCCDDEEFF == 187723572702975 (Apple %llu unsigned 64-bit decimal format).
+        assertTrue(probe.contains("AirPlay-Receiver-Device-ID: 187723572702975"))
+        assertTrue(!probe.contains("AirPlay-Receiver-Device-ID: AABBCCDDEEFF"))
+    }
+
+    @Test
+    fun connectProbeRequest_formatsReceiverDeviceIdAsUnsignedDecimalAndRejectsInvalidHex() {
+        // Real MG4 head unit MAC from firmware/field logs: C4:BB:4C:34:D5:DB -> 216308716459483.
+        val probe = CarPlayBonjourProtocol.connectProbeRequest(
+            host = "fe80::a8bb:ccff:fedd:eeff%usb0",
+            port = 54495,
+            sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+            deviceId = "C4:BB:4C:34:D5:DB",
+        )
+        assertTrue(probe.contains("Host: [fe80::a8bb:ccff:fedd:eeff]:54495\r\n"))
+        assertTrue(probe.contains("AirPlay-Receiver-Device-ID: 216308716459483\r\n"))
+
+        // Full 64-bit unsigned boundary (2^64 - 1).
+        assertEquals(
+            "18446744073709551615",
+            CarPlayBonjourProtocol.receiverDeviceIdDecimal("FF:FF:FF:FF:FF:FF:FF:FF"),
+        )
+        assertEquals("1", CarPlayBonjourProtocol.receiverDeviceIdDecimal("00:00:00:00:00:01"))
+
+        for (invalid in listOf("", ":::", "GG:BB:CC:DD:EE:FF", "+AABBCC", "AA:BB\r\nCC", "1".repeat(17))) {
+            var rejected = false
+            try {
+                CarPlayBonjourProtocol.connectProbeRequest("192.168.43.1", 7001, "220.68", invalid)
+            } catch (_: IllegalArgumentException) {
+                rejected = true
+            }
+            assertTrue("Expected invalid deviceId '$invalid' to be rejected", rejected)
+        }
+    }
+
+    @Test
+    fun openSoftAp_omitsPassphraseParameterIn0x5703And0x4301() {
+        val openEndpoint = Iap2WirelessCarPlayEndpoint(
+            ssid = "MG4-Open",
+            passphrase = "",
+            channel = 36,
+            security = Iap2WirelessSecurity.NONE,
+            ipAddresses = listOf("192.168.43.1"),
+            airPlayPort = 7001,
+            deviceIdentifier = "AA:BB:CC:DD:EE:FF",
+            publicKey = "00".repeat(32),
+            sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+        )
+        val wifiFrame = Iap2WirelessControlClient.accessoryWiFiConfiguration(openEndpoint)
+        val wifiReader = Iap2BodyReader.of(wifiFrame)
+        assertEquals("MG4-Open", wifiReader.string(1))
+        assertNull("Open AP 0x5703 must omit passphrase param 2", wifiReader.optionalString(2))
+        assertEquals(0, wifiReader.u8(3))
+        assertEquals(36, wifiReader.u8(4))
+
+        val startFrame = Iap2WirelessControlClient.carPlayStartSession(openEndpoint)
+        val wirelessGroup = Iap2BodyReader.of(startFrame).group(1)
+        assertEquals("MG4-Open", wirelessGroup.string(0))
+        assertNull("Open AP 0x4301 group 1 must omit passphrase param 1", wirelessGroup.optionalString(1))
+        assertEquals(36, wirelessGroup.u8(2))
+        assertEquals(0, wirelessGroup.u8(4))
+
+        // Even if a caller supplies a non-empty passphrase with securityType == 0 (NONE), omit it.
+        val openWithStalePass = Iap2WirelessCarPlayEndpoint(
+            ssid = "MG4-Open",
+            passphrase = "ignored-for-open",
+            channel = 40,
+            security = Iap2WirelessSecurity.NONE,
+            ipAddresses = listOf("192.168.43.1"),
+            airPlayPort = 7001,
+            deviceIdentifier = "AA:BB:CC:DD:EE:FF",
+            publicKey = "00".repeat(32),
+            sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+        )
+        assertNull(Iap2BodyReader.of(Iap2WirelessControlClient.accessoryWiFiConfiguration(openWithStalePass)).optionalString(2))
+        assertNull(Iap2BodyReader.of(Iap2WirelessControlClient.carPlayStartSession(openWithStalePass)).group(1).optionalString(1))
+
+        // Secured WPA/WPA2 AP must still include passphrase in both 0x5703 and 0x4301.
+        val securedEndpoint = Iap2WirelessCarPlayEndpoint(
+            ssid = "MG4-Secured",
+            passphrase = "secret-password",
+            channel = 44,
+            security = Iap2WirelessSecurity.WPA_WPA2,
+            ipAddresses = listOf("192.168.43.1"),
+            airPlayPort = 7001,
+            deviceIdentifier = "AA:BB:CC:DD:EE:FF",
+            publicKey = "00".repeat(32),
+            sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+        )
+        assertEquals(
+            "secret-password",
+            Iap2BodyReader.of(Iap2WirelessControlClient.accessoryWiFiConfiguration(securedEndpoint)).optionalString(2),
+        )
+        assertEquals(
+            "secret-password",
+            Iap2BodyReader.of(Iap2WirelessControlClient.carPlayStartSession(securedEndpoint)).group(1).optionalString(1),
+        )
     }
 
     @Test
@@ -421,21 +517,24 @@ class CarPlayProtocolCoreTest {
                 assertEquals(0xaa03, peerSession.recv(2_000)!!.messageId)
                 peerSession.send(Iap2Messages.buildRaw(0xaa05) {}, 2_000)
 
-                // Drain the first 5 setup frames (peer's WIRELESS_LINK_CONFIG has maxOutgoing=4, so
-                // the client pauses before sending frame #6 0x4154 until the peer emits an ACK via 0x4300).
+                // Drain the first 4 setup frames (peer's WIRELESS_LINK_CONFIG has maxOutgoing=4, so
+                // the client pauses after 4 in-flight frames until the peer emits an ACK via 0x4300).
                 val setupIds = mutableListOf<Int>()
-                repeat(5) { idx ->
+                repeat(4) { idx ->
                     val frame = peerSession.recv(2_000)
                         ?: throw AssertionError("Timed out waiting for setup frame #$idx (seen=${setupIds.map { "0x${it.toString(16)}" }})")
                     setupIds.add(frame.messageId)
                 }
                 assertEquals(
-                    listOf(0xae03, 0x5000, 0x5200, 0xae00, 0x4157),
+                    listOf(0xae03, 0x5000, 0x5200, 0xae00),
                     setupIds,
                 )
 
-                // First 0x4300: ACKs window (unblocking 0x4154); endpointProvider returns null -> no 0x4301
+                // First 0x4300: ACKs window (unblocking 0x4157 & 0x4154); endpointProvider returns null -> no 0x4301
                 peerSession.send(Iap2Messages.buildRaw(0x4300) { group(0) { u8(0, 1) } }, 2_000)
+                val fifthSub = peerSession.recv(2_000)
+                assertNotNull("Expected 5th setup frame 0x4157", fifthSub)
+                assertEquals(0x4157, fifthSub!!.messageId)
                 val lastSub = peerSession.recv(2_000)
                 assertNotNull("Expected 6th setup frame 0x4154", lastSub)
                 assertEquals(0x4154, lastSub!!.messageId)

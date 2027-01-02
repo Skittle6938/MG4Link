@@ -8,9 +8,10 @@ import com.mg4play.carplay.protocol.iap2.message.Iap2CarPlayMessages
 import com.mg4play.carplay.protocol.iap2.message.Iap2ControlMessages
 import com.mg4play.carplay.protocol.iap2.session.Iap2Session
 import com.mg4play.carplay.protocol.iap2.wire.Iap2Frame
-import com.mg4play.carplay.protocol.transport.Iap2MfiAuthenticationClient
 import java.net.Inet6Address
 import java.net.InetAddress
+import java.util.ArrayDeque
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The wired LIVI control sequence after a CSM channel is ready:
@@ -24,6 +25,23 @@ class Iap2WiredControlClient(
     private val session: Iap2Session,
     private val mfi: Iap2MfiAuthenticationClient,
 ) {
+    private val usb0ReadySignaled = AtomicBoolean(false)
+
+    @Volatile
+    private var carPlayStartPending = false
+
+    /** True while a `0x4300` was received before `usb0` IPv6 became ready and `0x4301` is pending. */
+    val isCarPlayStartPending: Boolean get() = carPlayStartPending
+
+    /**
+     * Reactive trigger invoked when wired `usb0` IPv6 becomes available after `0x4300` was already
+     * received with a `null` endpoint. The active [run] loop will re-query `endpointProvider` and
+     * emit `0x4301` without waiting for the iPhone to send another `0x4300`.
+     */
+    fun notifyUsb0Ready() {
+        usb0ReadySignaled.set(true)
+    }
+
     fun run(
         identification: Iap2IdentificationConfig,
         endpoint: Iap2WiredCarPlayEndpoint,
@@ -62,16 +80,31 @@ class Iap2WiredControlClient(
         }
 
         val deadlineNanos = Iap2ControlDeadline(timeoutMillis)
+        carPlayStartPending = false
+        usb0ReadySignaled.set(false)
         val identified = identification.withVehicleStatusFrom(vehicleStatusProvider)
         if (identified.vehicleStatusEnabled != identification.vehicleStatusEnabled) {
             onProgress("iap2 no battery reading: not declaring an electric vehicle")
         }
-        Iap2IdentificationClient(session).identify(identified, requireRemaining(deadlineNanos))
-        onProgress("iap2 identification accepted")
         var stage = Iap2WiredControlStage.IDENTIFIED
-        mfi.run(session, requireRemaining(deadlineNanos), onProgress)
+        val handshake = Iap2Handshake.perform(
+            session = session,
+            identification = identified,
+            mfi = mfi,
+            remainingMillis = { remainingMillis(deadlineNanos) },
+            onProgress = onProgress,
+            onIdentified = {
+                if (stage.ordinal < Iap2WiredControlStage.IDENTIFIED.ordinal) {
+                    stage = Iap2WiredControlStage.IDENTIFIED
+                }
+            },
+            onAuthenticated = {
+                if (stage.ordinal < Iap2WiredControlStage.AUTHENTICATED.ordinal) {
+                    stage = Iap2WiredControlStage.AUTHENTICATED
+                }
+            },
+        )
         stage = Iap2WiredControlStage.AUTHENTICATED
-        onProgress("iap2 authentication accepted")
         deadlineNanos.authenticated()
 
         send(powerSourceUpdate(availableCurrentMilliAmps), deadlineNanos)
@@ -81,18 +114,45 @@ class Iap2WiredControlClient(
 
         var forwardedFrames = 0
         var carPlayStartSessions = 0
+        val pendingFrames = ArrayDeque(handshake.deferredFrames)
         val location = Iap2LocationReporter(locationProvider, onProgress)
         val vehicleStatus = Iap2VehicleStatusReporter(vehicleStatusProvider, onProgress)
         try {
             while (true) {
+                if (carPlayStartPending && usb0ReadySignaled.getAndSet(false)) {
+                    val resolved = endpointProvider()
+                    if (session.isClosed) {
+                        return Iap2WiredControlResult(
+                            Iap2WiredControlTerminal.CHANNEL_CLOSED,
+                            stage,
+                            forwardedFrames,
+                            carPlayStartSessions,
+                        )
+                    }
+                    if (resolved != null) {
+                        carPlayStartPending = false
+                        send(carPlayStartSession(resolved), deadlineNanos)
+                        stage = Iap2WiredControlStage.CARPLAY_START_SENT
+                        carPlayStartSessions++
+                        onProgress("iap2 tx=0x4301 carplay-start-session (deferred usb0 ready)")
+                    } else {
+                        onProgress("iap2 deferred 0x4301 still waiting: wired usb0 endpoint not ready")
+                    }
+                }
+
                 val remaining = remainingMillis(deadlineNanos)
                 if (remaining == 0L) {
                     return Iap2WiredControlResult(Iap2WiredControlTerminal.TIMED_OUT, stage, forwardedFrames, carPlayStartSessions)
                 }
                 location.tick { send(it, deadlineNanos) }
                 vehicleStatus.tick { send(it, deadlineNanos) }
-                val pollTimeout = vehicleStatus.pollTimeout(location.pollTimeout(remaining))
-                val incoming = session.recv(pollTimeout)
+                val basePollTimeout = vehicleStatus.pollTimeout(location.pollTimeout(remaining))
+                val pollTimeout = if (carPlayStartPending) {
+                    minOf(basePollTimeout, PENDING_USB0_POLL_MILLIS)
+                } else {
+                    basePollTimeout
+                }
+                val incoming = pendingFrames.pollFirst() ?: session.recv(pollTimeout)
                 if (incoming == null) {
                     if (session.isClosed) {
                         return Iap2WiredControlResult(
@@ -117,6 +177,9 @@ class Iap2WiredControlClient(
                     CARPLAY_AVAILABILITY -> {
                         onProgress("iap2 rx=0x4300 carplay-availability")
                         onProgress(carPlayAvailabilitySummary(incoming.payload))
+                        // Clear any pre-existing usb0 signal before querying; if usb0 comes up
+                        // during or after endpointProvider(), notifyUsb0Ready() re-arms the retry.
+                        usb0ReadySignaled.set(false)
                         // LIVI sends its wired answer on every availability notification; do not gate it on
                         // the phone's advertised availability boolean.
                         val resolved = endpointProvider()
@@ -129,11 +192,13 @@ class Iap2WiredControlClient(
                             )
                         }
                         if (resolved != null) {
+                            carPlayStartPending = false
                             send(carPlayStartSession(resolved), deadlineNanos)
                             stage = Iap2WiredControlStage.CARPLAY_START_SENT
                             carPlayStartSessions++
                             onProgress("iap2 tx=0x4301 carplay-start-session")
                         } else {
+                            carPlayStartPending = true
                             onProgress("iap2 0x4301 skipped: wired usb0 endpoint not ready")
                         }
                     }
@@ -154,6 +219,7 @@ class Iap2WiredControlClient(
                 }
             }
         } finally {
+            carPlayStartPending = false
             locationProvider?.stop()
         }
     }
@@ -164,12 +230,14 @@ class Iap2WiredControlClient(
 
     companion object {
         const val NO_TIMEOUT_MILLIS = Long.MAX_VALUE
+
+        /** Recommended wait budget for `usb0` NCM carrier + IPv6 link-local bring-up on `0x4300`. */
+        const val DEFAULT_USB0_WAIT_MS = 12_000L
+
         private const val CARPLAY_AVAILABILITY = 0x4300
-        private const val CARPLAY_START_SESSION = 0x4301
         private const val DEFAULT_TIMEOUT_MILLIS = 60_000L
         private const val MAX_TIMEOUT_MILLIS = 24 * 60 * 60 * 1_000L
-        private const val MAX_RECV_TIMEOUT_MILLIS = 5 * 60 * 1_000L
-        private const val NANOS_PER_MILLISECOND = 1_000_000L
+        private const val PENDING_USB0_POLL_MILLIS = 200L
 
         /** Exact LIVI wired PowerSourceUpdate encoding: current and the charge-if-powered flag. */
         fun powerSourceUpdate(availableCurrentMilliAmps: Int): Iap2Frame =

@@ -2,12 +2,20 @@ package com.mg4play.carplay.protocol.iap2.filetransfer
 
 import com.mg4play.carplay.protocol.transport.Iap2LinkConfig
 import com.mg4play.carplay.protocol.transport.Iap2LinkEngine
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Iap2FileTransferReceiverTest {
+    private val directExecutor = Executor { it.run() }
 
     @Test
     fun singlePacketTransfer_repliesStartAndSuccessAndDeliversExactBytes() {
@@ -16,6 +24,7 @@ class Iap2FileTransferReceiverTest {
         val receiver = Iap2FileTransferReceiver(
             sendPacket = { sent += it; true },
             onFileCompleted = { id, data -> completed += id to data },
+            callbackExecutor = directExecutor,
         )
 
         val payload = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x11, 0x22, 0x33, 0xFF.toByte(), 0xD9.toByte())
@@ -38,6 +47,7 @@ class Iap2FileTransferReceiverTest {
         val receiver = Iap2FileTransferReceiver(
             sendPacket = { sent += it; true },
             onFileCompleted = { id, data -> completed += id to data },
+            callbackExecutor = directExecutor,
         )
 
         val chunk1 = byteArrayOf(1, 2, 3, 4)
@@ -66,6 +76,7 @@ class Iap2FileTransferReceiverTest {
         val receiver = Iap2FileTransferReceiver(
             sendPacket = { sent += it; true },
             onFileCompleted = { id, data -> completed += id to data },
+            callbackExecutor = directExecutor,
         )
 
         receiver.onPacket(setupPacket(id = 12, size = 10L))
@@ -90,6 +101,7 @@ class Iap2FileTransferReceiverTest {
         val receiver = Iap2FileTransferReceiver(
             sendPacket = { sent += it; true },
             onFileCompleted = { id, data -> completed += id to data },
+            callbackExecutor = directExecutor,
         )
 
         receiver.onPacket(setupPacket(id = 4, size = 4L))
@@ -110,6 +122,7 @@ class Iap2FileTransferReceiverTest {
             sendPacket = { sent += it; true },
             onFileCompleted = { id, data -> completed += id to data },
             onFileCleared = { id -> cleared += id },
+            callbackExecutor = directExecutor,
         )
 
         receiver.onPacket(setupPacket(id = 9, size = 6L))
@@ -133,6 +146,7 @@ class Iap2FileTransferReceiverTest {
             maxFileBytes = 128,
             onFileCompleted = { _, _ -> },
             onFileCleared = { cleared += it },
+            callbackExecutor = directExecutor,
         )
 
         receiver.onPacket(setupPacket(id = 1, size = 129L))
@@ -151,6 +165,7 @@ class Iap2FileTransferReceiverTest {
         val receiver = Iap2FileTransferReceiver(
             sendPacket = { sent += it; true },
             onFileCompleted = { id, data -> completed[id] = data },
+            callbackExecutor = directExecutor,
         )
 
         // Two concurrent interleaved transfers complete independently.
@@ -218,6 +233,7 @@ class Iap2FileTransferReceiverTest {
             },
             onFileCompleted = { id, data -> completed += id to data },
             onFileStarted = { id -> started += id },
+            callbackExecutor = directExecutor,
         )
 
         val artwork = ByteArray(64) { (it * 7 + 3).toByte() }
@@ -261,6 +277,77 @@ class Iap2FileTransferReceiverTest {
             byteArrayOf(transferId.toByte(), Iap2FileTransferReceiver.TYPE_SUCCESS.toByte()),
             phoneSuccessEvents[0].bytes,
         )
+    }
+
+    @Test
+    fun defaultExecutor_offloadsCallbacksOffCallerThreadAfterSendingSuccess() {
+        val successSent = AtomicBoolean(false)
+        val successAlreadySentDuringCallback = AtomicBoolean(false)
+        val callbackThreadName = AtomicReference<String>()
+        val completedLatch = CountDownLatch(1)
+        val clearedThreadName = AtomicReference<String>()
+        val clearedLatch = CountDownLatch(1)
+        val callerThreadName = Thread.currentThread().name
+
+        val receiver = Iap2FileTransferReceiver(
+            sendPacket = { pkt ->
+                if (pkt.size >= 2 && (pkt[1].toInt() and 0xff) == Iap2FileTransferReceiver.TYPE_SUCCESS) {
+                    successSent.set(true)
+                }
+                true
+            },
+            onFileCompleted = { _, _ ->
+                callbackThreadName.set(Thread.currentThread().name)
+                successAlreadySentDuringCallback.set(successSent.get())
+                completedLatch.countDown()
+            },
+            onFileCleared = { _ ->
+                clearedThreadName.set(Thread.currentThread().name)
+                clearedLatch.countDown()
+            },
+        )
+
+        val payload = byteArrayOf(1, 2, 3, 4)
+        receiver.onPacket(setupPacket(id = 5, size = payload.size.toLong()))
+        receiver.onPacket(dataPacket(id = 5, type = Iap2FileTransferReceiver.TYPE_FIRST_AND_ONLY_DATA, data = payload))
+        assertTrue("TYPE_SUCCESS must be sent synchronously before returning", successSent.get())
+        assertTrue("onFileCompleted must run on background executor", completedLatch.await(2, TimeUnit.SECONDS))
+        assertTrue("TYPE_SUCCESS must be sent before onFileCompleted runs", successAlreadySentDuringCallback.get())
+        assertNotEquals(callerThreadName, callbackThreadName.get())
+        assertEquals(Iap2FileTransferReceiver.CALLBACK_THREAD_NAME, callbackThreadName.get())
+
+        receiver.onPacket(setupPacket(id = 6, size = 0L))
+        assertTrue("onFileCleared must run on background executor", clearedLatch.await(2, TimeUnit.SECONDS))
+        assertNotEquals(callerThreadName, clearedThreadName.get())
+        assertEquals(Iap2FileTransferReceiver.CALLBACK_THREAD_NAME, clearedThreadName.get())
+    }
+
+    @Test
+    fun failedStartSend_removesPendingTransferAndIgnoresSubsequentData() {
+        val sent = ArrayList<ByteArray>()
+        val started = ArrayList<Int>()
+        val completed = ArrayList<Pair<Int, ByteArray>>()
+        val receiver = Iap2FileTransferReceiver(
+            sendPacket = { pkt ->
+                sent += pkt
+                (pkt[1].toInt() and 0xff) != Iap2FileTransferReceiver.TYPE_START
+            },
+            onFileCompleted = { id, data -> completed += id to data },
+            onFileStarted = { started += it },
+            callbackExecutor = directExecutor,
+        )
+
+        receiver.onPacket(setupPacket(id = 11, size = 4L))
+        assertEquals(1, sent.size)
+        assertArrayEquals(byteArrayOf(11, Iap2FileTransferReceiver.TYPE_START.toByte()), sent[0])
+        assertTrue("onFileStarted must not fire when TYPE_START send fails", started.isEmpty())
+
+        // Subsequent data chunks for id=11 must be ignored because pending[11] was removed.
+        receiver.onPacket(
+            dataPacket(id = 11, type = Iap2FileTransferReceiver.TYPE_FIRST_AND_ONLY_DATA, data = byteArrayOf(1, 2, 3, 4)),
+        )
+        assertEquals("No TYPE_SUCCESS/TYPE_FAILURE should be sent for evicted transfer", 1, sent.size)
+        assertFalse(completed.isNotEmpty())
     }
 
     private fun drainEvents(engine: Iap2LinkEngine): List<Iap2LinkEngine.Event> {

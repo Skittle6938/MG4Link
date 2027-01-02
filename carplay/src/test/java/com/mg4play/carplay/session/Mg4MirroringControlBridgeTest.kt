@@ -306,4 +306,54 @@ class Mg4MirroringControlBridgeTest {
             cbExec.shutdownNow()
         }
     }
+
+    @Test
+    fun sendInit_treatsFalseTransactReturnAsFailureAndSkipsDeinit() {
+        val txCodes = CopyOnWriteArrayList<Int>()
+        val initCalled = CountDownLatch(1)
+        val unhandledService = object : Binder() {
+            override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+                txCodes.add(code)
+                if (code == Mg4MirroringControlBridge.TX_INIT) {
+                    initCalled.countDown()
+                    return false
+                }
+                return false
+            }
+        }
+
+        val ipcExec = Executors.newSingleThreadExecutor()
+        val cbExec = Executors.newSingleThreadExecutor()
+        val rebindExec = Executors.newSingleThreadScheduledExecutor()
+        val bridge = Mg4MirroringControlBridge(
+            context = app,
+            onDeviceConnected = {},
+            onDeviceDisconnected = {},
+            ipcExecutor = ipcExec,
+            callbackExecutor = cbExec,
+            rebindScheduler = rebindExec,
+            ownsExecutors = false,
+        )
+        try {
+            bridge.start()
+            bridge.serviceConnection.onServiceConnected(
+                Mg4MirroringControlBridge.SERVICE_COMPONENT,
+                unhandledService,
+            )
+            assertTrue(initCalled.await(2, TimeUnit.SECONDS))
+            // Drain ipcExecutor so sendInit completes before stop().
+            ipcExec.submit {}.get(2, TimeUnit.SECONDS)
+            bridge.stop()
+
+            assertTrue(txCodes.contains(Mg4MirroringControlBridge.TX_INIT))
+            assertFalse(
+                "TX_DEINIT must not be sent when TX_INIT returned false",
+                txCodes.contains(Mg4MirroringControlBridge.TX_DEINIT),
+            )
+        } finally {
+            rebindExec.shutdownNow()
+            ipcExec.shutdownNow()
+            cbExec.shutdownNow()
+        }
+    }
 }

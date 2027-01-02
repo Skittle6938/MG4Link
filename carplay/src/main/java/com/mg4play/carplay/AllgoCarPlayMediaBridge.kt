@@ -9,8 +9,10 @@ import android.os.IBinder
 import android.os.Parcel
 import android.util.Log
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 
 /**
  * Publishes CarPlay Now Playing title, artist, album, cover art, and play state to AllGo's
@@ -33,10 +35,19 @@ class AllgoCarPlayMediaBridge(context: Context) {
     @Volatile private var bound = false
     @Volatile private var sessionActive = false
     @Volatile private var lastMetadata: Parcelled? = null
+    @Volatile private var pendingRawMetadata: PendingRawMetadata? = null
     @Volatile private var lastPlaying: Boolean? = null
     @Volatile private var lastPositionSec = 0
 
     private class Parcelled(val write: (Parcel) -> Unit)
+
+    private class PendingRawMetadata(
+        val title: String,
+        val artist: String,
+        val album: String,
+        val rawArtBytes: ByteArray?,
+        val durationMs: Long,
+    )
 
     private fun post(block: () -> Unit) {
         synchronized(stateLock) {
@@ -72,6 +83,7 @@ class AllgoCarPlayMediaBridge(context: Context) {
         post {
             if (closed) return@post
             sessionActive = true
+            materializePendingRawMetadataOnExecutor()
             if (!bound) {
                 bound = try {
                     appContext.bindService(
@@ -85,6 +97,8 @@ class AllgoCarPlayMediaBridge(context: Context) {
                 }
             }
             sendSessionStatus(true)
+            lastMetadata?.let { send(TX_METADATA, it.write) }
+            lastPlaying?.let { sendPlayback(it, lastPositionSec) }
         }
     }
 
@@ -103,9 +117,10 @@ class AllgoCarPlayMediaBridge(context: Context) {
 
     fun metadata(title: String, artist: String, album: String, art: Bitmap?, durationMs: Long) {
         post {
-            if (closed || !sessionActive) return@post
+            if (closed) return@post
+            pendingRawMetadata = null
             val artBytes = encodeCappedArtwork(art)
-            publishMetadataOnExecutor(title, artist, album, artBytes, durationMs)
+            publishMetadataOnExecutor(title, artist, album, artBytes, durationMs, emit = sessionActive)
         }
     }
 
@@ -118,8 +133,9 @@ class AllgoCarPlayMediaBridge(context: Context) {
     ) {
         val safeArt = if (artBytes.size <= MAX_ARTWORK_BYTES) artBytes.copyOf() else ByteArray(0)
         post {
-            if (closed || !sessionActive) return@post
-            publishMetadataOnExecutor(title, artist, album, safeArt, durationMs)
+            if (closed) return@post
+            pendingRawMetadata = null
+            publishMetadataOnExecutor(title, artist, album, safeArt, durationMs, emit = sessionActive)
         }
     }
 
@@ -127,6 +143,10 @@ class AllgoCarPlayMediaBridge(context: Context) {
      * Accepts raw artwork bytes (possibly > 200 KiB from iAP2 File Transfer) and performs any
      * needed subsampling/JPEG compression on this bridge's background executor so transport pump
      * threads are never stalled.
+     *
+     * Updates received before [sessionStarted] (e.g. initial iAP2 `0x5001` + Session 12 artwork
+     * arriving before AirPlay `RECORD`) are cached and replayed automatically once the session
+     * becomes active.
      */
     fun metadataWithRawArt(
         title: String,
@@ -137,33 +157,67 @@ class AllgoCarPlayMediaBridge(context: Context) {
     ) {
         val rawCopy = rawArtBytes?.takeIf { it.isNotEmpty() }?.copyOf()
         post {
-            if (closed || !sessionActive) return@post
-            val compressed = if (rawCopy != null) {
-                com.mg4play.carplay.session.Mg4ArtworkStore.compressToJpegIfNeeded(
-                    rawBytes = rawCopy,
-                    maxBytes = MAX_ARTWORK_BYTES,
-                )
-            } else {
-                ByteArray(0)
+            if (closed) return@post
+            if (!sessionActive) {
+                lastMetadata = null
+                pendingRawMetadata = PendingRawMetadata(title, artist, album, rawCopy, durationMs)
+                return@post
             }
-            publishMetadataOnExecutor(title, artist, album, compressed, durationMs)
+            pendingRawMetadata = null
+            val compressed = compressRawArtwork(rawCopy)
+            publishMetadataOnExecutor(title, artist, album, compressed, durationMs, emit = true)
         }
     }
 
     fun playback(isPlaying: Boolean, positionSec: Int) {
         post {
-            if (closed || !sessionActive) return@post
+            if (closed) return@post
             lastPlaying = isPlaying
             lastPositionSec = positionSec.coerceAtLeast(0)
-            sendPlayback(isPlaying, lastPositionSec)
+            if (sessionActive) {
+                sendPlayback(isPlaying, lastPositionSec)
+            }
         }
     }
 
+    internal fun flushForTests(timeoutMs: Long = 2_000L): Boolean {
+        val latch = CountDownLatch(1)
+        post { latch.countDown() }
+        return latch.await(timeoutMs, TimeUnit.MILLISECONDS)
+    }
+
+    private fun materializePendingRawMetadataOnExecutor() {
+        val pending = pendingRawMetadata ?: return
+        pendingRawMetadata = null
+        val compressed = compressRawArtwork(pending.rawArtBytes)
+        publishMetadataOnExecutor(
+            title = pending.title,
+            artist = pending.artist,
+            album = pending.album,
+            artBytes = compressed,
+            durationMs = pending.durationMs,
+            emit = false,
+        )
+    }
+
+    private fun compressRawArtwork(rawCopy: ByteArray?): ByteArray =
+        if (rawCopy != null) {
+            com.mg4play.carplay.session.Mg4ArtworkStore.compressToJpegIfNeeded(
+                rawBytes = rawCopy,
+                maxBytes = MAX_ARTWORK_BYTES,
+            )
+        } else {
+            ByteArray(0)
+        }
+
     private fun endSessionOnExecutor() {
-        if (!sessionActive && !bound) return
+        val wasActiveOrBound = sessionActive || bound
         sessionActive = false
+        pendingRawMetadata = null
         lastMetadata = null
         lastPlaying = null
+        lastPositionSec = 0
+        if (!wasActiveOrBound) return
         sendSessionStatus(false)
         if (bound) {
             runCatching { appContext.unbindService(connection) }
@@ -178,12 +232,15 @@ class AllgoCarPlayMediaBridge(context: Context) {
         album: String,
         artBytes: ByteArray,
         durationMs: Long,
+        emit: Boolean,
     ) {
         val write: (Parcel) -> Unit = { p ->
             writeMetadataParcel(p, title, artist, album, artBytes, durationMs)
         }
         lastMetadata = Parcelled(write)
-        send(TX_METADATA, write)
+        if (emit) {
+            send(TX_METADATA, write)
+        }
     }
 
     private fun encodeCappedArtwork(art: Bitmap?): ByteArray {

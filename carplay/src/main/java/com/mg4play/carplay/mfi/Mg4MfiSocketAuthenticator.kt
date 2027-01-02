@@ -89,10 +89,25 @@ class Mg4MfiSocketAuthenticator(
         if (expectedMajor == 3 && challenge.size != 32) {
             throw IllegalArgumentException("MFi 3.0 expects a 32-byte SHA-256 digest (got ${challenge.size})")
         }
-        performRpc(
-            opcode = MfiSocketCodec.OPCODE_CREATE_SIGNATURE,
-            args = listOf(MfiSocketCodec.Arg(MfiSocketCodec.TYPE_GENERIC, challenge)),
-            callName = "MFI_CreateSignature",
+        val expectedSignatureBytes = expectedSignatureLength(expectedMajor)
+        val args = listOf(MfiSocketCodec.Arg(MfiSocketCodec.TYPE_GENERIC, challenge))
+        var lastInvalidSize = -1
+        for (attempt in 0..1) {
+            val signature = performRpc(
+                opcode = MfiSocketCodec.OPCODE_CREATE_SIGNATURE,
+                args = args,
+                callName = "MFI_CreateSignature",
+            )
+            if (signature.size == expectedSignatureBytes) {
+                return signature
+            }
+            // Stock /system/bin/mfid ignores I2C failures in MFI_CreateSignature and returns
+            // CPStatus=0 with a 256-byte uninitialized stack buffer; reject and retry once.
+            lastInvalidSize = signature.size
+        }
+        throw IOException(
+            "MFI_CreateSignature returned invalid signature length $lastInvalidSize " +
+                "(expected $expectedSignatureBytes for MFi $expectedMajor.0)",
         )
     }
 
@@ -177,16 +192,42 @@ class Mg4MfiSocketAuthenticator(
             // Always fetch the full certificate from mfid so a small caller maxLen never caches a truncated copy.
             val fetchMax = maxOf(maxLen, MfiAuthenticator.DEFAULT_MAX_CERTIFICATE_BYTES)
                 .coerceAtMost(MfiSocketCodec.MAX_FRAME_BYTES)
-            val fetched = performRpc(
-                opcode = MfiSocketCodec.OPCODE_GET_CERTIFICATE,
-                args = listOf(MfiSocketCodec.Arg(MfiSocketCodec.TYPE_UINT32, MfiSocketCodec.writeUint32Le(fetchMax))),
-                callName = "MFI_GetCertificate",
-            )
-            if (fetched.isEmpty() || fetched.size > fetchMax) {
-                throw IOException("Unexpected MFi certificate length: ${fetched.size}")
+            val args = listOf(MfiSocketCodec.Arg(MfiSocketCodec.TYPE_UINT32, MfiSocketCodec.writeUint32Le(fetchMax)))
+            var lastError: IOException? = null
+            var validCert: ByteArray? = null
+            var parsedCert: X509Certificate? = null
+            for (attempt in 0..1) {
+                val fetched = performRpc(
+                    opcode = MfiSocketCodec.OPCODE_GET_CERTIFICATE,
+                    args = args,
+                    callName = "MFI_GetCertificate",
+                )
+                if (fetched.isEmpty() || fetched.size > fetchMax) {
+                    lastError = IOException("Unexpected MFi certificate length: ${fetched.size}")
+                    continue
+                }
+                val parsed = try {
+                    parseX509(fetched)
+                } catch (err: Exception) {
+                    // Stock /system/bin/mfid ignores I2C failures in MFI_GetCertificate and returns
+                    // CPStatus=0 with uninitialized buffer garbage; reject and retry once before failing.
+                    lastError = IOException(
+                        "MFI_GetCertificate returned invalid X.509 certificate (${fetched.size}B)",
+                        err,
+                    )
+                    continue
+                }
+                validCert = fetched
+                parsedCert = parsed
+                break
             }
-            cachedCertificate = fetched
-            fetched
+            val accepted = validCert
+                ?: throw (lastError ?: IOException("MFI_GetCertificate returned invalid certificate"))
+            cachedCertificate = accepted
+            if (cachedProtocolMajor == null) {
+                cachedProtocolMajor = inferProtocolMajor(accepted, parsedCert)
+            }
+            accepted
         }
         if (cert.size > maxLen) {
             throw IOException("MFi certificate (${cert.size}B) exceeds requested limit ($maxLen)")
@@ -236,6 +277,11 @@ class Mg4MfiSocketAuthenticator(
         private const val MIN_CHALLENGE_BYTES = 16
         private const val MAX_CHALLENGE_BYTES = 128
         private const val MFI3_MAX_CERT_BYTES = 640
+        internal const val MFI3_SIGNATURE_BYTES = 64
+        internal const val MFI2_SIGNATURE_BYTES = 128
+
+        internal fun expectedSignatureLength(protocolMajor: Int): Int =
+            if (protocolMajor == 3) MFI3_SIGNATURE_BYTES else MFI2_SIGNATURE_BYTES
 
         private fun openAndroidLocalSocket(): Transport {
             val socket = LocalSocket(LocalSocket.SOCKET_STREAM)
@@ -254,7 +300,13 @@ class Mg4MfiSocketAuthenticator(
             return object : Transport {
                 override val input: InputStream = socket.inputStream
                 override val output: OutputStream = socket.outputStream
-                override fun close() = socket.close()
+                override fun close() {
+                    // Shutdown both directions first so Android Linux AF_UNIX unblocks any
+                    // concurrent blocking read() immediately instead of waiting for soTimeout.
+                    runCatching { socket.shutdownInput() }
+                    runCatching { socket.shutdownOutput() }
+                    socket.close()
+                }
             }
         }
 

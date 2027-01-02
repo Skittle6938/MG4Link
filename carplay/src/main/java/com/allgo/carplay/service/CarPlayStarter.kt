@@ -15,19 +15,31 @@ import androidx.core.content.ContextCompat
  */
 class CarPlayStarter : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        Log.i(TAG, "MG4Play boot completed; arming CarPlayService")
+        val action = intent.action ?: return
+        if (action !in SUPPORTED_ACTIONS) return
+        Log.i(TAG, "MG4Play starter triggered ($action); arming CarPlayService")
         val serviceIntent = Intent(context, CarPlayService::class.java)
             .putExtra(CarPlayService.EXTRA_FOREGROUND, true)
         runCatching {
             ContextCompat.startForegroundService(context, serviceIntent)
         }.onFailure { err ->
-            Log.w(TAG, "startForegroundService failed at boot (${err.message}); trying plain startService")
+            Log.w(TAG, "startForegroundService failed on $action (${err.message}); trying plain startService")
             runCatching { context.startService(Intent(context, CarPlayService::class.java)) }
         }
     }
 
     companion object {
         private const val TAG = "MG4PlayStarter"
+        const val ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON"
+        const val ACTION_MTK_BOOT_IPO = "com.mediatek.intent.action.BOOT_IPO"
+        const val ACTION_MTK_QUICKBOOT_POWERON = "com.mediatek.intent.action.QUICKBOOT_POWERON"
+
+        internal val SUPPORTED_ACTIONS: Set<String> = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            ACTION_QUICKBOOT_POWERON,
+            ACTION_MTK_BOOT_IPO,
+            ACTION_MTK_QUICKBOOT_POWERON,
+        )
     }
 }

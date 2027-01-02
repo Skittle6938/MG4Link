@@ -51,7 +51,14 @@ class DevIpodOutDuplexStream internal constructor(
             }
             if (data.isEmpty()) return
             try {
-                output.write(data)
+                // MG4's usb_f_iap.ko (f_ipodg_write) allocates a 4096-byte req_in buffer and
+                // silently truncates writes > 4096 while returning the original unclamped count.
+                var offset = 0
+                while (offset < data.size) {
+                    val chunkLen = min(WRITE_CHUNK_BYTES, data.size - offset)
+                    output.write(data, offset, chunkLen)
+                    offset += chunkLen
+                }
             } catch (io: IOException) {
                 val labelled = IOException("$deviceLabel write failed: ${io.message}", io)
                 fail(labelled)
@@ -237,6 +244,7 @@ class DevIpodOutDuplexStream internal constructor(
 
     companion object {
         const val DEFAULT_DEVICE_PATH = "/dev/ipodout0"
+        internal const val WRITE_CHUNK_BYTES = 4_096
 
         private const val READ_CHUNK_BYTES = 8_192
         private const val MAX_PENDING_BYTES = 65_536

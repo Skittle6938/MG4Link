@@ -78,6 +78,50 @@ class Mg4PlayLogTest {
     }
 
     @Test
+    fun redact_hidesRealBnjsmithLogLeaks_usbSerialUnderscoreSnAndSignedBtMacBytes() {
+        val usbHostRealDisk =
+            "01-02 08:26:25.782  2665  2901 D UsbHostManager: USB device attached: vidpid 6557:0121 mfg/product/ver/serial         /USB DISK 2.0/1.00/90006C50CCA94033 hasAudio/HID/Storage: false/false/true"
+        val usbHostRealModem =
+            "01-01 10:00:09.649  2665  2901 D UsbHostManager: USB device attached: vidpid 05c6:902d mfg/product/ver/serial Android/MDM9628-MTP _SN:7895E366/3.18/MDM9607 hasAudio/HID/Storage: false/false/false"
+        val usbCompactLine =
+            "01-01 08:25:10.101 500 510 D UsbHostManager: mfg/product/ver/serial Generic/Drive/1.00/90006C50CCA94033 ok"
+        val snLine =
+            "01-01 10:00:09.673  2665  2901 D UsbHostManager: Added device UsbDevice[mProductName=MDM9628-MTP _SN:7895E366,mVersion=3.18]"
+        val btMacByteLines = listOf(
+            "01-02 08:24:51.705  3937  3961 D MirroringControlService_:  =>getAccessoryMac : mAccBluetoothMac[i] : -60",
+            "01-02 08:24:51.705  3937  3961 D MirroringControlService_:  =>getAccessoryMac : mAccBluetoothMac[i] : -69",
+            "01-02 08:24:51.705  3937  3961 D MirroringControlService_:  =>getAccessoryMac : mAccBluetoothMac[i] : 76",
+            "01-02 08:24:51.705  3937  3961 D MirroringControlService_:  =>getAccessoryMac : mAccBluetoothMac[i] : 52",
+            "01-02 08:24:51.705  3937  3961 D MirroringControlService_:  =>getAccessoryMac : mAccBluetoothMac[i] : -43",
+            "01-02 08:24:51.705  3937  3961 D MirroringControlService_:  =>getAccessoryMac : mAccBluetoothMac[i] : -37",
+            "01-01 08:25:10.300 950 960 I MirroringControlService_: mAccBluetoothMac[0] : -60",
+        )
+
+        val cleanDisk = Mg4PlayLog.redact(usbHostRealDisk)
+        assertFalse(cleanDisk.contains("90006C50CCA94033"))
+        assertTrue(cleanDisk.contains("<redacted> hasAudio/HID/Storage: false/false/true"))
+
+        val cleanModem = Mg4PlayLog.redact(usbHostRealModem)
+        assertFalse(cleanModem.contains("7895E366"))
+        assertFalse(cleanModem.contains("MDM9607"))
+        assertTrue(cleanModem.contains("mfg/product/ver/serial <redacted> hasAudio/HID/Storage: false/false/false"))
+
+        val cleanUsbCompact = Mg4PlayLog.redact(usbCompactLine)
+        assertFalse(cleanUsbCompact.contains("90006C50CCA94033"))
+        assertTrue(cleanUsbCompact.contains("mfg/product/ver/serial <redacted> ok"))
+
+        val cleanSn = Mg4PlayLog.redact(snLine)
+        assertFalse(cleanSn.contains("7895E366"))
+        assertTrue(cleanSn.contains("_SN:<redacted>"))
+
+        for (line in btMacByteLines) {
+            val clean = Mg4PlayLog.redact(line)
+            assertFalse("Expected signed byte redacted: $clean", clean.contains("-60") || clean.contains("-69") || clean.contains(": 76") || clean.contains(": 52") || clean.contains("-43") || clean.contains("-37"))
+            assertTrue("Expected <redacted> placeholder: $clean", clean.contains(": <redacted>"))
+        }
+    }
+
+    @Test
     fun memoryRingBuffer_staysBounded() {
         for (idx in 0 until (Mg4PlayLog.MAX_MEMORY_LINES + 50)) {
             Mg4PlayLog.record("I", "Test", "line-$idx")
@@ -260,8 +304,14 @@ class Mg4PlayLogTest {
             "01-01 12:00:00.017   800   801 I MFISocket: cert read ok",
             "01-01 12:00:00.018   800   801 I iap2TransportService: idle",
             "01-01 12:00:00.019   800   801 I AllgoCarplay: legacy tag",
-            "01-01 12:00:00.020   800   801 I MG4L.Service: yielding lease",
-            "01-01 12:00:00.021   800   801 E AndroidRuntime: FATAL EXCEPTION: main",
+            "01-01 12:00:00.020   800   801 I MG4L.AaTile: projection tile active",
+            "01-01 12:00:00.021   800   801 I MG4L.Media: carplay now playing",
+            "01-01 12:00:00.022   800   801 I MG4L.Dock: launching carplay",
+            "01-01 12:00:00.023   800   801 I MG4L.Shortcuts: top strip",
+            "01-01 12:00:00.024   800   801 I MG4L.Bars: cluster overlay",
+            "01-01 12:00:00.025   800   801 I MG4L.Car: source changed",
+            "01-01 12:00:00.026   800   801 I MG4L.Boot: boot ready",
+            "01-01 12:00:00.027   800   801 E AndroidRuntime: FATAL EXCEPTION: main",
         )
         for (line in matchingSamples) {
             assertTrue("Expected logcat filter to match: $line", Mg4PlayLog.LOGCAT_TAG_FILTER.containsMatchIn(line))
@@ -271,6 +321,8 @@ class Mg4PlayLogTest {
             "01-01 12:00:00.100   300   301 D SurfaceFlinger: vsync tick",
             "01-01 12:00:00.101   302   303 I ThermalEngine: temp=42C",
             "01-01 12:00:00.102   304   305 W AudioFlinger: underrun",
+            "01-01 12:00:00.103   800   801 I MG4L.ChargeLog: place: Corvus Drive, Brisbane",
+            "01-01 12:00:00.104   800   801 I MG4L.Weather: updated: 24° in Brisbane",
         )
         for (line in noiseSamples) {
             assertFalse("Expected logcat filter to ignore noise: $line", Mg4PlayLog.LOGCAT_TAG_FILTER.containsMatchIn(line))

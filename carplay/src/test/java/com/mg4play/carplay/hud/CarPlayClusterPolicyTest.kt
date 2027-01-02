@@ -1,9 +1,11 @@
 package com.mg4play.carplay.hud
 
+import com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract
 import com.evsuite.hardware.saic.SaicCarAudioSource
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -66,6 +68,45 @@ class CarPlayClusterPolicyTest {
         for (other in listOf(1, 2, 3, 4, SaicCarAudioSource.SRC_BT, SaicCarAudioSource.SRC_USB1, SaicCarAudioSource.SRC_USB2, 18, SaicCarAudioSource.SRC_ANDROID_AUTO)) {
             assertTrue("Expected source $other to count as other source", CarPlayClusterPolicy.isOtherCarSource(other))
         }
+    }
+
+    @Test
+    fun clusterMediaOverlay_resolveCarSourceIgnoresSticky50WhenIdle() {
+        // Sticky lastSource == 50 from a previous drive must NOT keep the overlay alive while idle.
+        assertNull(
+            CarPlayClusterMediaOverlay.resolveCarSource(
+                currentSource = null,
+                lastSource = SaicCarAudioSource.SRC_CARPLAY,
+                phase = ProjectionCoexistenceContract.PHASE_IDLE,
+            ),
+        )
+        // Active session keeps 50 as CarPlay's own source.
+        assertEquals(
+            SaicCarAudioSource.SRC_CARPLAY,
+            CarPlayClusterMediaOverlay.resolveCarSource(
+                currentSource = null,
+                lastSource = SaicCarAudioSource.SRC_CARPLAY,
+                phase = ProjectionCoexistenceContract.PHASE_CONNECTED,
+            ),
+        )
+        // Other sticky sources (e.g. BT=5) still pass through so external audio hides the overlay.
+        assertEquals(
+            SaicCarAudioSource.SRC_BT,
+            CarPlayClusterMediaOverlay.resolveCarSource(
+                currentSource = null,
+                lastSource = SaicCarAudioSource.SRC_BT,
+                phase = ProjectionCoexistenceContract.PHASE_IDLE,
+            ),
+        )
+        // Live currentSource takes precedence over lastSource.
+        assertEquals(
+            SaicCarAudioSource.SRC_CARPLAY,
+            CarPlayClusterMediaOverlay.resolveCarSource(
+                currentSource = SaicCarAudioSource.SRC_CARPLAY,
+                lastSource = SaicCarAudioSource.SRC_BT,
+                phase = ProjectionCoexistenceContract.PHASE_CONNECTED,
+            ),
+        )
     }
 
     @Test
