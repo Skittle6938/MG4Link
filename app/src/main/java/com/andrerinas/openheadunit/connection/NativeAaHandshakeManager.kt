@@ -180,11 +180,22 @@ class NativeAaHandshakeManager(
 
     @Volatile
     private var credentials: WifiCredentials? = null
+    private val pokeLock = Any()
+    @Volatile
     private var pokeJob: Job? = null
+    @Volatile
+    private var manualPokeActive = false
+    private var manualPokeGeneration = 0L
     // Last (ssid, ip, bssid) triggerPoke() restarted for - dedupes redundant restarts when
     // the access point provider redelivers the same credentials, which was starving the poke before it
-    // could ever finish.
+    // could ever finish. Guarded by [pokeLock].
     private var lastPokeTriggerCredentials: Triple<String, String, String>? = null
+    // Token of the active pokeDevice() call, or null when idle. Ownership check in finally ensures
+    // a cancelled poke unwinding late can never clear a newer attempt's flag, and clearing it on
+    // cancel drops isAttemptInFlight() immediately even if JNI socket.connect() lags.
+    @Volatile private var activePokeAttemptToken: Any? = null
+    @Volatile private var activePokeSocket: BluetoothSocket? = null
+    private val pokeAttemptInFlight: Boolean get() = activePokeAttemptToken != null
     // elapsedRealtime() when handleHandshake() started, or 0 when no exchange is running; lets
     // the rest of the service know a real exchange is in progress.
     //
@@ -194,10 +205,6 @@ class NativeAaHandshakeManager(
     // socket closed." lines, with the old boolean stuck true for the rest of the process. See
     // NativeHandoffPolicy.isHandshaking.
     @Volatile private var handshakeStartedAt = 0L
-    // True for the duration of a single pokeDevice() attempt (its socket.connect() call itself
-    // can fire an OS-level ACL_CONNECTED broadcast before any real handshake starts) - see
-    // isAttemptInFlight().
-    @Volatile private var pokeAttemptInFlight = false
     // elapsedRealtime() when the last WifiInfoResponse (Type 3) went out, or 0 when no handoff is
     // settling. The phone spends the next several seconds associating, doing WPS and getting a
     // DHCP lease; see isHandoffSettling() and NativeHandoffPolicy.
@@ -305,6 +312,50 @@ class NativeAaHandshakeManager(
     // ACL_CONNECTED broadcast that re-triggers AapService's BT auto-start re-arm; callers
     // deciding whether it's safe to force-reinit should check this instead of isActive() alone.
     fun isAttemptInFlight(): Boolean = isHandshakeInFlight() || pokeAttemptInFlight || isHandoffSettling()
+
+    fun hasWifiCredentials(): Boolean = credentials != null
+
+    /**
+     * True while an explicit manual poke (including its pre-poke credential wait), an active
+     * RFCOMM wake connect, a BT handshake, or a Wi-Fi handoff settle is in progress.
+     * Deliberately excludes the background idle retry sleep inside [triggerPoke].
+     */
+    fun isConnectingInFlight(): Boolean {
+        val manualInFlight = synchronized(pokeLock) {
+            manualPokeActive && pokeJob?.isActive == true
+        }
+        return manualInFlight || isAttemptInFlight()
+    }
+
+    /**
+     * Cancels any in-flight wake poke or handshake/settle tracking without tearing down the
+     * Bluetooth RFCOMM listeners.
+     */
+    fun cancelPendingAttempt() {
+        val pokeSocketToClose: BluetoothSocket?
+        synchronized(pokeLock) {
+            manualPokeGeneration++
+            manualPokeActive = false
+            pokeJob?.cancel()
+            pokeJob = null
+            lastPokeTriggerCredentials = null
+            activePokeAttemptToken = null
+            pokeSocketToClose = activePokeSocket
+            activePokeSocket = null
+        }
+        handshakeStartedAt = 0L
+        handoffSettlingSince = 0L
+        activeHandshakeJob?.cancel()
+        activeHandshakeJob = null
+        val handshakeSocketToClose = activeHandshakeSocket
+        activeHandshakeSocket = null
+        if (pokeSocketToClose != null || handshakeSocketToClose != null) {
+            scope.launch(Dispatchers.IO) {
+                try { pokeSocketToClose?.close() } catch (_: Exception) {}
+                try { handshakeSocketToClose?.close() } catch (_: Exception) {}
+            }
+        }
+    }
 
     fun start() {
         if (isRunning) return
@@ -716,15 +767,29 @@ class NativeAaHandshakeManager(
             return false
         }
 
-        pokeAttemptInFlight = true
+        val attemptToken = Any()
+        synchronized(pokeLock) {
+            activePokeAttemptToken = attemptToken
+        }
         try {
             for (uuid in BluetoothWakePolicy.POKE_TARGETS) {
-                if (!canWakePhone()) return false
+                if (activePokeAttemptToken !== attemptToken || !canWakePhone()) return false
+                currentCoroutineContext().ensureActive()
                 val profile = BluetoothWakePolicy.profileName(uuid)
                 var socket: BluetoothSocket? = null
                 var connectedAtMs = 0L
                 try {
                     socket = device.createRfcommSocketToServiceRecord(uuid)
+                    val claimed = synchronized(pokeLock) {
+                        if (activePokeAttemptToken !== attemptToken) {
+                            false
+                        } else {
+                            activePokeSocket = socket
+                            true
+                        }
+                    }
+                    if (!claimed) return false
+                    currentCoroutineContext().ensureActive()
                     AppLog.i("NativeAA: Calling socket.connect() for ${device.name} via $profile ($uuid)...")
                     socket.connect()
                     // Named, not just the UUID: which record we ended up on is the first thing to
@@ -747,6 +812,9 @@ class NativeAaHandshakeManager(
                     // reading "to null" names nothing at all for the reader of a bug report.
                     AppLog.d("NativeAA: Poke via $profile to ${device.name ?: "unnamed"} (${device.address}) failed: ${e.message}")
                 } finally {
+                    synchronized(pokeLock) {
+                        if (activePokeSocket === socket) activePokeSocket = null
+                    }
                     try { socket?.close() } catch (e: Exception) {}
                     // When the phone loses this link matters (#36): say exactly when it went.
                     if (connectedAtMs > 0L) AppLog.i("NativeAA: poke link via $profile closed after " +
@@ -755,7 +823,9 @@ class NativeAaHandshakeManager(
             }
             return false
         } finally {
-            pokeAttemptInFlight = false
+            synchronized(pokeLock) {
+                if (activePokeAttemptToken === attemptToken) activePokeAttemptToken = null
+            }
         }
     }
 
@@ -789,16 +859,21 @@ class NativeAaHandshakeManager(
         // a local called credentials would shadow it with a Triple that is never null.
         val snapshot = credentials
         val pokeKey = Triple(snapshot?.ssid ?: "", snapshot?.ip ?: "", snapshot?.bssid ?: "")
-        if (pokeJob?.isActive == true && pokeKey == lastPokeTriggerCredentials) {
-            AppLog.d("NativeAA: triggerPoke() called again with unchanged credentials while a poke is already running - not restarting it.")
-            return
-        }
-        lastPokeTriggerCredentials = pokeKey
-
-        pokeJob?.cancel()
-        pokeJob = scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Wakeup")) {
-            AppLog.d("NativeAA: triggerPoke() delay starting (250ms)...")
-            delay(250) // Brief settle delay before connecting
+        synchronized(pokeLock) {
+            if (!isRunning) return
+            if (manualPokeActive) {
+                AppLog.d("NativeAA: triggerPoke() skipped while manual poke is active.")
+                return
+            }
+            if (pokeJob?.isActive == true && pokeKey == lastPokeTriggerCredentials) {
+                AppLog.d("NativeAA: triggerPoke() called again with unchanged credentials while a poke is already running - not restarting it.")
+                return
+            }
+            lastPokeTriggerCredentials = pokeKey
+            pokeJob?.cancel()
+            pokeJob = scope.launch(Dispatchers.IO + CoroutineName("NativeAa-Wakeup")) {
+                AppLog.d("NativeAA: triggerPoke() delay starting (250ms)...")
+                delay(250) // Brief settle delay before connecting
 
             while (isRunning && isActive) {
                 val settling = isHandoffSettling()
@@ -908,6 +983,7 @@ class NativeAaHandshakeManager(
                 // while the phone keeps failing to join the hotspot.
                 delay((context as? AapService)?.joinRetryDelayMs ?: 15000L)
             }
+            }
         }
     }
 
@@ -930,25 +1006,37 @@ class NativeAaHandshakeManager(
             // gesture the UI offers, and it means they want another attempt whatever we concluded.
             resetHandshakeBackoff()
             
-            pokeJob?.cancel()
-            pokeJob = scope.launch(Dispatchers.IO + CoroutineName("NativeAa-ManualWakeup")) {
-                // Pre-flight: Ensure WiFi credentials (SSID/IP) are ready before connecting RFCOMM to phone.
-                if (credentials == null) {
-                    AppLog.i("NativeAA: WiFi credentials not ready before manual poke. Requesting WiFi refresh...")
-                    // No phone linked: the hotspot comes up only once the poke links it, so
-                    // there is nothing to wait for (#17).
-                    val apComing = (context as? AapService)?.refreshAccessPoint() ?: true
-                    var waitedMs = 0
-                    while (apComing && credentials == null && waitedMs < 4000 && isRunning && isActive) {
-                        delay(200)
-                        waitedMs += 200
-                    }
-                    AppLog.i("NativeAA: Pre-poke credential wait completed. SSID=${credentials?.ssid}, IP=${credentials?.ip} (waited ${waitedMs}ms)")
-                }
+            synchronized(pokeLock) {
+                val seq = ++manualPokeGeneration
+                manualPokeActive = true
+                pokeJob?.cancel()
+                pokeJob = scope.launch(Dispatchers.IO + CoroutineName("NativeAa-ManualWakeup")) {
+                    try {
+                        // Pre-flight: Ensure WiFi credentials (SSID/IP) are ready before connecting RFCOMM to phone.
+                        if (credentials == null) {
+                            AppLog.i("NativeAA: WiFi credentials not ready before manual poke. Requesting WiFi refresh...")
+                            // No phone linked: the hotspot comes up only once the poke links it, so
+                            // there is nothing to wait for (#17).
+                            val apComing = (context as? AapService)?.refreshAccessPoint() ?: true
+                            var waitedMs = 0
+                            while (apComing && credentials == null && waitedMs < 4000 && isRunning && isActive) {
+                                delay(200)
+                                waitedMs += 200
+                            }
+                            AppLog.i("NativeAA: Pre-poke credential wait completed. SSID=${credentials?.ssid}, IP=${credentials?.ip} (waited ${waitedMs}ms)")
+                        }
 
-                AppLog.i("NativeAA: Attempting manual poke to ${device.name}...")
-                pokeDevice(device, holdMs = POKE_HOLD_MS)
-                AppLog.i("NativeAA: Manual poke to ${device.name} finished.")
+                        AppLog.i("NativeAA: Attempting manual poke to ${device.name}...")
+                        pokeDevice(device, holdMs = POKE_HOLD_MS)
+                        AppLog.i("NativeAA: Manual poke to ${device.name} finished.")
+                    } finally {
+                        synchronized(pokeLock) {
+                            if (manualPokeGeneration == seq) {
+                                manualPokeActive = false
+                            }
+                        }
+                    }
+                }
             }
         } catch (e: Exception) {
             AppLog.e("NativeAA: Manual poke error", e)
@@ -1188,7 +1276,17 @@ class NativeAaHandshakeManager(
                             // Nothing left for the poke to wake, and it holds an RFCOMM channel on
                             // the radio the phone is about to associate over — Bluetooth work
                             // across the join strands it on "Obtaining IP".
-                            pokeJob?.cancel()
+                            val pokeSocketToClose = synchronized(pokeLock) {
+                                manualPokeGeneration++
+                                manualPokeActive = false
+                                pokeJob?.cancel()
+                                pokeJob = null
+                                activePokeAttemptToken = null
+                                activePokeSocket.also { activePokeSocket = null }
+                            }
+                            if (pokeSocketToClose != null) {
+                                try { pokeSocketToClose.close() } catch (_: Exception) {}
+                            }
                         }
                     }
                     WppAction.SendPingResponse -> {
@@ -1642,9 +1740,15 @@ class NativeAaHandshakeManager(
         aaServerSocket = null
         hfpServerSocket = null
         credentials = null
-        pokeJob?.cancel()
-        pokeJob = null
-        lastPokeTriggerCredentials = null
+        val pokeSocketToClose = synchronized(pokeLock) {
+            manualPokeGeneration++
+            manualPokeActive = false
+            pokeJob?.cancel()
+            pokeJob = null
+            lastPokeTriggerCredentials = null
+            activePokeAttemptToken = null
+            activePokeSocket.also { activePokeSocket = null }
+        }
         // Neither a handshake nor a settle can outlive the manager: leaving these set would keep
         // isAttemptInFlight() true across a restart, blocking the very poke the next start()
         // needs.
@@ -1654,7 +1758,14 @@ class NativeAaHandshakeManager(
         // this manager just closed does not necessarily end the coroutine reading from it.
         activeHandshakeJob?.cancel()
         activeHandshakeJob = null
+        val handshakeSocketToClose = activeHandshakeSocket
         activeHandshakeSocket = null
+        if (pokeSocketToClose != null || handshakeSocketToClose != null) {
+            scope.launch(Dispatchers.IO) {
+                try { pokeSocketToClose?.close() } catch (_: Exception) {}
+                try { handshakeSocketToClose?.close() } catch (_: Exception) {}
+            }
+        }
         // Only the per-attempt count resets: everAcceptedAaConnection is deliberately kept, so a
         // unit that has connected before is not warned just because the manager was re-armed.
         pokesSinceLastAccept = 0

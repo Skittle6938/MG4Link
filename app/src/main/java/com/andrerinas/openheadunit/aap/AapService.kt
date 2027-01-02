@@ -17,8 +17,11 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.bluetooth.BluetoothDevice
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.Parcel
 import android.os.Parcelable
 import android.os.PowerManager
@@ -275,6 +278,73 @@ class AapService : Service(), UsbReceiver.Listener {
         ToastUtils.showExtendedToast(this, getString(resId))
     }
 
+    private val mainToastHandler = Handler(Looper.getMainLooper())
+    private var activeShortcutToast: Toast? = null
+    @Volatile internal var shortcutConnectRequestedAtMs: Long = ShortcutActionPolicy.NO_TIMESTAMP
+    @Volatile internal var shortcutSessionConnectedAtMs: Long = ShortcutActionPolicy.NO_TIMESTAMP
+    private var lastObservedConnectionState: CommManager.ConnectionState? = null
+    internal var connectedBtDevicesProvider: () -> List<BluetoothDevice> = {
+        BluetoothHelper.connectedBondedDevices(this)
+    }
+    internal var bondedBtStateProvider: () -> Pair<Boolean, List<BluetoothDevice>?> = {
+        readBondedBtState()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun readBondedBtState(): Pair<Boolean, List<BluetoothDevice>?> {
+        val adapter = runCatching { BluetoothHelper.getBluetoothAdapter(this) }.getOrNull()
+            ?: return false to null
+        val enabled = runCatching { adapter.isEnabled }.getOrDefault(false)
+        if (!enabled) return false to null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_CONNECT) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return true to null
+        }
+        val bonded = try {
+            adapter.bondedDevices?.toList()
+        } catch (_: SecurityException) {
+            null
+        }
+        return true to bonded
+    }
+    internal var shortcutWirelessLauncher: ((mac: String, phoneLinkedNow: Boolean, forceReinit: Boolean) -> Unit)? = null
+
+    internal fun showShortcutToast(@androidx.annotation.StringRes resId: Int) {
+        val text = getString(resId)
+        val show = Runnable {
+            activeShortcutToast?.cancel()
+            activeShortcutToast = Toast.makeText(applicationContext, text, Toast.LENGTH_SHORT).also { it.show() }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            show.run()
+        } else {
+            mainToastHandler.post(show)
+        }
+    }
+
+    internal fun markShortcutConnectedIfPending() {
+        val now = SystemClock.elapsedRealtime()
+        if (ShortcutActionPolicy.shouldRecordShortcutConnected(
+                shortcutConnectRequestedAtMs = shortcutConnectRequestedAtMs,
+                shortcutConnectedAtMs = shortcutSessionConnectedAtMs,
+                nowMs = now,
+            )
+        ) {
+            shortcutSessionConnectedAtMs = now
+            shortcutConnectRequestedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
+        }
+    }
+
+    internal fun isShortcutConnectingInFlight(): Boolean =
+        !commManager.isConnected && (
+            commManager.connectionState.value is CommManager.ConnectionState.Connecting ||
+                nativeAaPokeJob?.isActive == true ||
+                nativeAaHandshakeManager?.isConnectingInFlight() == true ||
+                isSwitchingToAccessory.get()
+            )
+
     /**
      * Wireless as set for the car, or with settings for each phone for one of them (#90); never on a
      * car known not to run it (#26): no listener for a phone to wait on.
@@ -364,7 +434,7 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun takeHotspotDownByUserExit(): Boolean = hotspotDownByUserExit.also { hotspotDownByUserExit = false }
 
     /** In-flight poke that may be waiting out [USER_EXIT_COOLDOWN_MS]. */
-    private var nativeAaPokeJob: Job? = null
+    internal var nativeAaPokeJob: Job? = null
     private var phoneReconnectJob: Job? = null
     @Volatile private var lastWatchdogPokeMs = 0L
     @Volatile private var lastPhoneBtConnectMs = 0L
@@ -1006,6 +1076,8 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun observeConnectionState() {
         serviceScope.launch {
             commManager.connectionState.collect { state ->
+                val previousState = lastObservedConnectionState
+                lastObservedConnectionState = state
                 when (state) {
                     is CommManager.ConnectionState.Connecting -> {
                         cancelWirelessBringUpLeaseTimer()
@@ -1018,6 +1090,7 @@ class AapService : Service(), UsbReceiver.Listener {
                         }
                     }
                     is CommManager.ConnectionState.Connected -> {
+                        markShortcutConnectedIfPending()
                         cancelWirelessBringUpLeaseTimer()
                         activeSilentYield = false
                         connectedSinceLastDisconnect = true
@@ -1028,7 +1101,11 @@ class AapService : Service(), UsbReceiver.Listener {
                         )
                         onConnected()
                     }
+                    is CommManager.ConnectionState.StartingTransport -> {
+                        markShortcutConnectedIfPending()
+                    }
                     is CommManager.ConnectionState.HandshakeComplete -> {
+                        markShortcutConnectedIfPending()
                         phoneHotspotServerWedged.value = false
                         lastPhoneHotspotToastMs = 0L
                         if (activeSessionViaPhoneHotspot) {
@@ -1087,6 +1164,7 @@ class AapService : Service(), UsbReceiver.Listener {
                         }
                     }
                     is CommManager.ConnectionState.TransportStarted -> {
+                        markShortcutConnectedIfPending()
                         cancelWirelessBringUpLeaseTimer()
                         activeSilentYield = false
                         sessionTransportStartedAtMs = SystemClock.elapsedRealtime()
@@ -1139,6 +1217,10 @@ class AapService : Service(), UsbReceiver.Listener {
                         }
                     }
                     is CommManager.ConnectionState.Disconnected -> {
+                        shortcutSessionConnectedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
+                        if (previousState != null && previousState !is CommManager.ConnectionState.Disconnected) {
+                            shortcutConnectRequestedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
+                        }
                         cancelWirelessBringUpLeaseTimer()
                         SessionState.publish(this@AapService, false, false)
                         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
@@ -2088,10 +2170,15 @@ class AapService : Service(), UsbReceiver.Listener {
      * The highest-priority remembered phone linked over Bluetooth right now, or null; with
      * [wirelessOnly], among those MG4Link may call now (#90).
      */
-    private fun preferredLinkedPhone(wirelessOnly: Boolean = true): String? = try {
+    private fun preferredLinkedPhone(
+        wirelessOnly: Boolean = true,
+        userAsked: Boolean = userAskedThisRun,
+    ): String? = try {
         com.andrerinas.openheadunit.connection.PhonePriority.pick(
-            settings.autoStartBluetoothDeviceMacs.filter { !wirelessOnly || mayCallPhone(it) },
-            BluetoothHelper.connectedBondedDevices(this).map { it.address },
+            settings.autoStartBluetoothDeviceMacs.filter {
+                !wirelessOnly || PhoneProfiles.allowsWireless(this, it, userAsked)
+            },
+            connectedBtDevicesProvider().mapNotNull { it.address },
         )
     } catch (_: SecurityException) {
         null
@@ -2110,7 +2197,7 @@ class AapService : Service(), UsbReceiver.Listener {
         return BluetoothHelper.connectedBondedDevices(this).any { remembered.contains(it.address) }
     }
 
-    private fun initWifiMode(force: Boolean = false) {
+    private fun initWifiMode(force: Boolean = false, deferApBringUp: Boolean = false) {
         if (!force && wirelessInitialized && !wirelessSettingChanged()) {
             AppLog.d("AapService: wireless Android Auto is already initialized.")
             return
@@ -2178,76 +2265,78 @@ class AapService : Service(), UsbReceiver.Listener {
         if (externalBt != null) AppLog.e(externalBt)
         val blockedByExternalBt = externalBt != null
         if (!blockedByExternalBt) {
-            // Read this device's own access point. The AP itself is the car's; the provider only
-            // resolves and watches it.
-            AppLog.i("AapService: Native AA on the head unit hotspot — resolving access point credentials.")
-            // The car's Wi-Fi client is only switched off once the phone is linked over Bluetooth
-            // (here, or on the Bluetooth auto-start below), so with no phone it stays on.
-            // After a user exit the car keeps its Wi-Fi client, as if no phone were here.
-            val phoneLinked = rememberedPhoneLinked() && !wifiHandedBackOnExit && !climateHoldActive()
-            // A USB session keeps the client: the car uses it for internet (UsbWifiClient).
-            val usbSession = AccessPointPolicy.usbSession(commManager.isConnected, commManager.isWirelessSession)
-            // The car has one Wi-Fi radio: an access point up for nobody slows its Wi-Fi client
-            // down. It comes up once the phone is linked, and never for a USB session.
-            val startAp = AccessPointPolicy.startAtLaunch(phoneLinked, commManager.isConnected, commManager.isWirelessSession)
-            // After a user exit DiAuto took the access point down itself, and with a phone already
-            // linked at launch it is awaited at once: switch it on without the 5 s wait, but only
-            // once the car's Wi-Fi client is off, never both on the one radio.
-            val downAtExit = startAp && takeHotspotDownByUserExit()
-            val enableNow = downAtExit || (startAp && settings.autoEnableHotspot)
-            serviceScope.launch(Dispatchers.IO) {
-                if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return@launch
-                if (activePhoneHotspotMode == true && !HotspotManager.isApUp(this@AapService)) {
-                    HotspotManager.restorePausedStation(this@AapService)
-                }
-                if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return@launch
-                val needsBringUpLease = startAp || (phoneLinked && !usbSession) || HotspotManager.isApUp(this@AapService)
-                var leaseAcquired = false
-                if (needsBringUpLease) {
-                    leaseAcquired = withContext(Dispatchers.Main) {
-                        acquireWirelessBringUpLease("initWifiMode")
+            if (!deferApBringUp) {
+                // Read this device's own access point. The AP itself is the car's; the provider only
+                // resolves and watches it.
+                AppLog.i("AapService: Native AA on the head unit hotspot — resolving access point credentials.")
+                // The car's Wi-Fi client is only switched off once the phone is linked over Bluetooth
+                // (here, or on the Bluetooth auto-start below), so with no phone it stays on.
+                // After a user exit the car keeps its Wi-Fi client, as if no phone were here.
+                val phoneLinked = rememberedPhoneLinked() && !wifiHandedBackOnExit && !climateHoldActive()
+                // A USB session keeps the client: the car uses it for internet (UsbWifiClient).
+                val usbSession = AccessPointPolicy.usbSession(commManager.isConnected, commManager.isWirelessSession)
+                // The car has one Wi-Fi radio: an access point up for nobody slows its Wi-Fi client
+                // down. It comes up once the phone is linked, and never for a USB session.
+                val startAp = AccessPointPolicy.startAtLaunch(phoneLinked, commManager.isConnected, commManager.isWirelessSession)
+                // After a user exit DiAuto took the access point down itself, and with a phone already
+                // linked at launch it is awaited at once: switch it on without the 5 s wait, but only
+                // once the car's Wi-Fi client is off, never both on the one radio.
+                val downAtExit = startAp && takeHotspotDownByUserExit()
+                val enableNow = downAtExit || (startAp && settings.autoEnableHotspot)
+                serviceScope.launch(Dispatchers.IO) {
+                    if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return@launch
+                    if (activePhoneHotspotMode == true && !HotspotManager.isApUp(this@AapService)) {
+                        HotspotManager.restorePausedStation(this@AapService)
                     }
-                    if (!leaseAcquired) return@launch
-                }
-                try {
-                    HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = phoneLinked && !usbSession)
-                    // Only now, with the car's Wi-Fi client off, may the provider switch the hotspot on.
-                    if (startAp) {
-                        withContext(Dispatchers.Main) {
-                            if (!shuttingDown && wirelessInitialized && !carPlayHoldsNow() && !activeSilentYield && !climateHoldActive()) {
-                                softApCredentialsProvider?.start(enableNow = enableNow)
-                            } else if (leaseAcquired) {
-                                releaseWirelessBringUpLeaseIfIdle("initWifiMode aborted before provider start")
+                    if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return@launch
+                    val needsBringUpLease = startAp || (phoneLinked && !usbSession) || HotspotManager.isApUp(this@AapService)
+                    var leaseAcquired = false
+                    if (needsBringUpLease) {
+                        leaseAcquired = withContext(Dispatchers.Main) {
+                            acquireWirelessBringUpLease("initWifiMode")
+                        }
+                        if (!leaseAcquired) return@launch
+                    }
+                    try {
+                        HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = phoneLinked && !usbSession)
+                        // Only now, with the car's Wi-Fi client off, may the provider switch the hotspot on.
+                        if (startAp) {
+                            withContext(Dispatchers.Main) {
+                                if (!shuttingDown && wirelessInitialized && !carPlayHoldsNow() && !activeSilentYield && !climateHoldActive()) {
+                                    softApCredentialsProvider?.start(enableNow = enableNow)
+                                } else if (leaseAcquired) {
+                                    releaseWirelessBringUpLeaseIfIdle("initWifiMode aborted before provider start")
+                                }
+                            }
+                        } else if (leaseAcquired && manualOverrideDuringCarPlayUntilMs == 0L) {
+                            withContext(Dispatchers.Main) {
+                                releaseWirelessBringUpLeaseIfIdle("initWifiMode idle (no linked phone)")
                             }
                         }
-                    } else if (leaseAcquired && manualOverrideDuringCarPlayUntilMs == 0L) {
-                        withContext(Dispatchers.Main) {
-                            releaseWirelessBringUpLeaseIfIdle("initWifiMode idle (no linked phone)")
+                    } catch (t: Throwable) {
+                        if (leaseAcquired) {
+                            withContext(NonCancellable + Dispatchers.Main.immediate) {
+                                releaseWirelessBringUpLeaseIfIdle("initWifiMode cancelled/failed")
+                            }
                         }
+                        throw t
                     }
-                } catch (t: Throwable) {
-                    if (leaseAcquired) {
-                        withContext(NonCancellable + Dispatchers.Main.immediate) {
-                            releaseWirelessBringUpLeaseIfIdle("initWifiMode cancelled/failed")
-                        }
-                    }
-                    throw t
                 }
-            }
-            if (!phoneLinked) scheduleStationRestore()
-            if (startAp && !enableNow) {
-                AppLog.i("AapService: phone linked - the hotspot starts once the car Wi-Fi is off")
-            } else if (startAp) {
-                AppLog.i(
-                    if (downAtExit) "AapService: the hotspot was taken down at the user exit - switching it on as soon as the car Wi-Fi is off"
-                    else "AapService: phone already linked at launch - switching the hotspot on as soon as the car Wi-Fi is off"
-                )
-            } else {
-                AppLog.i("AapService: no phone linked over Bluetooth yet - the hotspot waits for it")
-                if (hotspotWasOurs && CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
-                    serviceScope.launch(Dispatchers.IO) {
-                        if (CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
-                            HotspotManager.setHotspotEnabled(this@AapService, false)
+                if (!phoneLinked) scheduleStationRestore()
+                if (startAp && !enableNow) {
+                    AppLog.i("AapService: phone linked - the hotspot starts once the car Wi-Fi is off")
+                } else if (startAp) {
+                    AppLog.i(
+                        if (downAtExit) "AapService: the hotspot was taken down at the user exit - switching it on as soon as the car Wi-Fi is off"
+                        else "AapService: phone already linked at launch - switching the hotspot on as soon as the car Wi-Fi is off"
+                    )
+                } else {
+                    AppLog.i("AapService: no phone linked over Bluetooth yet - the hotspot waits for it")
+                    if (hotspotWasOurs && CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
+                        serviceScope.launch(Dispatchers.IO) {
+                            if (CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
+                                HotspotManager.setHotspotEnabled(this@AapService, false)
+                            }
                         }
                     }
                 }
@@ -2320,6 +2409,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     override fun onDestroy() {
         if (activeInstance === this) activeInstance = null
+        activeShortcutToast = null
         cancelStationRestore()
         cancelWirelessBringUpLeaseTimer()
         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
@@ -2643,36 +2733,27 @@ class AapService : Service(), UsbReceiver.Listener {
                 scheduleStationRestore()
                 if (!commManager.isConnected) releaseAccessPoint("phone left")
             }
-            ShortcutActionPolicy.ACTION_CONNECT -> handleShortcutConnect()
-            ShortcutActionPolicy.ACTION_TOGGLE_CONNECTION -> {
-                if (commManager.isBusy) {
-                    AppLog.i("Shortcut toggle: disconnecting current session.")
-                    nativeAaPokeJob?.cancel()
-                    nativeAaPokeJob = null
-                    commManager.disconnect()
-                } else {
-                    handleShortcutConnect()
-                }
-            }
+            ShortcutActionPolicy.ACTION_CONNECT -> handleShortcutAction(
+                ShortcutActionPolicy.ACTION_CONNECT,
+                fromShortcut = true,
+            )
+            ShortcutActionPolicy.ACTION_TOGGLE_CONNECTION -> handleShortcutAction(
+                ShortcutActionPolicy.ACTION_TOGGLE_CONNECTION,
+                fromShortcut = true,
+            )
             ACTION_CARPLAY_STANDBY -> {
                 // Service started quietly while CarPlay is running so the CarPlay watcher can
                 // resume wireless Android Auto as soon as CarPlay ends.
                 AppLog.d("AapService: CarPlay standby acknowledged.")
             }
             ACTION_DISCONNECT            -> {
-                AppLog.i("Disconnect action received.")
-                activeSilentYield = false
-                manualOverrideDuringCarPlayUntilMs = 0L
-                // Cancel any pending post-disconnect wait/poke so pill cancel
-                // does not keep reconnecting after the user backed out.
-                nativeAaPokeJob?.cancel()
-                nativeAaPokeJob = null
-                releaseWirelessBringUpLeaseIfIdle("ACTION_DISCONNECT")
-                // disconnect() has its own early-return when already Disconnected,
-                // and unlike the previous isConnected guard it also covers the
-                // Connecting state, so the UI cancel paths work before handshake
-                // completes.
-                commManager.disconnect()
+                val fromShortcut = intent.getBooleanExtra(ShortcutActionPolicy.EXTRA_FROM_SHORTCUT, false)
+                if (fromShortcut) {
+                    handleShortcutAction(ShortcutActionPolicy.ACTION_DISCONNECT, fromShortcut = true)
+                } else {
+                    AppLog.i("Disconnect action received.")
+                    performDisconnectTeardown(isCancelOnly = false, reason = "ACTION_DISCONNECT")
+                }
             }
             ACTION_CONNECT_SOCKET        -> {
                 // Caller already invoked commManager.connect(socket); the connectionState
@@ -2695,51 +2776,185 @@ class AapService : Service(), UsbReceiver.Listener {
         return START_STICKY
     }
 
-    private fun handleShortcutConnect() {
+    private fun handleShortcutAction(action: String, fromShortcut: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        val isConnected = commManager.isConnected
+        val isConnecting = isShortcutConnectingInFlight()
+        when (ShortcutActionPolicy.decide(
+            shortcutAction = action,
+            isConnected = isConnected,
+            isConnecting = isConnecting,
+            shortcutConnectRequestedAtMs = shortcutConnectRequestedAtMs,
+            shortcutConnectedAtMs = shortcutSessionConnectedAtMs,
+            nowMs = now,
+        )) {
+            ShortcutActionPolicy.Decision.CONNECT -> handleShortcutConnect(now)
+            ShortcutActionPolicy.Decision.CANCEL_CONNECTING -> {
+                AppLog.i("AapService: Shortcut $action cancelling in-flight connection.")
+                performDisconnectTeardown(isCancelOnly = true, reason = "shortcut cancel")
+                if (fromShortcut) showShortcutToast(R.string.shortcut_toast_cancelled)
+            }
+            ShortcutActionPolicy.Decision.DISCONNECT -> {
+                AppLog.i("AapService: Shortcut $action disconnecting session.")
+                if (fromShortcut) showShortcutToast(R.string.shortcut_toast_disconnecting)
+                performDisconnectTeardown(isCancelOnly = false, reason = "shortcut disconnect")
+            }
+            ShortcutActionPolicy.Decision.IGNORE_DEBOUNCE -> {
+                AppLog.d("AapService: Shortcut $action ignored (anti-bounce window active).")
+            }
+            ShortcutActionPolicy.Decision.IGNORE_POST_CONNECT_GRACE -> {
+                AppLog.d("AapService: Shortcut $action ignored (post-connect grace window active).")
+            }
+            ShortcutActionPolicy.Decision.IGNORE_ALREADY_BUSY -> {
+                AppLog.d("AapService: Shortcut $action ignored (connected=$isConnected, connecting=$isConnecting).")
+                if (fromShortcut && isConnected) {
+                    showShortcutToast(R.string.shortcut_toast_already_connected)
+                }
+            }
+            ShortcutActionPolicy.Decision.STOP_SERVICE,
+            ShortcutActionPolicy.Decision.IGNORE_UNKNOWN -> Unit
+        }
+    }
+
+    private fun performDisconnectTeardown(isCancelOnly: Boolean, reason: String) {
+        shortcutConnectRequestedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
+        shortcutSessionConnectedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
+        manualOverrideDuringCarPlayUntilMs = 0L
+        // Cancel any pending post-disconnect wait/poke or USB wireless fallback so pill cancel
+        // or shortcut disconnect does not keep reconnecting after the user backed out.
+        nativeAaPokeJob?.cancel()
+        nativeAaPokeJob = null
+        usbReconnectFallbackJob?.cancel()
+        usbReconnectFallbackJob = null
+        nativeAaHandshakeManager?.cancelPendingAttempt()
+        val wasConnected = commManager.isConnected
+        val preserveSilentYield = activeSilentYield
+        // disconnect() has its own early-return when already Disconnected,
+        // and unlike the previous isConnected guard it also covers the
+        // Connecting state, so the UI and shortcut cancel paths work before
+        // handshake completes. Run before releasing the early lease so
+        // releaseWirelessBringUpLeaseIfIdle() observes !commManager.isBusy immediately.
+        commManager.disconnect(silentYield = preserveSilentYield)
+        if (isCancelOnly || !wasConnected) {
+            userExitedAA = true
+            userAskedThisRun = false
+            phoneHotspotClient?.stop()
+            releaseAccessPoint(reason)
+            if (!carPlayHoldsNow() && !activeSilentYield) {
+                scheduleStationRestore()
+            }
+        }
+        releaseWirelessBringUpLeaseIfIdle(reason)
+    }
+
+    private fun beginShortcutConnectAttempt(nowMs: Long) {
+        activeSilentYield = false
+        userAskedThisRun = true
+        userExitedAA = false
+        userExitCooldownUntil = 0L
+        wifiHandedBackOnExit = false
+        shortcutConnectRequestedAtMs = nowMs
+        shortcutSessionConnectedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
+        showShortcutToast(R.string.shortcut_toast_connecting)
+    }
+
+    internal fun resolveShortcutWirelessTarget(): ShortcutActionPolicy.WirelessTarget? {
+        val (btEnabled, bondedDevices) = bondedBtStateProvider()
+        if (!btEnabled) return null
+        val adapter = runCatching { BluetoothHelper.getBluetoothAdapter(this) }.getOrNull()
+        val connectedCandidates = try {
+            connectedBtDevicesProvider().mapNotNull { device ->
+                val address = device.address?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                ShortcutActionPolicy.BluetoothCandidate(
+                    address = address,
+                    isApple = CarPlayCoexistence.isAppleBluetoothDevice(device),
+                    wirelessAllowed = PhoneProfiles.allowsWireless(this, address, userAsked = true),
+                )
+            }
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+        val bondedCandidates = bondedDevices?.mapNotNull { device ->
+            val address = device.address?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            ShortcutActionPolicy.BluetoothCandidate(
+                address = address,
+                isApple = CarPlayCoexistence.isAppleBluetoothDevice(device),
+                wirelessAllowed = PhoneProfiles.allowsWireless(this, address, userAsked = true),
+            )
+        }
+        return ShortcutActionPolicy.selectWirelessTarget(
+            rememberedMacs = settings.autoStartBluetoothDeviceMacs,
+            rememberedWirelessAllowed = { mac ->
+                val remoteApple = runCatching {
+                    adapter?.getRemoteDevice(mac)?.let { CarPlayCoexistence.isAppleBluetoothDevice(it) } == true
+                }.getOrDefault(false)
+                !remoteApple && PhoneProfiles.allowsWireless(this, mac, userAsked = true)
+            },
+            connectedBonded = connectedCandidates,
+            bondedDevices = bondedCandidates,
+            bluetoothEnabled = true,
+        )
+    }
+
+    private fun handleShortcutConnect(nowMs: Long = SystemClock.elapsedRealtime()) {
         if (commManager.isBusy || shuttingDown) {
             AppLog.d("AapService: Shortcut connect ignored (busy=${commManager.isBusy}, shuttingDown=$shuttingDown).")
             return
         }
         AppLog.i("AapService: Shortcut connect requested.")
         com.andrerinas.openheadunit.connection.UsbBounceGuard.reset()
-        activeSilentYield = false
-        userAskedThisRun = true
-        userExitedAA = false
-        userExitCooldownUntil = 0L
-        wifiHandedBackOnExit = false
         val phoneHotspot = App.provide(this).settings.phoneHotspotMode
+        val canPhoneHotspot = phoneHotspot && !preemptingWirelessForUsb
         val usbPhone = pluggedUsbPhone()
         if (usbPhone != null) {
+            beginShortcutConnectAttempt(nowMs)
             grantManualOverrideDuringCarPlay("USB Android phone")
-            val mac = preferredLinkedPhone(wirelessOnly = false)
+            val mac = preferredLinkedPhone(wirelessOnly = true, userAsked = true)
             if (mac != null && reconnectOverUsb(usbPhone, "Shortcut connect", mac)) {
                 return
             }
             checkAlreadyConnectedUsb(force = true)
             return
         }
+        if (climateHoldActive()) {
+            AppLog.i("AapService: Shortcut wireless connect ignored — climate hold active.")
+            return
+        }
         if (wirelessEnabled()) {
-            val mac = preferredLinkedPhone(wirelessOnly = true)
-                ?: settings.autoStartBluetoothDeviceMacs.firstOrNull { mayCallPhone(it) }
-            if (mac != null || (phoneHotspot && !preemptingWirelessForUsb)) {
-                grantManualOverrideDuringCarPlay("shortcut connect")
+            val target = resolveShortcutWirelessTarget()
+            if (target == null && !canPhoneHotspot) {
+                AppLog.i("AapService: Shortcut connect found no linked or remembered Android phone.")
+                showShortcutToast(R.string.shortcut_toast_no_phone)
+                return
             }
             val waited = !wirelessWanted()
-            if (waited || !wirelessInitialized) initWifiMode(force = true)
-            if (phoneHotspot && !preemptingWirelessForUsb) {
+            beginShortcutConnectAttempt(nowMs)
+            grantManualOverrideDuringCarPlay("shortcut connect")
+            if (canPhoneHotspot) {
                 phoneHotspotServerWedged.value = false
                 lastPhoneHotspotToastMs = 0L
                 phoneHotspotClient?.start()
                 phoneHotspotClient?.pokeNow("shortcut connect", resetCooldowns = true)
             }
-            if (mac != null) {
-                scheduleNativeAaPoke(mac, reason = "shortcut connect")
-            } else {
-                AppLog.i("AapService: Shortcut connect found no linked wireless phone.")
+            if (target != null) {
+                if (target.isFallback) {
+                    AppLog.i("AapService: Shortcut connect falling back to connected Android Bluetooth phone ${target.address}.")
+                }
+                val launcher = shortcutWirelessLauncher
+                if (launcher != null) {
+                    launcher(target.address, target.isConnectedNow, waited)
+                } else {
+                    scheduleShortcutNativeAaConnect(
+                        mac = target.address,
+                        phoneLinkedNow = target.isConnectedNow,
+                        forceReinit = waited,
+                    )
+                }
             }
             return
         }
-        if (phoneHotspot && !preemptingWirelessForUsb) {
+        if (canPhoneHotspot) {
+            beginShortcutConnectAttempt(nowMs)
             grantManualOverrideDuringCarPlay("shortcut connect -> phone hotspot")
             phoneHotspotServerWedged.value = false
             lastPhoneHotspotToastMs = 0L
@@ -2747,7 +2962,86 @@ class AapService : Service(), UsbReceiver.Listener {
             phoneHotspotClient?.pokeNow("shortcut connect", resetCooldowns = true)
             return
         }
-        checkAlreadyConnectedUsb(force = true)
+        val anyAndroidUsb = runCatching {
+            (getSystemService(Context.USB_SERVICE) as? UsbManager)
+                ?.deviceList
+                ?.values
+                ?.any { UsbDeviceCompat.isAndroidDevice(it) } == true
+        }.getOrDefault(false)
+        if (anyAndroidUsb) {
+            beginShortcutConnectAttempt(nowMs)
+            checkAlreadyConnectedUsb(force = true)
+        } else {
+            AppLog.i("AapService: Shortcut connect found no Android phone.")
+            showShortcutToast(R.string.shortcut_toast_no_phone)
+        }
+    }
+
+    private fun scheduleShortcutNativeAaConnect(
+        mac: String,
+        phoneLinkedNow: Boolean,
+        forceReinit: Boolean,
+    ) {
+        cancelStationRestore()
+        nativeAaPokeJob?.cancel()
+        nativeAaPokeJob = serviceScope.launch {
+            awaitUserExitCooldown("shortcut connect")
+            if (shuttingDown || carPlayHoldsNow() || activeSilentYield || climateHoldActive() || commManager.isBusy) {
+                return@launch
+            }
+            if (forceReinit || !wirelessInitialized || nativeAaHandshakeManager?.isActive() != true) {
+                initWifiMode(force = true, deferApBringUp = phoneLinkedNow)
+            } else {
+                startWirelessServer()
+                nativeAaHandshakeManager?.start()
+            }
+            if (!wirelessInitialized || shuttingDown || carPlayHoldsNow() || activeSilentYield ||
+                climateHoldActive() || commManager.isBusy
+            ) {
+                return@launch
+            }
+            var leaseAcquired = false
+            if (phoneLinkedNow && NativeAaHandshakeManager.externalBtDiagnostic() == null) {
+                leaseAcquired = acquireWirelessBringUpLease("shortcut connect")
+                if (!leaseAcquired) return@launch
+                try {
+                    withContext(Dispatchers.IO) {
+                        if (shuttingDown || carPlayHoldsNow() || activeSilentYield || climateHoldActive()) return@withContext
+                        HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = true)
+                    }
+                    if (shuttingDown || carPlayHoldsNow() || activeSilentYield || climateHoldActive() ||
+                        !wirelessEnabled() || commManager.isBusy
+                    ) {
+                        releaseWirelessBringUpLeaseIfIdle("shortcut connect aborted")
+                        return@launch
+                    }
+                    val downAtExit = takeHotspotDownByUserExit()
+                    val enableNow = downAtExit || settings.autoEnableHotspot
+                    softApCredentialsProvider?.start(enableNow = enableNow)
+                    var waitedMs = 0L
+                    while (softApCredentialsProvider?.running == true &&
+                        nativeAaHandshakeManager?.hasWifiCredentials() != true &&
+                        waitedMs < SHORTCUT_CREDENTIALS_WAIT_MS &&
+                        !shuttingDown && !carPlayHoldsNow() && !activeSilentYield &&
+                        !climateHoldActive() && !commManager.isBusy
+                    ) {
+                        delay(200L)
+                        waitedMs += 200L
+                    }
+                } catch (t: Throwable) {
+                    withContext(NonCancellable + Dispatchers.Main.immediate) {
+                        releaseWirelessBringUpLeaseIfIdle("shortcut connect cancelled/failed")
+                    }
+                    throw t
+                }
+            }
+            if (shuttingDown || carPlayHoldsNow() || activeSilentYield || climateHoldActive() || commManager.isBusy) {
+                if (leaseAcquired) releaseWirelessBringUpLeaseIfIdle("shortcut connect aborted before poke")
+                return@launch
+            }
+            AppLog.i("AapService: shortcut connect — poking $mac")
+            nativeAaHandshakeManager?.manualPoke(mac)
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -3208,7 +3502,7 @@ class AapService : Service(), UsbReceiver.Listener {
     @Volatile private var musicRecoveryDone = false
     private var musicRecoveryJob: Job? = null
     private var usbPictureWatchJob: Job? = null
-    private var usbReconnectFallbackJob: Job? = null
+    internal var usbReconnectFallbackJob: Job? = null
 
     /** A phone on the car's USB socket (in accessory mode or not), when USB is in use. */
     private fun pluggedUsbPhone(): UsbDevice? {
@@ -3250,7 +3544,9 @@ class AapService : Service(), UsbReceiver.Listener {
         usbReconnectFallbackJob?.cancel()
         usbReconnectFallbackJob = serviceScope.launch {
             delay(UsbLinkResetPolicy.USB_FALLBACK_MS)
-            if (commManager.isBusy || isSwitchingToAccessory.get()) return@launch
+            if (commManager.isBusy || isSwitchingToAccessory.get() ||
+                userExitedAA || shuttingDown || carPlayHoldsNow() || activeSilentYield || climateHoldActive()
+            ) return@launch
             AppLog.i("AapService: USB not back after $reason - going wireless")
             initWifiMode(force = true)
             if (mac != null) scheduleNativeAaPoke(mac, reason = "manual poke")
@@ -3506,6 +3802,8 @@ class AapService : Service(), UsbReceiver.Listener {
             AppLog.i("AapService: climate kept on with the driver away. Skipping auto-poke.")
         } else if (carPlayHoldsNow()) {
             AppLog.i("AapService: CarPlay is active. Skipping auto-poke.")
+        } else if (nativeAaPokeJob?.isActive == true) {
+            AppLog.i("AapService: Directed wireless poke already in flight. Skipping auto-poke.")
         } else if (!userExitedAA) {
             nativeAaHandshakeManager?.triggerPoke()
         } else {
@@ -4345,6 +4643,8 @@ class AapService : Service(), UsbReceiver.Listener {
     internal fun handleSilentYieldRequested() {
         activeSilentYield = true
         manualOverrideDuringCarPlayUntilMs = 0L
+        shortcutConnectRequestedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
+        shortcutSessionConnectedAtMs = ShortcutActionPolicy.NO_TIMESTAMP
         cancelStationRestore()
         cancelWirelessBringUpLeaseTimer()
         nativeAaPokeJob?.cancel()
@@ -4688,6 +4988,8 @@ class AapService : Service(), UsbReceiver.Listener {
         private const val SHARED_CLIENT_CHECK_MS = 2_000L
         /** How long a USB session waits for a hotspot start that was running to finish. */
         private const val USB_HOTSPOT_START_WAIT_MS = 30_000L
+        /** How long shortcut wireless connect waits for SoftAP credentials before poking BT. */
+        private const val SHORTCUT_CREDENTIALS_WAIT_MS = 4_000L
 
         /** Gap between them. A port released by a peer that just left frees within this. */
         private const val BIND_RETRY_DELAY_MS = 700L

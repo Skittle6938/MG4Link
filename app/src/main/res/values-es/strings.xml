@@ -44,6 +44,11 @@
     <string name="shortcut_disconnect_desc">Finalizar sesión actual</string>
     <string name="shortcut_exit_title">Salir de la aplicación</string>
     <string name="shortcut_exit_desc">Detener todos los servicios y cerrar la aplicación</string>
+    <string name="shortcut_toast_connecting">Conectando Android Auto…</string>
+    <string name="shortcut_toast_disconnecting">Desconectando Android Auto</string>
+    <string name="shortcut_toast_cancelled">Conexión de Android Auto cancelada</string>
+    <string name="shortcut_toast_no_phone">No se encontró ningún teléfono Android</string>
+    <string name="shortcut_toast_already_connected">Android Auto ya está conectado</string>
     <string name="shortcut_night_mode_auto_title">Modo: Auto</string>
     <string name="shortcut_night_mode_auto_desc">Restaurar modo noche automático</string>
     <string name="shortcut_night_mode_day_title">Modo: Día</string>

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.content.ContextCompat
-import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.aap.ShortcutActionPolicy
 import com.andrerinas.openheadunit.utils.AppLog
@@ -18,20 +17,21 @@ class ShortcutActionActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val rawAction = intent?.action
-        val isBusy = runCatching { App.provide(this).commManager.isBusy }.getOrDefault(false)
-        val serviceAction = ShortcutActionPolicy.resolveServiceAction(rawAction, isBusy)
+        val serviceAction = ShortcutActionPolicy.forwardServiceAction(rawAction)
         if (serviceAction != null) {
-            AppLog.i("ShortcutActionActivity: $rawAction (isBusy=$isBusy) -> $serviceAction")
+            AppLog.i("ShortcutActionActivity: forwarding $serviceAction")
             runCatching {
                 ContextCompat.startForegroundService(
                     this,
-                    Intent(this, AapService::class.java).setAction(serviceAction),
+                    Intent(this, AapService::class.java)
+                        .setAction(serviceAction)
+                        .putExtra(ShortcutActionPolicy.EXTRA_FROM_SHORTCUT, true),
                 )
             }.onFailure {
                 AppLog.w("ShortcutActionActivity: failed to start AapService for $serviceAction: ${it.message}")
             }
         } else if (rawAction != null) {
-            AppLog.d("ShortcutActionActivity: ignoring $rawAction (isBusy=$isBusy)")
+            AppLog.d("ShortcutActionActivity: ignoring unknown action $rawAction")
         }
         finish()
     }
