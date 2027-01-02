@@ -24,6 +24,9 @@ object CarPlayCoexistence {
     const val SRC_CARPLAY_MIN = SaicCarAudioSource.SRC_CARPLAY // 50
     const val SRC_CARPLAY_MAX = 56
 
+    /** Diagnostic signal returned when MG4Play (`com.allgo.carplay.service`) holds the shared projection lease. */
+    const val REASON_PEER_LEASE = "peer_lease"
+
     /** How long an explicit user "Connect phone" tap overrides CarPlay hold if no AA session lands. */
     const val MANUAL_OVERRIDE_WINDOW_MS = 90_000L
 
@@ -95,7 +98,7 @@ object CarPlayCoexistence {
         currentAudioSource: Int?,
         peerCarPlayLeaseActive: Boolean = false,
     ): String? {
-        if (peerCarPlayLeaseActive) return "peer_lease"
+        if (peerCarPlayLeaseActive) return REASON_PEER_LEASE
         if (isCarPlayUsbState(usbConfig, allgoUsbInterface)) {
             return "usb_config=${usbConfig?.trim().orEmpty()}"
         }
@@ -103,6 +106,65 @@ object CarPlayCoexistence {
             return "audio_source=$currentAudioSource"
         }
         return null
+    }
+
+    /**
+     * Whether MG4Link may disable the shared SoftAP when pausing for an active CarPlay signal.
+     *
+     * Stock wired OEM CarPlay (`usb_config=...`, `audio_source=...`) uses USB and does not need
+     * the SoftAP, so MG4Link can safely turn off an access point it started. MG4Play
+     * (`peer_lease`) shares the same SoftAP for Wireless CarPlay, so MG4Link must only stop its
+     * credentials watcher and leave the SoftAP radio intact.
+     */
+    @JvmStatic
+    fun shouldDisableSoftApForCarPlaySignal(activeSignal: String?): Boolean =
+        activeSignal != null && activeSignal != REASON_PEER_LEASE
+
+    /**
+     * Pure gate for delayed Wi-Fi station restore (`scheduleStationRestore`): never disable the
+     * SoftAP or re-enable `wlan0` while an AA session is busy, a remembered Android phone is
+     * linked, CarPlay holds the radio, or MG4Link is silently yielding the SoftAP to a peer app.
+     */
+    @JvmStatic
+    fun shouldRunStationRestore(
+        commBusy: Boolean,
+        rememberedPhoneLinked: Boolean,
+        carPlayHeld: Boolean,
+        silentYield: Boolean = false,
+    ): Boolean = !commBusy && !rememberedPhoneLinked && !carPlayHeld && !silentYield
+
+    /**
+     * Pure gate for SoftAP teardown / restart / station restore in `AapService` (`onDisconnected`,
+     * `initWifiMode`, `onDestroy`): leave the SoftAP and `wlan0` untouched whenever CarPlay holds
+     * or MG4Link is silently yielding to a peer projection app.
+     */
+    @JvmStatic
+    fun shouldTearDownHotspot(carPlayHeld: Boolean, silentYield: Boolean = false): Boolean =
+        !carPlayHeld && !silentYield
+
+    /** Decision for `AapService.checkAlreadyConnectedUsb` while CarPlay may be holding the radio. */
+    enum class UsbScanAction {
+        SKIP_FOR_CARPLAY,
+        PROCEED,
+        OVERRIDE_CARPLAY_AND_PROCEED,
+    }
+
+    /**
+     * Pure gate for USB scans in `AapService.checkAlreadyConnectedUsb`:
+     * - Passive scans (`force = false`) are skipped while CarPlay holds.
+     * - Explicit connects (`force = true`) with a connectable Android/AOA USB device grant a
+     *   manual override and ask MG4Play to yield; non-Android / iPhone attaches never override.
+     */
+    @JvmStatic
+    fun usbScanAction(
+        force: Boolean,
+        carPlayHeld: Boolean,
+        hasAndroidUsbDevice: Boolean,
+    ): UsbScanAction = when {
+        !carPlayHeld -> UsbScanAction.PROCEED
+        !force -> UsbScanAction.SKIP_FOR_CARPLAY
+        hasAndroidUsbDevice -> UsbScanAction.OVERRIDE_CARPLAY_AND_PROCEED
+        else -> UsbScanAction.SKIP_FOR_CARPLAY
     }
 
     /** Pure decision combining live USB gadget state, current active audio source, and MG4Play peer lease. */
@@ -145,7 +207,7 @@ object CarPlayCoexistence {
                 ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
             )
         ) {
-            return "peer_lease"
+            return REASON_PEER_LEASE
         }
         val usbConfig = readSystemProperty("sys.usb.config")
         if (isCarPlayUsbState(usbConfig, null)) {

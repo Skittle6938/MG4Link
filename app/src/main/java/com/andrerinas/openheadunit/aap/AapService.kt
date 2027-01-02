@@ -94,7 +94,7 @@ class AapService : Service(), UsbReceiver.Listener {
 
     // SupervisorJob prevents a child coroutine failure from cancelling the whole scope
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    private var stationRestoreJob: Job? = null
+    internal var stationRestoreJob: Job? = null
     /** Sends the car's speed, gear and parking brake to the phone during a session (#75). */
     private var vehicleSensorsJob: Job? = null
     /** Experimental shared channel: watches the car Wi-Fi client during a wireless session. */
@@ -843,7 +843,7 @@ class AapService : Service(), UsbReceiver.Listener {
             launchUiOnCarStart("wake $trigger")
         }
 
-        if (settings.autoStartOnUsb) {
+        if (settings.autoStartOnUsb && !carPlayHoldsNow()) {
             AppLog.i("WakeDetect: checking USB devices (trigger=$trigger)")
             checkAlreadyConnectedUsb(force = true)
         }
@@ -856,7 +856,8 @@ class AapService : Service(), UsbReceiver.Listener {
     private fun onPossibleWake(trigger: String) {
         if (commManager.isConnected ||
             commManager.connectionState.value is CommManager.ConnectionState.Connecting ||
-            isSwitchingToAccessory.get()) return
+            isSwitchingToAccessory.get() ||
+            carPlayHoldsNow()) return
 
         val settings = App.provide(this).settings
         if (settings.autoStartOnUsb) {
@@ -900,6 +901,7 @@ class AapService : Service(), UsbReceiver.Listener {
             stopSelf()
             return
         }
+        activeInstance = this
         setupCarMode()
         setupNightMode()
         observeConnectionState()
@@ -1005,7 +1007,19 @@ class AapService : Service(), UsbReceiver.Listener {
         serviceScope.launch {
             commManager.connectionState.collect { state ->
                 when (state) {
+                    is CommManager.ConnectionState.Connecting -> {
+                        cancelWirelessBringUpLeaseTimer()
+                        if (!carPlayHoldsNow() && !activeSilentYield) {
+                            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.writeOwnerLease(
+                                this@AapService,
+                                com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+                                com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PHASE_CONNECTING,
+                            )
+                        }
+                    }
                     is CommManager.ConnectionState.Connected -> {
+                        cancelWirelessBringUpLeaseTimer()
+                        activeSilentYield = false
                         connectedSinceLastDisconnect = true
                         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.writeOwnerLease(
                             this@AapService,
@@ -1037,7 +1051,10 @@ class AapService : Service(), UsbReceiver.Listener {
                                     delay(500)
                                     waited += 500
                                 }
-                                if (activeSessionViaPhoneHotspot && HotspotManager.isApUp(this@AapService)) {
+                                if (activeSessionViaPhoneHotspot &&
+                                    CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield) &&
+                                    HotspotManager.isApUp(this@AapService)
+                                ) {
                                     AppLog.i("PhoneHotspotClient: Taking car hotspot down after phone hotspot handshake completed.")
                                     HotspotManager.setHotspotEnabled(this@AapService, false)
                                 }
@@ -1070,6 +1087,8 @@ class AapService : Service(), UsbReceiver.Listener {
                         }
                     }
                     is CommManager.ConnectionState.TransportStarted -> {
+                        cancelWirelessBringUpLeaseTimer()
+                        activeSilentYield = false
                         sessionTransportStartedAtMs = SystemClock.elapsedRealtime()
                         SessionState.publish(this@AapService, true, commManager.isWirelessSession)
                         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.writeOwnerLease(
@@ -1120,6 +1139,7 @@ class AapService : Service(), UsbReceiver.Listener {
                         }
                     }
                     is CommManager.ConnectionState.Disconnected -> {
+                        cancelWirelessBringUpLeaseTimer()
                         SessionState.publish(this@AapService, false, false)
                         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
                             this@AapService,
@@ -1552,12 +1572,27 @@ class AapService : Service(), UsbReceiver.Listener {
         applyPlaceholderMediaMetadata()
     }
 
-    /** The car's Wi-Fi client comes back unless a session or a linked phone still needs the radio. */
-    private fun scheduleStationRestore() {
+    internal fun cancelStationRestore() {
         stationRestoreJob?.cancel()
+        stationRestoreJob = null
+    }
+
+    /** The car's Wi-Fi client comes back unless a session, a linked phone, or CarPlay still needs the radio. */
+    internal fun scheduleStationRestore() {
+        cancelStationRestore()
+        if (carPlayHoldsNow() || activeSilentYield) {
+            AppLog.i("AapService: skipping station restore schedule (carPlay=${carPlayHoldsNow()}, silentYield=$activeSilentYield)")
+            return
+        }
         stationRestoreJob = serviceScope.launch(Dispatchers.IO) {
             delay(settings.stationRestoreDelaySeconds * 1000L)
-            if (!commManager.isBusy && !rememberedPhoneLinked()) {
+            if (CarPlayCoexistence.shouldRunStationRestore(
+                    commBusy = commManager.isBusy,
+                    rememberedPhoneLinked = rememberedPhoneLinked(),
+                    carPlayHeld = carPlayHoldsNow(),
+                    silentYield = activeSilentYield,
+                )
+            ) {
                 // Never the access point and the car's Wi-Fi client at once: one radio for both.
                 softApCredentialsProvider?.stop()
                 nativeAaHandshakeManager?.invalidateCredentials()
@@ -1645,6 +1680,10 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     private fun onDisconnected(state: CommManager.ConnectionState.Disconnected) {
+        val isSilentYield = state.silentYield || activeSilentYield
+        if (state.silentYield) {
+            activeSilentYield = true
+        }
         sharedClientJob?.cancel()
         phoneHotspotApTeardownJob?.cancel()
         phoneHotspotApTeardownJob = null
@@ -1665,11 +1704,18 @@ class AapService : Service(), UsbReceiver.Listener {
         AllgoRelayNotifier.sessionEnded(this)
         com.andrerinas.openheadunit.utils.DongleBluetoothGuard.onSessionEnded(this)
         com.andrerinas.openheadunit.hud.SaicNavigationOutputs.stop()
-        // Fresh scan results for the next automatic channel choice; never during a session, where a
-        // scan takes the radio off the access point's channel.
-        com.andrerinas.openheadunit.utils.WifiChannelPicker.scanSoon(this)
-        // Give the car Wi-Fi back once wireless Android Auto has stayed down for a while.
-        scheduleStationRestore()
+        // Fresh scan results for the next automatic channel choice; never during a session or
+        // when handing off to CarPlay, where a scan takes the radio off the access point's channel.
+        if (!isSilentYield && !carPlayHoldsNow()) {
+            com.andrerinas.openheadunit.utils.WifiChannelPicker.scanSoon(this)
+        }
+        // Give the car Wi-Fi back once wireless Android Auto has stayed down for a while,
+        // unless CarPlay holds the radio or we are silently yielding the SoftAP to a peer app.
+        if (isSilentYield || carPlayHoldsNow()) {
+            cancelStationRestore()
+        } else {
+            scheduleStationRestore()
+        }
         isSwitchingToAccessory.set(false)
         releaseWifiLock()
 
@@ -1712,14 +1758,19 @@ class AapService : Service(), UsbReceiver.Listener {
                 clusterMedia.clear()
             }
         }
-        if (state.isUserExit) {
+        if (state.isUserExit || isSilentYield) {
             // Stop probing immediately on Main before any coroutine runs so a waking probe cannot reconnect.
             phoneHotspotClient?.stop()
+            if (isSilentYield) {
+                stopWirelessServer()
+            }
             if (endedViaPhoneHotspot) userExitedAA = true
         }
-        if (state.isUserExit && !preemptingWirelessForUsb && !endedViaPhoneHotspot && wirelessEnabled()) {
+        if (state.isUserExit && !isSilentYield && !preemptingWirelessForUsb && !endedViaPhoneHotspot && wirelessEnabled()) {
             wifiHandedBackOnExit = true
             // With Start with the car on No, the next connection waits for Connect phone again.
+            userAskedThisRun = false
+        } else if (state.isUserExit && isSilentYield) {
             userAskedThisRun = false
         }
         val suppressReconnect = shuttingDown || state.suppressReconnect
@@ -1738,8 +1789,8 @@ class AapService : Service(), UsbReceiver.Listener {
                 AppLog.i("AapService: Native AA disconnect during USB preempt — not re-initializing wireless.")
                 nativeAaHandshakeManager?.stop()
                 phoneHotspotClient?.stop()
-            } else if (state.isUserExit) {
-                AppLog.i("AapService: Native AA user exit. Stopping handshake manager.")
+            } else if (state.isUserExit || isSilentYield) {
+                AppLog.i("AapService: Native AA user exit (silentYield=$isSilentYield). Stopping handshake manager.")
                 nativeAaHandshakeManager?.stop()
                 phoneHotspotClient?.stop()
             } else if (endedViaPhoneHotspot && phoneHotspotServerWedged.value) {
@@ -1761,13 +1812,21 @@ class AapService : Service(), UsbReceiver.Listener {
                         // The phone reconnects within ~300 ms; re-initialising now would tear
                         // down the Bluetooth handshake server under the new session.
                         AppLog.i("AapService: a new session is already up - skipping the delayed wireless re-init")
-                    } else if (!preemptingWirelessForUsb && !isSwitchingToAccessory.get()) {
+                    } else if (!preemptingWirelessForUsb && !isSwitchingToAccessory.get() && !carPlayHoldsNow() && !activeSilentYield) {
                         initWifiMode(force = true)
                     }
                 }
             }
 
-            if (state.isUserExit && endedViaPhoneHotspot) {
+            if (isSilentYield) {
+                // Silent yield to a peer projection app (e.g. MG4Play Wireless CarPlay): wait for
+                // ByeBye/socket close and stop watching the SoftAP, but leave the 5 GHz SoftAP
+                // intact (no disable, no restart, no station restore).
+                commManager.awaitDisconnectComplete()
+                softApCredentialsProvider?.stop()
+                nativeAaHandshakeManager?.invalidateCredentials()
+                AppLog.i("AapService: CommManager teardown complete. Silent yield — leaving SoftAP intact for peer projection app.")
+            } else if (state.isUserExit && endedViaPhoneHotspot) {
                 // Keep the car's Wi-Fi station untouched and the car's hotspot off.
                 userExitedAA = true
                 commManager.awaitDisconnectComplete()
@@ -1795,7 +1854,10 @@ class AapService : Service(), UsbReceiver.Listener {
                 // holds a system broadcast receiver and can still re-enable the hotspot on its
                 // own long after the user has finished with it.
                 softApCredentialsProvider?.stop()
-                when (action) {
+                if (!CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
+                    nativeAaHandshakeManager?.invalidateCredentials()
+                    AppLog.i("AapService: CommManager teardown complete. CarPlay/peer yield active — skipping hotspot teardown/restart and station restore.")
+                } else when (action) {
                     HotspotExitAction.DISABLE -> if (wifiHandedBackOnExit) {
                         // Decision (2026-11-10, refined for #119): the user said no to Android Auto,
                         // so take the hotspot down (putting the phone off it) and restore the car's
@@ -1841,13 +1903,13 @@ class AapService : Service(), UsbReceiver.Listener {
 
         // [FIX] Set cooldown flag for ALL user exits (not just USB).
         // The WirelessServer checks this flag to reject instant reconnections.
-        if (state.isUserExit) {
+        if (state.isUserExit || isSilentYield) {
             userExitedAA = true
             userExitCooldownUntil = android.os.SystemClock.elapsedRealtime() + USER_EXIT_COOLDOWN_MS
             AppLog.i("AapService: User exit cooldown active for ${USER_EXIT_COOLDOWN_MS}ms")
         }
 
-        if (!suppressReconnect) {
+        if (!suppressReconnect && !isSilentYield) {
             scheduleReconnectIfNeeded(state)
         }
     }
@@ -1884,7 +1946,7 @@ class AapService : Service(), UsbReceiver.Listener {
             )
             serviceScope.launch {
                 delay(USB_RECONNECT_DELAY_MS)
-                if (!commManager.isConnected) checkAlreadyConnectedUsb(force = true)
+                if (!commManager.isConnected && !carPlayHoldsNow()) checkAlreadyConnectedUsb(force = true)
             }
         }
     }
@@ -2073,10 +2135,13 @@ class AapService : Service(), UsbReceiver.Listener {
             phoneHotspotClient?.start()
         }
         if (activeWirelessEnabled != true) {
+            releaseWirelessBringUpLeaseIfIdle("wireless disabled")
             if (activePhoneHotspotMode == true) {
                 AppLog.i("AapService: Phone hotspot mode active (Head Unit Server :5277) — wireless car hotspot is off; keeping car Wi-Fi on.")
                 serviceScope.launch(Dispatchers.IO) {
-                    if (hotspotWasOurs || HotspotManager.isApUp(this@AapService) || HotspotManager.isStarting) {
+                    if (CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield) &&
+                        (hotspotWasOurs || HotspotManager.isApUp(this@AapService) || HotspotManager.isStarting)
+                    ) {
                         HotspotManager.setHotspotEnabled(this@AapService, false)
                         HotspotManager.restorePausedStation(this@AapService, evenIfNotPaused = keepPhoneHotspotRunning)
                     }
@@ -2094,11 +2159,13 @@ class AapService : Service(), UsbReceiver.Listener {
             // until the driver taps Connect phone in MG4Link (#27). USB still works.
             AppLog.i("AapService: Start with the car is No - wireless waits until MG4Link asks for the phone")
             wirelessInitialized = false
+            releaseWirelessBringUpLeaseIfIdle("wireless not wanted")
             return
         }
         if (carPlayHoldsNow()) {
             AppLog.i("AapService: CarPlay is active - wireless Android Auto waits until CarPlay ends or MG4Link asks for the phone")
             wirelessInitialized = false
+            releaseWirelessBringUpLeaseIfIdle("CarPlay holds in initWifiMode")
             return
         }
 
@@ -2129,15 +2196,42 @@ class AapService : Service(), UsbReceiver.Listener {
             val downAtExit = startAp && takeHotspotDownByUserExit()
             val enableNow = downAtExit || (startAp && settings.autoEnableHotspot)
             serviceScope.launch(Dispatchers.IO) {
+                if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return@launch
                 if (activePhoneHotspotMode == true && !HotspotManager.isApUp(this@AapService)) {
                     HotspotManager.restorePausedStation(this@AapService)
                 }
-                HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = phoneLinked && !usbSession)
-                // Only now, with the car's Wi-Fi client off, may the provider switch the hotspot on.
-                if (startAp) withContext(Dispatchers.Main) {
-                    if (!shuttingDown && wirelessInitialized && !carPlayHoldsNow() && !climateHoldActive()) {
-                        softApCredentialsProvider?.start(enableNow = enableNow)
+                if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return@launch
+                val needsBringUpLease = startAp || (phoneLinked && !usbSession) || HotspotManager.isApUp(this@AapService)
+                var leaseAcquired = false
+                if (needsBringUpLease) {
+                    leaseAcquired = withContext(Dispatchers.Main) {
+                        acquireWirelessBringUpLease("initWifiMode")
                     }
+                    if (!leaseAcquired) return@launch
+                }
+                try {
+                    HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = phoneLinked && !usbSession)
+                    // Only now, with the car's Wi-Fi client off, may the provider switch the hotspot on.
+                    if (startAp) {
+                        withContext(Dispatchers.Main) {
+                            if (!shuttingDown && wirelessInitialized && !carPlayHoldsNow() && !activeSilentYield && !climateHoldActive()) {
+                                softApCredentialsProvider?.start(enableNow = enableNow)
+                            } else if (leaseAcquired) {
+                                releaseWirelessBringUpLeaseIfIdle("initWifiMode aborted before provider start")
+                            }
+                        }
+                    } else if (leaseAcquired && manualOverrideDuringCarPlayUntilMs == 0L) {
+                        withContext(Dispatchers.Main) {
+                            releaseWirelessBringUpLeaseIfIdle("initWifiMode idle (no linked phone)")
+                        }
+                    }
+                } catch (t: Throwable) {
+                    if (leaseAcquired) {
+                        withContext(NonCancellable + Dispatchers.Main.immediate) {
+                            releaseWirelessBringUpLeaseIfIdle("initWifiMode cancelled/failed")
+                        }
+                    }
+                    throw t
                 }
             }
             if (!phoneLinked) scheduleStationRestore()
@@ -2150,7 +2244,13 @@ class AapService : Service(), UsbReceiver.Listener {
                 )
             } else {
                 AppLog.i("AapService: no phone linked over Bluetooth yet - the hotspot waits for it")
-                if (hotspotWasOurs) serviceScope.launch(Dispatchers.IO) { HotspotManager.setHotspotEnabled(this@AapService, false) }
+                if (hotspotWasOurs && CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
+                    serviceScope.launch(Dispatchers.IO) {
+                        if (CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
+                            HotspotManager.setHotspotEnabled(this@AapService, false)
+                        }
+                    }
+                }
             }
             // Start the official Bluetooth handshake servers
             nativeAaHandshakeManager?.start()
@@ -2219,6 +2319,9 @@ class AapService : Service(), UsbReceiver.Listener {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) activeInstance = null
+        cancelStationRestore()
+        cancelWirelessBringUpLeaseTimer()
         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
             this,
             com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
@@ -2259,9 +2362,11 @@ class AapService : Service(), UsbReceiver.Listener {
         // left to serve it.
         softApCredentialsProvider?.stop()
 
-        if (App.provide(this).settings.autoEnableHotspot) {
+        if (shouldAutoDisableHotspotOnDestroy()) {
             AppLog.i("AapService: Auto-disabling hotspot...")
             HotspotManager.setHotspotEnabled(this, false)
+        } else if (App.provide(this).settings.autoEnableHotspot) {
+            AppLog.i("AapService: Skipping hotspot auto-disable in onDestroy (carPlay=${carPlayHoldsNow()}, silentYield=$activeSilentYield)")
         }
 
         releaseWifiLock()
@@ -2375,16 +2480,21 @@ class AapService : Service(), UsbReceiver.Listener {
             ACTION_START_WIRELESS        -> initWifiMode()
             ACTION_START_WIRELESS_SCAN   -> {
                 // [FIX] Reset exit flags on manual scan start
+                activeSilentYield = false
                 wifiHandedBackOnExit = false
                 userExitedAA = false
                 userExitCooldownUntil = 0L
                 initWifiMode(force = true)
             }
-            ACTION_STOP_WIRELESS         -> stopWirelessServer()
+            ACTION_STOP_WIRELESS         -> {
+                stopWirelessServer()
+                releaseWirelessBringUpLeaseIfIdle("ACTION_STOP_WIRELESS")
+            }
             ACTION_NATIVE_AA_POKE        -> {
                 val phoneHotspot = App.provide(this).settings.phoneHotspotMode
                 if (!wirelessEnabled()) {
                     if (phoneHotspot && !preemptingWirelessForUsb && !shuttingDown && !commManager.isBusy) {
+                        activeSilentYield = false
                         grantManualOverrideDuringCarPlay("manual poke -> phone hotspot")
                         AppLog.i("AapService: ACTION_NATIVE_AA_POKE redirected to phone hotspot probe.")
                         userExitedAA = false
@@ -2399,6 +2509,10 @@ class AapService : Service(), UsbReceiver.Listener {
                 com.andrerinas.openheadunit.connection.UsbBounceGuard.reset()
                 val mac = intent?.getStringExtra(EXTRA_MAC)
                 val usbPhone = if (mac != null && !commManager.isBusy) pluggedUsbPhone() else null
+                if (mac != null && usbPhone != null) {
+                    activeSilentYield = false
+                    grantManualOverrideDuringCarPlay("USB Android phone")
+                }
                 if (mac != null && usbPhone != null && reconnectOverUsb(usbPhone, "Connect phone", mac)) {
                     // The phone is on the cable: USB first, without the wait meant for wireless.
                     userAskedThisRun = true
@@ -2406,6 +2520,7 @@ class AapService : Service(), UsbReceiver.Listener {
                 } else if (mac != null && !PhoneProfiles.allowsWireless(this, mac, userAsked = true)) {
                     AppLog.i("AapService: Connect phone asked, but this phone's own settings say USB only (#90)")
                 } else if (mac != null) {
+                    activeSilentYield = false
                     grantManualOverrideDuringCarPlay("manual poke for $mac")
                     val waited = !wirelessWanted()
                     userAskedThisRun = true
@@ -2429,6 +2544,7 @@ class AapService : Service(), UsbReceiver.Listener {
                     return START_STICKY
                 }
                 AppLog.i("AapService: Manual phone hotspot connect requested.")
+                activeSilentYield = false
                 grantManualOverrideDuringCarPlay("manual phone hotspot connect")
                 userExitedAA = false
                 userExitCooldownUntil = 0L
@@ -2482,23 +2598,42 @@ class AapService : Service(), UsbReceiver.Listener {
                 } else {
                     // Trusted Bluetooth phone just linked — go straight to Native AA; do not wait
                     // for the user to pick the phone on the home screen.
+                    activeSilentYield = false
                     lastPhoneBtConnectMs = SystemClock.elapsedRealtime()
                     // The phone is here: free the single Wi-Fi radio from the car's own Wi-Fi
                     // client before it joins the access point, which restarts off its channel.
                     serviceScope.launch {
-                        withContext(Dispatchers.IO) {
-                            HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = true)
+                        val leaseAcquired = acquireWirelessBringUpLease("bt auto-start")
+                        if (!leaseAcquired) return@launch
+                        try {
+                            withContext(Dispatchers.IO) {
+                                if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return@withContext
+                                HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = true)
+                            }
+                            if (shuttingDown || carPlayHoldsNow() || activeSilentYield || !wirelessWanted() ||
+                                (mac != null && !mayCallPhone(mac))
+                            ) {
+                                releaseWirelessBringUpLeaseIfIdle("bt auto-start aborted")
+                                return@launch
+                            }
+                            startNativeAaForPhone(mac)
+                        } catch (t: Throwable) {
+                            withContext(NonCancellable + Dispatchers.Main.immediate) {
+                                releaseWirelessBringUpLeaseIfIdle("bt auto-start cancelled/failed")
+                            }
+                            throw t
                         }
-                        startNativeAaForPhone(mac)
                     }
                 }
             }
             ACTION_BT_PHONE_LEFT -> {
                 // Next time the phone links, it is a new trip: Android Auto starts by itself again.
+                activeSilentYield = false
                 wifiHandedBackOnExit = false
                 userExitedAA = false
                 manualOverrideDuringCarPlayUntilMs = 0L
                 lastPhoneHotspotToastMs = 0L
+                releaseWirelessBringUpLeaseIfIdle("phone left")
                 if (App.provide(this).settings.phoneHotspotMode &&
                     !commManager.isBusy && !preemptingWirelessForUsb && !shuttingDown &&
                     !climateHoldActive() && !carPlayHoldsNow()
@@ -2526,11 +2661,13 @@ class AapService : Service(), UsbReceiver.Listener {
             }
             ACTION_DISCONNECT            -> {
                 AppLog.i("Disconnect action received.")
+                activeSilentYield = false
                 manualOverrideDuringCarPlayUntilMs = 0L
                 // Cancel any pending post-disconnect wait/poke so pill cancel
                 // does not keep reconnecting after the user backed out.
                 nativeAaPokeJob?.cancel()
                 nativeAaPokeJob = null
+                releaseWirelessBringUpLeaseIfIdle("ACTION_DISCONNECT")
                 // disconnect() has its own early-return when already Disconnected,
                 // and unlike the previous isConnected guard it also covers the
                 // Connecting state, so the UI cancel paths work before handshake
@@ -2565,6 +2702,7 @@ class AapService : Service(), UsbReceiver.Listener {
         }
         AppLog.i("AapService: Shortcut connect requested.")
         com.andrerinas.openheadunit.connection.UsbBounceGuard.reset()
+        activeSilentYield = false
         userAskedThisRun = true
         userExitedAA = false
         userExitCooldownUntil = 0L
@@ -2572,6 +2710,7 @@ class AapService : Service(), UsbReceiver.Listener {
         val phoneHotspot = App.provide(this).settings.phoneHotspotMode
         val usbPhone = pluggedUsbPhone()
         if (usbPhone != null) {
+            grantManualOverrideDuringCarPlay("USB Android phone")
             val mac = preferredLinkedPhone(wirelessOnly = false)
             if (mac != null && reconnectOverUsb(usbPhone, "Shortcut connect", mac)) {
                 return
@@ -2621,10 +2760,14 @@ class AapService : Service(), UsbReceiver.Listener {
             return
         }
         userExitedAA = false
+        activeSilentYield = false
         if (UsbDeviceCompat.isInAccessoryMode(device)) {
             // Device already in AOA mode (re-enumerated after UsbAttachedActivity switched it).
             com.andrerinas.openheadunit.connection.CarUsbSwitch.run { log(onAccessoryAttach()) }
             AppLog.i("USB accessory device attached, connecting.")
+            if (carPlayHoldsNow()) {
+                grantManualOverrideDuringCarPlay("USB Android phone")
+            }
             launchMainActivityIfNeeded("USB accessory attach")
             checkAlreadyConnectedUsb(force = true)
         } else {
@@ -2635,6 +2778,9 @@ class AapService : Service(), UsbReceiver.Listener {
             // check after a delay to give them a chance to handle it first.
             val deviceName = UsbDeviceCompat(device).uniqueName
             AppLog.i("Normal USB device attached: $deviceName. Will check auto-connect in ${USB_ATTACH_FALLBACK_DELAY_MS}ms...")
+            if (carPlayHoldsNow()) {
+                grantManualOverrideDuringCarPlay("USB Android phone")
+            }
             launchMainActivityIfNeeded("USB normal attach ($deviceName)")
             serviceScope.launch {
                 delay(USB_ATTACH_FALLBACK_DELAY_MS)
@@ -2671,6 +2817,7 @@ class AapService : Service(), UsbReceiver.Listener {
         // Wait a bit and check if the device is still there in normal mode
         serviceScope.launch {
             delay(1500) // Give the phone/system time to settle its USB state
+            if (carPlayHoldsNow()) return@launch
             AppLog.i("Accessory detach cooldown finished. Checking for re-connection...")
             checkAlreadyConnectedUsb(force = true)
         }
@@ -2684,6 +2831,9 @@ class AapService : Service(), UsbReceiver.Listener {
         val deviceName = UsbDeviceCompat(device).uniqueName
         if (granted) {
             AppLog.i("USB permission granted for $deviceName")
+            if (carPlayHoldsNow()) {
+                grantManualOverrideDuringCarPlay("USB Android phone")
+            }
             if (UsbDeviceCompat.isInAccessoryMode(device)) {
                 isSwitchingToAccessory.set(true)
                 serviceScope.launch {
@@ -2785,6 +2935,10 @@ class AapService : Service(), UsbReceiver.Listener {
             val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
             repeat(PRESENT_USB_ATTEMPTS) {
                 if (commManager.isConnected && !commManager.isWirelessSession) return@launch
+                if (carPlayHoldsNow()) {
+                    delay(PRESENT_USB_RETRY_MS)
+                    return@repeat
+                }
                 val phones = usbManager.deviceList.values.filter {
                     UsbDeviceCompat.isAndroidDevice(it) && !it.deviceName.contains(INTERNAL_USB_BUS)
                 }
@@ -2842,9 +2996,15 @@ class AapService : Service(), UsbReceiver.Listener {
      *              Use `false` (default) for the startup scan in [onCreate].
      * @param afterWirelessPreempt Internal: second pass after [preemptWirelessForUsb].
      */
-    private fun checkAlreadyConnectedUsb(force: Boolean = false, afterWirelessPreempt: Boolean = false) {
+    internal fun checkAlreadyConnectedUsb(force: Boolean = false, afterWirelessPreempt: Boolean = false) {
         val settings = App.provide(this).settings
         if (isSwitchingToAccessory.get()) return
+
+        // Passive startup/main USB scans must stay quiet while CarPlay holds the radio.
+        if (!force && carPlayHoldsNow()) {
+            AppLog.i("AapService: CarPlay is active — skipping passive USB scan.")
+            return
+        }
 
         // USB projection already running — leave it alone.
         if (commManager.isConnected && !commManager.isWirelessSession) return
@@ -2877,6 +3037,25 @@ class AapService : Service(), UsbReceiver.Listener {
 
         val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
         val deviceList = usbManager.deviceList.values.filter { UsbDeviceCompat.isAndroidDevice(it) }
+        val hasConnectableAndroidDevice = deviceList.any { device ->
+            UsbDeviceCompat.isInAccessoryMode(device) ||
+                !com.andrerinas.openheadunit.connection.UsbBounceGuard.isPaused(UsbDeviceCompat.getUniqueName(device))
+        }
+        when (CarPlayCoexistence.usbScanAction(
+            force = force,
+            carPlayHeld = carPlayHoldsNow(),
+            hasAndroidUsbDevice = hasConnectableAndroidDevice,
+        )) {
+            CarPlayCoexistence.UsbScanAction.SKIP_FOR_CARPLAY -> {
+                AppLog.i("AapService: CarPlay is active — skipping USB scan (force=$force, androidDevices=${deviceList.size}).")
+                return
+            }
+            CarPlayCoexistence.UsbScanAction.OVERRIDE_CARPLAY_AND_PROCEED -> {
+                activeSilentYield = false
+                grantManualOverrideDuringCarPlay("USB Android phone")
+            }
+            CarPlayCoexistence.UsbScanAction.PROCEED -> Unit
+        }
 
         // Check for devices already in accessory mode first.
         // After AOA switch the device re-enumerates and appears as a new USB device — we must
@@ -3538,16 +3717,33 @@ class AapService : Service(), UsbReceiver.Listener {
         }
         if (!AccessPointPolicy.shouldStart(wirelessEnabled(), commManager.isConnected, commManager.isWirelessSession, provider.running)) return
         AppLog.i("AapService: $reason - bringing up the hotspot")
+        val leaseAcquired = acquireWirelessBringUpLease("startAccessPoint($reason)")
+        if (!leaseAcquired) return
         // The car's Wi-Fi client goes off first: never both on the one radio.
         serviceScope.launch(Dispatchers.IO) {
-            HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = true)
-            // The phone is linked and DiAuto drives this hotspot: switch it on at once rather than
-            // first waiting 5 s for one to appear (#17). ensure5Ghz has already freed the radio.
-            takeHotspotDownByUserExit()
-            withContext(Dispatchers.Main) {
-                if (!shuttingDown && !carPlayHoldsNow() && !climateHoldActive() && !wifiHandedBackOnExit && !userExitedAA) {
-                    provider.start(enableNow = settings.autoEnableHotspot)
+            try {
+                if (shuttingDown || carPlayHoldsNow() || activeSilentYield) {
+                    withContext(Dispatchers.Main) {
+                        releaseWirelessBringUpLeaseIfIdle("startAccessPoint($reason) preempted")
+                    }
+                    return@launch
                 }
+                HotspotManager.ensure5GhzBeforeSession(this@AapService, pauseStation = true)
+                // The phone is linked and DiAuto drives this hotspot: switch it on at once rather than
+                // first waiting 5 s for one to appear (#17). ensure5Ghz has already freed the radio.
+                takeHotspotDownByUserExit()
+                withContext(Dispatchers.Main) {
+                    if (!shuttingDown && !carPlayHoldsNow() && !activeSilentYield && !climateHoldActive() && !wifiHandedBackOnExit && !userExitedAA) {
+                        provider.start(enableNow = settings.autoEnableHotspot)
+                    } else {
+                        releaseWirelessBringUpLeaseIfIdle("startAccessPoint($reason) aborted")
+                    }
+                }
+            } catch (t: Throwable) {
+                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                    releaseWirelessBringUpLeaseIfIdle("startAccessPoint($reason) cancelled/failed")
+                }
+                throw t
             }
         }
     }
@@ -3570,6 +3766,10 @@ class AapService : Service(), UsbReceiver.Listener {
                 delay(500)
                 waited += 500
             }
+            if (!CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)) {
+                AppLog.i("AapService: USB session — skipping hotspot teardown because CarPlay/peer yield is active")
+                return@launch
+            }
             if (HotspotManager.isApUp(this@AapService)) {
                 AppLog.i("AapService: USB session - switching the hotspot off for the car's Wi-Fi client")
                 HotspotManager.setHotspotEnabled(this@AapService, false)
@@ -3580,13 +3780,32 @@ class AapService : Service(), UsbReceiver.Listener {
         }
     }
 
-    private fun releaseAccessPoint(reason: String) {
+    private fun releaseAccessPoint(reason: String, allowDuringWiredCarPlay: Boolean = false) {
         val provider = softApCredentialsProvider ?: return
         if (!AccessPointPolicy.shouldRelease(commManager.isConnected, commManager.isWirelessSession, provider.running)) return
         val ours = provider.stopAndTellIfOurs()
         nativeAaHandshakeManager?.invalidateCredentials()
-        AppLog.i("AapService: $reason - hotspot no longer needed (switched off: $ours)")
-        if (ours) serviceScope.launch(Dispatchers.IO) { HotspotManager.setHotspotEnabled(this@AapService, false) }
+        releaseWirelessBringUpLeaseIfIdle("releaseAccessPoint($reason)")
+        val signalNow = CarPlayCoexistence.activeReason(this)
+        val carPlayHeld = carPlayHoldsNow(signalNow)
+        val mayDisableHotspot = ours && !activeSilentYield && (
+            !carPlayHeld || (allowDuringWiredCarPlay && CarPlayCoexistence.shouldDisableSoftApForCarPlaySignal(signalNow))
+        )
+        AppLog.i("AapService: $reason - hotspot no longer needed (ours=$ours, switched off: $mayDisableHotspot)")
+        if (mayDisableHotspot) {
+            serviceScope.launch(Dispatchers.IO) {
+                val ioSignal = CarPlayCoexistence.activeReason(this@AapService)
+                val ioHeld = carPlayHoldsNow(ioSignal)
+                val stillMayDisable = !activeSilentYield && (
+                    !ioHeld || (allowDuringWiredCarPlay && CarPlayCoexistence.shouldDisableSoftApForCarPlaySignal(ioSignal))
+                )
+                if (stillMayDisable) {
+                    HotspotManager.setHotspotEnabled(this@AapService, false)
+                } else {
+                    AppLog.i("AapService: $reason - skipped hotspot disable because CarPlay/peer lease took over ($ioSignal)")
+                }
+            }
+        }
     }
 
     private fun stopWirelessServer() {
@@ -4049,18 +4268,118 @@ class AapService : Service(), UsbReceiver.Listener {
     /** Deadline (`elapsedRealtime`) until which a manual Connect tap overrides CarPlay hold if no AA session lands. */
     @Volatile private var manualOverrideDuringCarPlayUntilMs = 0L
 
+    @Volatile private var silentYieldUntilMs = 0L
+
+    /**
+     * True while a peer projection app's silent yield (`EXTRA_SILENT_YIELD`) is in flight.
+     * Bounded to [SILENT_YIELD_HOLD_WINDOW_MS] so it never stays sticky if the peer never claims
+     * the lease, and cleared immediately on the next connect, manual connect trigger, explicit
+     * disconnect, or when CarPlay ends.
+     */
+    internal var activeSilentYield: Boolean
+        get() {
+            val until = silentYieldUntilMs
+            if (until <= 0L) return false
+            if (SystemClock.elapsedRealtime() >= until) {
+                silentYieldUntilMs = 0L
+                return false
+            }
+            return true
+        }
+        set(value) {
+            silentYieldUntilMs = if (value) SystemClock.elapsedRealtime() + SILENT_YIELD_HOLD_WINDOW_MS else 0L
+        }
+
+    /** Bounded timeout that releases an early wireless AP bring-up `PHASE_CONNECTING` lease if idle. */
+    private var wirelessBringUpLeaseJob: Job? = null
+
     /** Tracks whether wireless AA was paused specifically because OEM CarPlay became active. */
     @Volatile private var pausedByCarPlay = false
     private var carPlayWatchJob: Job? = null
 
+    private fun cancelWirelessBringUpLeaseTimer() {
+        wirelessBringUpLeaseJob?.cancel()
+        wirelessBringUpLeaseJob = null
+    }
+
+    /**
+     * Publishes `PHASE_CONNECTING` to `mg4_projection_owner` early when wireless AP bring-up starts
+     * (closing the cold-boot 15 s lease blind spot while `ensure5GhzBeforeSession` / SoftAP start
+     * runs), only when CarPlay does not hold and no silent yield is active.
+     */
+    internal fun acquireWirelessBringUpLease(reason: String): Boolean {
+        if (shuttingDown || carPlayHoldsNow() || activeSilentYield) return false
+        if (commManager.isConnected) return true
+        val written = com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.writeOwnerLease(
+            this,
+            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PHASE_CONNECTING,
+        )
+        AppLog.d("AapService: acquired early PHASE_CONNECTING lease ($reason, written=$written)")
+        wirelessBringUpLeaseJob?.cancel()
+        wirelessBringUpLeaseJob = serviceScope.launch {
+            delay(WIRELESS_BRINGUP_LEASE_TIMEOUT_MS)
+            releaseWirelessBringUpLeaseIfIdle("bring-up timeout")
+        }
+        return true
+    }
+
+    /** Releases MG4Link's early `PHASE_CONNECTING` lease if no AA session is active/connecting. */
+    internal fun releaseWirelessBringUpLeaseIfIdle(reason: String) {
+        cancelWirelessBringUpLeaseTimer()
+        if (!commManager.isBusy) {
+            val cleared = com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
+                this,
+                com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+            )
+            if (cleared) {
+                AppLog.d("AapService: released early PHASE_CONNECTING lease ($reason)")
+            }
+        }
+    }
+
+    internal fun shouldAutoDisableHotspotOnDestroy(): Boolean =
+        App.provide(this).settings.autoEnableHotspot &&
+            CarPlayCoexistence.shouldTearDownHotspot(carPlayHoldsNow(), activeSilentYield)
+
+    internal fun handleSilentYieldRequested() {
+        activeSilentYield = true
+        manualOverrideDuringCarPlayUntilMs = 0L
+        cancelStationRestore()
+        cancelWirelessBringUpLeaseTimer()
+        nativeAaPokeJob?.cancel()
+        nativeAaPokeJob = null
+        phoneHotspotClient?.stop()
+        nativeAaHandshakeManager?.stop()
+        nativeAaHandshakeManager?.invalidateCredentials()
+        softApCredentialsProvider?.stop()
+        stopWirelessServer()
+    }
+
+    internal fun pauseSoftApForCarPlay(mainSignal: String?) {
+        cancelStationRestore()
+        if (CarPlayCoexistence.shouldDisableSoftApForCarPlaySignal(mainSignal)) {
+            AppLog.i("AapService: CarPlay became active ($mainSignal) — pausing wireless Android Auto and releasing hotspot.")
+            releaseAccessPoint("CarPlay active ($mainSignal)", allowDuringWiredCarPlay = true)
+        } else {
+            // MG4Play holds the peer lease and may be reusing the shared SoftAP for Wireless
+            // CarPlay: stop watching credentials without disabling the shared SoftAP.
+            softApCredentialsProvider?.stop()
+            nativeAaHandshakeManager?.invalidateCredentials()
+            AppLog.i("AapService: CarPlay peer_lease active — stopped SoftAP watcher without disabling shared hotspot.")
+        }
+    }
+
     private fun grantManualOverrideDuringCarPlay(reason: String) {
         val signal = CarPlayCoexistence.activeReason(this) ?: return
+        activeSilentYield = false
         pausedByCarPlay = false
         manualOverrideDuringCarPlayUntilMs = SystemClock.elapsedRealtime() + CarPlayCoexistence.MANUAL_OVERRIDE_WINDOW_MS
         com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.requestPeerDisconnect(
             this,
             com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_CARPLAY,
         )
+        acquireWirelessBringUpLease("manual override: $reason")
         AppLog.i("AapService: $reason — allowing manual Android Auto connect during CarPlay ($signal, ${CarPlayCoexistence.MANUAL_OVERRIDE_WINDOW_MS / 1000}s window).")
     }
 
@@ -4097,6 +4416,10 @@ class AapService : Service(), UsbReceiver.Listener {
             var wasCarPlayActive = lastCarPlaySignal != null
             if (wasCarPlayActive && carPlayHoldsNow(lastCarPlaySignal)) {
                 pausedByCarPlay = true
+                withContext(Dispatchers.Main) {
+                    cancelStationRestore()
+                    releaseWirelessBringUpLeaseIfIdle("CarPlay already active at startup ($lastCarPlaySignal)")
+                }
                 AppLog.i("AapService: CarPlay already active at startup ($lastCarPlaySignal) — keeping wireless Android Auto paused.")
             } else if (!wasCarPlayActive) {
                 com.andrerinas.openheadunit.ota.OtaPackageReplacedReceiver.restartRuiIfDeferred(this@AapService)
@@ -4106,24 +4429,29 @@ class AapService : Service(), UsbReceiver.Listener {
                 val nowCarPlaySignal = CarPlayCoexistence.activeReason(this@AapService)
                 val nowCarPlayActive = nowCarPlaySignal != null
                 val nowHeld = carPlayHoldsNow(nowCarPlaySignal)
+                if (nowHeld && stationRestoreJob?.isActive == true) {
+                    withContext(Dispatchers.Main) { cancelStationRestore() }
+                }
                 if (nowHeld && !pausedByCarPlay) {
                     withContext(Dispatchers.Main) {
                         val mainSignal = CarPlayCoexistence.activeReason(this@AapService)
                         if (!shuttingDown && !commManager.isConnected && !commManager.isBusy && carPlayHoldsNow(mainSignal)) {
-                            AppLog.i("AapService: CarPlay became active ($mainSignal) — pausing wireless Android Auto and releasing hotspot.")
                             pausedByCarPlay = true
                             wirelessInitialized = false
+                            cancelStationRestore()
                             nativeAaPokeJob?.cancel()
                             phoneHotspotClient?.stop()
                             nativeAaHandshakeManager?.stop()
                             stopWirelessServer()
-                            releaseAccessPoint("CarPlay active")
+                            releaseWirelessBringUpLeaseIfIdle("CarPlay active ($mainSignal)")
+                            pauseSoftApForCarPlay(mainSignal)
                         }
                     }
                 } else if (!nowCarPlayActive && wasCarPlayActive) {
                     val previousSignal = lastCarPlaySignal ?: "unknown"
                     com.andrerinas.openheadunit.ota.OtaPackageReplacedReceiver.restartRuiIfDeferred(this@AapService)
                     withContext(Dispatchers.Main) {
+                        activeSilentYield = false
                         val shouldResume = (pausedByCarPlay || !wirelessInitialized) &&
                             !shuttingDown && !commManager.isBusy && !userExitedAA &&
                             !wifiHandedBackOnExit && !climateHoldActive() && !carPlayHoldsNow()
@@ -4331,6 +4659,22 @@ class AapService : Service(), UsbReceiver.Listener {
 
 
     companion object {
+        /** Live [AapService] instance so [com.andrerinas.openheadunit.app.UserDisconnectReceiver] can forward silent peer yields immediately. */
+        @Volatile internal var activeInstance: AapService? = null
+
+        /**
+         * Called when a peer projection app (MG4Play) broadcasts `USER_DISCONNECT` with
+         * `EXTRA_SILENT_YIELD = true`. Immediately clears MG4Link's projection lease and pauses
+         * SoftAP/timers on any running [AapService] without disabling the shared SoftAP.
+         */
+        fun onSilentYieldRequested(context: Context) {
+            com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.clearOwnerLeaseIfOwned(
+                context,
+                com.andrerinas.openheadunit.contract.ProjectionCoexistenceContract.PACKAGE_ANDROID_AUTO,
+            )
+            activeInstance?.handleSilentYieldRequested()
+        }
+
         /** True when the phone's Head Unit Server (:5277) accepted TCP but sent no handshake response. */
         val phoneHotspotServerWedged = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -4389,6 +4733,12 @@ class AapService : Service(), UsbReceiver.Listener {
 
         /** How often to poll OEM CarPlay USB properties & SAIC MediaService source on IO. */
         private const val CARPLAY_WATCH_INTERVAL_MS = 3_000L
+
+        /** Max duration to hold an early wireless AP bring-up `PHASE_CONNECTING` lease while idle. */
+        private const val WIRELESS_BRINGUP_LEASE_TIMEOUT_MS = 30_000L
+
+        /** Max duration a silent peer yield protects the SoftAP if the peer has not claimed its lease yet. */
+        private const val SILENT_YIELD_HOLD_WINDOW_MS = 15_000L
 
         /** Max handshake failures on a stale accessory device before forcing AOA re-enumeration. */
         private const val MAX_STALE_ACCESSORY_RETRIES = 1

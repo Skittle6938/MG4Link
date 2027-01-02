@@ -24,6 +24,7 @@ import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.AapProjectionActivity
 import com.andrerinas.openheadunit.aap.AapService
+import com.andrerinas.openheadunit.aap.CarPlayCoexistence
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.ota.OtaController
 import com.andrerinas.openheadunit.utils.AppLog
@@ -112,7 +113,7 @@ class HomeFragment : Fragment() {
                 showBluetoothHelp(R.string.da_bluetooth_off)
                 return
             }
-            val bonded = adapter.bondedDevices.orEmpty()
+            val bonded = filterNonAppleDevices(adapter.bondedDevices.orEmpty())
             if (bonded.isEmpty()) {
                 showBluetoothHelp(R.string.da_no_paired)
                 return
@@ -135,43 +136,30 @@ class HomeFragment : Fragment() {
                 return
             }
 
-            // Not the phones whose own settings say USB only (#90).
-            val connected = BluetoothHelper.connectedBondedDevices(requireContext()).filter { wirelessAllowed(it.address) }
-            val preferredMacs = app.settings.autoStartBluetoothDeviceMacs.filter { wirelessAllowed(it) }
-            // In the driver's order of priority.
-            val preferredConnected = preferredMacs.mapNotNull { mac -> connected.firstOrNull { it.address == mac } }
-
-            val target = when {
-                preferredConnected.size == 1 -> preferredConnected[0]
-                preferredConnected.isEmpty() && connected.size == 1 -> connected[0]
-                preferredConnected.size > 1 -> preferredConnected[0]
-                connected.size > 1 -> null
-                // Per-device isConnected unavailable: fall back to a single preferred bonded MAC.
-                preferredMacs.size == 1 -> bonded.firstOrNull { it.address == preferredMacs.first() }
-                else -> null
-            }
-
-            if (target != null) {
-                startNativeAa(target)
-                return
-            }
-
-            // Ambiguous: only offer currently connected phones when we can see them.
-            val choices = if (connected.isNotEmpty()) connected
-                else bonded.filter { wirelessAllowed(it.address) }.sortedBy { it.name ?: it.address }
-            if (choices.isEmpty()) {
-                Toast.makeText(requireContext(), R.string.dhome_phones_usb_only, Toast.LENGTH_LONG).show()
-                return
-            }
-            activeDialog?.dismiss()
-            activeDialog = MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
-                .setTitle(R.string.da_connect)
-                .setItems(choices.map { it.name ?: getString(R.string.da_device) }.toTypedArray()) { _, index ->
-                    startNativeAa(choices[index])
+            // Exclude paired Apple devices (CarPlay) and phones whose own settings say USB only (#90).
+            val connected = BluetoothHelper.connectedBondedDevices(requireContext())
+            when (val plan = selectWirelessConnectPlan(
+                bonded = bonded,
+                connected = connected,
+                rememberedMacs = app.settings.autoStartBluetoothDeviceMacs,
+                wirelessAllowed = ::wirelessAllowed,
+            )) {
+                is WirelessConnectPlan.Direct -> startNativeAa(plan.device)
+                is WirelessConnectPlan.Choose -> {
+                    activeDialog?.dismiss()
+                    activeDialog = MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                        .setTitle(R.string.da_connect)
+                        .setItems(plan.choices.map { it.name ?: getString(R.string.da_device) }.toTypedArray()) { _, index ->
+                            startNativeAa(plan.choices[index])
+                        }
+                        .setNeutralButton(R.string.da_pair) { _, _ -> openBluetoothSettings() }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
                 }
-                .setNeutralButton(R.string.da_pair) { _, _ -> openBluetoothSettings() }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+                WirelessConnectPlan.AllUsbOnly -> {
+                    Toast.makeText(requireContext(), R.string.dhome_phones_usb_only, Toast.LENGTH_LONG).show()
+                }
+            }
         } catch (_: SecurityException) {
             showBluetoothHelp(R.string.bt_permission_denied)
         }
@@ -181,6 +169,11 @@ class HomeFragment : Fragment() {
         PhoneProfiles.allowsWireless(requireContext(), address, userAsked = true)
 
     private fun startNativeAa(device: BluetoothDevice) {
+        if (CarPlayCoexistence.isAppleBluetoothDevice(device)) {
+            AppLog.w("Connect: ignoring Apple Bluetooth device ${device.address}")
+            showBluetoothHelp(R.string.da_no_paired)
+            return
+        }
         val address = device.address
         // Remember this phone so the next Bluetooth ACL_CONNECTED auto-starts without a tap.
         val macs = app.settings.autoStartBluetoothDeviceMacs
@@ -284,6 +277,58 @@ class HomeFragment : Fragment() {
         ota?.stop()
         ota = null
         super.onDestroyView()
+    }
+
+    internal sealed class WirelessConnectPlan {
+        data class Direct(val device: BluetoothDevice) : WirelessConnectPlan()
+        data class Choose(val choices: List<BluetoothDevice>) : WirelessConnectPlan()
+        object AllUsbOnly : WirelessConnectPlan()
+    }
+
+    internal companion object {
+        /** Excludes paired Apple devices (iPhone/iPad) so MG4Link never selects or remembers one. */
+        fun filterNonAppleDevices(
+            devices: Collection<BluetoothDevice>,
+            isAppleDevice: (BluetoothDevice) -> Boolean = { CarPlayCoexistence.isAppleBluetoothDevice(it) },
+        ): List<BluetoothDevice> = devices.filterNot(isAppleDevice)
+
+        fun selectWirelessConnectPlan(
+            bonded: Collection<BluetoothDevice>,
+            connected: Collection<BluetoothDevice>,
+            rememberedMacs: Collection<String>,
+            wirelessAllowed: (String) -> Boolean,
+            isAppleDevice: (BluetoothDevice) -> Boolean = { CarPlayCoexistence.isAppleBluetoothDevice(it) },
+        ): WirelessConnectPlan {
+            val nonAppleBonded = filterNonAppleDevices(bonded, isAppleDevice)
+            val nonAppleConnected = filterNonAppleDevices(connected, isAppleDevice)
+                .filter { wirelessAllowed(it.address) }
+            val preferredMacs = rememberedMacs.filter { mac ->
+                nonAppleBonded.any { it.address == mac } && wirelessAllowed(mac)
+            }
+            val preferredConnected = preferredMacs.mapNotNull { mac ->
+                nonAppleConnected.firstOrNull { it.address == mac }
+            }
+
+            val target = when {
+                preferredConnected.size == 1 -> preferredConnected[0]
+                preferredConnected.isEmpty() && nonAppleConnected.size == 1 -> nonAppleConnected[0]
+                preferredConnected.size > 1 -> preferredConnected[0]
+                nonAppleConnected.size > 1 -> null
+                // Per-device isConnected unavailable: fall back to a single preferred bonded MAC.
+                preferredMacs.size == 1 -> nonAppleBonded.firstOrNull { it.address == preferredMacs.first() }
+                else -> null
+            }
+            if (target != null) return WirelessConnectPlan.Direct(target)
+
+            val choices = if (nonAppleConnected.isNotEmpty()) {
+                nonAppleConnected
+            } else {
+                nonAppleBonded.filter { wirelessAllowed(it.address) }.sortedBy {
+                    try { it.name } catch (_: SecurityException) { null } ?: it.address
+                }
+            }
+            return if (choices.isEmpty()) WirelessConnectPlan.AllUsbOnly else WirelessConnectPlan.Choose(choices)
+        }
     }
 }
 

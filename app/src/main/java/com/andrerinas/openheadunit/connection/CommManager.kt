@@ -93,7 +93,8 @@ class CommManager(
         data class Disconnected(
             val isClean: Boolean = false,
             val isUserExit: Boolean = false,
-            val suppressReconnect: Boolean = false
+            val suppressReconnect: Boolean = false,
+            val silentYield: Boolean = false,
         ) : ConnectionState()
 
         /** Physical connection handshake in progress (USB open or TCP connect). */
@@ -193,6 +194,10 @@ class CommManager(
 
     /** Public read-only view of [_connectionState]. */
     val connectionState = _connectionState.asStateFlow()
+
+    internal fun setConnectionStateForTests(state: ConnectionState) {
+        _connectionState.value = state
+    }
 
     /**
      * `true` while a physical connection exists, regardless of whether the AAP transport
@@ -486,11 +491,26 @@ class CommManager(
      * `false` immediately) then schedules cleanup. `sendByeBye` is `false` because the
      * connection is already dead — there is no point sending a `ByeByeRequest`.
      */
-    private fun transportedQuited(isClean: Boolean, wasUserExit: Boolean) {
-        _connectionState.value = ConnectionState.Disconnected(isClean, isUserExit = wasUserExit)
+    internal fun transportedQuited(isClean: Boolean, wasUserExit: Boolean) {
+        val current = _connectionState.value
+        val alreadySilentYield = current is ConnectionState.Disconnected && current.silentYield
+        if (alreadySilentYield) {
+            // disconnect(silentYield = true) already transitioned state and scheduled doDisconnect;
+            // never overwrite silentYield = true or fire killOnDisconnect if the socket closes mid-teardown.
+            return
+        }
+        val silentYield = com.andrerinas.openheadunit.aap.AapService.activeInstance?.activeSilentYield == true
+        _connectionState.value = ConnectionState.Disconnected(
+            isClean = isClean,
+            isUserExit = wasUserExit || silentYield,
+            silentYield = silentYield,
+        )
         // Transport already quit on its own — no ByeByeRequest needed (connection is dead).
         _disconnectJob = _scope.launch { doDisconnect(sendByeBye = false) }
-        if (settings.killOnDisconnect) {
+        if (settings.killOnDisconnect &&
+            !silentYield &&
+            !com.andrerinas.openheadunit.aap.CarPlayCoexistence.isActive(context)
+        ) {
             context.sendBroadcast(android.content.Intent("com.andrerinas.openheadunit.ACTION_FINISH_ACTIVITIES").apply {
                 setPackage(context.packageName)
             })
@@ -917,18 +937,22 @@ class CommManager(
         isUserExit: Boolean = true,
         byeByeReason: com.andrerinas.openheadunit.aap.protocol.proto.Control.ByeByeReason =
             if (isUserExit) com.andrerinas.openheadunit.aap.protocol.proto.Control.ByeByeReason.USER_SELECTION
-            else com.andrerinas.openheadunit.aap.protocol.proto.Control.ByeByeReason.DEVICE_SWITCH
+            else com.andrerinas.openheadunit.aap.protocol.proto.Control.ByeByeReason.DEVICE_SWITCH,
+        silentYield: Boolean = false,
     ) {
         if (_connectionState.value is ConnectionState.Disconnected) return
 
         HeadUnitScreenConfig.unlockResolution()
 
-        _connectionState.value = ConnectionState.Disconnected(isUserExit = isUserExit)
+        _connectionState.value = ConnectionState.Disconnected(
+            isUserExit = isUserExit,
+            silentYield = silentYield,
+        )
         if (isUserExit) {
             _transport?.wasUserExit = true
         }
         _disconnectJob = _scope.launch { doDisconnect(sendByeBye, byeByeReason) }
-        if (settings.killOnDisconnect) {
+        if (settings.killOnDisconnect && !silentYield) {
             context.sendBroadcast(android.content.Intent("com.andrerinas.openheadunit.ACTION_FINISH_ACTIVITIES").apply {
                 setPackage(context.packageName)
             })
