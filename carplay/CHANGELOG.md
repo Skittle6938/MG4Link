@@ -1,3 +1,9 @@
+# MG4Play 0.1.0-beta5
+
+- **Wireless CarPlay:** binds the AirPlay TCP listener directly to the SoftAP interface IPv4 (`ap0`) instead of a boot-time wildcard socket, advertises a single reachable IP family in `0x4301` (IPv4-only on SWI68/69/131/165, IPv6-only on SWI132/133), includes the real SoftAP BSSID and detected Wi-Fi security type in `0x5703`, increases the SoftAP bring-up wait to 15 s, and adds non-secret `0x4300`/ARP client diagnostics.
+- **Wired USB CarPlay:** opens `/dev/ipodout0` immediately for iAP2 + MFi authentication before resolving `usb0` IPv6 on `0x4300`, forces a `setup → up` cycle on `allgo.usb.interface` even when already `up`, detects an iPhone already plugged in at startup, and waits for Bonjour announcement before probing `_carplay-ctrl._tcp`.
+- **USB flash drive log export:** adds Android 9 removable-storage permissions (`WRITE_MEDIA_STORAGE` on car builds, `WRITE_EXTERNAL_STORAGE` maxSdk 28) and uses `StorageManager.storageVolumes` + `/mnt/media_rw/<uuid>` with direct write verification (`fd.sync()`).
+
 # MG4Play 0.1.0-beta4
 
 - **Wired USB CarPlay (all MG4 firmwares):** registers with `com.allgo.mirroring.control.service` on startup (without starting `iap2TransportService`) so `UsbCarPlayDevice` finishes role-switch and brings up `usb0` IPv6 routing cleanly, opens `/dev/ipodout0` directly for raw iAP2 + MFi handshake, and removes the conflicting `USB_DEVICE_ATTACHED` filter so stock `com.allgo.rui` handles plug/unplug and gray-port filtering.
