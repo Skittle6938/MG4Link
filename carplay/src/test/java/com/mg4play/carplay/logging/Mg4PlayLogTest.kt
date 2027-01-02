@@ -2,9 +2,15 @@ package com.mg4play.carplay.logging
 
 import android.app.Application
 import android.content.Context
+import android.os.Environment
+import android.os.Process
+import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -13,7 +19,9 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.StorageVolumeBuilder
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -138,6 +146,96 @@ class Mg4PlayLogTest {
         assertEquals(Mg4PlayLog.Destination.DOWNLOADS, result.destination)
         assertTrue(File(result.path).exists())
         assertEquals(dlDir.canonicalPath, File(result.path).parentFile?.canonicalPath)
+    }
+
+    @Test
+    fun exportLog_skipsRefusingUsbCandidateAndSucceedsOnNext() {
+        val blockerFile = temp.newFile("not-a-dir")
+        val usbDir = temp.newFolder("usb-ok")
+        val dlDir = temp.newFolder("downloads")
+        Mg4PlayLog.record("I", "MG4Play", "usb candidate retry test")
+
+        val result = Mg4PlayLog.exportLog(
+            context = context,
+            extraState = "phase=IDLE",
+            usbRootsOverride = listOf(blockerFile, usbDir),
+            downloadsDirOverride = dlDir,
+            includeLogcat = false,
+        )
+
+        assertTrue(result.ok)
+        assertEquals(Mg4PlayLog.Destination.USB, result.destination)
+        assertEquals(usbDir.canonicalPath, File(result.path).parentFile?.canonicalPath)
+        assertTrue(File(result.path).length() > 0L)
+    }
+
+    @Test
+    fun writeSafelyWithError_writesFullBytesAndRejectsInvalidTarget() {
+        val dir = temp.newFolder("safe-write")
+        val target = File(dir, "test.txt")
+        val bytes = "hello synced usb".toByteArray(Charsets.UTF_8)
+        assertNull(Mg4PlayLog.writeSafelyWithError(target, bytes))
+        assertEquals(bytes.size.toLong(), target.length())
+
+        // Passing an existing empty directory as target fails cleanly without deleting it.
+        val emptyDir = temp.newFolder("empty-dir")
+        val err = Mg4PlayLog.writeSafelyWithError(emptyDir, bytes)
+        assertNotNull(err)
+        assertTrue(emptyDir.exists() && emptyDir.isDirectory)
+    }
+
+    @Test
+    fun findUsbCandidateDirs_usesMountedRemovableStorageVolumesWithoutCanWritePreFilter() {
+        val sm = context.getSystemService(StorageManager::class.java)
+        val shadowSm = shadowOf(sm)
+        val removableRoot = File(temp.root, "usb-nonexistent-root")
+        val internalRoot = File(temp.root, "internal-emulated")
+        val owner = Process.myUserHandle()
+        val mountedUsb: StorageVolume = StorageVolumeBuilder(
+            "1234-ABCD",
+            removableRoot,
+            "USB Stick",
+            owner,
+            Environment.MEDIA_MOUNTED,
+        )
+            .setIsPrimary(false)
+            .setIsRemovable(true)
+            .setIsEmulated(false)
+            .setFsUuid("1234-ABCD")
+            .build()
+        val unmountedUsb: StorageVolume = StorageVolumeBuilder(
+            "9999-EEEE",
+            File(temp.root, "usb-unmounted"),
+            "Unmounted",
+            owner,
+            Environment.MEDIA_UNMOUNTED,
+        )
+            .setIsPrimary(false)
+            .setIsRemovable(true)
+            .setIsEmulated(false)
+            .setFsUuid("9999-EEEE")
+            .build()
+        val internalVol: StorageVolume = StorageVolumeBuilder(
+            "INT-0001",
+            internalRoot,
+            "Internal",
+            owner,
+            Environment.MEDIA_MOUNTED,
+        )
+            .setIsPrimary(true)
+            .setIsRemovable(false)
+            .setIsEmulated(true)
+            .setFsUuid("INT-0001")
+            .build()
+        shadowSm.addStorageVolume(internalVol)
+        shadowSm.addStorageVolume(unmountedUsb)
+        shadowSm.addStorageVolume(mountedUsb)
+
+        val candidates = Mg4PlayLog.findUsbCandidateDirs(context)
+        assertTrue(candidates.contains(removableRoot))
+        assertTrue(candidates.contains(File("/mnt/media_rw/1234-ABCD")))
+        assertFalse(candidates.contains(internalRoot))
+        assertFalse(candidates.contains(File("/mnt/media_rw/9999-EEEE")))
     }
 
     @Test

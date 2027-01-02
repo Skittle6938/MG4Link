@@ -47,6 +47,9 @@ android.permission.SYSTEM_ALERT_WINDOW
 # car flavor: shared SoftAP/session ownership lease in Settings.Global with MG4Link.
 android.permission.WRITE_SETTINGS
 android.permission.WRITE_SECURE_SETTINGS
+# USB flash drive log export for testers on Android 9 head units (car flavor holds WRITE_MEDIA_STORAGE).
+android.permission.WRITE_EXTERNAL_STORAGE
+android.permission.WRITE_MEDIA_STORAGE
 
 # --- Coexistence permissions shared with MG4Link & MG4Dash (signature) ---
 com.allgo.carplay.service.permission.SESSION_STATE

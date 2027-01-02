@@ -33,6 +33,26 @@ class Iap2WiredControlClient(
         vehicleStatusProvider: VehicleStatusProvider? = null,
         onIncoming: (Iap2Frame) -> Unit = {},
         onProgress: (String) -> Unit = {},
+    ): Iap2WiredControlResult = run(
+        identification = identification,
+        endpointProvider = { endpoint },
+        availableCurrentMilliAmps = availableCurrentMilliAmps,
+        timeoutMillis = timeoutMillis,
+        locationProvider = locationProvider,
+        vehicleStatusProvider = vehicleStatusProvider,
+        onIncoming = onIncoming,
+        onProgress = onProgress,
+    )
+
+    fun run(
+        identification: Iap2IdentificationConfig,
+        endpointProvider: () -> Iap2WiredCarPlayEndpoint?,
+        availableCurrentMilliAmps: Int,
+        timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+        locationProvider: Iap2LocationProvider? = null,
+        vehicleStatusProvider: VehicleStatusProvider? = null,
+        onIncoming: (Iap2Frame) -> Unit = {},
+        onProgress: (String) -> Unit = {},
     ): Iap2WiredControlResult {
         require(availableCurrentMilliAmps in 0..0xffff) {
             "availableCurrentMilliAmps must be in 0..65535"
@@ -99,10 +119,23 @@ class Iap2WiredControlClient(
                         onProgress(carPlayAvailabilitySummary(incoming.payload))
                         // LIVI sends its wired answer on every availability notification; do not gate it on
                         // the phone's advertised availability boolean.
-                        send(carPlayStartSession(endpoint), deadlineNanos)
-                        stage = Iap2WiredControlStage.CARPLAY_START_SENT
-                        carPlayStartSessions++
-                        onProgress("iap2 tx=0x4301 carplay-start-session")
+                        val resolved = endpointProvider()
+                        if (session.isClosed) {
+                            return Iap2WiredControlResult(
+                                Iap2WiredControlTerminal.CHANNEL_CLOSED,
+                                stage,
+                                forwardedFrames,
+                                carPlayStartSessions,
+                            )
+                        }
+                        if (resolved != null) {
+                            send(carPlayStartSession(resolved), deadlineNanos)
+                            stage = Iap2WiredControlStage.CARPLAY_START_SENT
+                            carPlayStartSessions++
+                            onProgress("iap2 tx=0x4301 carplay-start-session")
+                        } else {
+                            onProgress("iap2 0x4301 skipped: wired usb0 endpoint not ready")
+                        }
                     }
 
                     Iap2LocationMessages.START_LOCATION_INFORMATION, Iap2LocationMessages.STOP_LOCATION_INFORMATION -> {
@@ -161,7 +194,7 @@ class Iap2WiredControlClient(
                 val available = availability?.available
                 val transport = availability?.identifier
                 "iap2 4300 wiredAvailable=$available usbTransport=${transport ?: "none"}"
-            } catch (error: RuntimeException) {
+            } catch (error: Exception) {
                 "iap2 4300 decode failed: ${error.message}"
             }
         }

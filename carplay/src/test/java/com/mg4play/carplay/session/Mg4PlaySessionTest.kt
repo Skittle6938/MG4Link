@@ -3,6 +3,7 @@ package com.mg4play.carplay.session
 import com.allgo.carplay.service.CarPlayService
 import com.evsuite.hardware.FirmwareInfo
 import com.mg4play.carplay.protocol.iap2.message.Iap2Messages
+import com.mg4play.carplay.protocol.transport.Iap2WirelessSecurity
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,13 +22,16 @@ class Mg4PlaySessionTest {
 
         for (gen in listOf(FirmwareInfo.Gen.SWI132, FirmwareInfo.Gen.SWI133)) {
             assertTrue(Mg4NetworkPolicy.preferIpv6ForWireless(gen))
-            assertEquals(listOf(v6Unscoped, v4), Mg4NetworkPolicy.selectAdvertisedIps(gen, v4, v6Unscoped))
+            assertEquals(listOf(v6Unscoped), Mg4NetworkPolicy.selectAdvertisedIps(gen, v4, v6Unscoped))
+            assertEquals(listOf(v4), Mg4NetworkPolicy.selectAdvertisedIps(gen, v4, null))
             assertEquals(v6Scoped, Mg4NetworkPolicy.selectPrimaryBonjourHost(gen, v4, v6Scoped))
         }
 
         for (gen in listOf(FirmwareInfo.Gen.SWI68, FirmwareInfo.Gen.SWI69, FirmwareInfo.Gen.SWI131, FirmwareInfo.Gen.SWI165, FirmwareInfo.Gen.UNKNOWN)) {
             assertFalse(Mg4NetworkPolicy.preferIpv6ForWireless(gen))
-            assertEquals(listOf(v4, v6Unscoped), Mg4NetworkPolicy.selectAdvertisedIps(gen, v4, v6Unscoped))
+            assertEquals(listOf(v4), Mg4NetworkPolicy.selectAdvertisedIps(gen, v4, v6Unscoped))
+            assertEquals(listOf(v6Unscoped), Mg4NetworkPolicy.selectAdvertisedIps(gen, null, v6Unscoped))
+            assertEquals(emptyList<String>(), Mg4NetworkPolicy.selectAdvertisedIps(gen, null, null))
             assertEquals(v4, Mg4NetworkPolicy.selectPrimaryBonjourHost(gen, v4, v6Scoped))
         }
 
@@ -35,6 +39,165 @@ class Mg4PlaySessionTest {
         assertEquals(6, Mg4NetworkPolicy.channelFromBandAndChannel(apBand = 0, apChannel = 0))
         assertEquals(44, Mg4NetworkPolicy.channelFromBandAndChannel(apBand = 1, apChannel = 44))
         assertEquals("MG4-AP", Mg4NetworkPolicy.unquote("\"MG4-AP\""))
+    }
+
+    @Test
+    fun networkPolicy_mapsAuthTypesAndValidatesBssidMacs() {
+        assertEquals(Iap2WirelessSecurity.NONE, Mg4NetworkPolicy.securityFromLegacyAuthType(0, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.WPA_WPA2, Mg4NetworkPolicy.securityFromLegacyAuthType(1, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.WPA_WPA2, Mg4NetworkPolicy.securityFromLegacyAuthType(4, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.NONE, Mg4NetworkPolicy.securityFromLegacyAuthType(4, hasPassphrase = false))
+        assertEquals(Iap2WirelessSecurity.WPA3_ONLY, Mg4NetworkPolicy.securityFromLegacyAuthType(8, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.WPA_WPA2, Mg4NetworkPolicy.securityFromLegacyAuthType(null, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.NONE, Mg4NetworkPolicy.securityFromLegacyAuthType(null, hasPassphrase = false))
+
+        assertEquals(Iap2WirelessSecurity.NONE, Mg4NetworkPolicy.securityFromSoftApType(0, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.WPA_WPA2, Mg4NetworkPolicy.securityFromSoftApType(1, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.WPA3_TRANSITION, Mg4NetworkPolicy.securityFromSoftApType(2, hasPassphrase = true))
+        assertEquals(Iap2WirelessSecurity.WPA3_ONLY, Mg4NetworkPolicy.securityFromSoftApType(3, hasPassphrase = true))
+
+        assertEquals("C6:BB:4C:34:D5:DA", Mg4NetworkPolicy.normalizeUsableMac("c6-bb-4c-34-d5-da"))
+        assertNull(Mg4NetworkPolicy.parseUsableMacBytes("00:00:00:00:00:00"))
+        assertNull(Mg4NetworkPolicy.parseUsableMacBytes("02:00:00:00:00:00"))
+        assertNull(Mg4NetworkPolicy.parseUsableMacBytes("01:00:5E:00:00:01")) // multicast
+        assertNull(Mg4NetworkPolicy.parseUsableMacBytes("not-a-mac"))
+
+        val snap = Mg4WifiEndpointSnapshot(
+            interfaceName = "ap0",
+            isHotspotInterface = true,
+            ssid = "MG4-AP",
+            passphrase = "secret",
+            channel = 36,
+            security = Iap2WirelessSecurity.WPA_WPA2,
+            ipv4 = "192.168.43.1",
+            ipv6Scoped = "fe80::c4bb:4cff:fe34:d5da%ap0",
+            ipv6Unscoped = "fe80::c4bb:4cff:fe34:d5da",
+            preferredBonjourHost = "192.168.43.1",
+            advertisedIps = listOf("192.168.43.1"),
+            bssidMac = "C6:BB:4C:34:D5:DA",
+        )
+        val firstBytes = snap.bssidBytes()!!
+        assertArrayEquals(
+            byteArrayOf(0xC6.toByte(), 0xBB.toByte(), 0x4C, 0x34, 0xD5.toByte(), 0xDA.toByte()),
+            firstBytes,
+        )
+        firstBytes[0] = 0
+        assertEquals(0xC6.toByte(), snap.bssidBytes()!![0])
+        assertEquals(snap, snap.copy())
+    }
+
+    @Test
+    fun controller_desiredAirPlayBindHosts_followsPerInterfacePolicy() {
+        val apSnapV4 = Mg4WifiEndpointSnapshot(
+            interfaceName = "ap0",
+            isHotspotInterface = true,
+            ssid = "MG4-AP",
+            passphrase = "secret",
+            channel = 36,
+            security = Iap2WirelessSecurity.WPA_WPA2,
+            ipv4 = "192.168.43.1",
+            ipv6Scoped = "fe80::c4bb:4cff:fe34:d5da%ap0",
+            ipv6Unscoped = "fe80::c4bb:4cff:fe34:d5da",
+            preferredBonjourHost = "192.168.43.1",
+            advertisedIps = listOf("192.168.43.1"),
+        )
+        val apSnapV6 = apSnapV4.copy(
+            preferredBonjourHost = "fe80::c4bb:4cff:fe34:d5da%ap0",
+            advertisedIps = listOf("fe80::c4bb:4cff:fe34:d5da"),
+        )
+        val usb0 = Mg4WiredInterface("usb0", "fe80::aabb:ccff:fedd:eeff%usb0", "fe80::aabb:ccff:fedd:eeff")
+
+        assertEquals(
+            listOf("192.168.43.1"),
+            Mg4PlayController.desiredAirPlayBindHosts(apSnapV4, wired = null, wirelessEnabled = true),
+        )
+        assertEquals(
+            listOf("192.168.43.1", "fe80::aabb:ccff:fedd:eeff%usb0"),
+            Mg4PlayController.desiredAirPlayBindHosts(apSnapV4, wired = usb0, wirelessEnabled = true),
+        )
+        assertEquals(
+            listOf("fe80::aabb:ccff:fedd:eeff%usb0"),
+            Mg4PlayController.desiredAirPlayBindHosts(apSnapV4, wired = usb0, wirelessEnabled = false),
+        )
+        assertEquals(
+            listOf("fe80::c4bb:4cff:fe34:d5da%ap0"),
+            Mg4PlayController.desiredAirPlayBindHosts(apSnapV6, wired = null, wirelessEnabled = true),
+        )
+        assertEquals(
+            emptyList<String>(),
+            Mg4PlayController.desiredAirPlayBindHosts(apSnapV4, wired = null, wirelessEnabled = false),
+        )
+        assertEquals(
+            emptyList<String>(),
+            Mg4PlayController.desiredAirPlayBindHosts(snap = null, wired = null, wirelessEnabled = true),
+        )
+    }
+
+    @Test
+    fun wiredUsbMonitor_runUsb0UpCycle_forcesSetupToUpTransition() {
+        val writesFromUp = mutableListOf<Pair<String, String>>()
+        val sleptFromUp = mutableListOf<Long>()
+        assertTrue(
+            Mg4WiredUsbMonitor.runUsb0UpCycle(
+                currentState = "up",
+                writeState = { k, v -> writesFromUp.add(k to v); true },
+                sleepMs = { sleptFromUp.add(it) },
+                log = {},
+            ),
+        )
+        assertEquals(listOf("allgo.usb.interface" to "setup", "allgo.usb.interface" to "up"), writesFromUp)
+        assertEquals(listOf(Mg4WiredUsbMonitor.USB0_UP_CYCLE_DELAY_MS), sleptFromUp)
+
+        val writesFromEmpty = mutableListOf<Pair<String, String>>()
+        assertTrue(
+            Mg4WiredUsbMonitor.runUsb0UpCycle(
+                currentState = "",
+                writeState = { k, v -> writesFromEmpty.add(k to v); true },
+                sleepMs = {},
+                log = {},
+            ),
+        )
+        assertEquals(listOf("allgo.usb.interface" to "setup", "allgo.usb.interface" to "up"), writesFromEmpty)
+
+        val writesFromSetup = mutableListOf<Pair<String, String>>()
+        assertTrue(
+            Mg4WiredUsbMonitor.runUsb0UpCycle(
+                currentState = "setup",
+                writeState = { k, v -> writesFromSetup.add(k to v); true },
+                sleepMs = {},
+                log = {},
+            ),
+        )
+        assertEquals(listOf("allgo.usb.interface" to "up"), writesFromSetup)
+
+        val writesOnInterrupt = mutableListOf<Pair<String, String>>()
+        try {
+            assertFalse(
+                Mg4WiredUsbMonitor.runUsb0UpCycle(
+                    currentState = "up",
+                    writeState = { k, v -> writesOnInterrupt.add(k to v); true },
+                    sleepMs = { throw InterruptedException("stop") },
+                    log = {},
+                ),
+            )
+            assertTrue(Thread.currentThread().isInterrupted)
+            assertEquals(listOf("allgo.usb.interface" to "setup"), writesOnInterrupt)
+        } finally {
+            Thread.interrupted()
+        }
+
+        val writesOnCancel = mutableListOf<Pair<String, String>>()
+        var keepGoing = true
+        assertFalse(
+            Mg4WiredUsbMonitor.runUsb0UpCycle(
+                currentState = "up",
+                writeState = { k, v -> writesOnCancel.add(k to v); true },
+                sleepMs = { keepGoing = false },
+                log = {},
+                shouldContinue = { keepGoing },
+            ),
+        )
+        assertEquals(listOf("allgo.usb.interface" to "setup"), writesOnCancel)
     }
 
     @Test

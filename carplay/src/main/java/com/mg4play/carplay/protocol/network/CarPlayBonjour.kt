@@ -128,8 +128,12 @@ class CarPlayBonjour(
     private val identity: AirPlayIdentity,
     private val advertisedHost: String? = null,
     private val useInterfaceMdns: Boolean = false,
+    private val controlProbeDelayMillis: Long = DEFAULT_CONTROL_PROBE_DELAY_MS,
     private val onEvent: (CarPlayBonjourEvent) -> Unit = {},
 ) : Closeable {
+    init {
+        require(controlProbeDelayMillis >= 0L) { "controlProbeDelayMillis must be >= 0" }
+    }
     private val nsdManager = (context.applicationContext ?: context)
         .getSystemService(Context.NSD_SERVICE) as NsdManager
     private val services = LinkedBlockingQueue<NsdServiceInfo>()
@@ -150,6 +154,8 @@ class CarPlayBonjour(
     private var closed = false
     private var registrationRequested = false
     private var discoveryRequested = false
+    @Volatile
+    private var registeredAtNs = 0L
     @Volatile
     private var worker: Thread? = null
     @Volatile
@@ -254,8 +260,10 @@ class CarPlayBonjour(
                         "$AIRPLAY_SERVICE_TYPE.local.", config.deviceName, config.port,
                         0, 0, CarPlayBonjourProtocol.airPlayTxtRecords(config, identity),
                     ))
+                    registeredAtNs = System.nanoTime()
                 } else {
                     registerAirPlay()
+                    registeredAtNs = System.nanoTime()
                     registrationRequested = true
                     nsdManager.discoverServices(
                         CARPLAY_CONTROL_SERVICE_TYPE,
@@ -487,6 +495,7 @@ class CarPlayBonjour(
         endpoint: CarPlayBonjourEndpoint,
         address: InetAddress,
     ): CarPlayBonjourEvent.Probed? {
+        awaitControlProbeDelay()
         var lastError: IOException? = null
         repeat(MAX_PROBE_ATTEMPTS) { attempt ->
             if (closed) return null
@@ -559,6 +568,20 @@ class CarPlayBonjour(
         }
     }
 
+    private fun awaitControlProbeDelay() {
+        val registeredNs = registeredAtNs
+        if (controlProbeDelayMillis <= 0L || registeredNs == 0L) return
+        while (!closed) {
+            val remainingMs = remainingControlProbeDelayMillis(
+                registeredAtNs = registeredNs,
+                nowNs = System.nanoTime(),
+                delayMillis = controlProbeDelayMillis,
+            )
+            if (remainingMs <= 0L) return
+            Thread.sleep(minOf(remainingMs, CONTROL_PROBE_DELAY_SLICE_MILLIS))
+        }
+    }
+
     private fun decodeTxtValue(value: ByteArray): String =
         String(value, StandardCharsets.UTF_8).trimEnd('\u0000')
 
@@ -571,11 +594,13 @@ class CarPlayBonjour(
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "MG4PlayBonjour"
         const val WORKER_NAME = "carplay-bonjour"
         const val AIRPLAY_SERVICE_TYPE = "_airplay._tcp"
         const val CARPLAY_CONTROL_SERVICE_TYPE = "_carplay-ctrl._tcp"
+        const val DEFAULT_CONTROL_PROBE_DELAY_MS = 1_000L
+        private const val CONTROL_PROBE_DELAY_SLICE_MILLIS = 100L
         const val WORKER_POLL_MILLIS = 500L
         const val RESOLVE_ATTEMPTS = 3
         const val RESOLVE_TIMEOUT_MILLIS = 10_000L
@@ -586,5 +611,17 @@ class CarPlayBonjour(
         const val READ_TIMEOUT_MILLIS = 3_000
         const val JOIN_TIMEOUT_MILLIS = 2_000L
         const val FAILURE_NONE = -1
+
+        internal fun remainingControlProbeDelayMillis(
+            registeredAtNs: Long,
+            nowNs: Long,
+            delayMillis: Long,
+        ): Long {
+            if (delayMillis <= 0L || registeredAtNs == 0L) return 0L
+            val targetNs = registeredAtNs + TimeUnit.MILLISECONDS.toNanos(delayMillis)
+            val remainingNs = targetNs - nowNs
+            if (remainingNs <= 0L) return 0L
+            return (remainingNs + 999_999L) / 1_000_000L
+        }
     }
 }

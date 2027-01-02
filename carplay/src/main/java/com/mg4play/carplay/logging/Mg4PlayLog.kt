@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.os.UserManager
+import android.os.storage.StorageManager
 import android.util.Log
 import com.evsuite.hardware.FirmwareInfo
 import com.mg4play.carplay.BuildConfig
@@ -27,7 +28,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   (`MG4PlayLogs/MG4Play_Log_*.txt`, falling back to `filesDir/MG4PlayLogs`).
  * - Redacts sensitive fields (Wi-Fi passphrases, personal phone names, MFi serials, MAC addresses)
  *   before writing to Logcat, memory, disk, or exported files.
- * - Requires zero additional Android manifest permissions on MG4 head units.
+ * - Uses `WRITE_MEDIA_STORAGE` (car flavor) / `WRITE_EXTERNAL_STORAGE` (maxSdkVersion 28) to
+ *   export diagnostic logs to plugged-in USB flash drives on Android 9 head units.
  */
 object Mg4PlayLog {
 
@@ -212,10 +214,13 @@ object Mg4PlayLog {
         val fileName = "${LOG_FILE_PREFIX}${formatFileStamp()}$LOG_FILE_SUFFIX"
 
         // 1) Try removable USB flash drive roots first so testers can pull the key and send the file.
-        val usbRoots = usbRootsOverride ?: findWritableUsbRoots()
+        // Never pre-filter with canWrite(): Android 9 /mnt/media_rw and FUSE mounts can report false
+        // negatives despite WRITE_MEDIA_STORAGE. Try writing directly and log any refusal cleanly.
+        val usbRoots = usbRootsOverride ?: findUsbCandidateDirs(ctx)
         for (root in usbRoots) {
             val target = File(root, fileName)
-            if (writeSafely(target, bytes) != null) {
+            val err = writeSafelyWithError(target, bytes)
+            if (err == null) {
                 i("MG4PlayLog", "Exported log to USB: ${target.absolutePath} (${bytes.size} B)")
                 return ExportResult(
                     ok = true,
@@ -224,6 +229,7 @@ object Mg4PlayLog {
                     bytesWritten = bytes.size.toLong(),
                 )
             }
+            w("MG4PlayLog", "USB candidate ${root.absolutePath} refused log export: $err")
         }
 
         // 2) Fallback: public Downloads folder (or app-specific external Downloads if restricted).
@@ -451,20 +457,50 @@ object Mg4PlayLog {
         }
     }
 
-    private fun findWritableUsbRoots(): List<File> {
-        val roots = LinkedHashSet<File>()
-        for (mountBase in listOf("/storage", "/mnt/media_rw")) {
-            val baseDir = File(mountBase)
-            val children = runCatching { baseDir.listFiles() }.getOrNull() ?: continue
+    internal fun findUsbCandidateDirs(context: Context): List<File> {
+        val candidates = LinkedHashSet<File>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val sm = context.getSystemService(StorageManager::class.java)
+            if (sm != null) {
+                runCatching {
+                    sm.storageVolumes
+                        .filter { it.isRemovable && it.state == Environment.MEDIA_MOUNTED }
+                        .flatMap { v ->
+                            val path = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                v.directory
+                            } else {
+                                runCatching { v.javaClass.getMethod("getPathFile").invoke(v) as? File }.getOrNull()
+                                    ?: runCatching { (v.javaClass.getMethod("getPath").invoke(v) as? String)?.let(::File) }.getOrNull()
+                            }
+                            listOfNotNull(
+                                path,
+                                v.uuid?.takeIf { it.isNotBlank() }?.let { File("/mnt/media_rw/$it") },
+                            )
+                        }
+                }.getOrDefault(emptyList()).forEach { candidates.add(it) }
+            }
+        }
+
+        // App-specific folders on removable volumes (writable without storage permissions).
+        runCatching {
+            context.getExternalFilesDirs(null)
+                ?.filterNotNull()
+                ?.filter { dir -> runCatching { Environment.isExternalStorageRemovable(dir) }.getOrDefault(false) }
+                .orEmpty()
+        }.getOrDefault(emptyList()).forEach { candidates.add(it) }
+
+        // Legacy /storage/* fallback only when StorageManager / getExternalFilesDirs found nothing.
+        if (candidates.isEmpty()) {
+            val children = runCatching { File("/storage").listFiles() }.getOrNull().orEmpty()
             for (child in children) {
                 val name = child.name.lowercase(Locale.ROOT)
                 if (name == "emulated" || name == "enc_emulated" || name == "self" || name == "sdcard0") continue
-                if (runCatching { child.isDirectory && child.canWrite() }.getOrDefault(false)) {
-                    roots.add(child)
+                if (runCatching { child.isDirectory }.getOrDefault(false)) {
+                    candidates.add(child)
                 }
             }
         }
-        return roots.toList()
+        return candidates.toList()
     }
 
     private fun isUserUnlocked(context: Context): Boolean = runCatching {
@@ -529,18 +565,32 @@ object Mg4PlayLog {
         FileOutputStream(file, true).use { it.write(text.toByteArray(Charsets.UTF_8)) }
     }
 
-    private fun writeSafely(target: File, bytes: ByteArray): File? =
-        if (writeSafelyWithError(target, bytes) == null) target else null
-
-    private fun writeSafelyWithError(target: File, bytes: ByteArray): String? = try {
-        target.parentFile?.let { if (!it.exists()) it.mkdirs() }
-        FileOutputStream(target, false).use {
-            it.write(bytes)
-            it.fd.sync()
+    internal fun writeSafelyWithError(target: File, bytes: ByteArray): String? {
+        var opened = false
+        return try {
+            target.parentFile?.let { dir ->
+                if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+                    return "Cannot create directory ${dir.absolutePath}"
+                }
+            }
+            FileOutputStream(target, false).use { out ->
+                opened = true
+                out.write(bytes)
+                out.flush()
+                out.fd.sync()
+            }
+            val written = target.length()
+            if (written < bytes.size) {
+                runCatching { target.delete() }
+                return "Short write ($written of ${bytes.size} bytes)"
+            }
+            null
+        } catch (err: Exception) {
+            if (opened) {
+                runCatching { target.delete() }
+            }
+            "${err.javaClass.simpleName}: ${err.message}"
         }
-        null
-    } catch (err: Exception) {
-        "${err.javaClass.simpleName}: ${err.message}"
     }
 
     private fun installCrashHandler() {

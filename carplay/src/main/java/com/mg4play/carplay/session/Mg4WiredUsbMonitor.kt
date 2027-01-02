@@ -54,23 +54,28 @@ class Mg4WiredUsbMonitor(
     fun checkNow(): Mg4WiredInterface? = inspectOnce()
 
     /**
+     * Forces a real `allgo.usb.interface` property transition (`setup` -> sleep 150 ms -> `up`)
+     * so `carplay.rc` re-runs `setiface.sh setup` (`accept_dad=0`, `accept_ra=0`) and
+     * `setiface.sh up` (`ifconfig usb0 up`, IPv6 default route/rule).
+     */
+    fun ensureUsb0UpCycle(shouldContinue: () -> Boolean = { true }): Boolean {
+        val currentState = readSystemProperty(PROP_ALLGO_USB_INTERFACE)
+        val ok = runUsb0UpCycle(
+            currentState = currentState,
+            writeState = ::writeSystemProperty,
+            sleepMs = { ms -> Thread.sleep(ms) },
+            log = { msg -> Mg4PlayLog.i(TAG, msg) },
+            shouldContinue = shouldContinue,
+        )
+        return ok
+    }
+
+    /**
      * Fallback helper invoked ONLY if `usb0` still lacks an IPv6 link-local address after the
      * grace period following `MirroringControlService` `CB_ON_DEVICE_CONNECTED`.
      */
     fun triggerAllgoUsbUpFallback() {
-        val currentState = readSystemProperty("allgo.usb.interface")
-        if (currentState.equals("up", ignoreCase = true)) {
-            Mg4PlayLog.i(TAG, "allgo.usb.interface is already 'up'")
-            return
-        }
-        runCatching {
-            val sp = Class.forName("android.os.SystemProperties")
-            sp.getMethod("set", String::class.java, String::class.java)
-                .invoke(null, "allgo.usb.interface", "up")
-            Mg4PlayLog.i(TAG, "Triggered fallback allgo.usb.interface=up (was '$currentState')")
-        }.onFailure { err ->
-            Mg4PlayLog.w(TAG, "Fallback allgo.usb.interface=up failed: ${err.message}")
-        }
+        ensureUsb0UpCycle()
     }
 
     private fun pollLoop() {
@@ -129,27 +134,62 @@ class Mg4WiredUsbMonitor(
     }
 
     private fun triggerAllgoUsbSetup() {
-        runCatching {
-            val sp = Class.forName("android.os.SystemProperties")
-            sp.getMethod("set", String::class.java, String::class.java)
-                .invoke(null, "allgo.usb.interface", "setup")
+        if (writeSystemProperty(PROP_ALLGO_USB_INTERFACE, "setup")) {
             Mg4PlayLog.i(TAG, "Triggered allgo.usb.interface=setup for fast usb0 IPv6 bring-up")
-        }.onFailure { err ->
-            Mg4PlayLog.w(TAG, "allgo.usb.interface=setup skipped: ${err.message}")
         }
     }
 
-    private fun readSystemProperty(key: String): String = runCatching {
+    private fun writeSystemProperty(key: String, value: String): Boolean = runCatching {
         val sp = Class.forName("android.os.SystemProperties")
-        sp.getMethod("get", String::class.java, String::class.java)
-            .invoke(null, key, "") as? String
-    }.getOrNull().orEmpty()
+        sp.getMethod("set", String::class.java, String::class.java)
+            .invoke(null, key, value)
+        true
+    }.onFailure { err ->
+        Mg4PlayLog.w(TAG, "Setting $key=$value failed: ${err.message}")
+    }.getOrDefault(false)
 
     internal data class Candidate(val name: String, val ipv6LinkLocal: String?)
 
     companion object {
         private const val TAG = "MG4PlayUsb0"
+        private const val PROP_ALLGO_USB_INTERFACE = "allgo.usb.interface"
         private const val POLL_INTERVAL_MS = 2_000L
+        internal const val USB0_UP_CYCLE_DELAY_MS = 150L
+
+        internal fun readSystemProperty(key: String): String = runCatching {
+            val sp = Class.forName("android.os.SystemProperties")
+            sp.getMethod("get", String::class.java, String::class.java)
+                .invoke(null, key, "") as? String
+        }.getOrNull().orEmpty()
+
+        internal fun runUsb0UpCycle(
+            currentState: String,
+            writeState: (key: String, value: String) -> Boolean,
+            sleepMs: (Long) -> Unit,
+            log: (String) -> Unit,
+            shouldContinue: () -> Boolean = { true },
+        ): Boolean {
+            if (!shouldContinue()) return false
+            if (!currentState.equals("setup", ignoreCase = true)) {
+                if (!writeState(PROP_ALLGO_USB_INTERFACE, "setup")) return false
+                log("usb0 up-cycle: $PROP_ALLGO_USB_INTERFACE '$currentState' -> 'setup'")
+            } else {
+                log("usb0 up-cycle: $PROP_ALLGO_USB_INTERFACE already 'setup'; advancing to 'up'")
+            }
+            try {
+                sleepMs(USB0_UP_CYCLE_DELAY_MS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return false
+            }
+            if (!shouldContinue()) {
+                log("usb0 up-cycle aborted before 'up'")
+                return false
+            }
+            if (!writeState(PROP_ALLGO_USB_INTERFACE, "up")) return false
+            log("usb0 up-cycle: $PROP_ALLGO_USB_INTERFACE -> 'up'")
+            return true
+        }
 
         fun findActiveWiredInterface(): Mg4WiredInterface? {
             val ifaces = runCatching { NetworkInterface.getNetworkInterfaces()?.toList().orEmpty() }

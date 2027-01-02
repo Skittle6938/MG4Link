@@ -15,17 +15,31 @@ import com.mg4play.carplay.protocol.airplay.ScreenCodec
 import com.mg4play.carplay.protocol.airplay.asciiBytes
 import com.mg4play.carplay.protocol.iap2.body.Iap2BodyReader
 import com.mg4play.carplay.protocol.iap2.message.Iap2AuthenticationMessages
+import com.mg4play.carplay.protocol.iap2.message.Iap2Messages
+import com.mg4play.carplay.protocol.iap2.session.Iap2Session
 import com.mg4play.carplay.protocol.iap2.wire.Iap2CsmFramer
+import com.mg4play.carplay.protocol.network.CarPlayBonjour
 import com.mg4play.carplay.protocol.network.CarPlayBonjourProtocol
+import com.mg4play.carplay.protocol.transport.BlockingDuplexByteStream
 import com.mg4play.carplay.protocol.transport.EvChargingConnectors
 import com.mg4play.carplay.protocol.transport.Iap2IdentificationClient
 import com.mg4play.carplay.protocol.transport.Iap2IdentificationConfig
+import com.mg4play.carplay.protocol.transport.Iap2MfiAuthenticationClient
 import com.mg4play.carplay.protocol.transport.Iap2VehicleStatus
+import com.mg4play.carplay.protocol.transport.Iap2WiredCarPlayEndpoint
+import com.mg4play.carplay.protocol.transport.Iap2WiredControlClient
+import com.mg4play.carplay.protocol.transport.Iap2WiredControlTerminal
 import com.mg4play.carplay.protocol.transport.Iap2WirelessCarPlayEndpoint
 import com.mg4play.carplay.protocol.transport.Iap2WirelessControlClient
 import com.mg4play.carplay.protocol.transport.Iap2WirelessIdentification
 import com.mg4play.carplay.protocol.transport.Iap2WirelessSecurity
 import com.mg4play.carplay.protocol.transport.VehicleStatusSnapshot
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -280,6 +294,285 @@ class CarPlayProtocolCoreTest {
             sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
         )
         assertEquals(0x4301, Iap2WirelessControlClient.carPlayStartSession(openEndpoint).messageId)
+    }
+
+    @Test
+    fun wirelessWifiConfig_encodesBssidWhenPresentAndOmitsWhenNull() {
+        val rawBssid = byteArrayOf(0xC6.toByte(), 0xBB.toByte(), 0x4C, 0x34, 0xD5.toByte(), 0xDA.toByte())
+        val withBssid = Iap2WirelessCarPlayEndpoint(
+            ssid = "MG4-AP",
+            passphrase = "password1234",
+            channel = 36,
+            security = Iap2WirelessSecurity.WPA_WPA2,
+            ipAddresses = listOf("192.168.43.1"),
+            airPlayPort = 7001,
+            deviceIdentifier = "AA:BB:CC:DD:EE:FF",
+            publicKey = "00".repeat(32),
+            sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+            bssid = rawBssid,
+        )
+        // Mutating caller buffer must not mutate endpoint.
+        rawBssid[0] = 0x00
+        val encodedWith = Iap2WirelessControlClient.accessoryWiFiConfiguration(withBssid)
+        val readerWith = Iap2BodyReader.of(encodedWith)
+        assertArrayEquals(
+            byteArrayOf(0xC6.toByte(), 0xBB.toByte(), 0x4C, 0x34, 0xD5.toByte(), 0xDA.toByte()),
+            readerWith.optionalBytes(0),
+        )
+        assertEquals("MG4-AP", readerWith.string(1))
+
+        val withoutBssid = Iap2WirelessCarPlayEndpoint(
+            ssid = "MG4-AP",
+            passphrase = "password1234",
+            channel = 36,
+            security = Iap2WirelessSecurity.WPA_WPA2,
+            ipAddresses = listOf("192.168.43.1"),
+            airPlayPort = 7001,
+            deviceIdentifier = "AA:BB:CC:DD:EE:FF",
+            publicKey = "00".repeat(32),
+            sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+        )
+        val readerWithout = Iap2BodyReader.of(Iap2WirelessControlClient.accessoryWiFiConfiguration(withoutBssid))
+        assertNull(readerWithout.optionalBytes(0))
+
+        var rejectedBadLen = false
+        try {
+            Iap2WirelessCarPlayEndpoint(
+                ssid = "MG4-AP",
+                passphrase = "password1234",
+                channel = 36,
+                security = Iap2WirelessSecurity.WPA_WPA2,
+                ipAddresses = listOf("192.168.43.1"),
+                airPlayPort = 7001,
+                deviceIdentifier = "AA:BB:CC:DD:EE:FF",
+                publicKey = "00".repeat(32),
+                sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+                bssid = byteArrayOf(1, 2, 3),
+            )
+        } catch (_: IllegalArgumentException) {
+            rejectedBadLen = true
+        }
+        assertTrue(rejectedBadLen)
+
+        val avail = Iap2Messages.buildRaw(0x4300) {
+            group(0) { u8(0, 0) }
+            group(1) { u8(0, 1) }
+        }
+        assertEquals(
+            "iap2 4300 wirelessAvailable=true wiredAvailable=false",
+            Iap2WirelessControlClient.carPlayAvailabilitySummary(avail.payload),
+        )
+        assertTrue(
+            Iap2WirelessControlClient.carPlayAvailabilitySummary(byteArrayOf(0x00, 0x01))
+                .startsWith("iap2 4300 decode failed:"),
+        )
+    }
+
+    @Test
+    fun wiredControlClient_lazyEndpointProviderHandlesNullAndNonNull() {
+        val mfi = object : MfiAuthenticator {
+            override fun protocolMajor(): Int = 3
+            override fun readCertificate(maximumOutputLength: Int): ByteArray = byteArrayOf(0x30, 0x01)
+            override fun signChallenge(challenge: ByteArray): ByteArray = ByteArray(64) { 0x42 }
+            override fun deviceId(): Long = 0x300L
+            override fun readCertificateSerialNumber(): ByteArray = byteArrayOf(1, 2, 3, 4)
+        }
+        val idConfig = Iap2IdentificationConfig(
+            name = "MG4Play",
+            modelIdentifier = "MG4Play",
+            manufacturer = "MG",
+            serialNumber = "MG4-0001",
+            firmwareVersion = "0.1.0",
+            hardwareVersion = "MT2712",
+            carPlayUsbInterfaceNumber = 0,
+            vehicleStatusEnabled = false,
+            chargingConnectors = EvChargingConnectors.CCS2_TYPE2,
+        )
+        val (clientStream, peerStream) = inMemoryDuplexPair()
+        val clientSession = Iap2Session.open(clientStream, traceContext = "test-client")
+        val peerSession = Iap2Session.openWireless(peerStream, traceContext = "test-peer")
+        val progress = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val startSessionsRx = AtomicInteger(0)
+        val providerCalls = AtomicInteger(0)
+        val peerError = AtomicReference<Throwable?>(null)
+        val peerDone = java.util.concurrent.CountDownLatch(1)
+        val clientDone = java.util.concurrent.CountDownLatch(1)
+        val resolvedEndpoint = Iap2WiredCarPlayEndpoint(
+            ipv6Addresses = listOf("fe80::1"),
+            airPlayPort = 7001,
+            publicKey = "00".repeat(32),
+            sourceVersion = AirPlayConfig.DEFAULT_SOURCE_VERSION,
+            deviceIdentifier = "AA:BB:CC:DD:EE:FF",
+        )
+
+        val peerThread = Thread {
+            try {
+                assertTrue(peerSession.awaitReady(2_000))
+                // Identification
+                val startId = Iap2Messages.buildRaw(0x1d00) {}
+                peerSession.send(startId, 2_000)
+                assertEquals(0x1d01, peerSession.recv(2_000)!!.messageId)
+                peerSession.send(Iap2Messages.buildRaw(0x1d02) {}, 2_000)
+
+                // MFi
+                peerSession.send(Iap2Messages.buildRaw(0xaa00) {}, 2_000)
+                assertEquals(0xaa01, peerSession.recv(2_000)!!.messageId)
+                peerSession.send(Iap2Messages.buildRaw(0xaa02) { bytes(0, byteArrayOf(1, 2, 3, 4)) }, 2_000)
+                assertEquals(0xaa03, peerSession.recv(2_000)!!.messageId)
+                peerSession.send(Iap2Messages.buildRaw(0xaa05) {}, 2_000)
+
+                // Drain the first 5 setup frames (peer's WIRELESS_LINK_CONFIG has maxOutgoing=4, so
+                // the client pauses before sending frame #6 0x4154 until the peer emits an ACK via 0x4300).
+                val setupIds = mutableListOf<Int>()
+                repeat(5) { idx ->
+                    val frame = peerSession.recv(2_000)
+                        ?: throw AssertionError("Timed out waiting for setup frame #$idx (seen=${setupIds.map { "0x${it.toString(16)}" }})")
+                    setupIds.add(frame.messageId)
+                }
+                assertEquals(
+                    listOf(0xae03, 0x5000, 0x5200, 0xae00, 0x4157),
+                    setupIds,
+                )
+
+                // First 0x4300: ACKs window (unblocking 0x4154); endpointProvider returns null -> no 0x4301
+                peerSession.send(Iap2Messages.buildRaw(0x4300) { group(0) { u8(0, 1) } }, 2_000)
+                val lastSub = peerSession.recv(2_000)
+                assertNotNull("Expected 6th setup frame 0x4154", lastSub)
+                assertEquals(0x4154, lastSub!!.messageId)
+                val unexpected = peerSession.recv(250)
+                assertNull("Expected no 0x4301 when provider returns null", unexpected)
+
+                // Second 0x4300: endpointProvider returns endpoint -> receives 0x4301
+                peerSession.send(Iap2Messages.buildRaw(0x4300) { group(0) { u8(0, 1) } }, 2_000)
+                val reply = peerSession.recv(2_000)
+                assertNotNull(reply)
+                assertEquals(0x4301, reply!!.messageId)
+                startSessionsRx.incrementAndGet()
+            } catch (t: Throwable) {
+                peerError.set(t)
+            } finally {
+                peerDone.countDown()
+                clientDone.await(3, TimeUnit.SECONDS)
+                peerSession.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val closer = Thread {
+            if (peerDone.await(4, TimeUnit.SECONDS)) {
+                try {
+                    clientSession.close()
+                } catch (_: Exception) {
+                }
+            }
+        }.apply { isDaemon = true; start() }
+
+        val result = try {
+            Iap2WiredControlClient(clientSession, Iap2MfiAuthenticationClient(mfi)).run(
+                identification = idConfig,
+                endpointProvider = {
+                    if (providerCalls.incrementAndGet() == 1) null else resolvedEndpoint
+                },
+                availableCurrentMilliAmps = 1_500,
+                timeoutMillis = 5_000,
+                onProgress = { progress.add(it) },
+            )
+        } catch (t: Throwable) {
+            val pErr = peerError.get()
+            if (pErr != null) {
+                throw AssertionError("Peer failed: ${pErr.message}", pErr)
+            }
+            throw t
+        } finally {
+            clientDone.countDown()
+            clientSession.close()
+            closer.join(2_000)
+            peerThread.join(3_000)
+        }
+
+        assertNull("Peer failed: ${peerError.get()}", peerError.get())
+        assertEquals(Iap2WiredControlTerminal.CHANNEL_CLOSED, result.terminal)
+        assertEquals(1, startSessionsRx.get())
+        assertEquals(1, result.carPlayStartSessionsSent)
+        assertEquals(2, providerCalls.get())
+        assertTrue(progress.any { it.contains("iap2 0x4301 skipped: wired usb0 endpoint not ready") })
+        assertTrue(progress.any { it.contains("iap2 tx=0x4301 carplay-start-session") })
+    }
+
+    @Test
+    fun carPlayBonjour_remainingControlProbeDelayComputesWaitAccurately() {
+        assertEquals(0L, CarPlayBonjour.remainingControlProbeDelayMillis(registeredAtNs = 0L, nowNs = 5_000L, delayMillis = 1_000L))
+        assertEquals(0L, CarPlayBonjour.remainingControlProbeDelayMillis(registeredAtNs = 1_000_000L, nowNs = 2_000_000L, delayMillis = 0L))
+        assertEquals(
+            1_000L,
+            CarPlayBonjour.remainingControlProbeDelayMillis(
+                registeredAtNs = 10_000_000L,
+                nowNs = 10_000_000L,
+                delayMillis = CarPlayBonjour.DEFAULT_CONTROL_PROBE_DELAY_MS,
+            ),
+        )
+        assertEquals(
+            250L,
+            CarPlayBonjour.remainingControlProbeDelayMillis(
+                registeredAtNs = 0L.plus(1_000_000L),
+                nowNs = 751_000_000L,
+                delayMillis = 1_000L,
+            ),
+        )
+        assertEquals(
+            1L,
+            CarPlayBonjour.remainingControlProbeDelayMillis(
+                registeredAtNs = 1_000_000L,
+                nowNs = 1_000_999_999L,
+                delayMillis = 1_000L,
+            ),
+        )
+        assertEquals(
+            0L,
+            CarPlayBonjour.remainingControlProbeDelayMillis(
+                registeredAtNs = 1_000_000L,
+                nowNs = 1_001_000_000L,
+                delayMillis = 1_000L,
+            ),
+        )
+    }
+
+    private fun inMemoryDuplexPair(): Pair<BlockingDuplexByteStream, BlockingDuplexByteStream> {
+        val aToB = LinkedBlockingQueue<Byte>()
+        val bToA = LinkedBlockingQueue<Byte>()
+        val aClosed = AtomicBoolean(false)
+        val bClosed = AtomicBoolean(false)
+
+        fun stream(
+            rx: LinkedBlockingQueue<Byte>,
+            tx: LinkedBlockingQueue<Byte>,
+            selfClosed: AtomicBoolean,
+            peerClosed: AtomicBoolean,
+        ) = object : BlockingDuplexByteStream {
+            override fun send(data: ByteArray) {
+                if (selfClosed.get()) throw java.io.IOException("closed")
+                if (peerClosed.get()) return
+                for (b in data) tx.offer(b)
+            }
+
+            override fun recv(maxBytes: Int, timeoutMillis: Long): ByteArray? {
+                if (selfClosed.get()) return ByteArray(0)
+                val first = rx.poll(timeoutMillis, TimeUnit.MILLISECONDS)
+                    ?: return if (selfClosed.get() || peerClosed.get()) ByteArray(0) else null
+                val out = ByteArrayOutputStream(minOf(maxBytes, 256))
+                out.write(first.toInt() and 0xff)
+                while (out.size() < maxBytes) {
+                    val next = rx.poll() ?: break
+                    out.write(next.toInt() and 0xff)
+                }
+                return out.toByteArray()
+            }
+
+            override fun close() {
+                selfClosed.set(true)
+            }
+        }
+
+        return stream(bToA, aToB, aClosed, bClosed) to stream(aToB, bToA, bClosed, aClosed)
     }
 
     private fun readU32Be(bytes: ByteArray, offset: Int): Int =

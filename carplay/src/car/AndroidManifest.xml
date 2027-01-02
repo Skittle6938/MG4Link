@@ -9,6 +9,11 @@
         android:name="android.permission.MANAGE_USB"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Write diagnostic logs directly to the root of a tester's USB flash drive (Android 9). -->
+    <uses-permission
+        android:name="android.permission.WRITE_MEDIA_STORAGE"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Shared SoftAP/session ownership lease in Settings.Global with MG4Link. -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"

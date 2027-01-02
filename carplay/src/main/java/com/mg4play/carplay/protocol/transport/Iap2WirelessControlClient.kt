@@ -162,6 +162,7 @@ class Iap2WirelessControlClient(
 
                     CARPLAY_AVAILABILITY -> {
                         onProgress("iap2 rx=0x4300 carplay-availability")
+                        onProgress(carPlayAvailabilitySummary(incoming.payload))
                         send(carPlayStartSession(endpoint), deadlineNanos)
                         stage = later(stage, Iap2WirelessControlStage.CARPLAY_START_SENT)
                         carPlayStartSessionsSent++
@@ -243,14 +244,25 @@ class Iap2WirelessControlClient(
         private const val MAX_POST_TRANSPORT_WIFI_CONFIGURATION_SENDS = 2
         private const val NANOS_PER_MILLISECOND = 1_000_000L
 
-        /** Reference-compatible 0x5703 body. BSSID is omitted when the platform does not expose it. */
+        /** Reference-compatible 0x5703 body. Includes param 0 (BSSID) when the platform exposes it. */
         fun accessoryWiFiConfiguration(endpoint: Iap2WirelessCarPlayEndpoint): Iap2Frame =
             Iap2WirelessMessages.accessoryWiFiConfiguration(
                 ssid = endpoint.ssid,
                 passphrase = endpoint.passphrase,
                 channel = endpoint.channel,
                 securityType = endpoint.security.wireValue,
+                bssid = endpoint.bssid,
             )
+
+        fun carPlayAvailabilitySummary(payload: ByteArray): String {
+            return try {
+                val availability = Iap2CarPlayMessages.availability(payload)
+                "iap2 4300 wirelessAvailable=${availability.wireless?.available} " +
+                    "wiredAvailable=${availability.wired?.available}"
+            } catch (error: Exception) {
+                "iap2 4300 decode failed: ${error.message}"
+            }
+        }
 
         /** Wireless 0x4301 reply carrying the receiver address, port and pairing identity. */
         fun carPlayStartSession(endpoint: Iap2WirelessCarPlayEndpoint): Iap2Frame =
@@ -314,8 +326,11 @@ class Iap2WirelessCarPlayEndpoint(
     val deviceIdentifier: String,
     val publicKey: String,
     val sourceVersion: String,
+    bssid: ByteArray? = null,
 ) {
     val ipAddresses: List<String> = ipAddresses.toList()
+    private val bssidCopy: ByteArray? = bssid?.copyOf()
+    val bssid: ByteArray? get() = bssidCopy?.copyOf()
 
     init {
         require(ssid.isNotBlank()) { "ssid is required and must not be blank" }
@@ -336,6 +351,7 @@ class Iap2WirelessCarPlayEndpoint(
         require('\u0000' !in publicKey) { "publicKey must not contain U+0000" }
         require(sourceVersion.isNotEmpty()) { "sourceVersion is required and must not be empty" }
         require('\u0000' !in sourceVersion) { "sourceVersion must not contain U+0000" }
+        require(bssid == null || bssid.size == 6) { "bssid must be 6 bytes when provided" }
     }
 }
 
