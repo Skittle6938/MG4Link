@@ -69,8 +69,8 @@ android {
         applicationId = "com.allgo.carplay.service"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2004
-        versionName = "0.1.0-beta5"
+        versionCode = 2005
+        versionName = "0.1.0-beta6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
