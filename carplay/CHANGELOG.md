@@ -1,3 +1,8 @@
+# MG4Play 0.1.0-beta7
+
+- **AirPlay iAP2 tunnel resilience:** adds automatic retry when iOS rejects optional iAP2 identification components (`EV` vehicle status, `Location`, or `RouteGuidance`) instead of closing the in-session iAP2 tunnel, while keeping mandatory transport validation strict.
+- **Wireless SSID lookup:** resolves the active SoftAP SSID directly from `Mg4SoftApManager` if the cached snapshot is not yet populated when an AirPlay iAP2 tunnel opens.
+
 # MG4Play 0.1.0-beta6
 
 - **Wireless CarPlay:** formats `AirPlay-Receiver-Device-ID` as Apple's unsigned decimal (`%llu`) for `_carplay-ctrl._tcp` connect invitations, waits for the preferred IP family (`ap0` IPv4 on SWI68/69/131/165, IPv6 on SWI132/133) with live `0x5703`/`0x4301` credentials, resolves Bluetooth MAC / device ID dynamically after boot, binds all secondary AirPlay sockets to the active interface, fixes Bonjour re-probing and multi-interface collisions, prefers connected iPhones across multiple bonded devices, omits empty passphrases on open SoftAP, and enables Android 9 TCP keepalive.
