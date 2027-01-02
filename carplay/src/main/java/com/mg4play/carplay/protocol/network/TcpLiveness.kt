@@ -4,6 +4,7 @@
  */
 package com.mg4play.carplay.protocol.network
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.system.Os
@@ -63,7 +64,11 @@ internal object TcpLiveness {
         )
     }
 
+    // Invoked only on API < 29 (MG4 runs Android 9 / API 28), where ParcelFileDescriptor.fromSocket
+    // wraps the live socket FD without dup() and cannot be safely closed or finalized.
+    @SuppressLint("SoonBlockedPrivateApi", "DiscouragedPrivateApi")
     internal fun extractSocketFileDescriptor(socket: Socket): FileDescriptor? {
+        if (Build.VERSION.SDK_INT >= 29) return null
         runCatching {
             val method = Socket::class.java.getMethod("getFileDescriptor\$")
             (method.invoke(socket) as? FileDescriptor)?.let { return it }
