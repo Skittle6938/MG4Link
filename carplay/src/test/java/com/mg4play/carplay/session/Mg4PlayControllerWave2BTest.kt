@@ -3,11 +3,17 @@ package com.mg4play.carplay.session
 import android.app.Application
 import android.content.Context
 import android.provider.Settings
+import com.mg4play.carplay.protocol.iap2.body.Iap2BodyReader
+import com.mg4play.carplay.protocol.transport.Iap2IdentificationClient
+import com.mg4play.carplay.protocol.transport.Iap2WirelessSecurity
 import com.mg4play.carplay.settings.Mg4PlaySettings
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -119,5 +125,84 @@ class Mg4PlayControllerWave2BTest {
         settings.nightMode = Mg4PlaySettings.NightMode.DAY
         val dayConfig = controller.buildAirPlayConfig(1920, 720, clusterConfig = null)
         assertFalse(dayConfig.nightMode)
+    }
+
+    @Test
+    fun controller_buildTunnelIdentification_selectsWireless0x0018WithLiveSsidOrWiredUsbProfile() {
+        Settings.Secure.putString(app.contentResolver, "bluetooth_address", "C4:BB:4C:34:D5:DB")
+        val controller = Mg4PlayController(
+            context = app,
+            mfiProvider = { null },
+            mediaBridgeProvider = { null },
+            openActivity = {},
+        )
+        val liveSoftAp = Mg4WifiEndpointSnapshot(
+            interfaceName = "ap0",
+            isHotspotInterface = true,
+            ssid = "MG4-5G-SoftAP",
+            passphrase = "secret",
+            channel = 36,
+            security = Iap2WirelessSecurity.WPA_WPA2,
+            ipv4 = "192.168.43.1",
+            ipv6Scoped = "fe80::1%ap0",
+            ipv6Unscoped = "fe80::1",
+            preferredBonjourHost = "192.168.43.1",
+            advertisedIps = listOf("192.168.43.1"),
+        )
+
+        // 1) Wireless tunnel with explicit snapshot: uses live BT MAC + SoftAP SSID, emits group(17) & group(24) (0x0018).
+        val fallbackCalls = AtomicInteger(0)
+        val wirelessId = controller.buildTunnelIdentification(
+            wireless = true,
+            snapshotOverride = liveSoftAp,
+            snapshotFallbackReader = {
+                fallbackCalls.incrementAndGet()
+                null
+            },
+        )
+        assertEquals(0, fallbackCalls.get())
+        val wireless = requireNotNull(wirelessId.wireless)
+        assertEquals("C4:BB:4C:34:D5:DB", wireless.bluetoothMac)
+        assertEquals("MG4-5G-SoftAP", wireless.ssid)
+        val wirelessFrameBody = Iap2BodyReader.of(Iap2IdentificationClient.identificationInformation(wirelessId))
+        assertFalse("Wireless AirPlay tunnel must not advertise USBHostTransport", wirelessFrameBody.has(16))
+        assertTrue("Wireless AirPlay tunnel must advertise BluetoothTransport", wirelessFrameBody.has(17))
+        assertArrayEquals(
+            byteArrayOf(0xc4.toByte(), 0xbb.toByte(), 0x4c, 0x34, 0xd5.toByte(), 0xdb.toByte()),
+            wirelessFrameBody.group(17).bytes(3),
+        )
+        assertTrue("Wireless AirPlay tunnel must advertise 0x0018 WirelessCarPlayTransport", wirelessFrameBody.has(24))
+        assertEquals("MG4-5G-SoftAP", wirelessFrameBody.group(24).string(1))
+        assertFalse(0xae03 in wirelessFrameBody.u16List(6))
+
+        // 2) Wireless tunnel when cached wifiSnapshot is null: queries live SoftAP fallback reader.
+        val refreshedId = controller.buildTunnelIdentification(
+            wireless = true,
+            snapshotOverride = null,
+            snapshotFallbackReader = {
+                fallbackCalls.incrementAndGet()
+                liveSoftAp.copy(ssid = "MG4-Refreshed-AP")
+            },
+        )
+        assertEquals(1, fallbackCalls.get())
+        assertEquals("MG4-Refreshed-AP", refreshedId.wireless!!.ssid)
+
+        // 3) Wireless tunnel when no live SSID is available (or contains NUL): falls back to DEFAULT_WIRELESS_SSID.
+        val fallbackId = controller.buildTunnelIdentification(
+            wireless = true,
+            snapshotOverride = liveSoftAp.copy(ssid = "bad\u0000ssid"),
+            snapshotFallbackReader = { liveSoftAp.copy(ssid = "   ") },
+        )
+        assertEquals(Mg4PlayController.DEFAULT_WIRELESS_SSID, fallbackId.wireless!!.ssid)
+
+        // 4) Wired AirPlay tunnel: uses wired USB profile (group 16 iface 1, 0xAE03, no 17/24).
+        val wiredId = controller.buildTunnelIdentification(wireless = false, snapshotOverride = liveSoftAp)
+        assertNull(wiredId.wireless)
+        val wiredFrameBody = Iap2BodyReader.of(Iap2IdentificationClient.identificationInformation(wiredId))
+        assertTrue(wiredFrameBody.has(16))
+        assertEquals(1, wiredFrameBody.group(16).u8(3))
+        assertFalse(wiredFrameBody.has(17))
+        assertFalse(wiredFrameBody.has(24))
+        assertTrue(0xae03 in wiredFrameBody.u16List(6))
     }
 }

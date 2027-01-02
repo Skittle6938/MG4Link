@@ -84,7 +84,8 @@ class Iap2WirelessControlClient(
         stage = later(stage, Iap2WirelessControlStage.AUTHENTICATED)
         deadline.authenticated()
 
-        for (subscription in Iap2WiredControlClient.subscriptions()) {
+        val acceptedId = handshake.acceptedIdentification
+        for (subscription in Iap2WiredControlClient.subscriptions(includeRouteGuidance = acceptedId.routeGuidanceEnabled)) {
             send(subscription, deadline)
         }
         stage = Iap2WirelessControlStage.SUBSCRIBED
@@ -99,8 +100,16 @@ class Iap2WirelessControlClient(
         var transportNotificationSeen = false
         var wirelessCarPlayAvailableSeen = false
         val pendingFrames = ArrayDeque(handshake.deferredFrames)
-        val location = Iap2LocationReporter(locationProvider, onProgress, locationRequest, continueLocationRequest)
-        val vehicleStatus = Iap2VehicleStatusReporter(vehicleStatusProvider, onProgress)
+        val location = Iap2LocationReporter(
+            if (acceptedId.locationInformationEnabled) locationProvider else null,
+            onProgress,
+            if (acceptedId.locationInformationEnabled) locationRequest else null,
+            continueLocationRequest && acceptedId.locationInformationEnabled,
+        )
+        val vehicleStatus = Iap2VehicleStatusReporter(
+            if (acceptedId.vehicleStatusEnabled) vehicleStatusProvider else null,
+            onProgress,
+        )
         while (true) {
                 val remaining = remainingMillis(deadline)
                 if (remaining == 0L) {

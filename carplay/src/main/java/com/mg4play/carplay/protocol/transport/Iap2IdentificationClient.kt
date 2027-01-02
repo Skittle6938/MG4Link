@@ -9,6 +9,8 @@ import com.mg4play.carplay.protocol.iap2.catalog.Iap2Endpoints
 import com.mg4play.carplay.protocol.iap2.message.Iap2Messages
 import com.mg4play.carplay.protocol.iap2.session.Iap2Session
 import com.mg4play.carplay.protocol.iap2.wire.Iap2Frame
+import com.mg4play.carplay.protocol.iap2.wire.Iap2Parameter
+import com.mg4play.carplay.protocol.iap2.wire.Iap2WireCodec
 import com.mg4play.carplay.protocol.transport.Iap2VehicleStatus.electricVehicleComponents
 import java.io.IOException
 import kotlin.math.min
@@ -61,6 +63,8 @@ data class Iap2IdentificationConfig(
     val chargingConnectors: EvChargingConnectors = EvChargingConnectors.CCS2_TYPE2,
     /** Also offer wheel speed ($PASCD) in the location component; needs [locationInformationEnabled]. */
     val vehicleSpeedEnabled: Boolean = false,
+    /** Advertises RouteGuidanceDisplayComponent (0x001E) and route guidance updates (0x5200-0x5203). */
+    val routeGuidanceEnabled: Boolean = true,
 ) {
     constructor(
         name: String,
@@ -109,11 +113,16 @@ data class Iap2IdentificationConfig(
     }
 }
 
+private fun formatParameterIds(parameterIds: Set<Int>): String =
+    parameterIds.sorted().joinToString(prefix = "[", postfix = "]") {
+        "0x${it.toString(16).padStart(4, '0')}"
+    }
+
 /** Identification failures distinguished from the underlying iAP2 transport failure. */
 sealed class Iap2IdentificationException(message: String) : IOException(message) {
     class Rejected(parameterIds: Set<Int>) : Iap2IdentificationException(
-        "iAP2 identification rejected parameters ${parameterIds.sorted().joinToString(prefix = "[", postfix = "]") { "0x${it.toString(16).padStart(4, '0')}" }}; " +
-            "this minimal identification profile has no optional components to remove",
+        "iAP2 identification rejected parameters ${formatParameterIds(parameterIds)}; " +
+            "no removable optional components remained",
     ) {
         val parameterIds: Set<Int> = parameterIds.toSet()
     }
@@ -132,7 +141,10 @@ sealed class Iap2IdentificationException(message: String) : IOException(message)
 class Iap2IdentificationClient(private val session: Iap2Session) {
     /** Waits for link negotiation, then completes the 1D00/1D01/1D02 exchange. */
     @Throws(Iap2TransportException::class, Iap2IdentificationException::class)
-    fun identify(config: Iap2IdentificationConfig, timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS) {
+    fun identify(
+        config: Iap2IdentificationConfig,
+        timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+    ): Iap2IdentificationConfig {
         require(timeoutMillis in 1..MAXIMUM_TIMEOUT_MILLIS) {
             "timeoutMillis must be in 1..$MAXIMUM_TIMEOUT_MILLIS"
         }
@@ -141,39 +153,86 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
             throw Iap2TransportException.TimedOut("Timed out waiting for iAP2 control session readiness")
         }
 
+        val exchange = newExchange(config)
         while (true) {
             val frame = session.recv(remainingMillis(deadlineNanos))
                 ?: throw Iap2TransportException.TimedOut("Timed out waiting for iAP2 identification")
-            val handled = handleFrame(frame, config) { remainingMillis(deadlineNanos) }
+            val handled = exchange.handleFrame(frame) { remainingMillis(deadlineNanos) }
                 ?: throw Iap2IdentificationException.UnexpectedMessage(frame.messageId)
-            if (handled) return
+            if (handled) return exchange.currentConfig
         }
     }
 
-    /**
-     * Handles a single identification frame (`0x1D00`/`0x1D02`/`0x1D03`).
-     *
-     * Returns `true` when identification was accepted (`0x1D02`), `false` when `0x1D00` was
-     * answered with `0x1D01`, or `null` when [frame] is not an identification message.
-     */
-    @Throws(Iap2TransportException::class, Iap2IdentificationException::class)
-    internal fun handleFrame(
-        frame: Iap2Frame,
+    /** Creates a stateful per-session identification exchange usable inside a unified iAP2 handshake loop. */
+    internal fun newExchange(
         config: Iap2IdentificationConfig,
-        remainingMillis: () -> Long,
-    ): Boolean? = when (frame.messageId) {
-        START_IDENTIFICATION -> {
+        onProgress: (String) -> Unit = {},
+    ): Exchange = Exchange(config, onProgress)
+
+    internal inner class Exchange(
+        initialConfig: Iap2IdentificationConfig,
+        private val onProgress: (String) -> Unit,
+    ) {
+        var currentConfig: Iap2IdentificationConfig = initialConfig
+            private set
+        private var sentIdentification = false
+        private var accepted = false
+        private var rejectionRetries = 0
+
+        /**
+         * Handles a single identification frame (`0x1D00`/`0x1D02`/`0x1D03`).
+         *
+         * Returns `true` when identification was accepted (`0x1D02`), `false` when `0x1D00` or a
+         * recoverable `0x1D03` was answered with `0x1D01`, or `null` when [frame] is not an
+         * identification message.
+         */
+        @Throws(Iap2TransportException::class, Iap2IdentificationException::class)
+        fun handleFrame(
+            frame: Iap2Frame,
+            remainingMillis: () -> Long,
+        ): Boolean? = when (frame.messageId) {
+            START_IDENTIFICATION -> {
+                sendCurrentIdentification(remainingMillis)
+                sentIdentification = true
+                onProgress("iap2 rx=0x1d00 tx=0x1d01 identification-information")
+                false
+            }
+            IDENTIFICATION_ACCEPTED -> {
+                accepted = true
+                true
+            }
+            IDENTIFICATION_REJECTED -> {
+                val params = Iap2BodyReader.of(frame).list()
+                val rejected = params.mapTo(LinkedHashSet()) { it.id }
+                val reduced = if (sentIdentification && !accepted && rejectionRetries < MAX_REJECTION_RETRIES) {
+                    stripRejectedOptionalComponents(currentConfig, params)
+                } else {
+                    null
+                }
+                if (reduced != null) {
+                    rejectionRetries++
+                    currentConfig = reduced
+                    onProgress(
+                        "iap2 rx=0x1d03 rejected=${formatParameterIds(rejected)}; " +
+                            "retrying 0x1d01 without optional components " +
+                            "(ev=${reduced.vehicleStatusEnabled} " +
+                            "loc=${reduced.locationInformationEnabled} " +
+                            "rg=${reduced.routeGuidanceEnabled})",
+                    )
+                    sendCurrentIdentification(remainingMillis)
+                    false
+                } else {
+                    throw Iap2IdentificationException.Rejected(rejected)
+                }
+            }
+            else -> null
+        }
+
+        private fun sendCurrentIdentification(remainingMillis: () -> Long) {
             val budget = remainingMillis()
             if (budget <= 0L) throw Iap2TransportException.TimedOut("iAP2 identification timed out")
-            session.send(identificationInformation(config), budget)
-            false
+            session.send(identificationInformation(currentConfig), budget)
         }
-        IDENTIFICATION_ACCEPTED -> true
-        IDENTIFICATION_REJECTED -> {
-            val rejected = Iap2BodyReader.of(frame).list().mapTo(LinkedHashSet()) { it.id }
-            throw Iap2IdentificationException.Rejected(rejected)
-        }
-        else -> null
     }
 
     companion object {
@@ -185,19 +244,126 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
         private const val DEFAULT_TIMEOUT_MILLIS = 10_000L
         private const val MAXIMUM_TIMEOUT_MILLIS = 5 * 60 * 1_000L
         private const val NANOS_PER_MILLISECOND = 1_000_000L
+        private const val MAX_REJECTION_RETRIES = 3
+
+        private const val PARAM_MESSAGES_SENT_BY_ACCESSORY = 6
+        private const val PARAM_MESSAGES_RECEIVED_FROM_DEVICE = 7
+        private const val PARAM_VEHICLE_INFORMATION_COMPONENT = 20
+        private const val PARAM_VEHICLE_STATUS_COMPONENT = 21
+        private const val PARAM_LOCATION_INFORMATION_COMPONENT = 22
+        private const val PARAM_ROUTE_GUIDANCE_DISPLAY_COMPONENT = 30
+
+        /**
+         * Strips optional identification components explicitly rejected in `0x1D03`
+         * (`IdentificationRejected`) so the accessory can retry `0x1D01` once per rejected
+         * optional feature (matching Apple's iAP2 spec and stock MG4 `libiap2.so`).
+         *
+         * Returns `null` if [rejectedParams] is empty, contains any mandatory/transport parameter
+         * (such as `0x0010` USBHostTransport, `0x0011` BluetoothTransport, or `0x0018`
+         * WirelessCarPlayTransport), or cannot be cleanly resolved by disabling optional components.
+         */
+        internal fun stripRejectedOptionalComponents(
+            current: Iap2IdentificationConfig,
+            rejectedParams: List<Iap2Parameter>,
+        ): Iap2IdentificationConfig? {
+            if (rejectedParams.isEmpty()) return null
+            var next = current
+            for (param in rejectedParams) {
+                when (param.id) {
+                    PARAM_VEHICLE_INFORMATION_COMPONENT,
+                    PARAM_VEHICLE_STATUS_COMPONENT,
+                    -> {
+                        if (!current.vehicleStatusEnabled) return null
+                        next = next.copy(vehicleStatusEnabled = false)
+                    }
+                    PARAM_LOCATION_INFORMATION_COMPONENT -> {
+                        if (!current.locationInformationEnabled) return null
+                        next = next.copy(locationInformationEnabled = false, vehicleSpeedEnabled = false)
+                    }
+                    PARAM_ROUTE_GUIDANCE_DISPLAY_COMPONENT -> {
+                        if (!current.routeGuidanceEnabled) return null
+                        next = next.copy(routeGuidanceEnabled = false)
+                    }
+                    PARAM_MESSAGES_SENT_BY_ACCESSORY -> {
+                        // In iAP2, 0x1D03 marks rejected params as void (0-byte payload). When
+                        // 0x0006/0x0007 is void alongside an optional component (20/21/22/30),
+                        // stripping that component also removes its message IDs from 6/7. If
+                        // 6/7 is void alone, `next == current` at the end still returns null.
+                        if (param.payload.isEmpty()) continue
+                        if (param.payload.size % 2 != 0) return null
+                        for (msgId in Iap2WireCodec.readU16List(param.payload)) {
+                            next = when (msgId) {
+                                Iap2VehicleStatus.VEHICLE_STATUS_UPDATE -> {
+                                    if (!current.vehicleStatusEnabled) return null
+                                    next.copy(vehicleStatusEnabled = false)
+                                }
+                                LOCATION_INFORMATION -> {
+                                    if (!current.locationInformationEnabled) return null
+                                    next.copy(locationInformationEnabled = false, vehicleSpeedEnabled = false)
+                                }
+                                START_ROUTE_GUIDANCE_UPDATES,
+                                STOP_ROUTE_GUIDANCE_UPDATES,
+                                -> {
+                                    if (!current.routeGuidanceEnabled) return null
+                                    next.copy(routeGuidanceEnabled = false)
+                                }
+                                else -> return null
+                            }
+                        }
+                    }
+                    PARAM_MESSAGES_RECEIVED_FROM_DEVICE -> {
+                        if (param.payload.isEmpty()) continue
+                        if (param.payload.size % 2 != 0) return null
+                        for (msgId in Iap2WireCodec.readU16List(param.payload)) {
+                            next = when (msgId) {
+                                Iap2VehicleStatus.START_VEHICLE_STATUS_UPDATES,
+                                Iap2VehicleStatus.STOP_VEHICLE_STATUS_UPDATES,
+                                -> {
+                                    if (!current.vehicleStatusEnabled) return null
+                                    next.copy(vehicleStatusEnabled = false)
+                                }
+                                START_LOCATION_INFORMATION,
+                                STOP_LOCATION_INFORMATION,
+                                -> {
+                                    if (!current.locationInformationEnabled) return null
+                                    next.copy(locationInformationEnabled = false, vehicleSpeedEnabled = false)
+                                }
+                                ROUTE_GUIDANCE_UPDATE,
+                                ROUTE_GUIDANCE_MANEUVER_UPDATE,
+                                -> {
+                                    if (!current.routeGuidanceEnabled) return null
+                                    next.copy(routeGuidanceEnabled = false)
+                                }
+                                else -> return null
+                            }
+                        }
+                    }
+                    else -> return null
+                }
+            }
+            return next.takeIf { it != current }
+        }
 
         /** Builds the smallest honest LIVI-compatible wired or wireless IdentificationInformation. */
         fun identificationInformation(config: Iap2IdentificationConfig): Iap2Frame {
             val wireless = config.wireless
-            var sentMessages = if (config.locationInformationEnabled) {
-                MESSAGES_SENT_BY_ACCESSORY + LOCATION_INFORMATION
-            } else {
+            var sentMessages = if (config.routeGuidanceEnabled) {
                 MESSAGES_SENT_BY_ACCESSORY
-            }
-            var receivedMessages = if (config.locationInformationEnabled) {
-                MESSAGES_RECEIVED_FROM_PHONE + START_LOCATION_INFORMATION + STOP_LOCATION_INFORMATION
             } else {
+                MESSAGES_SENT_BY_ACCESSORY.filterNot {
+                    it == START_ROUTE_GUIDANCE_UPDATES || it == STOP_ROUTE_GUIDANCE_UPDATES
+                }.toIntArray()
+            }
+            var receivedMessages = if (config.routeGuidanceEnabled) {
                 MESSAGES_RECEIVED_FROM_PHONE
+            } else {
+                MESSAGES_RECEIVED_FROM_PHONE.filterNot {
+                    it == ROUTE_GUIDANCE_UPDATE || it == ROUTE_GUIDANCE_MANEUVER_UPDATE
+                }.toIntArray()
+            }
+            if (config.locationInformationEnabled) {
+                sentMessages += LOCATION_INFORMATION
+                receivedMessages += intArrayOf(START_LOCATION_INFORMATION, STOP_LOCATION_INFORMATION)
             }
             if (config.vehicleStatusEnabled) {
                 sentMessages += Iap2VehicleStatus.VEHICLE_STATUS_UPDATE
@@ -275,13 +441,15 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
                         if (config.vehicleSpeedEnabled) void(20)
                     }
                 }
-                group(30) {
-                    u16(0, 42)
-                    string(1, "RouteGuidance")
-                    // Without these limits the iPhone may omit road names from 0x5201/0x5202.
-                    u16(2, 64) // MaxCurrentRoadNameLength
-                    u16(4, 64) // MaxAfterManeuverRoadNameLength
-                    u16(6, 8)
+                if (config.routeGuidanceEnabled) {
+                    group(30) {
+                        u16(0, 42)
+                        string(1, "RouteGuidance")
+                        // Without these limits the iPhone may omit road names from 0x5201/0x5202.
+                        u16(2, 64) // MaxCurrentRoadNameLength
+                        u16(4, 64) // MaxAfterManeuverRoadNameLength
+                        u16(6, 8)
+                    }
                 }
             }
         }
@@ -292,14 +460,19 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
             return min(MAXIMUM_TIMEOUT_MILLIS, (remainingNanos + NANOS_PER_MILLISECOND - 1) / NANOS_PER_MILLISECOND)
         }
 
+        private const val START_ROUTE_GUIDANCE_UPDATES = 0x5200
+        private const val ROUTE_GUIDANCE_UPDATE = 0x5201
+        private const val ROUTE_GUIDANCE_MANEUVER_UPDATE = 0x5202
+        private const val STOP_ROUTE_GUIDANCE_UPDATES = 0x5203
+
         /* Include the authentication messages implemented by Iap2MfiAuthenticationClient. */
         private val MESSAGES_SENT_BY_ACCESSORY = intArrayOf(
             0xaa01, // AuthenticationCertificate
             0xaa03, // AuthenticationResponse
             0x5000, // StartNowPlayingUpdates
             0x5002, // StopNowPlayingUpdates
-            0x5200, // StartRouteGuidanceUpdates
-            0x5203, // StopRouteGuidanceUpdates
+            START_ROUTE_GUIDANCE_UPDATES, // StartRouteGuidanceUpdates
+            STOP_ROUTE_GUIDANCE_UPDATES, // StopRouteGuidanceUpdates
             0xae00, // StartPowerUpdates
             0xae02, // StopPowerUpdates
             0x4157, // StartCommunicationsUpdates
@@ -317,16 +490,14 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
             0xea00, // StartExternalAccessoryProtocolSession
             0xea01, // StopExternalAccessoryProtocolSession
             0x5001, // NowPlayingUpdate
-            0x5201, // RouteGuidanceUpdate
-            0x5202, // RouteGuidanceManeuverUpdate
+            ROUTE_GUIDANCE_UPDATE, // RouteGuidanceUpdate
+            ROUTE_GUIDANCE_MANEUVER_UPDATE, // RouteGuidanceManeuverUpdate
             0xae01, // PowerUpdate
             0x4158, // CommunicationsUpdate
             0x4155, // CallStateUpdate
             0x4300, // CarPlayAvailability
         )
         private const val POWER_SOURCE_UPDATE = 0xae03
-        private const val CARPLAY_AVAILABILITY = 0x4300
-        private const val CARPLAY_START_SESSION = 0x4301
         private const val ACCESSORY_WIFI_CONFIGURATION_INFORMATION = 0x5703
         private const val LOCATION_INFORMATION = 0xfffb
         private const val START_LOCATION_INFORMATION = 0xfffa

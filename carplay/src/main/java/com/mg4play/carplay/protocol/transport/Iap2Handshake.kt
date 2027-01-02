@@ -5,6 +5,7 @@ import com.mg4play.carplay.protocol.iap2.wire.Iap2Frame
 
 internal data class Iap2HandshakeResult(
     val deferredFrames: List<Iap2Frame>,
+    val acceptedIdentification: Iap2IdentificationConfig,
 )
 
 /**
@@ -42,7 +43,7 @@ internal object Iap2Handshake {
             }
         }
 
-        val identificationClient = Iap2IdentificationClient(session)
+        val identificationExchange = Iap2IdentificationClient(session).newExchange(identification, onProgress)
         val mfiExchange = mfi.newExchange(onProgress)
         val deferred = ArrayList<Iap2Frame>()
         var identified = false
@@ -64,7 +65,7 @@ internal object Iap2Handshake {
                 continue
             }
 
-            val idOutcome = identificationClient.handleFrame(frame, identification, remainingMillis)
+            val idOutcome = identificationExchange.handleFrame(frame, remainingMillis)
             if (idOutcome != null) {
                 if (idOutcome) {
                     if (!identified) {
@@ -72,8 +73,6 @@ internal object Iap2Handshake {
                         onProgress("iap2 identification accepted")
                         onIdentified()
                     }
-                } else {
-                    onProgress("iap2 rx=0x1d00 tx=0x1d01 identification-information")
                 }
                 continue
             }
@@ -97,6 +96,6 @@ internal object Iap2Handshake {
             deferred.add(frame)
         }
 
-        return Iap2HandshakeResult(deferred)
+        return Iap2HandshakeResult(deferred, identificationExchange.currentConfig)
     }
 }

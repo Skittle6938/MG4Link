@@ -107,16 +107,25 @@ class Iap2WiredControlClient(
         stage = Iap2WiredControlStage.AUTHENTICATED
         deadlineNanos.authenticated()
 
+        val acceptedId = handshake.acceptedIdentification
         send(powerSourceUpdate(availableCurrentMilliAmps), deadlineNanos)
-        for (subscription in subscriptions()) send(subscription, deadlineNanos)
+        for (subscription in subscriptions(includeRouteGuidance = acceptedId.routeGuidanceEnabled)) {
+            send(subscription, deadlineNanos)
+        }
         stage = Iap2WiredControlStage.SUBSCRIBED
         onProgress("iap2 power/subscriptions sent")
 
         var forwardedFrames = 0
         var carPlayStartSessions = 0
         val pendingFrames = ArrayDeque(handshake.deferredFrames)
-        val location = Iap2LocationReporter(locationProvider, onProgress)
-        val vehicleStatus = Iap2VehicleStatusReporter(vehicleStatusProvider, onProgress)
+        val location = Iap2LocationReporter(
+            if (acceptedId.locationInformationEnabled) locationProvider else null,
+            onProgress,
+        )
+        val vehicleStatus = Iap2VehicleStatusReporter(
+            if (acceptedId.vehicleStatusEnabled) vehicleStatusProvider else null,
+            onProgress,
+        )
         try {
             while (true) {
                 if (carPlayStartPending && usb0ReadySignaled.getAndSet(false)) {
@@ -243,8 +252,9 @@ class Iap2WiredControlClient(
         fun powerSourceUpdate(availableCurrentMilliAmps: Int): Iap2Frame =
             Iap2ControlMessages.powerSourceUpdate(availableCurrentMilliAmps, charging = true)
 
-        /** Exact five subscription requests emitted by LIVI's wired bring-up. */
-        fun subscriptions(): List<Iap2Frame> = Iap2ControlMessages.subscriptions()
+        /** Exact update subscription requests emitted by LIVI's wired bring-up. */
+        fun subscriptions(includeRouteGuidance: Boolean = true): List<Iap2Frame> =
+            Iap2ControlMessages.subscriptions(includeRouteGuidance)
 
         /** Builds the wired-only CarPlayStartSession message; no NCM or AirPlay socket is opened. */
         fun carPlayStartSession(endpoint: Iap2WiredCarPlayEndpoint): Iap2Frame =

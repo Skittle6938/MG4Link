@@ -286,39 +286,51 @@ object Iap2ControlMessages {
         optionalVoid(5, maxNonSiphoningCurrentExceeded)
     }
 
-    fun subscriptions(): List<Iap2Frame> = listOf(
-        Iap2Messages.build(Iap2Endpoints.START_NOW_PLAYING_UPDATES) {
-            group(0) {
-                listOf(1, 4, 6, 12, 26).forEach(::void)
-            }
-            group(1) {
-                listOf(0, 1, 7).forEach(::void)
-            }
-        },
-        Iap2Messages.build(Iap2Endpoints.START_ROUTE_GUIDANCE_UPDATES) {
-            u16(0, 42)
-            void(1)
-            void(2)
-        },
-        Iap2Messages.build(Iap2Endpoints.START_POWER_UPDATES) {
-            void(4)
-            void(5)
-            void(6)
-        },
-        Iap2Messages.build(Iap2Endpoints.START_COMMUNICATIONS_UPDATES) {
-            void(0)
-            void(4)
-            void(5)
-        },
-        Iap2Messages.build(Iap2Endpoints.START_CALL_STATE_UPDATES) {
-            void(0)
-            void(1)
-            void(2)
-            void(3)
-            void(4)
-            void(11)
-        },
-    )
+    fun subscriptions(includeRouteGuidance: Boolean = true): List<Iap2Frame> = buildList {
+        add(
+            Iap2Messages.build(Iap2Endpoints.START_NOW_PLAYING_UPDATES) {
+                group(0) {
+                    listOf(1, 4, 6, 12, 26).forEach(::void)
+                }
+                group(1) {
+                    listOf(0, 1, 7).forEach(::void)
+                }
+            },
+        )
+        if (includeRouteGuidance) {
+            add(
+                Iap2Messages.build(Iap2Endpoints.START_ROUTE_GUIDANCE_UPDATES) {
+                    u16(0, 42)
+                    void(1)
+                    void(2)
+                },
+            )
+        }
+        add(
+            Iap2Messages.build(Iap2Endpoints.START_POWER_UPDATES) {
+                void(4)
+                void(5)
+                void(6)
+            },
+        )
+        add(
+            Iap2Messages.build(Iap2Endpoints.START_COMMUNICATIONS_UPDATES) {
+                void(0)
+                void(4)
+                void(5)
+            },
+        )
+        add(
+            Iap2Messages.build(Iap2Endpoints.START_CALL_STATE_UPDATES) {
+                void(0)
+                void(1)
+                void(2)
+                void(3)
+                void(4)
+                void(11)
+            },
+        )
+    }
 
     fun locationInformation(nmeaSentence: String): Iap2Frame {
         require(nmeaSentence.isNotEmpty()) { "NMEA sentence must not be empty" }

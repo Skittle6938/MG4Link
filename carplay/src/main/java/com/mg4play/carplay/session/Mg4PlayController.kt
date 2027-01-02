@@ -1090,14 +1090,7 @@ class Mg4PlayController(
                         // (which sends USBHostTransport, 2400 mA PowerSourceUpdate, and 0x4301).
                         // Pass endpointProvider = { null } so only post-session iAP2 services run
                         // (identification/auth, Now Playing, vehicle status, location, Session 12 artwork).
-                        val liveDeviceId = currentDeviceId()
-                        val (liveBtMac, _) = identityStore.resolveBluetoothMac(liveDeviceId)
-                        val liveSsid = wifiSnapshot?.ssid
-                            ?.takeIf { it.isNotBlank() && '\u0000' !in it }
-                            ?: "MG4Play"
-                        val identification = buildIap2Identification(
-                            wireless = Iap2WirelessIdentification(bluetoothMac = liveBtMac, ssid = liveSsid),
-                        )
+                        val identification = buildTunnelIdentification(wireless = true)
                         Iap2WirelessControlClient(
                             session = iapSession,
                             mfi = Iap2MfiAuthenticationClient(mfi),
@@ -1112,7 +1105,7 @@ class Mg4PlayController(
                     } else {
                         // Even on a wired AirPlay tunnel, never emit 0x4301 / dummy ::1 over an
                         // already-established AirPlay session.
-                        val identification = buildIap2Identification(wireless = null)
+                        val identification = buildTunnelIdentification(wireless = false)
                         Iap2WiredControlClient(
                             session = iapSession,
                             mfi = Iap2MfiAuthenticationClient(mfi),
@@ -2463,6 +2456,28 @@ class Mg4PlayController(
         )
     }
 
+    internal fun buildTunnelIdentification(
+        wireless: Boolean,
+        snapshotOverride: Mg4WifiEndpointSnapshot? = null,
+        snapshotFallbackReader: () -> Mg4WifiEndpointSnapshot? = {
+            runCatching {
+                val generation = FirmwareInfo.getGeneration()
+                Mg4SoftApManager.readSnapshot(appContext, generation)
+            }.getOrNull()
+        },
+    ): Iap2IdentificationConfig {
+        if (!wireless) return buildIap2Identification(wireless = null)
+        val liveDeviceId = currentDeviceId()
+        val (liveBtMac, _) = identityStore.resolveBluetoothMac(liveDeviceId)
+        val liveSsid = sanitizeWirelessSsid(snapshotOverride?.ssid)
+            ?: sanitizeWirelessSsid(wifiSnapshot?.ssid)
+            ?: sanitizeWirelessSsid(snapshotFallbackReader()?.ssid)
+            ?: DEFAULT_WIRELESS_SSID
+        return buildIap2Identification(
+            wireless = Iap2WirelessIdentification(bluetoothMac = liveBtMac, ssid = liveSsid),
+        )
+    }
+
     internal fun buildIap2Identification(wireless: Iap2WirelessIdentification?): Iap2IdentificationConfig {
         val liveDeviceId = currentDeviceId()
         return Iap2IdentificationConfig(
@@ -2729,6 +2744,7 @@ class Mg4PlayController(
         private const val WIRED_DEV_OPEN_RETRY_MS = 200L
         private const val WIRED_AVAILABLE_CURRENT_MA = 1_500
         internal const val WIRED_CARPLAY_USB_INTERFACE_NUMBER = 1
+        internal const val DEFAULT_WIRELESS_SSID = "MG4Play"
         internal const val RUI_KEY_ACTION_RELEASE = 0
         internal const val RUI_KEY_ACTION_PRESS = 1
         internal const val RUI_KEY_ACTION_TAP = 2
@@ -2936,6 +2952,9 @@ class Mg4PlayController(
             CarPlayService.APP_NOW_PLAYING -> "nowplaying:"
             else -> ""
         }
+
+        internal fun sanitizeWirelessSsid(raw: String?): String? =
+            raw?.takeIf { it.isNotBlank() && '\u0000' !in it }
 
         internal fun sanitizeDialNumber(raw: String): String? {
             val cleaned = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
